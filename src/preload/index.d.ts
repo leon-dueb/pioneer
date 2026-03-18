@@ -17,6 +17,7 @@ declare global {
         setCompany: (companyData: Partial<Settings['company']>) => Promise<void>
         setAccounts: (accounts: Settings['accounts']) => Promise<void>
         setActiveYear: (year: number) => Promise<void>
+        resetFolder: () => Promise<void>
       }
       customers: {
         list: () => Promise<Customer[]>

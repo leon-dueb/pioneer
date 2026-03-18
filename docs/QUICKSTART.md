@@ -52,28 +52,31 @@ claude
 ```
 
 Nach der Implementierung verifizieren:
+
 ```bash
 > /verify T14
 ```
 
 ### Wann welches Tool?
 
-| Task-Typ | Tool | Warum |
-|---|---|---|
-| UI-Komponenten (Vue) | Copilot | Schnell, gut für Templates |
-| CRUD-Handler (IPC) | Copilot | Repetitiv, Pattern klar |
-| Steuerlogik (Tabs 1-7) | Claude Code | Komplex, braucht Domänenwissen |
-| QR-Rechnung | Claude Code | Library-spezifisch, SPS-Konformität |
-| Abschreibungslogik | Claude Code | Finanzmathe, Edge Cases |
-| Styling / Layout | Copilot | Tailwind-Autocomplete besser |
-| Bug-Fixing | Copilot oder Claude Code | Je nach Komplexität |
+| Task-Typ               | Tool                     | Warum                               |
+| ---------------------- | ------------------------ | ----------------------------------- |
+| UI-Komponenten (Vue)   | Copilot                  | Schnell, gut für Templates          |
+| CRUD-Handler (IPC)     | Copilot                  | Repetitiv, Pattern klar             |
+| Steuerlogik (Tabs 1-7) | Claude Code              | Komplex, braucht Domänenwissen      |
+| QR-Rechnung            | Claude Code              | Library-spezifisch, SPS-Konformität |
+| Abschreibungslogik     | Claude Code              | Finanzmathe, Edge Cases             |
+| Styling / Layout       | Copilot                  | Tailwind-Autocomplete besser        |
+| Bug-Fixing             | Copilot oder Claude Code | Je nach Komplexität                 |
 
 ## Kontext-Management
 
 ### Copilot
+
 Copilot liest `.github/copilot-instructions.md` automatisch. Für zusätzlichen Kontext: öffne die relevante Datei aus `docs/` als Tab in VS Code — Copilot berücksichtigt offene Dateien.
 
 ### Claude Code
+
 Claude Code liest `CLAUDE.md` bei jedem Sessionstart. Skills werden automatisch geladen wenn relevant. Für manuellen Kontext:
 
 ```bash

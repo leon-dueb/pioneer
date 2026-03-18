@@ -22,6 +22,10 @@ export function setAccountingFolder(folderPath: string): void {
   bootstrapStore.set('accounting_folder', folderPath)
 }
 
+export function resetAccountingFolder(): void {
+  bootstrapStore.delete('accounting_folder')
+}
+
 // ─── Per-Folder Stores ───────────────────────────────────────────
 // Live in {accountingFolder}/.app/
 
