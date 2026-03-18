@@ -8,9 +8,18 @@ import {
   Calculator,
   Settings
 } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 
 const activeYear = ref(2026) // Will connect to settingsStore later
+
+onMounted(async () => {
+  const settings = await window.api.settings.get()
+  activeYear.value = settings.app.active_year
+})
+
+const updateYear = async () => {
+  await window.api.settings.setActiveYear(activeYear.value)
+}
 
 const navItems = [
   { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
@@ -36,6 +45,7 @@ const navItems = [
       >
       <select
         v-model="activeYear"
+        @change="updateYear"
         class="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors cursor-pointer"
       >
         <option :value="2025">2025</option>

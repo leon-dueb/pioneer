@@ -4,6 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getAccountingFolder, setAccountingFolder, initStores } from './stores'
 import { initDB, closeDB } from './db'
+import { registerSettingsHandlers } from './ipc/settings'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -81,6 +82,9 @@ async function bootstrap(): Promise<void> {
   // Initialize stores and database
   initStores(accountingFolder)
   initDB(accountingFolder)
+
+  // Register all IPC handlers after stores are initialized
+  registerSettingsHandlers()
 
   // Create the main window
   createWindow()
