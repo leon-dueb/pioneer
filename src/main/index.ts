@@ -1,13 +1,14 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, dialog } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { getAccountingFolder, setAccountingFolder, initStores } from './stores'
+import { initDB, closeDB } from './db'
 
 function createWindow(): void {
-  // Create the browser window.
   const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
+    width: 1200,
+    height: 800,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -26,8 +27,7 @@ function createWindow(): void {
     return { action: 'deny' }
   })
 
-  // HMR for renderer base on electron-vite cli.
-  // Load the remote URL for development or the local html file for production.
+  // HMR for renderer based on electron-vite cli.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -35,40 +35,81 @@ function createWindow(): void {
   }
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-// Some APIs can only be used after this event occurs.
-app.whenReady().then(() => {
-  // Set app user model id for windows
-  electronApp.setAppUserModelId('com.electron')
+/**
+ * Show folder picker dialog for onboarding.
+ * Returns selected folder path, or null if cancelled.
+ */
+async function showFolderPicker(): Promise<string | null> {
+  const result = await dialog.showOpenDialog({
+    title: 'Buchhaltungsordner wählen',
+    message: 'Wähle oder erstelle einen Ordner für deine Buchhaltungsdaten.',
+    buttonLabel: 'Ordner wählen',
+    properties: ['openDirectory', 'createDirectory']
+  })
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
+  if (result.canceled || result.filePaths.length === 0) {
+    return null
+  }
+
+  return result.filePaths[0]
+}
+
+/**
+ * Bootstrap sequence:
+ * 1. Check bootstrapStore for accounting_folder
+ * 2. If null → show folder picker dialog
+ * 3. Init per-folder stores
+ * 4. Init database
+ * 5. Create window
+ */
+async function bootstrap(): Promise<void> {
+  let accountingFolder = getAccountingFolder()
+
+  // Onboarding: first-time setup
+  if (!accountingFolder) {
+    accountingFolder = await showFolderPicker()
+
+    if (!accountingFolder) {
+      // User cancelled — quit app
+      app.quit()
+      return
+    }
+
+    setAccountingFolder(accountingFolder)
+  }
+
+  // Initialize stores and database
+  initStores(accountingFolder)
+  initDB(accountingFolder)
+
+  // Create the main window
+  createWindow()
+}
+
+// ─── App Lifecycle ───────────────────────────────────────────────
+
+app.whenReady().then(() => {
+  electronApp.setAppUserModelId('com.pioneer')
+
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'))
+  bootstrap()
 
-  createWindow()
-
-  app.on('activate', function () {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      bootstrap()
+    }
   })
 })
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
   }
 })
 
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.
+app.on('will-quit', () => {
+  closeDB()
+})

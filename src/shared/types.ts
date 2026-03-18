@@ -1,0 +1,148 @@
+// src/shared/types.ts — imported by both main and renderer via preload
+
+// ─── Enums / Unions ──────────────────────────────────────────────
+
+export type TransactionType =
+  | 'income'
+  | 'expense'
+  | 'capital_expenditure'
+  | 'private_einlage'
+  | 'private_entnahme'
+
+export type AccountType = 'business' | 'private'
+
+export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'cancelled'
+
+export type AssetStatus = 'active' | 'sold' | 'disposed'
+
+// ─── Database Entities ───────────────────────────────────────────
+
+export interface Transaction {
+  id: number
+  date: string
+  amount: number
+  type: TransactionType
+  business_use_percent: number
+  category_name: string | null
+  is_deductible: number
+  account_name: string | null
+  account_type: AccountType | null
+  invoice_id: number | null
+  project_id: string | null
+  description: string | null
+  notes: string | null
+  file_path: string | null
+  ocr_raw: string | null
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface Customer {
+  id: number
+  name: string
+  email: string | null
+  phone: string | null
+  street: string | null
+  street_number: string | null
+  zip: string | null
+  city: string | null
+  country: string
+  notes: string | null
+  is_active: number
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface Invoice {
+  id: number
+  number: string
+  customer_id: number
+  date: string
+  due_date: string | null
+  status: InvoiceStatus
+  total: number
+  currency: string
+  notes: string | null
+  pdf_path: string | null
+  project_id: string | null
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface InvoiceItem {
+  id: number
+  invoice_id: number
+  description: string
+  quantity: number
+  unit: string | null
+  unit_price: number
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface Asset {
+  id: number
+  name: string
+  purchase_price: number
+  purchase_date: string
+  useful_life_years: number
+  business_use_percent: number
+  description: string | null
+  status: AssetStatus
+  sold_at: string | null
+  sale_price: number | null
+  transaction_id: number | null
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface YearEndSnapshot {
+  year: number
+  bank_balance: number
+  receivables_end: number | null
+  supplier_payables: number
+  finalized_at: string | null
+  notes: string | null
+}
+
+// ─── Store Types ─────────────────────────────────────────────────
+
+export interface BootstrapConfig {
+  accounting_folder: string | null
+}
+
+export interface Account {
+  name: string
+  type: AccountType
+  is_default: boolean
+}
+
+export interface Settings {
+  company: {
+    name: string
+    street: string
+    street_number: string
+    zip: string
+    city: string
+    country: string
+    email: string
+    phone: string
+    iban: string
+  }
+  accounts: Account[]
+  app: {
+    language: string
+    active_year: number
+    auto_backup: boolean
+  }
+}
+
+export interface Category {
+  name: string
+  is_deductible: boolean
+}
+
+export interface Project {
+  id: string
+  name: string
+}
