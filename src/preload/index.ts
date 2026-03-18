@@ -1,8 +1,71 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import type {
+  Settings,
+  Customer,
+  Transaction,
+  Invoice,
+  Asset,
+  YearEndSnapshot
+} from '../shared/types'
 
 // Custom APIs for renderer
-const api = {}
+const api = {
+  settings: {
+    get: () => ipcRenderer.invoke('settings:get'),
+    setCompany: (companyData: Partial<Settings['company']>) =>
+      ipcRenderer.invoke('settings:setCompany', companyData),
+    setAccounts: (accounts: Settings['accounts']) =>
+      ipcRenderer.invoke('settings:setAccounts', accounts),
+    setActiveYear: (year: number) => ipcRenderer.invoke('settings:setActiveYear', year)
+  },
+  customers: {
+    list: () => ipcRenderer.invoke('customers:list'),
+    get: (id: number) => ipcRenderer.invoke('customers:get', id),
+    create: (data: Omit<Customer, 'id' | 'created_at' | 'deleted_at'>) =>
+      ipcRenderer.invoke('customers:create', data),
+    update: (id: number, data: Partial<Customer>) =>
+      ipcRenderer.invoke('customers:update', id, data),
+    softDelete: (id: number) => ipcRenderer.invoke('customers:softDelete', id)
+  },
+  transactions: {
+    list: (year: number) => ipcRenderer.invoke('transactions:list', year),
+    create: (data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>) =>
+      ipcRenderer.invoke('transactions:create', data),
+    update: (id: number, data: Partial<Transaction>) =>
+      ipcRenderer.invoke('transactions:update', id, data),
+    softDelete: (id: number) => ipcRenderer.invoke('transactions:softDelete', id)
+  },
+  invoices: {
+    list: () => ipcRenderer.invoke('invoices:list'),
+    get: (id: number) => ipcRenderer.invoke('invoices:get', id),
+    create: (data: Omit<Invoice, 'id' | 'created_at' | 'deleted_at'>) =>
+      ipcRenderer.invoke('invoices:create', data),
+    update: (id: number, data: Partial<Invoice>) => ipcRenderer.invoke('invoices:update', id, data),
+    softDelete: (id: number) => ipcRenderer.invoke('invoices:softDelete', id)
+  },
+  assets: {
+    list: () => ipcRenderer.invoke('assets:list'),
+    get: (id: number) => ipcRenderer.invoke('assets:get', id),
+    create: (
+      data: Omit<
+        Asset,
+        'id' | 'created_at' | 'deleted_at' | 'status' | 'sold_at' | 'sale_price' | 'transaction_id'
+      >
+    ) => ipcRenderer.invoke('assets:create', data),
+    update: (id: number, data: Partial<Asset>) => ipcRenderer.invoke('assets:update', id, data),
+    softDelete: (id: number) => ipcRenderer.invoke('assets:softDelete', id),
+    sell: (id: number, date: string, price: number) =>
+      ipcRenderer.invoke('assets:sell', id, date, price)
+  },
+  yearEnd: {
+    get: (year: number) => ipcRenderer.invoke('yearEnd:get', year),
+    upsert: (year: number, data: Partial<YearEndSnapshot>) =>
+      ipcRenderer.invoke('yearEnd:upsert', year, data),
+    finalize: (year: number) => ipcRenderer.invoke('yearEnd:finalize', year),
+    unfinalize: (year: number) => ipcRenderer.invoke('yearEnd:unfinalize', year)
+  }
+}
 
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
