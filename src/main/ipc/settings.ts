@@ -1,5 +1,5 @@
-import { ipcMain } from 'electron'
-import { getSettingsStore } from '../stores'
+import { ipcMain, app } from 'electron'
+import { getSettingsStore, resetAccountingFolder } from '../stores'
 import type { Settings } from '../../shared/types'
 
 export function registerSettingsHandlers(): void {
@@ -21,5 +21,11 @@ export function registerSettingsHandlers(): void {
   ipcMain.handle('settings:setActiveYear', (_, year: number) => {
     const store = getSettingsStore()
     store.set('app.active_year', year)
+  })
+
+  ipcMain.handle('settings:resetFolder', () => {
+    resetAccountingFolder()
+    app.relaunch()
+    app.quit()
   })
 }

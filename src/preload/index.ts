@@ -17,7 +17,8 @@ const api = {
       ipcRenderer.invoke('settings:setCompany', companyData),
     setAccounts: (accounts: Settings['accounts']) =>
       ipcRenderer.invoke('settings:setAccounts', accounts),
-    setActiveYear: (year: number) => ipcRenderer.invoke('settings:setActiveYear', year)
+    setActiveYear: (year: number) => ipcRenderer.invoke('settings:setActiveYear', year),
+    resetFolder: () => ipcRenderer.invoke('settings:resetFolder')
   },
   customers: {
     list: () => ipcRenderer.invoke('customers:list'),

@@ -27,13 +27,13 @@ Accounts have `type: "business" | "private"` and one `is_default: true`.
 
 ## Transaction Types
 
-| type | Formular 14 | Private Account |
-|---|---|---|
-| income | Einnahmen: SUM(amount) | — |
-| expense | If deductible: SUM(amount * bup/100) | If account_type='private': implicit Einlage |
-| capital_expenditure | — (only via depreciation) | If account_type='private': implicit Einlage |
-| private_einlage | — | Einlage: SUM(amount) |
-| private_entnahme | — | Entnahme: SUM(amount) |
+| type                | Formular 14                           | Private Account                             |
+| ------------------- | ------------------------------------- | ------------------------------------------- |
+| income              | Einnahmen: SUM(amount)                | —                                           |
+| expense             | If deductible: SUM(amount \* bup/100) | If account_type='private': implicit Einlage |
+| capital_expenditure | — (only via depreciation)             | If account_type='private': implicit Einlage |
+| private_einlage     | —                                     | Einlage: SUM(amount)                        |
+| private_entnahme    | —                                     | Entnahme: SUM(amount)                       |
 
 ---
 
@@ -129,13 +129,13 @@ First-year alert: if no prior-year snapshot exists, user must create one explici
 
 ## Legal Reference
 
-| Rule | Source |
-|---|---|
-| Simplified bookkeeping required | Art. 957 Abs. 2 OR |
-| Cash-basis (Ist-Methode) | Standard for simplified bookkeeping |
-| 10-year retention | OR |
-| Linear depreciation accepted | Steuerpraxis TG, ESTV guidelines |
-| < CHF 1'000 immediate write-off | Common practice, accepted by TG |
+| Rule                            | Source                                    |
+| ------------------------------- | ----------------------------------------- |
+| Simplified bookkeeping required | Art. 957 Abs. 2 OR                        |
+| Cash-basis (Ist-Methode)        | Standard for simplified bookkeeping       |
+| 10-year retention               | OR                                        |
+| Linear depreciation accepted    | Steuerpraxis TG, ESTV guidelines          |
+| < CHF 1'000 immediate write-off | Common practice, accepted by TG           |
 | Taxes/AHV not deductible in F14 | Steuerrecht (deducted on Steuererklärung) |
-| QR invoice SPS v2.3 | SIX, since 22.11.2025 |
-| No VAT (< CHF 100k revenue) | MWSTG Art. 10 |
+| QR invoice SPS v2.3             | SIX, since 22.11.2025                     |
+| No VAT (< CHF 100k revenue)     | MWSTG Art. 10                             |

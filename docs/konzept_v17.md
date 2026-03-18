@@ -7,22 +7,22 @@
 
 ## Änderungen gegenüber v16
 
-| # | Änderung | Art |
-|---|---|---|
-| 1 | **AHV-Maximalsatz korrigiert** — 10.10% → 10.00% (10.10% war fälschlicherweise aus Arbeitnehmer-Sätzen 8.7+1.4+0.5 addiert; für Selbständigerwerbende gilt eine eigene Skala mit Maximum 10.00%) | Sachfehler |
-| 2 | **FAK Thurgau korrigiert** — ~1.60% → 1.30% (aktueller Satz für Selbständigerwerbende im Kanton Thurgau, Stand 2026) | Sachfehler |
-| 3 | **`year_end` aus settings.json entfernt, neue DB-Tabelle `year_end_snapshots`** — Finanzdaten gehören in die Datenbank, nicht in eine Config-Datei. Löst gleichzeitig den Receivables-Query-Bug (bezahlte Rechnungen verloren ihren `sent`-Status und fielen aus dem Kundenguthaben-Query) | Strukturänderung |
-| 4 | **CHECK constraints auf alle Enum-Felder** — `type`, `status`, `account_type` werden auf DB-Ebene validiert | DB-Verbesserung |
-| 5 | **Schema-Versionierung via PRAGMA user_version** — neuer Abschnitt für Migrationen | Neuer Abschnitt |
-| 6 | **Indexes definiert** — für `transactions.date`, `transactions.invoice_id`, `invoices.status`, `invoices.customer_id` | DB-Verbesserung |
-| 7 | **Formular 14 Sektion B: Privatanteile aufgefächert** — Formular-Tab zeigt jetzt Brutto-Unkosten minus Privatanteile, wie das Formular es strukturell erwartet | Steuerliche Korrektheit |
-| 8 | **Abschreibung im Verkaufsjahr = volles Jahr** — explizit dokumentiert | Lücke geschlossen |
-| 9 | **Build-Pipeline festgelegt: electron-vite** — inklusive Ordnerstruktur und native Rebuild für better-sqlite3 | Neuer Abschnitt |
-| 10 | **swissqrbill v4 API korrigiert** — `reference: { type: 'NON' }` existiert nicht; für NON wird das `reference`-Feld weggelassen | Sachfehler |
-| 11 | **Formular-Beträge in ganzen Franken** — Wegleitung Thurgau verlangt Rundung auf ganze Franken im Formular 14 | Steuerliche Korrektheit |
-| 12 | **Backup-Retention-Policy** — 30 tägliche + 12 monatliche Backups, Rest automatisch gelöscht | Neuer Abschnitt |
-| 13 | **AHV-Beitragspflicht-Datum entfernt** — kein festes Datum mehr im Konzept; abhängig von Geburtsjahr und Anmeldung bei Ausgleichskasse | Korrektur |
-| 14 | **Verifikationsbeispiele an neue Logik angepasst** — Abschnitt 15 verwendet jetzt `year_end_snapshots` statt JSON | Konsistenz |
+| #   | Änderung                                                                                                                                                                                                                                                                                   | Art                     |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| 1   | **AHV-Maximalsatz korrigiert** — 10.10% → 10.00% (10.10% war fälschlicherweise aus Arbeitnehmer-Sätzen 8.7+1.4+0.5 addiert; für Selbständigerwerbende gilt eine eigene Skala mit Maximum 10.00%)                                                                                           | Sachfehler              |
+| 2   | **FAK Thurgau korrigiert** — ~1.60% → 1.30% (aktueller Satz für Selbständigerwerbende im Kanton Thurgau, Stand 2026)                                                                                                                                                                       | Sachfehler              |
+| 3   | **`year_end` aus settings.json entfernt, neue DB-Tabelle `year_end_snapshots`** — Finanzdaten gehören in die Datenbank, nicht in eine Config-Datei. Löst gleichzeitig den Receivables-Query-Bug (bezahlte Rechnungen verloren ihren `sent`-Status und fielen aus dem Kundenguthaben-Query) | Strukturänderung        |
+| 4   | **CHECK constraints auf alle Enum-Felder** — `type`, `status`, `account_type` werden auf DB-Ebene validiert                                                                                                                                                                                | DB-Verbesserung         |
+| 5   | **Schema-Versionierung via PRAGMA user_version** — neuer Abschnitt für Migrationen                                                                                                                                                                                                         | Neuer Abschnitt         |
+| 6   | **Indexes definiert** — für `transactions.date`, `transactions.invoice_id`, `invoices.status`, `invoices.customer_id`                                                                                                                                                                      | DB-Verbesserung         |
+| 7   | **Formular 14 Sektion B: Privatanteile aufgefächert** — Formular-Tab zeigt jetzt Brutto-Unkosten minus Privatanteile, wie das Formular es strukturell erwartet                                                                                                                             | Steuerliche Korrektheit |
+| 8   | **Abschreibung im Verkaufsjahr = volles Jahr** — explizit dokumentiert                                                                                                                                                                                                                     | Lücke geschlossen       |
+| 9   | **Build-Pipeline festgelegt: electron-vite** — inklusive Ordnerstruktur und native Rebuild für better-sqlite3                                                                                                                                                                              | Neuer Abschnitt         |
+| 10  | **swissqrbill v4 API korrigiert** — `reference: { type: 'NON' }` existiert nicht; für NON wird das `reference`-Feld weggelassen                                                                                                                                                            | Sachfehler              |
+| 11  | **Formular-Beträge in ganzen Franken** — Wegleitung Thurgau verlangt Rundung auf ganze Franken im Formular 14                                                                                                                                                                              | Steuerliche Korrektheit |
+| 12  | **Backup-Retention-Policy** — 30 tägliche + 12 monatliche Backups, Rest automatisch gelöscht                                                                                                                                                                                               | Neuer Abschnitt         |
+| 13  | **AHV-Beitragspflicht-Datum entfernt** — kein festes Datum mehr im Konzept; abhängig von Geburtsjahr und Anmeldung bei Ausgleichskasse                                                                                                                                                     | Korrektur               |
+| 14  | **Verifikationsbeispiele an neue Logik angepasst** — Abschnitt 15 verwendet jetzt `year_end_snapshots` statt JSON                                                                                                                                                                          | Konsistenz              |
 
 ---
 
@@ -54,19 +54,19 @@ Beträge im Formular 14 werden in ganzen Franken eingesetzt (Rundung). Rappenbet
 
 ## 2. Tech-Stack
 
-| Bereich | Entscheid | Begründung |
-|---|---|---|
-| Framework | **Electron** | Ausgereift, direkter Filesystem-Zugriff via Node.js |
-| Build-Tool | **electron-vite** | Vite-Integration für Electron; definiert Ordnerstruktur (main/, preload/, renderer/) |
-| Frontend | Vue.js + Vite | Komponentenbasiert, schnell |
-| Styling | Tailwind CSS v4 | Keine `tailwind.config.js`, alles via CSS (`@theme`, `@layer`) |
-| Komponenten | shadcn/vue | Nur v4-kompatible Snippets verwenden |
-| Datenbank | SQLite via `better-sqlite3` | Einzelne lokale Datei, jahresübergreifend, synchron |
-| Config | `electron-store` | Atomares Schreiben, Schema-Validierung, automatische Defaults |
-| OCR & AI | Google Gemini 2.5 Flash | Multimodal, präzise für Belege |
-| QR-Rechnung | npm `swissqrbill` (v4.x) | SPS v2.3 konform, Referenztyp NON |
-| PDF Berichte | Electron `printToPDF()` | Für Jahresabschluss und Beilagen |
-| Excel-Export | SheetJS (`xlsx` npm) | Portabilität |
+| Bereich      | Entscheid                   | Begründung                                                                           |
+| ------------ | --------------------------- | ------------------------------------------------------------------------------------ |
+| Framework    | **Electron**                | Ausgereift, direkter Filesystem-Zugriff via Node.js                                  |
+| Build-Tool   | **electron-vite**           | Vite-Integration für Electron; definiert Ordnerstruktur (main/, preload/, renderer/) |
+| Frontend     | Vue.js + Vite               | Komponentenbasiert, schnell                                                          |
+| Styling      | Tailwind CSS v4             | Keine `tailwind.config.js`, alles via CSS (`@theme`, `@layer`)                       |
+| Komponenten  | shadcn/vue                  | Nur v4-kompatible Snippets verwenden                                                 |
+| Datenbank    | SQLite via `better-sqlite3` | Einzelne lokale Datei, jahresübergreifend, synchron                                  |
+| Config       | `electron-store`            | Atomares Schreiben, Schema-Validierung, automatische Defaults                        |
+| OCR & AI     | Google Gemini 2.5 Flash     | Multimodal, präzise für Belege                                                       |
+| QR-Rechnung  | npm `swissqrbill` (v4.x)    | SPS v2.3 konform, Referenztyp NON                                                    |
+| PDF Berichte | Electron `printToPDF()`     | Für Jahresabschluss und Beilagen                                                     |
+| Excel-Export | SheetJS (`xlsx` npm)        | Portabilität                                                                         |
 
 **Zwei PDF-Pfade, nicht mischen:** QR-Rechnungen via `swissqrbill` + PDFKit (SIX-Dimensionsvorgaben: Zahlungspart 148×105mm). Jahresabschluss via `printToPDF()`. Nie mischen.
 
@@ -190,9 +190,14 @@ Die Bereinigung läuft nach dem Erstellen des neuen Backups, asynchron im Hinter
     "active_year": 2026
   },
   "accounts": [
-    { "name": "PostFinance Business", "iban": "CH56 0483 5012 3456 7800 9", "type": "business", "is_default": true },
-    { "name": "TKB Privat",           "iban": null, "type": "private", "is_default": false },
-    { "name": "Revolut",              "iban": null, "type": "private", "is_default": false }
+    {
+      "name": "PostFinance Business",
+      "iban": "CH56 0483 5012 3456 7800 9",
+      "type": "business",
+      "is_default": true
+    },
+    { "name": "TKB Privat", "iban": null, "type": "private", "is_default": false },
+    { "name": "Revolut", "iban": null, "type": "private", "is_default": false }
   ]
 }
 ```
@@ -270,13 +275,13 @@ CREATE INDEX idx_transactions_invoice ON transactions(invoice_id);
 
 **Typ-Matrix:**
 
-| type | E&A-Ansicht | Formular 14 | Privatentnahmen/-einlagen |
-|---|---|---|---|
-| `income` | grün | Einnahmen: `SUM(amount)` | — |
-| `expense` | rot | Geschäftsunkosten: `SUM(ROUND(amount × bup/100, 2))` wenn `is_deductible=1` | Einlage wenn `account_type='private'` |
-| `capital_expenditure` | grau | — (nur via Abschreibung) | Einlage wenn `account_type='private'` |
-| `private_einlage` | lila | — | Einlage: `SUM(amount)` |
-| `private_entnahme` | lila | — | Entnahme: `SUM(amount)` |
+| type                  | E&A-Ansicht | Formular 14                                                                 | Privatentnahmen/-einlagen             |
+| --------------------- | ----------- | --------------------------------------------------------------------------- | ------------------------------------- |
+| `income`              | grün        | Einnahmen: `SUM(amount)`                                                    | —                                     |
+| `expense`             | rot         | Geschäftsunkosten: `SUM(ROUND(amount × bup/100, 2))` wenn `is_deductible=1` | Einlage wenn `account_type='private'` |
+| `capital_expenditure` | grau        | — (nur via Abschreibung)                                                    | Einlage wenn `account_type='private'` |
+| `private_einlage`     | lila        | —                                                                           | Einlage: `SUM(amount)`                |
+| `private_entnahme`    | lila        | —                                                                           | Entnahme: `SUM(amount)`               |
 
 ---
 
@@ -329,11 +334,13 @@ CREATE INDEX idx_invoices_customer ON invoices(customer_id);
 ```
 
 **Status-Übergänge:**
+
 ```
 draft → sent → paid
   ↓       ↓
 cancelled cancelled
 ```
+
 - `overdue`: kein DB-Status. Wird live berechnet: `status='sent' AND due_date < today`.
 - `draft → paid` direkt: verboten.
 - `paid` ist read-only (Lock). Änderung nur via "Zahlung rückgängig".
@@ -566,15 +573,15 @@ CREATE INDEX IF NOT EXISTS idx_invoices_customer ON invoices(customer_id);
 Die DB nutzt `PRAGMA user_version` zur Versionsverwaltung. Beim App-Start prüft der Main Process die aktuelle Version und führt fehlende Migrationen sequenziell aus.
 
 ```javascript
-const CURRENT_SCHEMA_VERSION = 1;
+const CURRENT_SCHEMA_VERSION = 1
 
 function migrateDB(db) {
-  const version = db.pragma('user_version', { simple: true });
+  const version = db.pragma('user_version', { simple: true })
 
   if (version < 1) {
     // Initiales Schema erstellen (das vollständige CREATE-Script oben)
-    db.exec(initialSchema);
-    db.pragma(`user_version = 1`);
+    db.exec(initialSchema)
+    db.pragma(`user_version = 1`)
   }
 
   // Zukünftige Migrationen:
@@ -593,6 +600,7 @@ Jede Migration läuft in einer Transaktion. Bei Fehler: Rollback, App zeigt Fehl
 Rechnungen mit `status = 'paid'` sind in der UI vollständig read-only (Positionen, Total, Kunde, Datum). Bearbeitung ist nur möglich nach "Zahlung rückgängig".
 
 **"Als bezahlt markieren":**
+
 1. Dialog öffnet sich: Datum, Betrag, Konto
 2. App prüft: Betrag >= `invoice.total`? Falls nicht: Fehler, kein Speichern.
 3. Neue `income`-Transaktion mit `invoice_id`, `project_id` der Rechnung
@@ -600,6 +608,7 @@ Rechnungen mit `status = 'paid'` sind in der UI vollständig read-only (Position
 5. Rechnung wird read-only
 
 **"Zahlung rückgängig":**
+
 1. Bestätigungs-Dialog
 2. Verknüpfte `income`-Transaktion: `deleted_at = CURRENT_TIMESTAMP` (Soft Delete)
 3. `invoices.status = 'sent'`
@@ -615,7 +624,7 @@ Soft Delete ist ausschliesslich für `status='draft'` und `status='cancelled'` e
 
 ### Fremdwährungsbelege
 
-Wird ein Beleg in EUR (oder anderer Währung) gescannt, zeigt die UI den OCR-erkannten Betrag und eine explizite Warnung: *"Fremdwährung erkannt. Bitte gib den CHF-Betrag laut Bankauszug ein."* Die DB speichert ausschliesslich den eingegebenen CHF-Betrag.
+Wird ein Beleg in EUR (oder anderer Währung) gescannt, zeigt die UI den OCR-erkannten Betrag und eine explizite Warnung: _"Fremdwährung erkannt. Bitte gib den CHF-Betrag laut Bankauszug ein."_ Die DB speichert ausschliesslich den eingegebenen CHF-Betrag.
 
 ### Asset-Verkauf
 
@@ -634,40 +643,40 @@ Referenztyp NON (ohne Referenz). Strukturierte Adressen Pflicht (SPS v2.3 ab 22.
 **IBAN-Prüfung beim ersten Start:** QR-IBANs (IID 30000–31999) sind mit NON nicht kombinierbar. App prüft und zeigt Warnung.
 
 ```javascript
-import { createWriteStream } from 'node:fs';
-import PDFDocument from 'pdfkit';
-import { SwissQRBill } from 'swissqrbill/pdf';
+import { createWriteStream } from 'node:fs'
+import PDFDocument from 'pdfkit'
+import { SwissQRBill } from 'swissqrbill/pdf'
 
 const data = {
   currency: 'CHF',
   amount: invoice.total,
   creditor: {
-    name:           settings.company.name,
-    address:        settings.company.street,
+    name: settings.company.name,
+    address: settings.company.street,
     buildingNumber: settings.company.street_number,
-    zip:            parseInt(settings.company.zip),
-    city:           settings.company.city,
-    country:        settings.company.country,
-    account:        defaultAccount.iban
+    zip: parseInt(settings.company.zip),
+    city: settings.company.city,
+    country: settings.company.country,
+    account: defaultAccount.iban
   },
   debtor: {
-    name:           customer.name,
-    address:        customer.street,
+    name: customer.name,
+    address: customer.street,
     buildingNumber: customer.street_number,
-    zip:            parseInt(customer.zip),
-    city:           customer.city,
-    country:        customer.country
+    zip: parseInt(customer.zip),
+    city: customer.city,
+    country: customer.country
   }
   // Kein reference-Feld = NON (ohne Referenz).
   // swissqrbill v4 leitet den Referenztyp automatisch ab:
   // QR-IBAN → QRR erwartet, regulärer IBAN ohne reference → NON.
-};
+}
 
-const pdf = new PDFDocument({ size: 'A4' });
-const qrBill = new SwissQRBill(data);
-qrBill.attachTo(pdf);
-pdf.pipe(createWriteStream(outputPath));
-pdf.end();
+const pdf = new PDFDocument({ size: 'A4' })
+const qrBill = new SwissQRBill(data)
+qrBill.attachTo(pdf)
+pdf.pipe(createWriteStream(outputPath))
+pdf.end()
 ```
 
 ---
@@ -677,6 +686,7 @@ pdf.end();
 **Modell:** Gemini 2.5 Flash.
 
 **Prompt:**
+
 ```
 Analysiere diesen Beleg und extrahiere folgende Felder als JSON:
 { "date": "YYYY-MM-DD", "amount": 12.50, "vendor": "Migros", "currency": "CHF" }
@@ -684,6 +694,7 @@ Wenn ein Feld nicht erkennbar ist, setze null. Gib nur das JSON zurück, nichts 
 ```
 
 **Workflow:**
+
 1. Drag & Drop oder Datei-Picker → Base64 → Gemini API
 2. JSON-Antwort füllt Datum, Betrag, Vendor vor (User muss immer bestätigen)
 3. Bei Fremdwährung: Warnung + CHF-Feld-Override
@@ -696,13 +707,13 @@ Wenn ein Feld nicht erkennbar ist, setze null. Gib nur das JSON zurück, nichts 
 
 Ablage: `{JAHR}/Export_{DATUM}.xlsx`
 
-| Sheet | Inhalt |
-|---|---|
-| Transaktionen | date, type, category_name, account_name, amount, business_use_percent, amount_effective, description, notes, file_path, is_deductible, project_name |
-| Rechnungen | number, customer, date, due_date, status, total, pdf_path, project_name |
-| Rechnungspositionen | invoice_number, description, quantity, unit, unit_price, total |
-| Assets | name, purchase_price, purchase_date, useful_life_years, business_use_percent, status, annual_depreciation, business_book_value_current |
-| Kunden | name, email, phone, address |
+| Sheet               | Inhalt                                                                                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Transaktionen       | date, type, category_name, account_name, amount, business_use_percent, amount_effective, description, notes, file_path, is_deductible, project_name |
+| Rechnungen          | number, customer, date, due_date, status, total, pdf_path, project_name                                                                             |
+| Rechnungspositionen | invoice_number, description, quantity, unit, unit_price, total                                                                                      |
+| Assets              | name, purchase_price, purchase_date, useful_life_years, business_use_percent, status, annual_depreciation, business_book_value_current              |
+| Kunden              | name, email, phone, address                                                                                                                         |
 
 ---
 
@@ -859,7 +870,7 @@ Geschäftsausgaben (Ziffer 4f)                     780
 Gewinn (Ziffer 5)                               1'974
 ```
 
-**Beiblatt zu Ziffer 4f:** Wenn `supplier_payables > 0`, muss dem Steuerformular ein Beiblatt beigelegt werden mit der Erläuterung: *"In Ziffer 4f enthalten: Korrektur Lieferantenverbindlichkeiten Ende {year} CHF X / Ende {year-1} CHF Y = Differenz CHF Z."* Die App druckt dieses Beiblatt automatisch im PDF-Export mit.
+**Beiblatt zu Ziffer 4f:** Wenn `supplier_payables > 0`, muss dem Steuerformular ein Beiblatt beigelegt werden mit der Erläuterung: _"In Ziffer 4f enthalten: Korrektur Lieferantenverbindlichkeiten Ende {year} CHF X / Ende {year-1} CHF Y = Differenz CHF Z."_ Die App druckt dieses Beiblatt automatisch im PDF-Export mit.
 
 **Herleitung der Brutto-Ausgaben für Ziffer 4f:** Das Formular ist so strukturiert, dass unter 4f die vollen Unkosten stehen und darunter die Privatanteile abgezogen werden. Wenn die App die Effektivbeträge direkt einsetzt und Privatanteile = 0 zeigt, passt das nicht zur Formularstruktur und könnte bei einer Prüfung Rückfragen auslösen. Darum: Bruttobetrag in 4f, Privatanteile als Abzug, Netto als "Verbleiben als Geschäftsunkosten".
 
@@ -876,7 +887,7 @@ Aufschlüsselung (Maximalsatz für Selbständigerwerbende):
   Verwaltungskosten: 3-5% auf die AHV-Beiträge (kassenabhängig)
 ```
 
-Hinweis in UI: *"Provisorisch. Massgebend ist der Bescheid der Ausgleichskasse."*
+Hinweis in UI: _"Provisorisch. Massgebend ist der Bescheid der Ausgleichskasse."_
 
 Der AHV-Kalkulator ist ein Schätzwerkzeug, nicht Teil des Steuerformulars. Er nimmt den Gewinn aus Tab 6, rechnet die AHV-Beiträge auf (weil diese vom steuerbaren Einkommen abgezogen werden dürfen, berechnet die Ausgleichskasse sie auf dem Bruttoeinkommen), und zeigt den geschätzten Beitrag.
 
@@ -906,19 +917,19 @@ Manuell: Neuen `year_end_snapshots`-Eintrag für das aktuelle Jahr anlegen (bank
 
 ## 15. Rechtliche Grundlagen
 
-| Thema | Regel |
-|---|---|
-| Buchführungspflicht | Art. 957 Abs. 2 OR: Einnahmen-Ausgaben-Rechnung + Vermögenslage |
-| Buchführungsmethode | Ist-Methode: Buchung nur bei effektivem Geldfluss |
-| Abschreibungen | Linear. Unter CHF 1'000 Sofortabzug als Faustregel zulässig |
-| Aufbewahrungspflicht | 10 Jahre für alle Belege und Rechnungen |
-| Nicht abzugsfähig | Einkommenssteuer, Vermögenssteuer, AHV-Beiträge |
-| QR-Rechnung | SPS v2.3 (ab 22.11.2025), strukturierte Adressen Pflicht, Referenztyp NON |
-| MwSt | Nicht registriert (Umsatz < CHF 100'000) |
-| AHV | Beitragspflicht gemäss Anmeldung bei Ausgleichskasse; Satz 5.371%-10.00% + FAK TG 1.30% |
-| Steuerformular | Kanton Thurgau Formular 14, Sektion B (ohne kaufmännische Buchhaltung) |
-| Formular-Beträge | Ganze Franken (gerundet), ausser in Detailbeilagen |
-| Beilagen | Einnahmen/Ausgaben-Aufstellung, Vermögenslage, Abschreibungstabelle, Privatkonto |
+| Thema                | Regel                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| Buchführungspflicht  | Art. 957 Abs. 2 OR: Einnahmen-Ausgaben-Rechnung + Vermögenslage                         |
+| Buchführungsmethode  | Ist-Methode: Buchung nur bei effektivem Geldfluss                                       |
+| Abschreibungen       | Linear. Unter CHF 1'000 Sofortabzug als Faustregel zulässig                             |
+| Aufbewahrungspflicht | 10 Jahre für alle Belege und Rechnungen                                                 |
+| Nicht abzugsfähig    | Einkommenssteuer, Vermögenssteuer, AHV-Beiträge                                         |
+| QR-Rechnung          | SPS v2.3 (ab 22.11.2025), strukturierte Adressen Pflicht, Referenztyp NON               |
+| MwSt                 | Nicht registriert (Umsatz < CHF 100'000)                                                |
+| AHV                  | Beitragspflicht gemäss Anmeldung bei Ausgleichskasse; Satz 5.371%-10.00% + FAK TG 1.30% |
+| Steuerformular       | Kanton Thurgau Formular 14, Sektion B (ohne kaufmännische Buchhaltung)                  |
+| Formular-Beträge     | Ganze Franken (gerundet), ausser in Detailbeilagen                                      |
+| Beilagen             | Einnahmen/Ausgaben-Aufstellung, Vermögenslage, Abschreibungstabelle, Privatkonto        |
 
 ---
 
@@ -931,6 +942,7 @@ Dieser Abschnitt beweist an konkreten Zahlen, dass alle kritischen Workflows kor
 ### Szenario: Steuerjahr 2026
 
 **Stammdaten:**
+
 - Kunde: KrimiDating GmbH
 - Asset: MacBook Air, gekauft 01.03.2026, CHF 1'800, BUP 80%, 4 Jahre Nutzungsdauer
 - 2 Rechnungen, diverse Ausgaben
@@ -1032,6 +1044,7 @@ implizite Privateinlage     = ROUND(180.00 × 70 / 100, 2) = 126.00
 **Tab 2 Query (Geschäftsunkosten):** `SUM(180 × 70/100)` = CHF 126.00 ✓
 
 **Tab 4 Query (implizite Einlagen):**
+
 ```sql
 SELECT ROUND(SUM(amount * business_use_percent / 100.0), 2)
 FROM transactions
@@ -1054,12 +1067,12 @@ annual_depreciation = ROUND(1440 / 4, 2) = 360.00
 ```
 
 | Jahr | years_elapsed | total_depreciated_bis_Vorjahr | depreciation_this_year | business_book_value |
-|------|--------------|-------------------------------|------------------------|---------------------|
-| 2026 | 1            | 0.00                          | 360.00                 | 1080.00             |
-| 2027 | 2            | 360.00                        | 360.00                 | 720.00              |
-| 2028 | 3            | 720.00                        | 360.00                 | 360.00              |
-| 2029 | 4            | 1080.00                       | 360.00                 | 0.00                |
-| 2030 | 5            | 1440.00 (= base)              | 0.00                   | 0.00                |
+| ---- | ------------- | ----------------------------- | ---------------------- | ------------------- |
+| 2026 | 1             | 0.00                          | 360.00                 | 1080.00             |
+| 2027 | 2             | 360.00                        | 360.00                 | 720.00              |
+| 2028 | 3             | 720.00                        | 360.00                 | 360.00              |
+| 2029 | 4             | 1080.00                       | 360.00                 | 0.00                |
+| 2030 | 5             | 1440.00 (= base)              | 0.00                   | 0.00                |
 
 `MIN(360, MAX(0, 1440 - 1080)) = MIN(360, 360) = 360` für 2029 ✓  
 `MIN(360, MAX(0, 1440 - 1440)) = MIN(360, 0) = 0` für 2030 ✓ (kein Überschreiten der Basis)
@@ -1072,24 +1085,27 @@ annual_depreciation = ROUND(1440 / 4, 2) = 360.00
 
 **Alle Transaktionen (aktiv, `deleted_at IS NULL`):**
 
-| id | Datum      | Typ                  | Betrag  | BUP | Effektiv | is_deductible | account_type |
-|----|------------|----------------------|---------|-----|----------|---------------|--------------|
-| 2  | 2026-05-16 | income               | 1200.00 | 100 | 1200.00  | —             | business     |
-| 3  | 2026-06-10 | expense (Hardware)   | 180.00  | 70  | 126.00   | 1             | private      |
-| 4  | 2026-07-01 | expense (Software)   | 240.00  | 100 | 240.00   | 1             | business     |
-| 5  | 2026-07-15 | expense (Steuern)    | 350.00  | 100 | 350.00   | 0             | business     |
-| 6  | 2026-08-01 | capital_expenditure  | 1800.00 | 80  | —        | —             | business     |
-| 7  | 2026-09-01 | income               | 900.00  | 100 | 900.00   | —             | business     |
+| id  | Datum      | Typ                 | Betrag  | BUP | Effektiv | is_deductible | account_type |
+| --- | ---------- | ------------------- | ------- | --- | -------- | ------------- | ------------ |
+| 2   | 2026-05-16 | income              | 1200.00 | 100 | 1200.00  | —             | business     |
+| 3   | 2026-06-10 | expense (Hardware)  | 180.00  | 70  | 126.00   | 1             | private      |
+| 4   | 2026-07-01 | expense (Software)  | 240.00  | 100 | 240.00   | 1             | business     |
+| 5   | 2026-07-15 | expense (Steuern)   | 350.00  | 100 | 350.00   | 0             | business     |
+| 6   | 2026-08-01 | capital_expenditure | 1800.00 | 80  | —        | —             | business     |
+| 7   | 2026-09-01 | income              | 900.00  | 100 | 900.00   | —             | business     |
 
 **year_end_snapshots für 2026 (User hat finalisiert):**
+
 ```sql
 | year | bank_balance | receivables_end | supplier_payables | finalized_at        |
 | 2026 | 3450.00      | 600.00          | 0.00              | 2027-01-15 10:00:00 |
 ```
+
 (receivables_end: INV-2026-002, CHF 600, status='sent' per 31.12.2026)
 
 **Kein Vorjahres-Snapshot vorhanden (Erstjahr):**
 User wurde durch Alert aufgefordert und hat Snapshot angelegt:
+
 ```sql
 | year | bank_balance | receivables_end | supplier_payables | finalized_at        |
 | 2025 | 2100.00      | 0.00            | 0.00              | 2027-01-15 09:55:00 |
@@ -1098,11 +1114,13 @@ User wurde durch Alert aufgefordert und hat Snapshot angelegt:
 ---
 
 **Tab 1 — Einnahmen:**
+
 ```
 SUM(income.amount) = 1200 + 900 = CHF 2'100.00
 ```
 
 **Tab 2 — Ausgaben:**
+
 ```
 Brutto abzugsfähig:  180 + 240 = CHF 420.00
 Privatanteile:       180 × (1 - 70/100) = CHF 54.00
@@ -1111,17 +1129,20 @@ Effektiv abzugsfähig: CHF 366.00
 ```
 
 **Tab 3 — Abschreibungen:**
+
 ```
 MacBook Air: CHF 360.00
 ```
 
 **Tab 4 — Privateinlagen/-entnahmen:**
+
 ```
 Implizite Einlage (Hardware, Privatkonto): CHF 126.00
 Explizite Einlagen/Entnahmen: CHF 0.00
 ```
 
 **Tab 5 — Vermögenslage:**
+
 ```
 Bankstand              3'450.00
 + offene Rechnungen      600.00
@@ -1163,11 +1184,13 @@ Gewinn (Ziffer 5)                         1'974
 INV-2026-003, CHF 800, Datum 20.12.2026, bezahlt 10.01.2027.
 
 **Jahresabschluss 2026:**
+
 - Transaktion noch nicht vorhanden (Ist-Methode, noch nicht bezahlt)
 - Rechnung status='sent' → fliesst in `receivables_end` des 2026-Snapshots: +CHF 800
 - Fliesst in Umsatz 2026 über die Kundenguthaben-Anpassung ✓
 
 **Jahresabschluss 2027:**
+
 - Zahlung kommt 10.01.2027 → income-Transaktion CHF 800 in 2027
 - Kundenguthaben Anfang 2027 = `year_end_snapshots[2026].receivables_end` = enthält CHF 800
 - Umsatz 2027: Einnahmen inkl. CHF 800 + Kundenguthaben Ende 2027 - Kundenguthaben Anfang 2027 (inkl. CHF 800) = Nettobeitrag aus dieser Rechnung ist CHF 0
@@ -1179,23 +1202,23 @@ INV-2026-003, CHF 800, Datum 20.12.2026, bezahlt 10.01.2027.
 
 ### 16.7 Zusammenfassung: Was kann schiefgehen und wie ist es abgesichert?
 
-| Risiko | Absicherung |
-|---|---|
-| Bezahlte Rechnung wird versehentlich geändert | Invoice Lock: status='paid' → read-only |
-| Bezahlte Rechnung wird versehentlich gelöscht | Delete-Button nur aktiv bei status='draft' und 'cancelled' |
-| Transaktion wird gelöscht, Rechnung bleibt fälschlicherweise 'paid' | Kaskadierung prüft SUM nach Soft Delete |
-| Abschreibung überschreitet depreciable_base | `MIN(..., depreciable_base)` in Formel |
-| Privatanteil fliesst in Unternehmensgewinn | `ROUND(amount × bup/100, 2)` als Effektivbetrag |
-| Kategorie wird umbenannt, alte Queries brechen | category_name als Hardcopy auf Transaktion |
-| Soft-Delete-Fehler (gelöschte Zeilen in Summen) | `WHERE deleted_at IS NULL` in allen Queries |
-| Fremdwährung mit falschem Betrag | UI-Warnung + manueller CHF-Override |
-| Asset vollständig abgeschrieben, weiter Abschreibung | `MIN(annual_depreciation, MAX(0, base - prior))` gibt 0 |
-| Verkauftes Asset erscheint in Vermögenslage Tab 5 | Tab 5 filtert `WHERE status = 'active'` (nicht 'sold') |
-| Vorjahres-Kundenguthaben nach Rechnungszahlung falsch | `year_end_snapshots` speichert den Wert persistent bei Finalisierung |
-| Erstjahr: Kundenguthaben Vorjahr unbekannt | Alert wenn kein Vorjahres-Snapshot existiert und keine Vorjahres-Rechnungen in DB |
-| Finalisiertes Jahr wird versehentlich geändert | Warnung in UI wenn Transaktionen in finalisiertem Jahr bearbeitet werden |
-| Schema-Änderung in v2 bricht bestehende DB | PRAGMA user_version + sequenzielle Migrationen |
-| Ungültiger Enum-Wert in DB | CHECK constraints auf type, status, account_type |
+| Risiko                                                              | Absicherung                                                                       |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Bezahlte Rechnung wird versehentlich geändert                       | Invoice Lock: status='paid' → read-only                                           |
+| Bezahlte Rechnung wird versehentlich gelöscht                       | Delete-Button nur aktiv bei status='draft' und 'cancelled'                        |
+| Transaktion wird gelöscht, Rechnung bleibt fälschlicherweise 'paid' | Kaskadierung prüft SUM nach Soft Delete                                           |
+| Abschreibung überschreitet depreciable_base                         | `MIN(..., depreciable_base)` in Formel                                            |
+| Privatanteil fliesst in Unternehmensgewinn                          | `ROUND(amount × bup/100, 2)` als Effektivbetrag                                   |
+| Kategorie wird umbenannt, alte Queries brechen                      | category_name als Hardcopy auf Transaktion                                        |
+| Soft-Delete-Fehler (gelöschte Zeilen in Summen)                     | `WHERE deleted_at IS NULL` in allen Queries                                       |
+| Fremdwährung mit falschem Betrag                                    | UI-Warnung + manueller CHF-Override                                               |
+| Asset vollständig abgeschrieben, weiter Abschreibung                | `MIN(annual_depreciation, MAX(0, base - prior))` gibt 0                           |
+| Verkauftes Asset erscheint in Vermögenslage Tab 5                   | Tab 5 filtert `WHERE status = 'active'` (nicht 'sold')                            |
+| Vorjahres-Kundenguthaben nach Rechnungszahlung falsch               | `year_end_snapshots` speichert den Wert persistent bei Finalisierung              |
+| Erstjahr: Kundenguthaben Vorjahr unbekannt                          | Alert wenn kein Vorjahres-Snapshot existiert und keine Vorjahres-Rechnungen in DB |
+| Finalisiertes Jahr wird versehentlich geändert                      | Warnung in UI wenn Transaktionen in finalisiertem Jahr bearbeitet werden          |
+| Schema-Änderung in v2 bricht bestehende DB                          | PRAGMA user_version + sequenzielle Migrationen                                    |
+| Ungültiger Enum-Wert in DB                                          | CHECK constraints auf type, status, account_type                                  |
 
 ---
 
