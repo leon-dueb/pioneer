@@ -1,0 +1,141 @@
+# Pioneer — Specification
+
+Condensed from Konzept v17 (18.03.2026). Full version: `konzept_v17.md`.
+
+---
+
+## Core Decisions
+
+- **Ist-Methode** (cash-basis): transactions recorded only when money moves.
+- **Single DB file** (`accounting.db`), year-spanning. No separate file per year.
+- **Soft delete** on all tables. Never hard-delete anything.
+- **Two PDF engines**: swissqrbill+PDFKit for invoices, printToPDF() for reports. Never mix.
+- **Linear depreciation** only. Full year in purchase year, full year in sale year.
+- **Year-end snapshots** freeze financial data at finalization. No live cross-year queries.
+
+---
+
+## Settings (electron-store, JSON files in .app/)
+
+`settings.json`: company info, app prefs (language, active_year, auto_backup), bank accounts array.
+`categories.json`: expense categories with `is_deductible` flag.
+`projects.json`: project tags (id + name).
+
+Accounts have `type: "business" | "private"` and one `is_default: true`.
+
+---
+
+## Transaction Types
+
+| type | Formular 14 | Private Account |
+|---|---|---|
+| income | Einnahmen: SUM(amount) | — |
+| expense | If deductible: SUM(amount * bup/100) | If account_type='private': implicit Einlage |
+| capital_expenditure | — (only via depreciation) | If account_type='private': implicit Einlage |
+| private_einlage | — | Einlage: SUM(amount) |
+| private_entnahme | — | Entnahme: SUM(amount) |
+
+---
+
+## Invoice Workflow
+
+```
+draft → sent → paid → (read-only)
+  ↓       ↓
+cancelled cancelled
+```
+
+- draft: fully editable, no transaction created
+- sent: no transaction, but counts as receivable per 31.12.
+- paid: triggers income transaction, invoice locked
+- cancelled: from draft or sent only
+- overdue: computed live (sent + due_date < today), not a DB status
+- Delete (soft): only draft and cancelled
+
+**"Als bezahlt markieren":** Creates income transaction with invoice_id. Sets status='paid'.
+**"Zahlung rückgängig":** Soft-deletes the transaction. Sets status='sent'.
+**Cascade on manual transaction delete:** If remaining transaction SUM < invoice.total → status='sent'.
+
+---
+
+## Asset Depreciation
+
+```
+depreciable_base = purchase_price * (business_use_percent / 100)
+annual = ROUND(depreciable_base / useful_life_years, 2)
+```
+
+- Purchase year: full annual depreciation (no proration)
+- Sale year: full annual depreciation
+- Post-sale: zero
+- Items < CHF 1'000: may be booked as direct expense instead of asset
+
+---
+
+## QR Invoice (swissqrbill v4)
+
+- Reference type: NON (no reference field in data object)
+- Regular IBAN only (not QR-IBAN; IID 30000-31999 blocked)
+- Structured addresses required (SPS v2.3, since 22.11.2025)
+- zip must be integer, not string
+
+---
+
+## OCR (Gemini 2.5 Flash)
+
+Prompt extracts: { date, amount, vendor, currency }. User always confirms.
+Foreign currency: warning + manual CHF override.
+API key stored in macOS Keychain via safeStorage, never in JSON.
+
+---
+
+## Year-End Process
+
+1. User enters bank_balance in year_end_snapshots
+2. App computes receivables_end from sent invoices per 31.12.
+3. User confirms or overrides receivables_end
+4. User sets supplier_payables (default 0)
+5. "Finalisieren" sets finalized_at timestamp → read-only
+6. "Finalisierung aufheben" clears timestamp (with confirmation dialog)
+
+First-year alert: if no prior-year snapshot exists, user must create one explicitly.
+
+---
+
+## Startup Sequence
+
+1. Load bootstrapStore → get accounting_folder (or show onboarding)
+2. Init all electron-stores in .app/
+3. Open DB, run PRAGMA foreign_keys = ON, run migrations
+4. Create backup, apply retention (30 daily + 12 monthly)
+5. Register all IPC handlers
+6. Create window, load Vue app
+7. Background: filesystem sync check (verify file_path / pdf_path exist)
+8. Year-change check: if active_year < current year → show dialog
+
+---
+
+## Screens
+
+- **Dashboard:** Income YTD, expenses YTD (effective), net profit, open invoices, overdue badge, last 5 transactions
+- **Einnahmen & Ausgaben:** Table with filters (year, type, category, account, project, has-receipt). BUP < 100 shows tooltip. Private account shows badge.
+- **Rechnungen:** Status badges. Actions: generate PDF, mark sent, mark paid, undo payment, cancel. Delete only for draft/cancelled.
+- **Assets:** Table with status badges. Detail view: depreciation schedule for all years.
+- **Jahresabschluss:** Tabs 1-7 as defined in FORMULAR14.md.
+- **Kunden:** CRUD with address fields for QR invoice.
+- **Einstellungen:** Company info, accounts, categories, projects, active year.
+
+---
+
+## Legal Reference
+
+| Rule | Source |
+|---|---|
+| Simplified bookkeeping required | Art. 957 Abs. 2 OR |
+| Cash-basis (Ist-Methode) | Standard for simplified bookkeeping |
+| 10-year retention | OR |
+| Linear depreciation accepted | Steuerpraxis TG, ESTV guidelines |
+| < CHF 1'000 immediate write-off | Common practice, accepted by TG |
+| Taxes/AHV not deductible in F14 | Steuerrecht (deducted on Steuererklärung) |
+| QR invoice SPS v2.3 | SIX, since 22.11.2025 |
+| No VAT (< CHF 100k revenue) | MWSTG Art. 10 |
