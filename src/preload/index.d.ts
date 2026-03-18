@@ -14,6 +14,7 @@ declare global {
     api: {
       settings: {
         get: () => Promise<Settings>
+        getFolder: () => Promise<string | null>
         setCompany: (companyData: Partial<Settings['company']>) => Promise<void>
         setAccounts: (accounts: Settings['accounts']) => Promise<void>
         setActiveYear: (year: number) => Promise<void>

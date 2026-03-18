@@ -41,6 +41,10 @@ function createWindow(): void {
  * Returns selected folder path, or null if cancelled.
  */
 async function showFolderPicker(): Promise<string | null> {
+  if (process.platform === 'darwin') {
+    app.focus({ steal: true })
+  }
+
   const result = await dialog.showOpenDialog({
     title: 'Buchhaltungsordner wählen',
     message: 'Wähle oder erstelle einen Ordner für deine Buchhaltungsdaten.',
