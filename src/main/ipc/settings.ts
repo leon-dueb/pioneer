@@ -1,8 +1,13 @@
-import { ipcMain, app } from 'electron'
-import { getSettingsStore, resetAccountingFolder } from '../stores'
+import { ipcMain, dialog, BrowserWindow } from 'electron'
+import { getSettingsStore, setAccountingFolder, getAccountingFolder, initStores } from '../stores'
+import { closeDB, initDB } from '../db'
 import type { Settings } from '../../shared/types'
 
 export function registerSettingsHandlers(): void {
+  ipcMain.handle('settings:getFolder', () => {
+    return getAccountingFolder()
+  })
+
   ipcMain.handle('settings:get', () => {
     return getSettingsStore().store
   })
@@ -23,9 +28,26 @@ export function registerSettingsHandlers(): void {
     store.set('app.active_year', year)
   })
 
-  ipcMain.handle('settings:resetFolder', () => {
-    resetAccountingFolder()
-    app.relaunch()
-    app.quit()
+  ipcMain.handle('settings:resetFolder', async (event) => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    
+    const result = await dialog.showOpenDialog(window!, {
+      title: 'Buchhaltungsordner wählen',
+      message: 'Wähle oder erstelle einen Ordner für deine Buchhaltungsdaten.',
+      buttonLabel: 'Ordner wählen',
+      properties: ['openDirectory', 'createDirectory']
+    })
+
+    if (!result.canceled && result.filePaths.length > 0) {
+      const newFolder = result.filePaths[0]
+      setAccountingFolder(newFolder)
+      
+      // Graciously pivot without restarting the Electron binary
+      closeDB()
+      initStores(newFolder)
+      initDB(newFolder)
+      
+      window?.reload()
+    }
   })
 }

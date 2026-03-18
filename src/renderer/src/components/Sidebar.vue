@@ -8,17 +8,21 @@ import {
   Calculator,
   Settings
 } from 'lucide-vue-next'
-import { ref, onMounted } from 'vue'
-
-const activeYear = ref(2026) // Will connect to settingsStore later
+import { computed, onMounted } from 'vue'
+import { activeYear, initAppState, updateActiveYear } from '../composables/useAppState'
 
 onMounted(async () => {
-  const settings = await window.api.settings.get()
-  activeYear.value = settings.app.active_year
+  await initAppState()
 })
 
-const updateYear = async () => {
-  await window.api.settings.setActiveYear(activeYear.value)
+const availableYears = computed(() => {
+  const current = new Date().getFullYear()
+  return [current - 2, current - 1, current, current + 1, current + 2]
+})
+
+const handleYearChange = async (e: Event) => {
+  const target = e.target as HTMLSelectElement
+  await updateActiveYear(parseInt(target.value))
 }
 
 const navItems = [
@@ -44,13 +48,11 @@ const navItems = [
         >Aktives Jahr</label
       >
       <select
-        v-model="activeYear"
-        @change="updateYear"
+        :value="activeYear"
+        @change="handleYearChange"
         class="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors cursor-pointer"
       >
-        <option :value="2025">2025</option>
-        <option :value="2026">2026</option>
-        <option :value="2027">2027</option>
+        <option v-for="year in availableYears" :key="year" :value="year">{{ year }}</option>
       </select>
     </div>
 

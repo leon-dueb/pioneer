@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import { ref, onMounted, toRaw } from 'vue'
-import { Plus, Trash2, CheckCircle2, Circle } from 'lucide-vue-next'
+import { ref, onMounted, toRaw, computed } from 'vue'
+import { Plus, Trash2, CheckCircle2, Circle, Folder } from 'lucide-vue-next'
+import { activeYear, updateActiveYear } from '../composables/useAppState'
+import Card from '../components/ui/card/Card.vue'
+import Button from '../components/ui/button/Button.vue'
+import Input from '../components/ui/input/Input.vue'
 import type { Settings } from '../../../shared/types'
 
 const settings = ref<Settings | null>(null)
+const folderPath = ref<string>('')
 const isSaving = ref(false)
+
+const availableYears = computed(() => {
+  const current = new Date().getFullYear()
+  return [current - 2, current - 1, current, current + 1, current + 2]
+})
 
 onMounted(async () => {
   settings.value = await window.api.settings.get()
+  folderPath.value = await window.api.settings.getFolder() || 'Kein Ordner ausgewählt'
 })
 
 const saveCompanyInfo = async () => {
@@ -25,7 +36,7 @@ const addAccount = () => {
 
 const removeAccount = (index: number) => {
   if (!settings.value) return
-  if (settings.value.accounts[index].is_default) return // Prevent deleting default
+  if (settings.value.accounts[index].is_default) return
   settings.value.accounts.splice(index, 1)
   saveAccounts()
 }
@@ -43,9 +54,9 @@ const saveAccounts = async () => {
   await window.api.settings.setAccounts(structuredClone(toRaw(settings.value.accounts)))
 }
 
-const saveActiveYear = async () => {
-  if (!settings.value) return
-  await window.api.settings.setActiveYear(settings.value.app.active_year)
+const handleYearChange = async (e: Event) => {
+  const target = e.target as HTMLSelectElement
+  await updateActiveYear(parseInt(target.value))
 }
 
 const resetFolder = async () => {
@@ -60,172 +71,109 @@ const resetFolder = async () => {
 </script>
 
 <template>
-  <div class="p-8 max-w-4xl mx-auto space-y-10 pb-20">
+  <div class="p-8 max-w-3xl mx-auto space-y-8 pb-20">
     <div>
       <h1 class="text-3xl font-bold mb-2">Einstellungen</h1>
       <p class="text-neutral-400">Firmendaten, Konten und App-Konfiguration.</p>
     </div>
 
-    <div v-if="settings" class="space-y-12">
-      <!-- Active Year -->
-      <section class="bg-[#111] border border-neutral-800 rounded-xl p-6">
-        <h2 class="text-xl font-semibold mb-4">Aktives Buchungsjahr</h2>
-        <div class="max-w-xs">
-          <select
-            v-model="settings.app.active_year"
-            @change="saveActiveYear"
-            class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors font-medium tracking-wider"
-          >
-            <option :value="2025">2025</option>
-            <option :value="2026">2026</option>
-            <option :value="2027">2027</option>
-          </select>
-        </div>
-      </section>
-
+    <div v-if="settings" class="space-y-8">
+      
       <!-- Company Info -->
-      <section class="bg-[#111] border border-neutral-800 rounded-xl p-6">
-        <h2 class="text-xl font-semibold mb-4">Firmendaten</h2>
-        <div class="grid grid-cols-2 gap-6">
-          <div class="col-span-2">
-            <label class="block text-xs uppercase text-neutral-500 font-semibold mb-2 ml-1"
-              >Firmenname</label
-            >
-            <input
-              type="text"
-              v-model="settings.company.name"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
-            />
+      <Card class="p-6">
+        <div class="mb-6">
+          <h2 class="text-lg font-semibold shrink-0 text-white">Firmendaten</h2>
+          <p class="text-sm text-neutral-500">Diese Daten werden für Rechnungen und den Jahresabschluss verwendet.</p>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-y-5 gap-x-6">
+          <div class="col-span-2 space-y-2">
+            <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Firmenname</label>
+            <Input v-model="settings.company.name" placeholder="Pioneer AG" />
           </div>
 
-          <div>
-            <label class="block text-xs uppercase text-neutral-500 font-semibold mb-2 ml-1"
-              >Strasse</label
-            >
-            <input
-              type="text"
-              v-model="settings.company.street"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
-            />
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Strasse</label>
+            <Input v-model="settings.company.street" placeholder="Musterstrasse" />
           </div>
 
-          <div>
-            <label class="block text-xs uppercase text-neutral-500 font-semibold mb-2 ml-1"
-              >Hausnummer</label
-            >
-            <input
-              type="text"
-              v-model="settings.company.street_number"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
-            />
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Hausnummer</label>
+            <Input v-model="settings.company.street_number" placeholder="12a" />
           </div>
 
-          <div>
-            <label class="block text-xs uppercase text-neutral-500 font-semibold mb-2 ml-1"
-              >PLZ</label
-            >
-            <input
-              type="text"
-              v-model="settings.company.zip"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
-            />
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">PLZ</label>
+            <Input v-model="settings.company.zip" placeholder="8000" />
           </div>
 
-          <div>
-            <label class="block text-xs uppercase text-neutral-500 font-semibold mb-2 ml-1"
-              >Ort</label
-            >
-            <input
-              type="text"
-              v-model="settings.company.city"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
-            />
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Ort</label>
+            <Input v-model="settings.company.city" placeholder="Zürich" />
           </div>
 
-          <div>
-            <label class="block text-xs uppercase text-neutral-500 font-semibold mb-2 ml-1"
-              >E-Mail</label
-            >
-            <input
-              type="email"
-              v-model="settings.company.email"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
-            />
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">E-Mail</label>
+            <Input v-model="settings.company.email" type="email" placeholder="info@example.com" />
           </div>
 
-          <div>
-            <label class="block text-xs uppercase text-neutral-500 font-semibold mb-2 ml-1"
-              >Telefon</label
-            >
-            <input
-              type="text"
-              v-model="settings.company.phone"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
-            />
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Telefon</label>
+            <Input v-model="settings.company.phone" placeholder="+41 79 123 45 67" />
           </div>
 
-          <div class="col-span-2">
-            <label class="block text-xs uppercase text-neutral-500 font-semibold mb-2 ml-1"
-              >IBAN</label
-            >
-            <input
-              type="text"
-              v-model="settings.company.iban"
-              class="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors tracking-widest font-mono"
-            />
+          <div class="col-span-2 space-y-2">
+            <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">IBAN</label>
+            <Input v-model="settings.company.iban" placeholder="CH93 0000 0000 0000 0000 0" class="font-mono tracking-widest" />
           </div>
         </div>
 
-        <div class="mt-6 flex justify-end">
-          <button
-            @click="saveCompanyInfo"
-            class="bg-white text-black px-6 py-2 rounded-lg text-sm font-semibold hover:bg-neutral-200 transition-colors"
-          >
+        <div class="mt-8 flex justify-end">
+          <Button @click="saveCompanyInfo" :disabled="isSaving">
             {{ isSaving ? 'Speichere...' : 'Firmendaten speichern' }}
-          </button>
+          </Button>
         </div>
-      </section>
+      </Card>
 
       <!-- Accounts -->
-      <section class="bg-[#111] border border-neutral-800 rounded-xl p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-xl font-semibold">Bankkonten</h2>
-          <button
-            @click="addAccount"
-            class="flex items-center gap-2 text-sm text-neutral-400 hover:text-white transition-colors bg-neutral-900 border border-neutral-800 px-3 py-1.5 rounded-lg hover:bg-neutral-800"
-          >
+      <Card class="p-6">
+        <div class="flex items-start justify-between mb-6">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Bankkonten</h2>
+            <p class="text-sm text-neutral-500">Definiere deine Geschäfts- und Privatkonten.</p>
+          </div>
+          <Button variant="outline" size="sm" @click="addAccount" class="gap-2">
             <Plus class="w-4 h-4" />
             Konto hinzufügen
-          </button>
+          </Button>
         </div>
 
         <div class="space-y-3">
           <div
             v-for="(account, index) in settings.accounts"
             :key="index"
-            class="flex gap-4 items-center bg-neutral-950 p-4 rounded-lg border border-neutral-800"
+            class="flex gap-4 items-center bg-neutral-950 p-2.5 rounded-lg border border-neutral-800 transition-all focus-within:border-neutral-700"
           >
             <button
               @click="setDefaultAccount(index)"
-              class="text-neutral-500 hover:text-white transition-colors focus:outline-none flex-shrink-0"
+              class="text-neutral-500 hover:text-white transition-colors focus:outline-none flex-shrink-0 ml-1"
               title="Als Standard setzen"
             >
               <CheckCircle2 v-if="account.is_default" class="w-5 h-5 text-green-500" />
               <Circle v-else class="w-5 h-5" />
             </button>
 
-            <input
-              type="text"
+            <Input
               v-model="account.name"
               @blur="saveAccounts"
-              class="flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
+              class="flex-1 bg-transparent border-none focus-visible:ring-0 shadow-none px-2"
               placeholder="Kontoname"
             />
 
             <select
               v-model="account.type"
               @change="saveAccounts"
-              class="w-40 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
+              class="w-40 bg-neutral-900 border border-neutral-800 rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors"
             >
               <option value="business">Geschäftskonto</option>
               <option value="private">Privatkonto</option>
@@ -240,28 +188,54 @@ const resetFolder = async () => {
             </button>
           </div>
         </div>
-      </section>
-      <!-- App Config / Reset -->
-      <section class="bg-[#111] border border-neutral-800 rounded-xl p-6">
-        <h2 class="text-xl font-semibold mb-4 text-red-500">Gefahrenzone</h2>
-        <div
-          class="flex items-center justify-between bg-neutral-950 p-4 rounded-lg border border-neutral-800"
-        >
-          <div>
-            <h3 class="font-medium text-white">Buchhaltungsordner ändern</h3>
-            <p class="text-sm text-neutral-500 mt-1">
-              Entfernt die aktuelle Verknüpfung zum Datenordner. Die App startet neu und fragt
-              erneut nach einem Ordner. Deine Daten bleiben auf der Festplatte erhalten.
+      </Card>
+
+      <!-- Active Year -->
+      <Card class="p-6">
+        <h2 class="text-lg font-semibold mb-1 text-white">App-Konfiguration</h2>
+        <p class="text-sm text-neutral-500 mb-6">Wähle das aktuell aktive Buchungsjahr.</p>
+        
+        <div class="max-w-xs space-y-2">
+          <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Aktives Jahr</label>
+          <select
+            :value="activeYear"
+            @change="handleYearChange"
+            class="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors font-medium cursor-pointer"
+          >
+            <option v-for="year in availableYears" :key="year" :value="year">{{ year }}</option>
+          </select>
+        </div>
+      </Card>
+
+      <!-- Danger Zone -->
+      <Card class="p-6 border-red-900/40 bg-red-950/5">
+        <h2 class="text-lg font-semibold text-red-500 mb-6">Gefahrenzone</h2>
+        
+        <div class="space-y-6">
+          <div class="flex flex-col gap-2">
+            <h3 class="font-medium text-white text-sm">Aktueller Speicherort</h3>
+            <div class="flex items-center gap-3 bg-neutral-950 p-3 rounded-lg border border-neutral-800">
+              <Folder class="w-4 h-4 text-neutral-500 flex-shrink-0" />
+              <code class="text-xs text-neutral-400 truncate flex-1">{{ folderPath }}</code>
+            </div>
+            <p class="text-[13px] text-neutral-500 leading-relaxed">
+              Hier werden alle PDF-Rechnungen, Belege und die Datenbank-Datei <code class="text-neutral-300">.app/accounting.db</code> gespeichert.
             </p>
           </div>
-          <button
-            @click="resetFolder"
-            class="bg-red-500/10 text-red-500 border border-red-500/20 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-red-500/20 transition-colors whitespace-nowrap ml-4"
-          >
-            Ordner zurücksetzen
-          </button>
+
+          <div class="pt-6 border-t border-neutral-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-medium text-white text-sm">Speicherort ändern</h3>
+              <p class="text-[13px] text-neutral-500 mt-1 max-w-sm leading-relaxed">
+                Entfernt die aktuelle Verknüpfung zum Datenordner. Die App startet neu und fragt erneut nach einem Ordner.
+              </p>
+            </div>
+            <Button variant="destructive" @click="resetFolder" class="shrink-0">
+              Ordner zurücksetzen
+            </Button>
+          </div>
         </div>
-      </section>
+      </Card>
     </div>
   </div>
 </template>

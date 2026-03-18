@@ -13,6 +13,7 @@ import type {
 const api = {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
+    getFolder: () => ipcRenderer.invoke('settings:getFolder'),
     setCompany: (companyData: Partial<Settings['company']>) =>
       ipcRenderer.invoke('settings:setCompany', companyData),
     setAccounts: (accounts: Settings['accounts']) =>
