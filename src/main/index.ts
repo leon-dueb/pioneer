@@ -5,6 +5,7 @@ import icon from '../../resources/icon.png?asset'
 import { getAccountingFolder, setAccountingFolder, initStores } from './stores'
 import { initDB, closeDB } from './db'
 import { registerSettingsHandlers } from './ipc/settings'
+import { registerCustomersHandlers } from './ipc/customers'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -89,6 +90,7 @@ async function bootstrap(): Promise<void> {
 
   // Register all IPC handlers after stores are initialized
   registerSettingsHandlers()
+  registerCustomersHandlers()
 
   // Create the main window
   createWindow()
