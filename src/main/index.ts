@@ -6,6 +6,7 @@ import { getAccountingFolder, setAccountingFolder, initStores } from './stores'
 import { initDB, closeDB } from './db'
 import { registerSettingsHandlers } from './ipc/settings'
 import { registerCustomersHandlers } from './ipc/customers'
+import { registerTransactionHandlers } from './ipc/transactions'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -91,6 +92,7 @@ async function bootstrap(): Promise<void> {
   // Register all IPC handlers after stores are initialized
   registerSettingsHandlers()
   registerCustomersHandlers()
+  registerTransactionHandlers()
 
   // Create the main window
   createWindow()
