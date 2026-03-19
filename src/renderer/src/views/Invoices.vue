@@ -30,6 +30,12 @@ const editingItems = ref<InvoiceItem[]>([])
 
 const isPaymentDialogOpen = ref(false)
 const payingInvoice = ref<Invoice | null>(null)
+const feedback = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null)
+const preview = ref<{ invoiceNumber: string; dataUrl: string } | null>(null)
+
+const setFeedback = (type: 'success' | 'error' | 'info', message: string) => {
+  feedback.value = { type, message }
+}
 
 const customerMap = computed(() => {
   const map = new Map<number, Customer>()
@@ -237,8 +243,58 @@ const handleDeleteInvoice = async (id: number) => {
 }
 
 const markSent = async (invoice: Invoice) => {
-  await window.api.invoices.markSent(invoice.id)
-  await load()
+  try {
+    await window.api.invoices.markSent(invoice.id)
+    await load()
+    setFeedback('success', `Rechnung ${invoice.number} wurde versendet und PDF erstellt.`)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    setFeedback('error', `Rechnung konnte nicht gesendet werden: ${message}`)
+  }
+}
+
+const regeneratePdf = async (invoice: Invoice) => {
+  try {
+    const result = await window.api.invoices.generatePdf(invoice.id)
+    await load()
+    setFeedback('success', `PDF erstellt: ${result.pdf_path}`)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    setFeedback('error', `PDF konnte nicht erstellt werden: ${message}`)
+  }
+}
+
+const openPdf = async (invoice: Invoice) => {
+  try {
+    if (!invoice.pdf_path) {
+      const generated = await window.api.invoices.generatePdf(invoice.id)
+      await window.api.invoices.openPdf(generated.pdf_path)
+      await load()
+      setFeedback('info', `PDF in Finder geoeffnet: ${generated.pdf_path}`)
+      return
+    }
+
+    await window.api.invoices.openPdf(invoice.pdf_path)
+    setFeedback('info', `PDF in Finder geoeffnet: ${invoice.pdf_path}`)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    setFeedback('error', `PDF konnte nicht geoeffnet werden: ${message}`)
+  }
+}
+
+const previewPdf = async (invoice: Invoice) => {
+  try {
+    const result = await window.api.invoices.getPdfPreview(invoice.id)
+    preview.value = {
+      invoiceNumber: invoice.number,
+      dataUrl: result.dataUrl
+    }
+    await load()
+    setFeedback('success', `Vorschau geladen: ${result.pdf_path}`)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    setFeedback('error', `PDF-Vorschau konnte nicht geladen werden: ${message}`)
+  }
 }
 
 const cancelInvoice = async (invoice: Invoice) => {
@@ -247,6 +303,7 @@ const cancelInvoice = async (invoice: Invoice) => {
   }
   await window.api.invoices.cancel(invoice.id)
   await load()
+  setFeedback('info', `Rechnung ${invoice.number} wurde storniert.`)
 }
 
 const openPaymentDialog = (invoice: Invoice) => {
@@ -270,6 +327,7 @@ const handleMarkPaid = async (payload: {
   await window.api.invoices.markPaid(payingInvoice.value.id, payload)
   closePaymentDialog()
   await load()
+  setFeedback('success', `Rechnung ${payingInvoice.value.number} wurde als bezahlt markiert.`)
 }
 
 const undoPayment = async (invoice: Invoice) => {
@@ -278,6 +336,7 @@ const undoPayment = async (invoice: Invoice) => {
   }
   await window.api.invoices.undoPayment(invoice.id)
   await load()
+  setFeedback('info', `Zahlung fuer ${invoice.number} wurde rueckgaengig gemacht.`)
 }
 </script>
 
@@ -296,6 +355,20 @@ const undoPayment = async (invoice: Invoice) => {
         <Plus class="w-5 h-5" />
         Rechnung erstellen
       </button>
+    </div>
+
+    <div
+      v-if="feedback"
+      class="rounded-xl border px-4 py-3 text-sm"
+      :class="
+        feedback.type === 'success'
+          ? 'border-emerald-700/50 bg-emerald-950/20 text-emerald-300'
+          : feedback.type === 'error'
+            ? 'border-red-700/50 bg-red-950/20 text-red-300'
+            : 'border-blue-700/50 bg-blue-950/20 text-blue-300'
+      "
+    >
+      {{ feedback.message }}
     </div>
 
     <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-4 flex flex-col md:flex-row gap-4">
@@ -387,6 +460,30 @@ const undoPayment = async (invoice: Invoice) => {
                   </button>
 
                   <button
+                    v-if="invoice.status !== 'draft'"
+                    class="text-xs px-2 py-1 rounded border border-violet-700/60 hover:border-violet-500 text-violet-300"
+                    @click="regeneratePdf(invoice)"
+                  >
+                    PDF erzeugen
+                  </button>
+
+                  <button
+                    v-if="invoice.status !== 'draft'"
+                    class="text-xs px-2 py-1 rounded border border-teal-700/60 hover:border-teal-500 text-teal-300"
+                    @click="openPdf(invoice)"
+                  >
+                    PDF öffnen
+                  </button>
+
+                  <button
+                    v-if="invoice.status !== 'draft'"
+                    class="text-xs px-2 py-1 rounded border border-cyan-700/60 hover:border-cyan-500 text-cyan-300"
+                    @click="previewPdf(invoice)"
+                  >
+                    Vorschau
+                  </button>
+
+                  <button
                     v-if="invoice.status === 'draft'"
                     class="text-xs px-2 py-1 rounded border border-blue-700/60 hover:border-blue-500 text-blue-300"
                     @click="markSent(invoice)"
@@ -451,5 +548,24 @@ const undoPayment = async (invoice: Invoice) => {
       @close="closePaymentDialog"
       @save="handleMarkPaid"
     />
+
+    <div
+      v-if="preview"
+      class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center"
+      @click.self="preview = null"
+    >
+      <div class="w-full max-w-6xl h-[88vh] bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-neutral-800 flex items-center justify-between">
+          <div class="text-sm text-neutral-300">PDF Vorschau: {{ preview.invoiceNumber }}</div>
+          <button
+            class="text-xs px-2 py-1 rounded border border-neutral-700 hover:border-neutral-500 text-neutral-300"
+            @click="preview = null"
+          >
+            Schliessen
+          </button>
+        </div>
+        <iframe :src="preview.dataUrl" class="w-full flex-1 bg-white" title="PDF Vorschau"></iframe>
+      </div>
+    </div>
   </div>
 </template>

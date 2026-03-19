@@ -8,7 +8,8 @@ import type {
   YearEndSnapshot,
   Settings,
   Category,
-  Project
+  Project,
+  OCRScanResult
 } from '../shared/types'
 
 declare global {
@@ -26,6 +27,10 @@ declare global {
         setCategories: (categories: Category[]) => Promise<void>
         getProjects: () => Promise<Project[]>
         setProjects: (projects: Project[]) => Promise<void>
+        getGeminiKeyStatus: () => Promise<{ configured: boolean }>
+        setGeminiKey: (apiKey: string) => Promise<{ configured: boolean }>
+        testGeminiKey: (apiKey: string | null) => Promise<{ ok: boolean }>
+        deleteGeminiKey: () => Promise<{ configured: boolean }>
       }
       customers: {
         list: () => Promise<Customer[]>
@@ -41,7 +46,10 @@ declare global {
         ) => Promise<Transaction>
         update: (id: number, data: Partial<Transaction>) => Promise<Transaction>
         softDelete: (id: number) => Promise<void>
+        getNextReceiptNumber: (year: number) => Promise<number>
         saveReceipt: (originalPath: string, year: number, formatStr: string) => Promise<string>
+        saveReceiptBuffer: (base64: string, year: number, formatStr: string) => Promise<string>
+        openReceipt: (relativePath: string) => Promise<void>
       }
       invoices: {
         list: (year: number) => Promise<Invoice[]>
@@ -49,6 +57,9 @@ declare global {
         create: (data: Omit<Invoice, 'id' | 'created_at' | 'deleted_at'>) => Promise<Invoice>
         update: (id: number, data: Partial<Invoice>) => Promise<Invoice>
         markSent: (id: number) => Promise<Invoice>
+        generatePdf: (id: number) => Promise<{ pdf_path: string }>
+        openPdf: (relativePath: string) => Promise<void>
+        getPdfPreview: (id: number) => Promise<{ pdf_path: string; dataUrl: string }>
         cancel: (id: number) => Promise<Invoice>
         markPaid: (
           id: number,
@@ -94,6 +105,10 @@ declare global {
         upsert: (year: number, data: Partial<YearEndSnapshot>) => Promise<YearEndSnapshot>
         finalize: (year: number) => Promise<YearEndSnapshot>
         unfinalize: (year: number) => Promise<YearEndSnapshot>
+      }
+      ocr: {
+        scanReceipt: (filePath: string) => Promise<OCRScanResult>
+        scanReceiptBuffer: (payload: { base64: string; mimeType: string }) => Promise<OCRScanResult>
       }
     }
   }

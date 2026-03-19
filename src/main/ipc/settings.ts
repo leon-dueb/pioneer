@@ -5,10 +5,17 @@ import {
   getAccountingFolder,
   initStores,
   getCategoriesStore,
-  getProjectsStore
+  getProjectsStore,
+  ensureYearFolders
 } from '../stores'
 import { closeDB, initDB } from '../db'
 import type { Settings } from '../../shared/types'
+import {
+  deleteGeminiApiKey,
+  hasGeminiApiKey,
+  setGeminiApiKey
+} from '../lib/secure-secrets'
+import { testGeminiApiKey } from '../lib/gemini-ocr'
 
 export function registerSettingsHandlers(): void {
   ipcMain.handle('settings:getFolder', () => {
@@ -33,6 +40,7 @@ export function registerSettingsHandlers(): void {
   ipcMain.handle('settings:setActiveYear', (_, year: number) => {
     const store = getSettingsStore()
     store.set('app.active_year', year)
+    ensureYearFolders(year)
   })
 
   ipcMain.handle('settings:getCategories', () => {
@@ -49,6 +57,45 @@ export function registerSettingsHandlers(): void {
 
   ipcMain.handle('settings:setProjects', (_, projects) => {
     getProjectsStore().set('projects', projects)
+  })
+
+  ipcMain.handle('settings:getGeminiKeyStatus', () => {
+    return {
+      configured: hasGeminiApiKey()
+    }
+  })
+
+  ipcMain.handle('settings:setGeminiKey', async (_, apiKey: string) => {
+    const trimmed = (apiKey || '').trim()
+    if (!trimmed) {
+      throw new Error('Gemini API key must not be empty')
+    }
+
+    await testGeminiApiKey(trimmed)
+    setGeminiApiKey(trimmed)
+
+    return {
+      configured: true
+    }
+  })
+
+  ipcMain.handle('settings:testGeminiKey', async (_, apiKey: string | null) => {
+    const keyToTest = (apiKey || '').trim()
+    if (!keyToTest) {
+      throw new Error('No Gemini API key provided for test')
+    }
+
+    await testGeminiApiKey(keyToTest)
+    return {
+      ok: true
+    }
+  })
+
+  ipcMain.handle('settings:deleteGeminiKey', () => {
+    deleteGeminiApiKey()
+    return {
+      configured: false
+    }
   })
 
   ipcMain.handle('settings:resetFolder', async (event) => {

@@ -26,6 +26,16 @@ export function resetAccountingFolder(): void {
   bootstrapStore.delete('accounting_folder')
 }
 
+export function ensureYearFolders(year: number): void {
+  const accountingFolder = getAccountingFolder()
+  if (!accountingFolder) {
+    return
+  }
+
+  mkdirSync(path.join(accountingFolder, year.toString(), 'REC'), { recursive: true })
+  mkdirSync(path.join(accountingFolder, year.toString(), 'INV'), { recursive: true })
+}
+
 // ─── Per-Folder Stores ───────────────────────────────────────────
 // Live in {accountingFolder}/.app/
 
@@ -100,6 +110,9 @@ export function initStores(accountingFolder: string): void {
       projects: []
     }
   })
+
+  const currentYear = settingsStore.get('app.active_year')
+  ensureYearFolders(currentYear)
 }
 
 // ─── Store Getters ───────────────────────────────────────────────
