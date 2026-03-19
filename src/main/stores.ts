@@ -32,8 +32,11 @@ export function ensureYearFolders(year: number): void {
     return
   }
 
+  // Keep both folder aliases for compatibility with old/new conventions.
   mkdirSync(path.join(accountingFolder, year.toString(), 'REC'), { recursive: true })
   mkdirSync(path.join(accountingFolder, year.toString(), 'INV'), { recursive: true })
+  mkdirSync(path.join(accountingFolder, year.toString(), 'Receipts'), { recursive: true })
+  mkdirSync(path.join(accountingFolder, year.toString(), 'Invoices'), { recursive: true })
 }
 
 // ─── Per-Folder Stores ───────────────────────────────────────────

@@ -8,12 +8,8 @@ import {
   Calculator,
   Settings
 } from 'lucide-vue-next'
-import { computed, onMounted } from 'vue'
-import { activeYear, initAppState, updateActiveYear } from '../composables/useAppState'
-
-onMounted(async () => {
-  await initAppState()
-})
+import { computed } from 'vue'
+import { activeYear, updateActiveYear } from '../composables/useAppState'
 
 const availableYears = computed(() => {
   const current = new Date().getFullYear()

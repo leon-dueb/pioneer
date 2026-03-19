@@ -2,7 +2,7 @@ import { app, shell, BrowserWindow, dialog } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { getAccountingFolder, setAccountingFolder, initStores } from './stores'
+import { getAccountingFolder, setAccountingFolder, initStores, getSettingsStore } from './stores'
 import { initDB, closeDB } from './db'
 import { registerSettingsHandlers } from './ipc/settings'
 import { registerCustomersHandlers } from './ipc/customers'
@@ -13,8 +13,9 @@ import { registerAssetHandlers } from './ipc/assets'
 import { registerOCRHandlers } from './ipc/ocr'
 import { registerYearEndHandlers } from './ipc/year-end'
 import { registerExportHandlers } from './ipc/exports'
+import { createBackupWithRetention, runFilesystemSyncCheck } from './lib/startup-maintenance'
 
-function createWindow(): void {
+function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
@@ -42,6 +43,8 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  return mainWindow
 }
 
 /**
@@ -95,6 +98,15 @@ async function bootstrap(): Promise<void> {
   initStores(accountingFolder)
   initDB(accountingFolder)
 
+  const autoBackupEnabled = getSettingsStore().get('app.auto_backup')
+  if (autoBackupEnabled) {
+    try {
+      await createBackupWithRetention(accountingFolder)
+    } catch (error) {
+      console.warn('Database backup failed:', error)
+    }
+  }
+
   // Register all IPC handlers after stores are initialized
   registerSettingsHandlers()
   registerCustomersHandlers()
@@ -107,7 +119,16 @@ async function bootstrap(): Promise<void> {
   registerExportHandlers()
 
   // Create the main window
-  createWindow()
+  const mainWindow = createWindow()
+
+  // Startup file consistency check runs in background after UI is visible.
+  mainWindow.webContents.once('did-finish-load', () => {
+    setTimeout(() => {
+      runFilesystemSyncCheck(accountingFolder, mainWindow).catch((error) => {
+        console.warn('Filesystem sync check failed:', error)
+      })
+    }, 0)
+  })
 }
 
 // ─── App Lifecycle ───────────────────────────────────────────────
