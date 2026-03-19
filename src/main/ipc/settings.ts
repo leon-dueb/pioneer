@@ -1,5 +1,12 @@
 import { ipcMain, dialog, BrowserWindow } from 'electron'
-import { getSettingsStore, setAccountingFolder, getAccountingFolder, initStores } from '../stores'
+import {
+  getSettingsStore,
+  setAccountingFolder,
+  getAccountingFolder,
+  initStores,
+  getCategoriesStore,
+  getProjectsStore
+} from '../stores'
 import { closeDB, initDB } from '../db'
 import type { Settings } from '../../shared/types'
 
@@ -26,6 +33,22 @@ export function registerSettingsHandlers(): void {
   ipcMain.handle('settings:setActiveYear', (_, year: number) => {
     const store = getSettingsStore()
     store.set('app.active_year', year)
+  })
+
+  ipcMain.handle('settings:getCategories', () => {
+    return getCategoriesStore().store.categories
+  })
+
+  ipcMain.handle('settings:setCategories', (_, categories) => {
+    getCategoriesStore().set('categories', categories)
+  })
+
+  ipcMain.handle('settings:getProjects', () => {
+    return getProjectsStore().store.projects
+  })
+
+  ipcMain.handle('settings:setProjects', (_, projects) => {
+    getProjectsStore().set('projects', projects)
   })
 
   ipcMain.handle('settings:resetFolder', async (event) => {

@@ -5,7 +5,9 @@ import type {
   Invoice,
   Asset,
   YearEndSnapshot,
-  Settings
+  Settings,
+  Category,
+  Project
 } from '../shared/types'
 
 declare global {
@@ -19,6 +21,10 @@ declare global {
         setAccounts: (accounts: Settings['accounts']) => Promise<void>
         setActiveYear: (year: number) => Promise<void>
         resetFolder: () => Promise<void>
+        getCategories: () => Promise<Category[]>
+        setCategories: (categories: Category[]) => Promise<void>
+        getProjects: () => Promise<Project[]>
+        setProjects: (projects: Project[]) => Promise<void>
       }
       customers: {
         list: () => Promise<Customer[]>
@@ -34,6 +40,7 @@ declare global {
         ) => Promise<Transaction>
         update: (id: number, data: Partial<Transaction>) => Promise<Transaction>
         softDelete: (id: number) => Promise<void>
+        saveReceipt: (originalPath: string, year: number, formatStr: string) => Promise<string>
       }
       invoices: {
         list: () => Promise<Invoice[]>

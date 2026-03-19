@@ -145,4 +145,5 @@ export interface Category {
 export interface Project {
   id: string
   name: string
+  is_archived?: boolean
 }

@@ -6,7 +6,9 @@ import type {
   Transaction,
   Invoice,
   Asset,
-  YearEndSnapshot
+  YearEndSnapshot,
+  Category,
+  Project
 } from '../shared/types'
 
 // Custom APIs for renderer
@@ -19,7 +21,12 @@ const api = {
     setAccounts: (accounts: Settings['accounts']) =>
       ipcRenderer.invoke('settings:setAccounts', accounts),
     setActiveYear: (year: number) => ipcRenderer.invoke('settings:setActiveYear', year),
-    resetFolder: () => ipcRenderer.invoke('settings:resetFolder')
+    resetFolder: () => ipcRenderer.invoke('settings:resetFolder'),
+    getCategories: () => ipcRenderer.invoke('settings:getCategories'),
+    setCategories: (categories: Category[]) =>
+      ipcRenderer.invoke('settings:setCategories', categories),
+    getProjects: () => ipcRenderer.invoke('settings:getProjects'),
+    setProjects: (projects: Project[]) => ipcRenderer.invoke('settings:setProjects', projects)
   },
   customers: {
     list: () => ipcRenderer.invoke('customers:list'),
@@ -36,7 +43,9 @@ const api = {
       ipcRenderer.invoke('transactions:create', data),
     update: (id: number, data: Partial<Transaction>) =>
       ipcRenderer.invoke('transactions:update', id, data),
-    softDelete: (id: number) => ipcRenderer.invoke('transactions:softDelete', id)
+    softDelete: (id: number) => ipcRenderer.invoke('transactions:softDelete', id),
+    saveReceipt: (originalPath: string, year: number, formatStr: string) =>
+      ipcRenderer.invoke('transactions:saveReceipt', originalPath, year, formatStr)
   },
   invoices: {
     list: () => ipcRenderer.invoke('invoices:list'),

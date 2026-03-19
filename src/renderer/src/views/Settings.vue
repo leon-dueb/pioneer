@@ -5,9 +5,11 @@ import { activeYear, updateActiveYear } from '../composables/useAppState'
 import Card from '../components/ui/card/Card.vue'
 import Button from '../components/ui/button/Button.vue'
 import Input from '../components/ui/input/Input.vue'
-import type { Settings } from '../../../shared/types'
+import type { Settings, Category, Project } from '../../../shared/types'
 
 const settings = ref<Settings | null>(null)
+const categories = ref<Category[]>([])
+const projects = ref<Project[]>([])
 const folderPath = ref<string>('')
 const isSaving = ref(false)
 
@@ -18,7 +20,9 @@ const availableYears = computed(() => {
 
 onMounted(async () => {
   settings.value = await window.api.settings.get()
-  folderPath.value = await window.api.settings.getFolder() || 'Kein Ordner ausgewählt'
+  folderPath.value = (await window.api.settings.getFolder()) || 'Kein Ordner ausgewählt'
+  categories.value = await window.api.settings.getCategories()
+  projects.value = await window.api.settings.getProjects()
 })
 
 const saveCompanyInfo = async () => {
@@ -67,6 +71,39 @@ const resetFolder = async () => {
   ) {
     await window.api.settings.resetFolder()
   }
+}
+
+const saveCategories = async () => {
+  await window.api.settings.setCategories(structuredClone(toRaw(categories.value)))
+}
+
+const addCategory = () => {
+  categories.value.push({ name: 'Neue Kategorie', is_deductible: true })
+  saveCategories()
+}
+
+const removeCategory = (index: number) => {
+  categories.value.splice(index, 1)
+  saveCategories()
+}
+
+const toggleIsDeductible = (index: number) => {
+  categories.value[index].is_deductible = !categories.value[index].is_deductible
+  saveCategories()
+}
+
+const saveProjects = async () => {
+  await window.api.settings.setProjects(structuredClone(toRaw(projects.value)))
+}
+
+const addProject = () => {
+  projects.value.push({ id: crypto.randomUUID(), name: 'Neues Projekt', is_archived: false })
+  saveProjects()
+}
+
+const toggleArchiveProject = (index: number) => {
+  projects.value[index].is_archived = !projects.value[index].is_archived
+  saveProjects()
 }
 </script>
 
@@ -185,6 +222,91 @@ const resetFolder = async () => {
               class="text-neutral-500 hover:text-red-500 transition-colors disabled:opacity-30 disabled:hover:text-neutral-500 p-2 focus:outline-none flex-shrink-0"
             >
               <Trash2 class="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </Card>
+
+      <!-- Categories -->
+      <Card class="p-6">
+        <div class="flex items-start justify-between mb-6">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Kategorien</h2>
+            <p class="text-sm text-neutral-500">Kategorien für Einnahmen und Ausgaben.</p>
+          </div>
+          <Button variant="outline" size="sm" @click="addCategory" class="gap-2">
+            <Plus class="w-4 h-4" />
+            Kategorie hinzufügen
+          </Button>
+        </div>
+
+        <div class="space-y-3">
+          <div
+            v-for="(category, index) in categories"
+            :key="index"
+            class="flex gap-4 items-center bg-neutral-950 p-2.5 rounded-lg border border-neutral-800 transition-all focus-within:border-neutral-700"
+          >
+            <Input
+              v-model="category.name"
+              @blur="saveCategories"
+              class="flex-1 bg-transparent border-none focus-visible:ring-0 shadow-none px-2 font-medium"
+              placeholder="Kategoriename"
+            />
+
+            <button
+              @click="toggleIsDeductible(index)"
+              class="text-sm px-3 py-1.5 rounded-md border transition-colors focus:outline-none flex-shrink-0"
+              :class="category.is_deductible ? 'bg-green-950/30 text-green-500 border-green-900/50 hover:bg-green-950/50' : 'bg-neutral-900 text-neutral-500 border-neutral-800 hover:text-white'"
+              title="Klick zum Umschalten"
+            >
+              {{ category.is_deductible ? 'Abzugsfähig' : 'Nicht abzugsfähig' }}
+            </button>
+
+            <button
+              @click="removeCategory(index)"
+              class="text-neutral-500 hover:text-red-500 transition-colors p-2 focus:outline-none flex-shrink-0"
+              title="Kategorie löschen"
+            >
+              <Trash2 class="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </Card>
+
+      <!-- Projects -->
+      <Card class="p-6">
+        <div class="flex items-start justify-between mb-6">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Projekte</h2>
+            <p class="text-sm text-neutral-500">Erfasse Projekte zur Filterung von Transaktionen und Rechnungen.</p>
+          </div>
+          <Button variant="outline" size="sm" @click="addProject" class="gap-2">
+            <Plus class="w-4 h-4" />
+            Projekt hinzufügen
+          </Button>
+        </div>
+
+        <div class="space-y-3">
+          <div
+            v-for="(project, index) in projects"
+            :key="project.id"
+            class="flex gap-4 items-center bg-neutral-950 p-2.5 rounded-lg border border-neutral-800 transition-all focus-within:border-neutral-700"
+            :class="{ 'opacity-60': project.is_archived }"
+          >
+            <Input
+              v-model="project.name"
+              @blur="saveProjects"
+              :disabled="project.is_archived"
+              class="flex-1 bg-transparent border-none focus-visible:ring-0 shadow-none px-2 font-medium disabled:opacity-50"
+              placeholder="Projektname"
+            />
+
+            <button
+              @click="toggleArchiveProject(index)"
+              class="text-sm px-3 py-1.5 rounded-md border transition-colors focus:outline-none flex-shrink-0"
+              :class="project.is_archived ? 'bg-neutral-800 text-white border-neutral-700' : 'bg-neutral-900 text-neutral-500 border-neutral-800 hover:text-white'"
+            >
+              {{ project.is_archived ? 'Archiviert' : 'Aktiv' }}
             </button>
           </div>
         </div>
