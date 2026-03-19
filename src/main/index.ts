@@ -7,6 +7,8 @@ import { initDB, closeDB } from './db'
 import { registerSettingsHandlers } from './ipc/settings'
 import { registerCustomersHandlers } from './ipc/customers'
 import { registerTransactionHandlers } from './ipc/transactions'
+import { registerInvoiceHandlers } from './ipc/invoices'
+import { registerInvoiceItemHandlers } from './ipc/invoice-items'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -93,6 +95,8 @@ async function bootstrap(): Promise<void> {
   registerSettingsHandlers()
   registerCustomersHandlers()
   registerTransactionHandlers()
+  registerInvoiceHandlers()
+  registerInvoiceItemHandlers()
 
   // Create the main window
   createWindow()

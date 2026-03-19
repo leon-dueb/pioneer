@@ -128,44 +128,44 @@ Status: `[ ]` pending, `[x]` done, `[~]` in progress.
 
 ### T14: Invoices backend (IPC handlers)
 
-- [ ] Implement `src/main/ipc/invoices.ts`: list, get, create, update, softDelete
-- [ ] Invoice number auto-generation: INV-{year}-{NNN}
-- [ ] Total recomputation from invoice_items on every item change
-- [ ] Status transition validation (enforce allowed transitions)
-- [ ] **Commit:** `T14: Invoice IPC handlers with status machine`
+- [x] Implement `src/main/ipc/invoices.ts`: list, get, create, update, softDelete
+- [x] Invoice number auto-generation: INV-{year}-{NNN}
+- [x] Total recomputation from invoice_items on every item change
+- [x] Status transition validation (enforce allowed transitions)
+- [x] **Commit:** `T14: Invoice IPC handlers with status machine`
 
 ### T15: Invoice items backend
 
-- [ ] CRUD for invoice_items tied to invoice_id
-- [ ] After every item change: recompute and update invoices.total
-- [ ] **Commit:** `T15: Invoice items CRUD with total recomputation`
+- [x] CRUD for invoice_items tied to invoice_id
+- [x] After every item change: recompute and update invoices.total
+- [x] **Commit:** `T15: Invoice items CRUD with total recomputation`
 
 ### T16: Invoices UI — list
 
-- [ ] Invoice list with status badges (draft=gray, sent=blue, overdue=red, paid=green, cancelled=strikethrough)
-- [ ] Overdue computed live: status='sent' AND due_date < today
-- [ ] Action buttons per status (see SPEC.md invoice workflow)
-- [ ] Delete button only active for draft/cancelled
-- [ ] **Commit:** `T16: Invoice list with status badges and actions`
+- [x] Invoice list with status badges (draft=gray, sent=blue, overdue=red, paid=green, cancelled=strikethrough)
+- [x] Overdue computed live: status='sent' AND due_date < today
+- [x] Action buttons per status (see SPEC.md invoice workflow)
+- [x] Delete button only active for draft/cancelled
+- [x] **Commit:** `T16: Invoice list with status badges and actions`
 
 ### T17: Invoices UI — create/edit + items
 
-- [ ] Invoice form: customer selector, date, due_date, notes, project
-- [ ] Line items table: description, quantity, unit, unit_price, computed line total
-- [ ] Add/remove line items
-- [ ] Live total display
-- [ ] Read-only when status='paid'
-- [ ] **Commit:** `T17: Invoice create/edit form with line items`
+- [x] Invoice form: customer selector, date, due_date, notes, project
+- [x] Line items table: description, quantity, unit, unit_price, computed line total
+- [x] Add/remove line items
+- [x] Live total display
+- [x] Read-only when status='paid'
+- [x] **Commit:** `T17: Invoice create/edit form with line items`
 
 ### T18: Invoice payment workflow
 
-- [ ] "Als bezahlt markieren" dialog: date, amount (pre-filled from total), account selector
-- [ ] Validation: amount >= invoice.total
-- [ ] Creates income transaction with invoice_id
-- [ ] Sets status='paid', locks invoice
-- [ ] "Zahlung rückgängig": soft-deletes transaction, sets status='sent'
-- [ ] Cascade check on manual transaction delete
-- [ ] **Commit:** `T18: Invoice payment workflow with lock and cascade`
+- [x] "Als bezahlt markieren" dialog: date, amount (pre-filled from total), account selector
+- [x] Validation: amount >= invoice.total
+- [x] Creates income transaction with invoice_id
+- [x] Sets status='paid', locks invoice
+- [x] "Zahlung rückgängig": soft-deletes transaction, sets status='sent'
+- [x] Cascade check on manual transaction delete
+- [x] **Commit:** `T18: Invoice payment workflow with lock and cascade`
 
 ---
 
