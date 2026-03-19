@@ -11,6 +11,7 @@ import { registerInvoiceHandlers } from './ipc/invoices'
 import { registerInvoiceItemHandlers } from './ipc/invoice-items'
 import { registerAssetHandlers } from './ipc/assets'
 import { registerOCRHandlers } from './ipc/ocr'
+import { registerYearEndHandlers } from './ipc/year-end'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -100,6 +101,7 @@ async function bootstrap(): Promise<void> {
   registerInvoiceHandlers()
   registerInvoiceItemHandlers()
   registerAssetHandlers()
+  registerYearEndHandlers()
   registerOCRHandlers()
 
   // Create the main window
