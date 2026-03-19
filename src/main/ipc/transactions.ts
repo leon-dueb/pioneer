@@ -4,6 +4,8 @@ import { getAccountingFolder } from '../stores'
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Transaction } from '../../shared/types'
+import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
+import { assertYear, assertPositiveAmount, assertBUP } from '../lib/validation'
 
 function nextReceiptNumber(year: number): number {
   const db = getDB()
@@ -35,13 +37,14 @@ function nextReceiptNumber(year: number): number {
 
 export function registerTransactionHandlers(): void {
   ipcMain.handle('transactions:list', (_event, year: number) => {
+    assertYear(year)
     const db = getDB()
     return db
       .prepare(
         `
-      SELECT 
-        *, 
-        ROUND(amount * business_use_percent / 100.0, 2) as amount_effective 
+      SELECT
+        *,
+        ROUND(amount * business_use_percent / 100.0, 2) as amount_effective
       FROM transactions
       WHERE strftime('%Y', date) = ?
         AND deleted_at IS NULL
@@ -54,6 +57,8 @@ export function registerTransactionHandlers(): void {
   ipcMain.handle(
     'transactions:create',
     (_event, data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>) => {
+      assertPositiveAmount(data.amount)
+      assertBUP(data.business_use_percent)
       const db = getDB()
       const stmt = db.prepare(`
       INSERT INTO transactions (date, amount, type, business_use_percent,
@@ -88,23 +93,29 @@ export function registerTransactionHandlers(): void {
   )
 
   ipcMain.handle('transactions:update', (_event, id: number, data: Partial<Transaction>) => {
-    const db = getDB()
+    const mutableFields = new Set([
+      'date', 'amount', 'type', 'business_use_percent', 'category_name',
+      'is_deductible', 'account_name', 'account_type', 'invoice_id',
+      'project_id', 'description', 'notes', 'file_path', 'ocr_raw'
+    ])
+    const keys = Object.keys(data).filter((k) => mutableFields.has(k))
 
-    // Build dynamic UPDATE query based on keys in data
-    const excluded = new Set(['id', 'created_at', 'deleted_at', 'amount_effective'])
-    const keys = Object.keys(data).filter((k) => !excluded.has(k))
-    
+    if (data.amount !== undefined) assertPositiveAmount(data.amount)
+    if (data.business_use_percent !== undefined) assertBUP(data.business_use_percent)
+
+    const db = getDB()
     if (keys.length === 0) return db.prepare('SELECT * FROM transactions WHERE id = ?').get(id)
 
     const setClause = keys.map((k) => `${k} = @${k}`).join(', ')
 
     const stmt = db.prepare(`
-      UPDATE transactions 
+      UPDATE transactions
       SET ${setClause}
       WHERE id = @id
     `)
 
-    stmt.run({ ...data, id })
+    const safeData = Object.fromEntries(keys.map((k) => [k, (data as Record<string, unknown>)[k]]))
+    stmt.run({ ...safeData, id })
     return db.prepare('SELECT * FROM transactions WHERE id = ?').get(id)
   })
 
@@ -160,12 +171,16 @@ export function registerTransactionHandlers(): void {
   })
 
   ipcMain.handle('transactions:getNextReceiptNumber', (_event, year: number) => {
+    assertYear(year)
     return nextReceiptNumber(year)
   })
 
   ipcMain.handle(
     'transactions:saveReceipt',
     (_event, originalPath: string, year: number, formatStr: string) => {
+      assertYear(year)
+      assertSafeFilename(formatStr)
+
       const accountingFolder = getAccountingFolder()
       if (!accountingFolder) throw new Error('No accounting folder configured')
 
@@ -173,6 +188,7 @@ export function registerTransactionHandlers(): void {
       mkdirSync(receiptsDir, { recursive: true })
 
       const newPath = path.join(receiptsDir, formatStr)
+      assertPathWithin(accountingFolder, newPath)
       copyFileSync(originalPath, newPath)
 
       // Always return posix path for db storage (year/REC/filename)
@@ -183,6 +199,9 @@ export function registerTransactionHandlers(): void {
   ipcMain.handle(
     'transactions:saveReceiptBuffer',
     (_event, base64: string, year: number, formatStr: string) => {
+      assertYear(year)
+      assertSafeFilename(formatStr)
+
       const accountingFolder = getAccountingFolder()
       if (!accountingFolder) throw new Error('No accounting folder configured')
 
@@ -190,6 +209,7 @@ export function registerTransactionHandlers(): void {
       mkdirSync(receiptsDir, { recursive: true })
 
       const newPath = path.join(receiptsDir, formatStr)
+      assertPathWithin(accountingFolder, newPath)
       const data = Buffer.from(base64, 'base64')
       writeFileSync(newPath, data)
 
@@ -202,6 +222,7 @@ export function registerTransactionHandlers(): void {
     if (!accountingFolder) throw new Error('No accounting folder configured')
 
     const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    assertPathWithin(accountingFolder, absolutePath)
     if (!existsSync(absolutePath)) {
       throw new Error('Receipt file was not found on disk')
     }
