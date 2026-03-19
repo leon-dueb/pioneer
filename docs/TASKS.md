@@ -173,17 +173,17 @@ Status: `[ ]` pending, `[x]` done, `[~]` in progress.
 
 ### T19: Assets backend + depreciation logic
 
-- [ ] Implement `src/main/ipc/assets.ts`: list, get, create, update, softDelete, sell
-- [ ] Implement depreciation calculation function (from ARCHITECTURE.md)
-- [ ] List endpoint returns computed fields: depreciable_base, annual_depreciation, book_value for active_year
+- [x] Implement `src/main/ipc/assets.ts`: list, get, create, update, softDelete, sell
+- [x] Implement depreciation calculation function (from ARCHITECTURE.md)
+- [x] List endpoint returns computed fields: depreciable_base, annual_depreciation, book_value for active_year
 - [ ] **Commit:** `T19: Asset IPC handlers with live depreciation`
 
 ### T20: Assets UI
 
-- [ ] Asset list with status badges
-- [ ] Create/edit form: name, purchase_price, purchase_date, useful_life_years, BUP, description
-- [ ] Detail view: depreciation schedule table (all years from purchase to fully depreciated)
-- [ ] "Mark as sold" action: date + sale price
+- [x] Asset list with status badges
+- [x] Create/edit form: name, purchase_price, purchase_date, useful_life_years, BUP, description
+- [x] Detail view: depreciation schedule table (all years from purchase to fully depreciated)
+- [x] "Mark as sold" action: date + sale price
 - [ ] **Commit:** `T20: Asset list and detail view with depreciation schedule`
 
 ---
