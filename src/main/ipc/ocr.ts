@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { scanReceiptBase64WithGemini, scanReceiptWithGemini } from '../lib/gemini-ocr'
 import { getGeminiApiKey } from '../lib/secure-secrets'
 import { getAccountingFolder } from '../stores'
+import { assertPathWithin } from '../lib/path-safety'
 
 function resolveReceiptPath(inputPath: string): string {
   if (path.isAbsolute(inputPath)) {
@@ -26,6 +27,15 @@ export function registerOCRHandlers(): void {
     }
 
     const resolvedPath = resolveReceiptPath(filePath)
+
+    // For relative paths (stored receipts), enforce containment within accounting folder
+    if (!path.isAbsolute(filePath)) {
+      const accountingFolder = getAccountingFolder()
+      if (accountingFolder) {
+        assertPathWithin(accountingFolder, resolvedPath)
+      }
+    }
+
     if (!existsSync(resolvedPath)) {
       throw new Error('Receipt file was not found')
     }

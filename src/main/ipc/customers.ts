@@ -35,23 +35,26 @@ export function registerCustomersHandlers(): void {
   })
 
   ipcMain.handle('customers:update', (_, id: number, data: Partial<Customer>) => {
+    const mutableFields = new Set([
+      'name', 'email', 'phone', 'street', 'street_number',
+      'zip', 'city', 'country', 'notes', 'is_active'
+    ])
     const db = getDB()
-    
-    // Dynamically build the UPDATE query based on provided fields
+
     const fields: string[] = []
-    const params: Record<string, any> = { id }
-    
+    const params: Record<string, unknown> = { id }
+
     for (const [key, value] of Object.entries(data)) {
-      if (key === 'id' || key === 'created_at' || key === 'deleted_at') continue
+      if (!mutableFields.has(key)) continue
       fields.push(`${key} = @${key}`)
       params[key] = value
     }
-    
+
     if (fields.length === 0) return false
 
     const stmt = db.prepare(`UPDATE customers SET ${fields.join(', ')} WHERE id = @id`)
     const info = stmt.run(params)
-    
+
     return info.changes > 0
   })
 

@@ -6,6 +6,8 @@ import type { AccountType, Invoice, InvoiceItem, InvoiceStatus, Transaction } fr
 import type { Customer } from '../../shared/types'
 import { generateInvoicePDF } from '../lib/qr-invoice'
 import { getAccountingFolder, getSettingsStore } from '../stores'
+import { assertPathWithin } from '../lib/path-safety'
+import { assertYear, assertPositiveAmount } from '../lib/validation'
 
 type InvoiceCreateInput = Omit<Invoice, 'id' | 'number' | 'created_at' | 'deleted_at' | 'total'> & {
   number?: string
@@ -102,6 +104,7 @@ function getInvoiceOrThrow(id: number): Invoice {
 
 export function registerInvoiceHandlers(): void {
   ipcMain.handle('invoices:list', (_event, year: number) => {
+    assertYear(year)
     const db = getDB()
     return db
       .prepare(
@@ -177,6 +180,10 @@ export function registerInvoiceHandlers(): void {
   })
 
   ipcMain.handle('invoices:update', (_event, id: number, data: Partial<Invoice>) => {
+    const mutableFields = new Set([
+      'number', 'customer_id', 'date', 'due_date', 'status',
+      'total', 'currency', 'notes', 'pdf_path', 'project_id'
+    ])
     const db = getDB()
     const existing = getInvoiceOrThrow(id)
 
@@ -188,23 +195,22 @@ export function registerInvoiceHandlers(): void {
       assertStatusTransition(existing.status, data.status)
     }
 
-    const excluded = new Set(['id', 'created_at', 'deleted_at'])
-    const keys = Object.keys(data).filter((key) => !excluded.has(key))
+    if (data.total !== undefined) assertPositiveAmount(data.total)
+
+    const keys = Object.keys(data).filter((key) => mutableFields.has(key))
 
     if (keys.length === 0) {
       return existing
     }
 
+    const safeData = Object.fromEntries(keys.map((k) => [k, (data as Record<string, unknown>)[k]]))
     const stmt = db.prepare(`
       UPDATE invoices
       SET ${keys.map((key) => `${key} = @${key}`).join(', ')}
       WHERE id = @id
     `)
 
-    stmt.run({
-      ...data,
-      id
-    })
+    stmt.run({ ...safeData, id })
 
     return getInvoiceOrThrow(id)
   })
@@ -241,6 +247,7 @@ export function registerInvoiceHandlers(): void {
     }
 
     const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    assertPathWithin(accountingFolder, absolutePath)
     if (!existsSync(absolutePath)) {
       throw new Error('Invoice PDF file was not found on disk')
     }

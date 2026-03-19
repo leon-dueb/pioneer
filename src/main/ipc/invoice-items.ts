@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import { getDB } from '../db'
 import type { InvoiceItem } from '../../shared/types'
+import { assertPositiveAmount } from '../lib/validation'
 
 function recalculateInvoiceTotal(invoiceId: number): number {
   const db = getDB()
@@ -86,16 +87,19 @@ export function registerInvoiceItemHandlers(): void {
   )
 
   ipcMain.handle('invoiceItems:update', (_event, id: number, data: Partial<InvoiceItem>) => {
+    const mutableFields = new Set(['invoice_id', 'description', 'quantity', 'unit', 'unit_price'])
     const db = getDB()
     const existing = getInvoiceItemOrThrow(id)
 
-    const excluded = new Set(['id', 'created_at', 'deleted_at'])
-    const keys = Object.keys(data).filter((key) => !excluded.has(key))
+    if (data.unit_price !== undefined) assertPositiveAmount(data.unit_price)
+
+    const keys = Object.keys(data).filter((key) => mutableFields.has(key))
 
     if (keys.length === 0) {
       return existing
     }
 
+    const safeData = Object.fromEntries(keys.map((k) => [k, (data as Record<string, unknown>)[k]]))
     const updateTx = db.transaction(() => {
       const stmt = db.prepare(`
         UPDATE invoice_items
@@ -103,7 +107,7 @@ export function registerInvoiceItemHandlers(): void {
         WHERE id = @id
       `)
 
-      stmt.run({ ...data, id })
+      stmt.run({ ...safeData, id })
       recalculateInvoiceTotal(existing.invoice_id)
       return getInvoiceItemOrThrow(id)
     })
