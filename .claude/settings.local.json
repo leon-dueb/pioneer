@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(wc -l \"/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/.claude/worktrees/sleepy-greider/src/renderer/src/views/\"*.vue)"
+    ]
+  }
+}
