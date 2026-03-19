@@ -23,6 +23,10 @@ const form = ref<Partial<Transaction>>({})
 // File handling state
 const selectedFile = ref<File | null>(null)
 const isDragging = ref(false)
+const isOCRScanning = ref(false)
+const ocrError = ref<string | null>(null)
+const ocrInfo = ref<string | null>(null)
+const ocrSuggestion = ref<{ date: string | null; amount: number | null; vendor: string | null; currency: string | null; foreignCurrency: boolean; rawResponse: string } | null>(null)
 
 // Reset form when opened
 watch(() => props.transaction, (newVal) => {
@@ -46,6 +50,9 @@ watch(() => props.transaction, (newVal) => {
     }
   }
   selectedFile.value = null
+  ocrError.value = null
+  ocrInfo.value = null
+  ocrSuggestion.value = null
 }, { immediate: true })
 
 const isExpense = computed(() => form.value.type === 'expense')
@@ -71,6 +78,9 @@ const onFileChange = (e: Event) => {
   const target = e.target as HTMLInputElement
   if (target.files && target.files.length > 0) {
     selectedFile.value = target.files[0]
+    ocrError.value = null
+    ocrInfo.value = null
+    ocrSuggestion.value = null
   }
 }
 
@@ -78,6 +88,93 @@ const onDrop = (e: DragEvent) => {
   isDragging.value = false
   if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
     selectedFile.value = e.dataTransfer.files[0]
+    ocrError.value = null
+    ocrInfo.value = null
+    ocrSuggestion.value = null
+  }
+}
+
+const fileToBase64 = async (file: File): Promise<string> => {
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = reader.result
+      if (typeof result !== 'string') {
+        reject(new Error('Datei konnte nicht gelesen werden.'))
+        return
+      }
+
+      const base64 = result.split(',')[1]
+      if (!base64) {
+        reject(new Error('Datei konnte nicht als Base64 verarbeitet werden.'))
+        return
+      }
+      resolve(base64)
+    }
+    reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden.'))
+    reader.readAsDataURL(file)
+  })
+}
+
+const applyOCRSuggestion = () => {
+  if (!ocrSuggestion.value) return
+
+  if (ocrSuggestion.value.date) {
+    form.value.date = ocrSuggestion.value.date
+  }
+  if (ocrSuggestion.value.amount !== null) {
+    form.value.amount = ocrSuggestion.value.amount
+  }
+  if (ocrSuggestion.value.vendor) {
+    form.value.description = ocrSuggestion.value.vendor
+  }
+
+  form.value.ocr_raw = ocrSuggestion.value.rawResponse
+
+  if (ocrSuggestion.value.foreignCurrency) {
+    ocrInfo.value = `Fremdwaehrung erkannt (${ocrSuggestion.value.currency || 'N/A'}). Bitte CHF-Betrag manuell pruefen.`
+  } else {
+    ocrInfo.value = 'OCR-Daten wurden ins Formular uebernommen.'
+  }
+}
+
+const runOCR = async () => {
+  if (!selectedFile.value && !form.value.file_path) {
+    ocrError.value = 'Bitte zuerst einen Beleg auswaehlen oder einen vorhandenen Beleg speichern.'
+    return
+  }
+
+  ocrError.value = null
+  ocrInfo.value = null
+  ocrSuggestion.value = null
+  isOCRScanning.value = true
+
+  try {
+    let result
+
+    const localPath = selectedFile.value ? ((selectedFile.value as any).path as string | undefined) : undefined
+
+    if (localPath) {
+      result = await window.api.ocr.scanReceipt(localPath)
+    } else if (form.value.file_path) {
+      result = await window.api.ocr.scanReceipt(form.value.file_path)
+    } else if (selectedFile.value) {
+      const base64 = await fileToBase64(selectedFile.value)
+      result = await window.api.ocr.scanReceiptBuffer({
+        base64,
+        mimeType: selectedFile.value.type || 'application/octet-stream'
+      })
+    } else {
+      throw new Error('Kein gueltiger OCR-Eingang verfuegbar.')
+    }
+
+    ocrSuggestion.value = result
+    ocrInfo.value = 'OCR-Vorschlag gefunden. Bitte pruefen und uebernehmen.'
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    ocrError.value = `OCR fehlgeschlagen: ${message}`
+  } finally {
+    isOCRScanning.value = false
   }
 }
 
@@ -85,9 +182,13 @@ const save = async () => {
   const params: any = { ...form.value }
   
   if (selectedFile.value) {
-    // File needs to be processed. Pass the file path into the params to saveReceipt.
-    // In Electron, File objects have a `path` property.
-    params._filePathToSave = (selectedFile.value as any).path
+    const filePath = (selectedFile.value as any).path as string | undefined
+    params._filePathToSave = filePath || null
+    params._fileNameToSave = selectedFile.value.name
+
+    if (!filePath) {
+      params._fileBase64ToSave = await fileToBase64(selectedFile.value)
+    }
   }
   
   // Set type-specific forced values
@@ -218,6 +319,43 @@ const save = async () => {
                   <p class="text-sm font-medium text-neutral-300">Datei hierher ziehen</p>
                   <p class="text-xs text-neutral-500">oder klicken zum Auswählen (PDF/Bild)</p>
                 </template>
+              </div>
+
+              <div class="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  :disabled="isOCRScanning || (!selectedFile && !form.file_path)"
+                  @click="runOCR"
+                >
+                  {{ isOCRScanning ? 'OCR scannt...' : 'OCR scannen' }}
+                </Button>
+              </div>
+
+              <div v-if="ocrError" class="rounded-lg border border-red-800/60 bg-red-950/20 px-3 py-2 text-sm text-red-300">
+                {{ ocrError }}
+              </div>
+
+              <div v-if="ocrInfo" class="rounded-lg border border-blue-800/60 bg-blue-950/20 px-3 py-2 text-sm text-blue-300">
+                {{ ocrInfo }}
+              </div>
+
+              <div v-if="ocrSuggestion" class="rounded-lg border border-neutral-700 bg-neutral-950/80 p-3 space-y-3">
+                <div class="text-xs uppercase tracking-wider text-neutral-400 font-semibold">OCR Vorschlag</div>
+                <div class="grid grid-cols-2 gap-2 text-sm">
+                  <div class="text-neutral-400">Datum</div>
+                  <div class="text-neutral-100">{{ ocrSuggestion.date || '-' }}</div>
+                  <div class="text-neutral-400">Betrag</div>
+                  <div class="text-neutral-100">{{ ocrSuggestion.amount ?? '-' }}</div>
+                  <div class="text-neutral-400">Anbieter</div>
+                  <div class="text-neutral-100">{{ ocrSuggestion.vendor || '-' }}</div>
+                  <div class="text-neutral-400">Waehrung</div>
+                  <div class="text-neutral-100">{{ ocrSuggestion.currency || '-' }}</div>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <Button type="button" variant="outline" @click="ocrSuggestion = null">Verwerfen</Button>
+                  <Button type="button" @click="applyOCRSuggestion">Uebernehmen</Button>
+                </div>
               </div>
             </div>
           </div>

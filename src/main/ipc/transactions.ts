@@ -1,9 +1,37 @@
-import { ipcMain } from 'electron'
+import { ipcMain, shell } from 'electron'
 import { getDB } from '../db'
 import { getAccountingFolder } from '../stores'
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Transaction } from '../../shared/types'
+
+function nextReceiptNumber(year: number): number {
+  const db = getDB()
+  const rows = db
+    .prepare(
+      `
+      SELECT file_path
+      FROM transactions
+      WHERE file_path LIKE ?
+      ORDER BY file_path DESC
+      LIMIT 50
+    `
+    )
+    .all(`${year}/REC/REC-${year}-%`) as { file_path: string }[]
+
+  let max = 0
+
+  for (const row of rows) {
+    const match = row.file_path.match(new RegExp(`REC-${year}-(\\d{3,})_`))
+    if (!match) continue
+    const candidate = Number.parseInt(match[1], 10)
+    if (Number.isFinite(candidate) && candidate > max) {
+      max = candidate
+    }
+  }
+
+  return max + 1
+}
 
 export function registerTransactionHandlers(): void {
   ipcMain.handle('transactions:list', (_event, year: number) => {
@@ -131,20 +159,53 @@ export function registerTransactionHandlers(): void {
     softDeleteTx(id)
   })
 
+  ipcMain.handle('transactions:getNextReceiptNumber', (_event, year: number) => {
+    return nextReceiptNumber(year)
+  })
+
   ipcMain.handle(
     'transactions:saveReceipt',
     (_event, originalPath: string, year: number, formatStr: string) => {
       const accountingFolder = getAccountingFolder()
       if (!accountingFolder) throw new Error('No accounting folder configured')
 
-      const receiptsDir = path.join(accountingFolder, year.toString(), 'Receipts')
+      const receiptsDir = path.join(accountingFolder, year.toString(), 'REC')
       mkdirSync(receiptsDir, { recursive: true })
 
       const newPath = path.join(receiptsDir, formatStr)
       copyFileSync(originalPath, newPath)
 
-      // Always return posix path for db storage (year/Receipts/filename)
-      return path.posix.join(year.toString(), 'Receipts', formatStr)
+      // Always return posix path for db storage (year/REC/filename)
+      return path.posix.join(year.toString(), 'REC', formatStr)
     }
   )
+
+  ipcMain.handle(
+    'transactions:saveReceiptBuffer',
+    (_event, base64: string, year: number, formatStr: string) => {
+      const accountingFolder = getAccountingFolder()
+      if (!accountingFolder) throw new Error('No accounting folder configured')
+
+      const receiptsDir = path.join(accountingFolder, year.toString(), 'REC')
+      mkdirSync(receiptsDir, { recursive: true })
+
+      const newPath = path.join(receiptsDir, formatStr)
+      const data = Buffer.from(base64, 'base64')
+      writeFileSync(newPath, data)
+
+      return path.posix.join(year.toString(), 'REC', formatStr)
+    }
+  )
+
+  ipcMain.handle('transactions:openReceipt', (_event, relativePath: string) => {
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) throw new Error('No accounting folder configured')
+
+    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    if (!existsSync(absolutePath)) {
+      throw new Error('Receipt file was not found on disk')
+    }
+
+    shell.showItemInFolder(absolutePath)
+  })
 }

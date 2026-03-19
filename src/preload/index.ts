@@ -9,7 +9,8 @@ import type {
   Asset,
   YearEndSnapshot,
   Category,
-  Project
+  Project,
+  OCRScanResult
 } from '../shared/types'
 
 // Custom APIs for renderer
@@ -27,7 +28,11 @@ const api = {
     setCategories: (categories: Category[]) =>
       ipcRenderer.invoke('settings:setCategories', categories),
     getProjects: () => ipcRenderer.invoke('settings:getProjects'),
-    setProjects: (projects: Project[]) => ipcRenderer.invoke('settings:setProjects', projects)
+    setProjects: (projects: Project[]) => ipcRenderer.invoke('settings:setProjects', projects),
+    getGeminiKeyStatus: () => ipcRenderer.invoke('settings:getGeminiKeyStatus'),
+    setGeminiKey: (apiKey: string) => ipcRenderer.invoke('settings:setGeminiKey', apiKey),
+    testGeminiKey: (apiKey: string | null) => ipcRenderer.invoke('settings:testGeminiKey', apiKey),
+    deleteGeminiKey: () => ipcRenderer.invoke('settings:deleteGeminiKey')
   },
   customers: {
     list: () => ipcRenderer.invoke('customers:list'),
@@ -45,8 +50,12 @@ const api = {
     update: (id: number, data: Partial<Transaction>) =>
       ipcRenderer.invoke('transactions:update', id, data),
     softDelete: (id: number) => ipcRenderer.invoke('transactions:softDelete', id),
+    getNextReceiptNumber: (year: number) => ipcRenderer.invoke('transactions:getNextReceiptNumber', year),
     saveReceipt: (originalPath: string, year: number, formatStr: string) =>
-      ipcRenderer.invoke('transactions:saveReceipt', originalPath, year, formatStr)
+      ipcRenderer.invoke('transactions:saveReceipt', originalPath, year, formatStr),
+    saveReceiptBuffer: (base64: string, year: number, formatStr: string) =>
+      ipcRenderer.invoke('transactions:saveReceiptBuffer', base64, year, formatStr),
+    openReceipt: (relativePath: string) => ipcRenderer.invoke('transactions:openReceipt', relativePath)
   },
   invoices: {
     list: (year: number) => ipcRenderer.invoke('invoices:list', year),
@@ -55,6 +64,9 @@ const api = {
       ipcRenderer.invoke('invoices:create', data),
     update: (id: number, data: Partial<Invoice>) => ipcRenderer.invoke('invoices:update', id, data),
     markSent: (id: number) => ipcRenderer.invoke('invoices:markSent', id),
+    generatePdf: (id: number) => ipcRenderer.invoke('invoices:generatePdf', id),
+    openPdf: (relativePath: string) => ipcRenderer.invoke('invoices:openPdf', relativePath),
+    getPdfPreview: (id: number) => ipcRenderer.invoke('invoices:getPdfPreview', id),
     cancel: (id: number) => ipcRenderer.invoke('invoices:cancel', id),
     markPaid: (
       id: number,
@@ -98,6 +110,12 @@ const api = {
       ipcRenderer.invoke('yearEnd:upsert', year, data),
     finalize: (year: number) => ipcRenderer.invoke('yearEnd:finalize', year),
     unfinalize: (year: number) => ipcRenderer.invoke('yearEnd:unfinalize', year)
+  },
+  ocr: {
+    scanReceipt: (filePath: string): Promise<OCRScanResult> =>
+      ipcRenderer.invoke('ocr:scanReceipt', filePath),
+    scanReceiptBuffer: (payload: { base64: string; mimeType: string }): Promise<OCRScanResult> =>
+      ipcRenderer.invoke('ocr:scanReceiptBuffer', payload)
   }
 }
 

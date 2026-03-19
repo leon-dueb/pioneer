@@ -192,32 +192,32 @@ Status: `[ ]` pending, `[x]` done, `[~]` in progress.
 
 ### T21: QR invoice PDF generation
 
-- [ ] `npm install swissqrbill pdfkit`
-- [ ] Implement PDF generation: company header + invoice content (PDFKit) + QR payment section (swissqrbill)
-- [ ] IBAN validation: reject QR-IBANs (IID 30000-31999)
-- [ ] Structured addresses (street, buildingNumber, zip as int, city, country)
-- [ ] Reference type NON (omit reference field)
-- [ ] Save to {year}/Invoices/INV-{year}-{NNN}\_{customer}.pdf
-- [ ] Store path in invoices.pdf_path
+- [x] `npm install swissqrbill pdfkit`
+- [x] Implement PDF generation: company header + invoice content (PDFKit) + QR payment section (swissqrbill)
+- [x] IBAN validation: reject QR-IBANs (IID 30000-31999)
+- [x] Structured addresses (street, buildingNumber, zip as int, city, country)
+- [x] Reference type NON (omit reference field)
+- [x] Save to {year}/Invoices/INV-{year}-{NNN}\_{customer}.pdf
+- [x] Store path in invoices.pdf_path
 - [ ] **Commit:** `T21: QR invoice PDF generation with swissqrbill v4`
 
 ### T22: OCR integration (Gemini)
 
-- [ ] API key storage via safeStorage (macOS Keychain)
-- [ ] Settings UI: "Gemini API Key" field (masked, stored securely)
-- [ ] Gemini API call with base64 image → JSON extraction
-- [ ] Pre-fill transaction fields from OCR result
-- [ ] Foreign currency detection + warning
-- [ ] Store ocr_raw on transaction
+- [x] API key storage via safeStorage (macOS Keychain)
+- [x] Settings UI: "Gemini API Key" field (masked, stored securely)
+- [x] Gemini API call with base64 image → JSON extraction
+- [x] Pre-fill transaction fields from OCR result
+- [x] Foreign currency detection + warning
+- [x] Store ocr_raw on transaction
 - [ ] **Commit:** `T22: OCR receipt scanning via Gemini`
 
 ### T23: File management for receipts
 
-- [ ] Drag & drop zone in transaction dialog
-- [ ] File picker alternative
-- [ ] Copy file to {year}/Receipts/REC-{year}-{NNN}\_{vendor}.{ext}
-- [ ] Store relative file_path on transaction
-- [ ] Open file in Finder on click
+- [x] Drag & drop zone in transaction dialog
+- [x] File picker alternative
+- [x] Copy file to {year}/Receipts/REC-{year}-{NNN}\_{vendor}.{ext}
+- [x] Store relative file_path on transaction
+- [x] Open file in Finder on click
 - [ ] **Commit:** `T23: Receipt file attachment and management`
 
 ---

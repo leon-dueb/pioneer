@@ -105,6 +105,15 @@ export interface YearEndSnapshot {
   notes: string | null
 }
 
+export interface OCRScanResult {
+  date: string | null
+  amount: number | null
+  vendor: string | null
+  currency: string | null
+  foreignCurrency: boolean
+  rawResponse: string
+}
+
 // ─── Store Types ─────────────────────────────────────────────────
 
 export interface BootstrapConfig {

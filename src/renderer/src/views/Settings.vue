@@ -12,6 +12,10 @@ const categories = ref<Category[]>([])
 const projects = ref<Project[]>([])
 const folderPath = ref<string>('')
 const isSaving = ref(false)
+const geminiKeyInput = ref('')
+const geminiConfigured = ref(false)
+const geminiStatusMessage = ref('')
+const isGeminiBusy = ref(false)
 
 const availableYears = computed(() => {
   const current = new Date().getFullYear()
@@ -23,7 +27,72 @@ onMounted(async () => {
   folderPath.value = (await window.api.settings.getFolder()) || 'Kein Ordner ausgewählt'
   categories.value = await window.api.settings.getCategories()
   projects.value = await window.api.settings.getProjects()
+  await refreshGeminiStatus()
 })
+
+const refreshGeminiStatus = async () => {
+  const status = await window.api.settings.getGeminiKeyStatus()
+  geminiConfigured.value = status.configured
+  geminiStatusMessage.value = status.configured
+    ? 'Gemini API Key ist hinterlegt.'
+    : 'Kein Gemini API Key hinterlegt.'
+}
+
+const saveGeminiKey = async () => {
+  if (!geminiKeyInput.value.trim()) {
+    geminiStatusMessage.value = 'Bitte einen API Key eingeben.'
+    return
+  }
+
+  isGeminiBusy.value = true
+  try {
+    await window.api.settings.setGeminiKey(geminiKeyInput.value)
+    geminiKeyInput.value = ''
+    await refreshGeminiStatus()
+    geminiStatusMessage.value = 'Gemini API Key erfolgreich gespeichert und validiert.'
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    geminiStatusMessage.value = `Speichern fehlgeschlagen: ${message}`
+  } finally {
+    isGeminiBusy.value = false
+  }
+}
+
+const testGeminiKey = async () => {
+  if (!geminiKeyInput.value.trim()) {
+    geminiStatusMessage.value = 'Bitte API Key eingeben, um zu testen.'
+    return
+  }
+
+  isGeminiBusy.value = true
+  try {
+    await window.api.settings.testGeminiKey(geminiKeyInput.value)
+    geminiStatusMessage.value = 'API Key Test erfolgreich.'
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    geminiStatusMessage.value = `API Key Test fehlgeschlagen: ${message}`
+  } finally {
+    isGeminiBusy.value = false
+  }
+}
+
+const removeGeminiKey = async () => {
+  if (!confirm('Gemini API Key wirklich entfernen?')) {
+    return
+  }
+
+  isGeminiBusy.value = true
+  try {
+    await window.api.settings.deleteGeminiKey()
+    await refreshGeminiStatus()
+    geminiStatusMessage.value = 'Gemini API Key wurde entfernt.'
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    geminiStatusMessage.value = `Loeschen fehlgeschlagen: ${message}`
+  } finally {
+    isGeminiBusy.value = false
+  }
+}
 
 const saveCompanyInfo = async () => {
   if (!settings.value) return
@@ -169,6 +238,60 @@ const toggleArchiveProject = (index: number) => {
           <Button @click="saveCompanyInfo" :disabled="isSaving">
             {{ isSaving ? 'Speichere...' : 'Firmendaten speichern' }}
           </Button>
+        </div>
+      </Card>
+
+      <!-- Gemini OCR -->
+      <Card class="p-6">
+        <div class="mb-6">
+          <h2 class="text-lg font-semibold shrink-0 text-white">Gemini OCR</h2>
+          <p class="text-sm text-neutral-500">
+            API Key fuer Beleg-Scan (Gemini 2.5 Flash). Speicherung erfolgt verschluesselt im lokalen Secure Storage.
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-neutral-400 uppercase tracking-wider">Gemini API Key</label>
+            <Input
+              v-model="geminiKeyInput"
+              type="password"
+              autocomplete="off"
+              placeholder="AIza..."
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <Button :disabled="isGeminiBusy" @click="saveGeminiKey">
+              {{ isGeminiBusy ? 'Bitte warten...' : 'Key speichern' }}
+            </Button>
+
+            <Button variant="outline" :disabled="isGeminiBusy" @click="testGeminiKey">
+              Key testen
+            </Button>
+
+            <Button
+              v-if="geminiConfigured"
+              variant="destructive"
+              :disabled="isGeminiBusy"
+              @click="removeGeminiKey"
+            >
+              Key entfernen
+            </Button>
+
+            <span
+              class="text-xs px-2 py-1 rounded border"
+              :class="
+                geminiConfigured
+                  ? 'bg-green-950/30 text-green-400 border-green-900/50'
+                  : 'bg-neutral-900 text-neutral-400 border-neutral-800'
+              "
+            >
+              {{ geminiConfigured ? 'Konfiguriert' : 'Nicht konfiguriert' }}
+            </span>
+          </div>
+
+          <p class="text-sm text-neutral-400">{{ geminiStatusMessage }}</p>
         </div>
       </Card>
 

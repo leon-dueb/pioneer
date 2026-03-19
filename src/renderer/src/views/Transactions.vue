@@ -25,6 +25,11 @@ const filterHasReceipt = ref<boolean>(false)
 // Dialog state
 const isDialogOpen = ref(false)
 const editingTransaction = ref<Partial<Transaction> | null>(null)
+const feedback = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null)
+
+const setFeedback = (type: 'success' | 'error' | 'info', message: string) => {
+  feedback.value = { type, message }
+}
 
 onMounted(async () => {
   const settings = await window.api.settings.get()
@@ -80,6 +85,14 @@ const formatTransactionType = (type: string) => {
   return map[type] || type
 }
 
+const sanitizeFilePart = (value: string) => {
+  const cleaned = value
+    .trim()
+    .replace(/[^a-zA-Z0-9\-_ ]/g, '')
+    .replace(/\s+/g, '_')
+  return cleaned || 'Beleg'
+}
+
 const getTypeColor = (type: string) => {
   const map: Record<string, string> = {
     'income': 'text-green-500 bg-green-500/10 border-green-500/20',
@@ -107,22 +120,44 @@ const handleSaveTransaction = async (params: any) => {
       await window.api.transactions.softDelete(params.id)
       isDialogOpen.value = false
       load()
+      setFeedback('info', 'Buchung wurde geloescht.')
     }
     return
   }
 
   // Extract file processing
-  const filePathToSave = params._filePathToSave
+  const filePathToSave = params._filePathToSave as string | null | undefined
+  const fileNameToSave = params._fileNameToSave as string | undefined
+  const fileBase64ToSave = params._fileBase64ToSave as string | undefined
   delete params._filePathToSave
+  delete params._fileNameToSave
+  delete params._fileBase64ToSave
 
-  if (filePathToSave) {
-    // Determine ext and format string
-    const ext = filePathToSave.split('.').pop()
-    const safeDesc = (params.description || 'Beleg').replace(/[^a-zA-Z0-9-]/g, '')
-    const formatStr = `REC-${activeYear.value}-${Date.now()}_${safeDesc}.${ext}`
-    
-    const relativePath = await window.api.transactions.saveReceipt(filePathToSave, activeYear.value, formatStr)
+  if (filePathToSave || fileBase64ToSave) {
+    const extSource = filePathToSave || fileNameToSave || 'receipt.bin'
+    const extPart = extSource.split('.').pop() || 'bin'
+    const ext = extPart.toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
+    const safeDesc = sanitizeFilePart(params.description || 'Beleg')
+    const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
+    const seq = String(nextNumber).padStart(3, '0')
+    const formatStr = `REC-${activeYear.value}-${seq}_${safeDesc}.${ext}`
+
+    let relativePath: string
+
+    if (filePathToSave) {
+      relativePath = await window.api.transactions.saveReceipt(filePathToSave, activeYear.value, formatStr)
+    } else if (fileBase64ToSave) {
+      relativePath = await window.api.transactions.saveReceiptBuffer(
+        fileBase64ToSave,
+        activeYear.value,
+        formatStr
+      )
+    } else {
+      throw new Error('Beleg konnte nicht gespeichert werden (keine gueltige Dateiquelle).')
+    }
+
     params.file_path = relativePath
+    setFeedback('success', `Beleg gespeichert unter ${relativePath}`)
   }
 
   if (params.id) {
@@ -133,6 +168,19 @@ const handleSaveTransaction = async (params: any) => {
 
   isDialogOpen.value = false
   load()
+  if (!filePathToSave) {
+    setFeedback('success', 'Buchung gespeichert.')
+  }
+}
+
+const openReceipt = async (relativePath: string) => {
+  try {
+    await window.api.transactions.openReceipt(relativePath)
+    setFeedback('info', `Beleg in Finder geoeffnet: ${relativePath}`)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    setFeedback('error', `Beleg konnte nicht geoeffnet werden: ${message}`)
+  }
 }
 </script>
 
@@ -149,6 +197,20 @@ const handleSaveTransaction = async (params: any) => {
         <Plus class="w-5 h-5" />
         E&A erfassen
       </button>
+    </div>
+
+    <div
+      v-if="feedback"
+      class="rounded-xl border px-4 py-3 text-sm"
+      :class="
+        feedback.type === 'success'
+          ? 'border-emerald-700/50 bg-emerald-950/20 text-emerald-300'
+          : feedback.type === 'error'
+            ? 'border-red-700/50 bg-red-950/20 text-red-300'
+            : 'border-blue-700/50 bg-blue-950/20 text-blue-300'
+      "
+    >
+      {{ feedback.message }}
     </div>
 
     <!-- Filters -->
@@ -283,7 +345,12 @@ const handleSaveTransaction = async (params: any) => {
                 </div>
               </td>
               <td class="py-3 px-4 text-center">
-                <button v-if="t.file_path" class="text-neutral-500 hover:text-white transition-colors p-1" title="Beleg öffnen">
+                <button
+                  v-if="t.file_path"
+                  class="text-neutral-500 hover:text-white transition-colors p-1"
+                  title="Beleg oeffnen"
+                  @click.stop="openReceipt(t.file_path)"
+                >
                   <FileText class="w-4 h-4 mx-auto" />
                 </button>
                 <span v-else class="text-neutral-700">-</span>

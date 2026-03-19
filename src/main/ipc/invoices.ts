@@ -1,6 +1,11 @@
-import { ipcMain } from 'electron'
+import { ipcMain, shell } from 'electron'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { getDB } from '../db'
-import type { AccountType, Invoice, InvoiceStatus, Transaction } from '../../shared/types'
+import type { AccountType, Invoice, InvoiceItem, InvoiceStatus, Transaction } from '../../shared/types'
+import type { Customer } from '../../shared/types'
+import { generateInvoicePDF } from '../lib/qr-invoice'
+import { getAccountingFolder, getSettingsStore } from '../stores'
 
 type InvoiceCreateInput = Omit<Invoice, 'id' | 'number' | 'created_at' | 'deleted_at' | 'total'> & {
   number?: string
@@ -204,14 +209,72 @@ export function registerInvoiceHandlers(): void {
     return getInvoiceOrThrow(id)
   })
 
-  ipcMain.handle('invoices:markSent', (_event, id: number) => {
+  ipcMain.handle('invoices:markSent', async (_event, id: number) => {
     const db = getDB()
     const invoice = getInvoiceOrThrow(id)
 
     assertStatusTransition(invoice.status, 'sent')
 
     db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run('sent', id)
+
+    // Sending must not fail just because PDF generation data is incomplete.
+    try {
+      await generateInvoicePDFForHandler(id)
+    } catch (error) {
+      console.warn('Invoice sent without PDF generation:', error)
+    }
+
     return getInvoiceOrThrow(id)
+  })
+
+  ipcMain.handle('invoices:generatePdf', async (_event, id: number) => {
+    const pdfPath = await generateInvoicePDFForHandler(id)
+    return {
+      pdf_path: pdfPath
+    }
+  })
+
+  ipcMain.handle('invoices:openPdf', (_event, relativePath: string) => {
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) {
+      throw new Error('No accounting folder configured')
+    }
+
+    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    if (!existsSync(absolutePath)) {
+      throw new Error('Invoice PDF file was not found on disk')
+    }
+
+    shell.showItemInFolder(absolutePath)
+  })
+
+  ipcMain.handle('invoices:getPdfPreview', async (_event, id: number) => {
+    let invoice = getInvoiceOrThrow(id)
+
+    if (!invoice.pdf_path) {
+      await generateInvoicePDFForHandler(id)
+      invoice = getInvoiceOrThrow(id)
+    }
+
+    if (!invoice.pdf_path) {
+      throw new Error('No PDF path available for preview')
+    }
+
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) {
+      throw new Error('No accounting folder configured')
+    }
+
+    const absolutePath = path.join(accountingFolder, ...invoice.pdf_path.split('/'))
+    if (!existsSync(absolutePath)) {
+      throw new Error('Invoice PDF file was not found on disk')
+    }
+
+    const base64 = readFileSync(absolutePath).toString('base64')
+    return {
+      pdf_path: invoice.pdf_path,
+      dataUrl: `data:application/pdf;base64,${base64}`
+    }
   })
 
   ipcMain.handle('invoices:cancel', (_event, id: number) => {
@@ -358,4 +421,47 @@ export function registerInvoiceHandlers(): void {
     `
     ).run(id)
   })
+}
+
+async function generateInvoicePDFForHandler(invoiceId: number): Promise<string> {
+  const db = getDB()
+  const invoice = getInvoiceOrThrow(invoiceId)
+
+  const customer = db
+    .prepare('SELECT * FROM customers WHERE id = ? AND deleted_at IS NULL')
+    .get(invoice.customer_id) as Customer | undefined
+
+  if (!customer) {
+    throw new Error('Customer not found for invoice PDF generation')
+  }
+
+  const items = db
+    .prepare(
+      `
+      SELECT *
+      FROM invoice_items
+      WHERE invoice_id = ?
+        AND deleted_at IS NULL
+      ORDER BY id ASC
+    `
+    )
+    .all(invoiceId) as InvoiceItem[]
+
+  const accountingFolder = getAccountingFolder()
+  if (!accountingFolder) {
+    throw new Error('No accounting folder configured')
+  }
+
+  const company = getSettingsStore().store.company
+
+  const result = await generateInvoicePDF({
+    invoice,
+    customer,
+    items,
+    company,
+    accountingFolder
+  })
+
+  db.prepare('UPDATE invoices SET pdf_path = ? WHERE id = ?').run(result.relativePath, invoiceId)
+  return result.relativePath
 }
