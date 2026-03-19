@@ -106,6 +106,10 @@ declare global {
         finalize: (year: number) => Promise<YearEndSnapshot>
         unfinalize: (year: number) => Promise<YearEndSnapshot>
       }
+      exports: {
+        yearEndPdf: (year: number) => Promise<{ file_path: string }>
+        excel: (year: number) => Promise<{ file_path: string }>
+      }
       ocr: {
         scanReceipt: (filePath: string) => Promise<OCRScanResult>
         scanReceiptBuffer: (payload: { base64: string; mimeType: string }) => Promise<OCRScanResult>
