@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const props = defineProps<{
-  modelValue?: string | number
+  modelValue?: string | number | null
 }>()
 
 const emit = defineEmits<{
-  (e: 'update:modelValue', value: string | number): void
+  (e: 'update:modelValue', value: string | number | null): void
 }>()
 </script>
 

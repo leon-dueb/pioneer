@@ -3,6 +3,7 @@ import type {
   Transaction,
   Customer,
   Invoice,
+  InvoiceItem,
   Asset,
   YearEndSnapshot,
   Settings,
@@ -43,10 +44,30 @@ declare global {
         saveReceipt: (originalPath: string, year: number, formatStr: string) => Promise<string>
       }
       invoices: {
-        list: () => Promise<Invoice[]>
+        list: (year: number) => Promise<Invoice[]>
         get: (id: number) => Promise<Invoice | null>
         create: (data: Omit<Invoice, 'id' | 'created_at' | 'deleted_at'>) => Promise<Invoice>
         update: (id: number, data: Partial<Invoice>) => Promise<Invoice>
+        markSent: (id: number) => Promise<Invoice>
+        cancel: (id: number) => Promise<Invoice>
+        markPaid: (
+          id: number,
+          payment: {
+            date: string
+            amount: number
+            account_name: string
+            account_type: 'business' | 'private'
+            notes?: string | null
+          }
+        ) => Promise<{ invoice: Invoice; transaction: Transaction }>
+        undoPayment: (id: number) => Promise<Invoice>
+        softDelete: (id: number) => Promise<void>
+      }
+      invoiceItems: {
+        list: (invoiceId: number) => Promise<InvoiceItem[]>
+        get: (id: number) => Promise<InvoiceItem | null>
+        create: (data: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>) => Promise<InvoiceItem>
+        update: (id: number, data: Partial<InvoiceItem>) => Promise<InvoiceItem>
         softDelete: (id: number) => Promise<void>
       }
       assets: {

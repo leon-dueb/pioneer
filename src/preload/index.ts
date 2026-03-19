@@ -5,6 +5,7 @@ import type {
   Customer,
   Transaction,
   Invoice,
+  InvoiceItem,
   Asset,
   YearEndSnapshot,
   Category,
@@ -48,12 +49,34 @@ const api = {
       ipcRenderer.invoke('transactions:saveReceipt', originalPath, year, formatStr)
   },
   invoices: {
-    list: () => ipcRenderer.invoke('invoices:list'),
+    list: (year: number) => ipcRenderer.invoke('invoices:list', year),
     get: (id: number) => ipcRenderer.invoke('invoices:get', id),
     create: (data: Omit<Invoice, 'id' | 'created_at' | 'deleted_at'>) =>
       ipcRenderer.invoke('invoices:create', data),
     update: (id: number, data: Partial<Invoice>) => ipcRenderer.invoke('invoices:update', id, data),
+    markSent: (id: number) => ipcRenderer.invoke('invoices:markSent', id),
+    cancel: (id: number) => ipcRenderer.invoke('invoices:cancel', id),
+    markPaid: (
+      id: number,
+      payment: {
+        date: string
+        amount: number
+        account_name: string
+        account_type: 'business' | 'private'
+        notes?: string | null
+      }
+    ) => ipcRenderer.invoke('invoices:markPaid', id, payment),
+    undoPayment: (id: number) => ipcRenderer.invoke('invoices:undoPayment', id),
     softDelete: (id: number) => ipcRenderer.invoke('invoices:softDelete', id)
+  },
+  invoiceItems: {
+    list: (invoiceId: number) => ipcRenderer.invoke('invoiceItems:list', invoiceId),
+    get: (id: number) => ipcRenderer.invoke('invoiceItems:get', id),
+    create: (data: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>) =>
+      ipcRenderer.invoke('invoiceItems:create', data),
+    update: (id: number, data: Partial<InvoiceItem>) =>
+      ipcRenderer.invoke('invoiceItems:update', id, data),
+    softDelete: (id: number) => ipcRenderer.invoke('invoiceItems:softDelete', id)
   },
   assets: {
     list: () => ipcRenderer.invoke('assets:list'),

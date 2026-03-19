@@ -82,12 +82,53 @@ export function registerTransactionHandlers(): void {
 
   ipcMain.handle('transactions:softDelete', (_event, id: number) => {
     const db = getDB()
-    const stmt = db.prepare(`
-      UPDATE transactions
-      SET deleted_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `)
-    stmt.run(id)
+    const softDeleteTx = db.transaction((transactionId: number) => {
+      const existing = db
+        .prepare('SELECT id, invoice_id FROM transactions WHERE id = ? AND deleted_at IS NULL')
+        .get(transactionId) as { id: number; invoice_id: number | null } | undefined
+
+      if (!existing) {
+        return
+      }
+
+      db.prepare(
+        `
+        UPDATE transactions
+        SET deleted_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `
+      ).run(transactionId)
+
+      if (!existing.invoice_id) {
+        return
+      }
+
+      const remainingPayments = db
+        .prepare(
+          `
+          SELECT COALESCE(SUM(amount), 0) as total
+          FROM transactions
+          WHERE invoice_id = ?
+            AND type = 'income'
+            AND deleted_at IS NULL
+        `
+        )
+        .get(existing.invoice_id) as { total: number }
+
+      const invoice = db
+        .prepare('SELECT total, status, deleted_at FROM invoices WHERE id = ?')
+        .get(existing.invoice_id) as { total: number; status: string; deleted_at: string | null } | undefined
+
+      if (!invoice || invoice.deleted_at) {
+        return
+      }
+
+      if (invoice.status === 'paid' && remainingPayments.total < invoice.total) {
+        db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run('sent', existing.invoice_id)
+      }
+    })
+
+    softDeleteTx(id)
   })
 
   ipcMain.handle(
