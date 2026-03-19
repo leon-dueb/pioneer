@@ -1,0 +1,775 @@
+import { BrowserWindow, ipcMain } from 'electron'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import * as XLSX from 'xlsx'
+import { getDB } from '../db'
+import { getAccountingFolder } from '../stores'
+import type { Asset, Customer, Invoice, InvoiceItem, Transaction, YearEndSnapshot } from '../../shared/types'
+
+type TransactionWithEffective = Transaction & {
+  amount_effective: number
+}
+
+type InvoiceWithCustomer = Invoice & {
+  customer_name: string
+}
+
+type InvoiceItemWithInvoice = InvoiceItem & {
+  invoice_number: string
+  invoice_date: string
+}
+
+type AssetDepreciation = {
+  depreciableBase: number
+  annualDepreciation: number
+  priorTotal: number
+  thisYear: number
+  bookValue: number
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function roundWhole(value: number): number {
+  return Math.round(value)
+}
+
+function parseYear(date: string): number {
+  return Number.parseInt(date.slice(0, 4), 10)
+}
+
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat('de-CH', {
+    style: 'currency',
+    currency: 'CHF',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(value)
+}
+
+function formatCurrencyWhole(value: number): string {
+  return new Intl.NumberFormat('de-CH', {
+    style: 'currency',
+    currency: 'CHF',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(roundWhole(value))
+}
+
+function escapeHtml(value: string | number | null | undefined): string {
+  const text = value == null ? '' : String(value)
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+function renderTable(headers: string[], rows: string[][]): string {
+  const headerHtml = headers.map((header) => `<th>${escapeHtml(header)}</th>`).join('')
+
+  if (rows.length === 0) {
+    return '<p class="empty-row">Keine Daten vorhanden.</p>'
+  }
+
+  const bodyHtml = rows
+    .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`)
+    .join('')
+
+  return `<table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`
+}
+
+function calculateDepreciationForYear(asset: Asset, year: number): AssetDepreciation {
+  const purchaseYear = parseYear(asset.purchase_date)
+  const soldYear = asset.sold_at ? parseYear(asset.sold_at) : null
+
+  const depreciableBase = round2(asset.purchase_price * (asset.business_use_percent / 100))
+  const annualDepreciation = round2(depreciableBase / asset.useful_life_years)
+
+  if (year < purchaseYear) {
+    return {
+      depreciableBase,
+      annualDepreciation,
+      priorTotal: 0,
+      thisYear: 0,
+      bookValue: depreciableBase
+    }
+  }
+
+  if (asset.status === 'sold' && soldYear && soldYear < year) {
+    const totalUntilSale = Math.min(
+      annualDepreciation * (soldYear - purchaseYear + 1),
+      depreciableBase
+    )
+
+    return {
+      depreciableBase,
+      annualDepreciation,
+      priorTotal: round2(totalUntilSale),
+      thisYear: 0,
+      bookValue: 0
+    }
+  }
+
+  const yearsElapsed = year - purchaseYear + 1
+  const priorTotal = Math.min(annualDepreciation * (yearsElapsed - 1), depreciableBase)
+  const thisYear = Math.min(annualDepreciation, Math.max(0, depreciableBase - priorTotal))
+  const cumulative = Math.min(annualDepreciation * yearsElapsed, depreciableBase)
+  const bookValue = Math.max(0, depreciableBase - cumulative)
+
+  return {
+    depreciableBase: round2(depreciableBase),
+    annualDepreciation: round2(annualDepreciation),
+    priorTotal: round2(priorTotal),
+    thisYear: round2(thisYear),
+    bookValue: round2(bookValue)
+  }
+}
+
+function getTransactions(year: number): TransactionWithEffective[] {
+  const db = getDB()
+  return db
+    .prepare(
+      `
+      SELECT
+        t.*,
+        ROUND(t.amount * t.business_use_percent / 100.0, 2) AS amount_effective
+      FROM transactions t
+      WHERE strftime('%Y', t.date) = ?
+        AND t.deleted_at IS NULL
+      ORDER BY t.date ASC, t.id ASC
+    `
+    )
+    .all(year.toString()) as TransactionWithEffective[]
+}
+
+function getInvoices(year: number): InvoiceWithCustomer[] {
+  const db = getDB()
+  return db
+    .prepare(
+      `
+      SELECT
+        i.*, c.name AS customer_name
+      FROM invoices i
+      JOIN customers c ON c.id = i.customer_id
+      WHERE strftime('%Y', i.date) = ?
+        AND i.deleted_at IS NULL
+      ORDER BY i.date ASC, i.number ASC
+    `
+    )
+    .all(year.toString()) as InvoiceWithCustomer[]
+}
+
+function getInvoiceItems(year: number): InvoiceItemWithInvoice[] {
+  const db = getDB()
+  return db
+    .prepare(
+      `
+      SELECT
+        ii.*,
+        i.number AS invoice_number,
+        i.date AS invoice_date
+      FROM invoice_items ii
+      JOIN invoices i ON i.id = ii.invoice_id
+      WHERE strftime('%Y', i.date) = ?
+        AND i.deleted_at IS NULL
+        AND ii.deleted_at IS NULL
+      ORDER BY i.number ASC, ii.id ASC
+    `
+    )
+    .all(year.toString()) as InvoiceItemWithInvoice[]
+}
+
+function getAssets(): Asset[] {
+  const db = getDB()
+  return db
+    .prepare(
+      `
+      SELECT *
+      FROM assets
+      WHERE deleted_at IS NULL
+      ORDER BY purchase_date ASC, id ASC
+    `
+    )
+    .all() as Asset[]
+}
+
+function getCustomers(): Customer[] {
+  const db = getDB()
+  return db
+    .prepare(
+      `
+      SELECT *
+      FROM customers
+      WHERE deleted_at IS NULL
+      ORDER BY name ASC
+    `
+    )
+    .all() as Customer[]
+}
+
+function getSnapshot(year: number): YearEndSnapshot | null {
+  const db = getDB()
+  const row = db.prepare('SELECT * FROM year_end_snapshots WHERE year = ?').get(year) as
+    | YearEndSnapshot
+    | undefined
+  return row ?? null
+}
+
+function computeReceivablesByYearEnd(year: number): number {
+  const db = getDB()
+  const cutoff = `${year}-12-31`
+
+  const row = db
+    .prepare(
+      `
+      SELECT ROUND(COALESCE(SUM(total), 0), 2) AS total
+      FROM invoices
+      WHERE status = 'sent'
+        AND date <= ?
+        AND deleted_at IS NULL
+    `
+    )
+    .get(cutoff) as { total?: number } | undefined
+
+  return row?.total ?? 0
+}
+
+async function renderPdfToFile(html: string, outputPath: string): Promise<void> {
+  const hiddenWindow = new BrowserWindow({
+    show: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      sandbox: false
+    }
+  })
+
+  try {
+    await hiddenWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
+
+    const pdf = await hiddenWindow.webContents.printToPDF({
+      printBackground: true,
+      preferCSSPageSize: true,
+      margins: {
+        top: 0,
+        bottom: 0,
+        left: 0,
+        right: 0
+      }
+    })
+
+    writeFileSync(outputPath, pdf)
+  } finally {
+    hiddenWindow.destroy()
+  }
+}
+
+function buildYearEndPdfHtml(params: {
+  year: number
+  transactions: TransactionWithEffective[]
+  depreciationRows: Array<{ asset: Asset; depreciation: AssetDepreciation }>
+  snapshotCurrent: YearEndSnapshot | null
+  snapshotPrevious: YearEndSnapshot | null
+  computedReceivables: number
+}): string {
+  const { year, transactions, depreciationRows, snapshotCurrent, snapshotPrevious, computedReceivables } = params
+
+  const incomeTotal = round2(
+    transactions.filter((tx) => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0)
+  )
+  const deductibleExpensesGross = round2(
+    transactions
+      .filter((tx) => tx.type === 'expense' && tx.is_deductible === 1)
+      .reduce((sum, tx) => sum + tx.amount, 0)
+  )
+  const deductibleExpensesEffective = round2(
+    transactions
+      .filter((tx) => tx.type === 'expense' && tx.is_deductible === 1)
+      .reduce((sum, tx) => sum + tx.amount_effective, 0)
+  )
+  const privateShare = round2(deductibleExpensesGross - deductibleExpensesEffective)
+
+  const privateDepositsExplicit = round2(
+    transactions.filter((tx) => tx.type === 'private_einlage').reduce((sum, tx) => sum + tx.amount, 0)
+  )
+  const privateDepositsImplicit = round2(
+    transactions
+      .filter(
+        (tx) =>
+          (tx.type === 'expense' || tx.type === 'capital_expenditure') && tx.account_type === 'private'
+      )
+      .reduce((sum, tx) => sum + tx.amount_effective, 0)
+  )
+  const privateWithdrawals = round2(
+    transactions.filter((tx) => tx.type === 'private_entnahme').reduce((sum, tx) => sum + tx.amount, 0)
+  )
+  const privateNet = round2(privateDepositsExplicit + privateDepositsImplicit - privateWithdrawals)
+
+  const depreciationTotal = round2(
+    depreciationRows.reduce((sum, row) => sum + row.depreciation.thisYear, 0)
+  )
+
+  const receivablesEnd = snapshotCurrent?.receivables_end ?? computedReceivables
+  const supplierPayables = snapshotCurrent?.supplier_payables ?? 0
+  const bankBalance = snapshotCurrent?.bank_balance ?? 0
+  const previousReceivables = snapshotPrevious?.receivables_end ?? 0
+  const previousSupplierPayables = snapshotPrevious?.supplier_payables ?? 0
+
+  const activeAssetsBookValue = round2(
+    depreciationRows
+      .filter((row) => row.asset.status === 'active' && parseYear(row.asset.purchase_date) <= year)
+      .reduce((sum, row) => sum + row.depreciation.bookValue, 0)
+  )
+
+  const netWorth = round2(bankBalance + receivablesEnd - supplierPayables + activeAssetsBookValue)
+
+  const supplierPayablesDiff = round2(supplierPayables - previousSupplierPayables)
+  const formularUmsatz = round2(incomeTotal + receivablesEnd - previousReceivables)
+  const formularBruttogewinn = formularUmsatz
+  const formularGeschaeftsausgabenBrutto = round2(
+    deductibleExpensesGross + depreciationTotal + supplierPayablesDiff
+  )
+  const formularGeschaeftsunkosten = round2(formularGeschaeftsausgabenBrutto - privateShare)
+  const formularGewinn = round2(formularBruttogewinn - formularGeschaeftsunkosten)
+
+  const showSupplierBeiblatt = supplierPayables > 0 || previousSupplierPayables > 0
+
+  const transactionRows = transactions.map((tx) => [
+    tx.date,
+    tx.type,
+    tx.category_name ?? '-',
+    tx.account_name ?? '-',
+    tx.account_type ?? '-',
+    formatCurrency(tx.amount),
+    formatCurrency(tx.amount_effective),
+    tx.description ?? '-',
+    tx.file_path ? 'Ja' : 'Nein'
+  ])
+
+  const depreciationTableRows = depreciationRows.map((row) => [
+    row.asset.name,
+    row.asset.purchase_date,
+    formatCurrency(row.depreciation.depreciableBase),
+    formatCurrency(row.depreciation.annualDepreciation),
+    formatCurrency(row.depreciation.priorTotal),
+    formatCurrency(row.depreciation.thisYear),
+    formatCurrency(row.depreciation.bookValue),
+    row.asset.status
+  ])
+
+  return `<!DOCTYPE html>
+<html lang="de-CH">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Jahresabschluss ${year}</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 16mm;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        color: #1f2937;
+        font-size: 11px;
+        line-height: 1.45;
+      }
+
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px 0;
+      }
+
+      h2 {
+        font-size: 16px;
+        margin: 0 0 8px 0;
+      }
+
+      h3 {
+        font-size: 13px;
+        margin: 0 0 6px 0;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      .muted {
+        color: #6b7280;
+      }
+
+      .section {
+        break-after: page;
+      }
+
+      .section:last-child {
+        break-after: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+      }
+
+      th,
+      td {
+        border: 1px solid #d1d5db;
+        padding: 4px 6px;
+        vertical-align: top;
+        text-align: left;
+      }
+
+      th {
+        background: #f3f4f6;
+        font-weight: 600;
+      }
+
+      .grid {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-top: 8px;
+      }
+
+      .card {
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        padding: 8px;
+      }
+
+      .card .label {
+        font-size: 10px;
+        color: #6b7280;
+        margin-bottom: 2px;
+      }
+
+      .card .value {
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .formula {
+        margin-top: 8px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+      }
+
+      .formula-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 8px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .formula-row:last-child {
+        border-bottom: 0;
+      }
+
+      .formula-row.total {
+        font-weight: 700;
+        background: #f9fafb;
+      }
+
+      .empty-row {
+        color: #6b7280;
+        font-style: italic;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="section">
+      <h1>Jahresabschluss ${escapeHtml(year)}</h1>
+      <p class="muted">Export erstellt am ${escapeHtml(new Date().toLocaleString('de-CH'))}</p>
+      <p class="muted">Beilage: Einnahmen-/Ausgabenliste (Detaildaten in Rappen)</p>
+      ${renderTable(
+        ['Datum', 'Typ', 'Kategorie', 'Konto', 'Konto-Typ', 'Betrag', 'Effektiv', 'Beschreibung', 'Beleg'],
+        transactionRows
+      )}
+    </section>
+
+    <section class="section">
+      <h2>Abschreibungsliste ${escapeHtml(year)}</h2>
+      <p class="muted">Beilage fuer Anlagen mit linearem Verlauf.</p>
+      ${renderTable(
+        ['Anlage', 'Kaufdatum', 'Basis', 'p.a.', 'Bisher', 'Dieses Jahr', 'Buchwert', 'Status'],
+        depreciationTableRows
+      )}
+      <div class="grid">
+        <div class="card">
+          <div class="label">Total Abschreibung ${escapeHtml(year)}</div>
+          <div class="value">${escapeHtml(formatCurrency(depreciationTotal))}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Privatkonto ${escapeHtml(year)}</h2>
+      <p class="muted">Beilage: Privateinlagen und Privatentnahmen.</p>
+      <div class="grid">
+        <div class="card">
+          <div class="label">Privateinlagen explizit</div>
+          <div class="value">${escapeHtml(formatCurrency(privateDepositsExplicit))}</div>
+        </div>
+        <div class="card">
+          <div class="label">Privateinlagen implizit</div>
+          <div class="value">${escapeHtml(formatCurrency(privateDepositsImplicit))}</div>
+        </div>
+        <div class="card">
+          <div class="label">Privatentnahmen</div>
+          <div class="value">${escapeHtml(formatCurrency(privateWithdrawals))}</div>
+        </div>
+        <div class="card">
+          <div class="label">Netto-Bewegung</div>
+          <div class="value">${escapeHtml(formatCurrency(privateNet))}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Vermoegenslage per 31.12.${escapeHtml(year)}</h2>
+      <p class="muted">Beilage: Vermoegensnachweis.</p>
+      <div class="formula">
+        <div class="formula-row"><span>Bankguthaben</span><strong>${escapeHtml(formatCurrency(bankBalance))}</strong></div>
+        <div class="formula-row"><span>Kundenguthaben Ende Jahr</span><strong>${escapeHtml(formatCurrency(receivablesEnd))}</strong></div>
+        <div class="formula-row"><span>Lieferantenverbindlichkeiten</span><strong>${escapeHtml(formatCurrency(-supplierPayables))}</strong></div>
+        <div class="formula-row"><span>Anlagen (Buchwert, aktiv)</span><strong>${escapeHtml(formatCurrency(activeAssetsBookValue))}</strong></div>
+        <div class="formula-row total"><span>Geschaeftsvermoegen netto</span><strong>${escapeHtml(formatCurrency(netWorth))}</strong></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Formular 14 Sektion B (Referenz)</h2>
+      <p class="muted">Nur Referenzwerte, nicht das offizielle Formular.</p>
+
+      <h3>Umsatz (Ziffer 1)</h3>
+      <div class="formula">
+        <div class="formula-row"><span>1c Einnahmen auf Bankkonto</span><strong>${escapeHtml(formatCurrencyWhole(incomeTotal))}</strong></div>
+        <div class="formula-row"><span>+ Kundenguthaben Ende ${escapeHtml(year)}</span><strong>${escapeHtml(formatCurrencyWhole(receivablesEnd))}</strong></div>
+        <div class="formula-row"><span>- Kundenguthaben Anfang ${escapeHtml(year)}</span><strong>${escapeHtml(formatCurrencyWhole(previousReceivables))}</strong></div>
+        <div class="formula-row total"><span>Umsatz</span><strong>${escapeHtml(formatCurrencyWhole(formularUmsatz))}</strong></div>
+      </div>
+
+      <h3 style="margin-top: 14px;">Geschaeftsausgaben (Ziffer 4f)</h3>
+      <div class="formula">
+        <div class="formula-row"><span>Laufende Ausgaben brutto</span><strong>${escapeHtml(formatCurrencyWhole(deductibleExpensesGross))}</strong></div>
+        <div class="formula-row"><span>+ Abschreibungen</span><strong>${escapeHtml(formatCurrencyWhole(depreciationTotal))}</strong></div>
+        <div class="formula-row"><span>+/- Lieferantenverbindlichkeiten Differenz</span><strong>${escapeHtml(formatCurrencyWhole(supplierPayablesDiff))}</strong></div>
+        <div class="formula-row"><span>davon Privatanteile (Abzug)</span><strong>${escapeHtml(formatCurrencyWhole(privateShare))}</strong></div>
+        <div class="formula-row total"><span>Geschaeftsunkosten</span><strong>${escapeHtml(formatCurrencyWhole(formularGeschaeftsunkosten))}</strong></div>
+      </div>
+
+      <h3 style="margin-top: 14px;">Gewinn (Ziffer 5)</h3>
+      <div class="formula">
+        <div class="formula-row"><span>Bruttogewinn (Ziffer 3)</span><strong>${escapeHtml(formatCurrencyWhole(formularBruttogewinn))}</strong></div>
+        <div class="formula-row"><span>- Geschaeftsunkosten</span><strong>${escapeHtml(formatCurrencyWhole(formularGeschaeftsunkosten))}</strong></div>
+        <div class="formula-row total"><span>Gewinn</span><strong>${escapeHtml(formatCurrencyWhole(formularGewinn))}</strong></div>
+      </div>
+    </section>
+
+    ${
+      showSupplierBeiblatt
+        ? `<section class="section">
+      <h2>Beiblatt Lieferantenverbindlichkeiten</h2>
+      <p class="muted">Nur sichtbar, wenn Ende ${escapeHtml(year)} oder Ende ${escapeHtml(
+            year - 1
+          )} ein Wert vorhanden ist.</p>
+      <div class="formula">
+        <div class="formula-row"><span>Ende ${escapeHtml(year)}</span><strong>${escapeHtml(
+            formatCurrencyWhole(supplierPayables)
+          )}</strong></div>
+        <div class="formula-row"><span>Ende ${escapeHtml(year - 1)}</span><strong>${escapeHtml(
+            formatCurrencyWhole(previousSupplierPayables)
+          )}</strong></div>
+        <div class="formula-row total"><span>Differenz</span><strong>${escapeHtml(
+            formatCurrencyWhole(supplierPayablesDiff)
+          )}</strong></div>
+      </div>
+      <p style="margin-top: 10px;">
+        In Ziffer 4f enthalten: Korrektur Lieferantenverbindlichkeiten Ende ${escapeHtml(
+          year
+        )} / Ende ${escapeHtml(year - 1)}.
+      </p>
+    </section>`
+        : ''
+    }
+  </body>
+</html>`
+}
+
+export function registerExportHandlers(): void {
+  ipcMain.handle('exports:yearEndPdf', async (_event, year: number) => {
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) {
+      throw new Error('No accounting folder configured')
+    }
+
+    const transactions = getTransactions(year)
+    const assets = getAssets()
+    const snapshotCurrent = getSnapshot(year)
+    const snapshotPrevious = getSnapshot(year - 1)
+    const computedReceivables = computeReceivablesByYearEnd(year)
+
+    const depreciationRows = assets
+      .filter((asset) => {
+        const purchaseYear = parseYear(asset.purchase_date)
+        return purchaseYear <= year && (asset.status === 'active' || asset.status === 'sold')
+      })
+      .map((asset) => ({
+        asset,
+        depreciation: calculateDepreciationForYear(asset, year)
+      }))
+
+    const html = buildYearEndPdfHtml({
+      year,
+      transactions,
+      depreciationRows,
+      snapshotCurrent,
+      snapshotPrevious,
+      computedReceivables
+    })
+
+    const yearDir = path.join(accountingFolder, String(year))
+    mkdirSync(yearDir, { recursive: true })
+
+    const fileName = `Jahresabschluss_${year}.pdf`
+    const absolutePath = path.join(yearDir, fileName)
+    const relativePath = path.posix.join(String(year), fileName)
+
+    await renderPdfToFile(html, absolutePath)
+
+    return {
+      file_path: relativePath
+    }
+  })
+
+  ipcMain.handle('exports:excel', (_event, year: number) => {
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) {
+      throw new Error('No accounting folder configured')
+    }
+
+    const transactions = getTransactions(year)
+    const invoices = getInvoices(year)
+    const invoiceItems = getInvoiceItems(year)
+    const assets = getAssets()
+    const customers = getCustomers()
+
+    const workbook = XLSX.utils.book_new()
+
+    const transactionSheetRows = transactions.map((tx) => ({
+      id: tx.id,
+      date: tx.date,
+      type: tx.type,
+      amount: tx.amount,
+      amount_effective: tx.amount_effective,
+      business_use_percent: tx.business_use_percent,
+      category_name: tx.category_name,
+      is_deductible: tx.is_deductible,
+      account_name: tx.account_name,
+      account_type: tx.account_type,
+      description: tx.description,
+      notes: tx.notes,
+      file_path: tx.file_path,
+      invoice_id: tx.invoice_id,
+      project_id: tx.project_id,
+      created_at: tx.created_at
+    }))
+
+    const invoiceSheetRows = invoices.map((invoice) => ({
+      id: invoice.id,
+      number: invoice.number,
+      customer_id: invoice.customer_id,
+      customer_name: invoice.customer_name,
+      date: invoice.date,
+      due_date: invoice.due_date,
+      status: invoice.status,
+      total: invoice.total,
+      currency: invoice.currency,
+      project_id: invoice.project_id,
+      notes: invoice.notes,
+      pdf_path: invoice.pdf_path,
+      created_at: invoice.created_at
+    }))
+
+    const invoiceItemSheetRows = invoiceItems.map((item) => ({
+      id: item.id,
+      invoice_id: item.invoice_id,
+      invoice_number: item.invoice_number,
+      invoice_date: item.invoice_date,
+      description: item.description,
+      quantity: item.quantity,
+      unit: item.unit,
+      unit_price: item.unit_price,
+      line_total: round2(item.quantity * item.unit_price),
+      created_at: item.created_at
+    }))
+
+    const assetSheetRows = assets.map((asset) => {
+      const depreciation = calculateDepreciationForYear(asset, year)
+      return {
+        id: asset.id,
+        name: asset.name,
+        purchase_date: asset.purchase_date,
+        purchase_price: asset.purchase_price,
+        useful_life_years: asset.useful_life_years,
+        business_use_percent: asset.business_use_percent,
+        status: asset.status,
+        sold_at: asset.sold_at,
+        sale_price: asset.sale_price,
+        description: asset.description,
+        depreciable_base: depreciation.depreciableBase,
+        annual_depreciation: depreciation.annualDepreciation,
+        depreciation_this_year: depreciation.thisYear,
+        book_value: depreciation.bookValue,
+        created_at: asset.created_at
+      }
+    })
+
+    const customerSheetRows = customers.map((customer) => ({
+      id: customer.id,
+      name: customer.name,
+      email: customer.email,
+      phone: customer.phone,
+      street: customer.street,
+      street_number: customer.street_number,
+      zip: customer.zip,
+      city: customer.city,
+      country: customer.country,
+      notes: customer.notes,
+      is_active: customer.is_active,
+      created_at: customer.created_at
+    }))
+
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(transactionSheetRows),
+      'Transaktionen'
+    )
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(invoiceSheetRows), 'Rechnungen')
+    XLSX.utils.book_append_sheet(
+      workbook,
+      XLSX.utils.json_to_sheet(invoiceItemSheetRows),
+      'Rechnungspositionen'
+    )
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(assetSheetRows), 'Assets')
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(customerSheetRows), 'Kunden')
+
+    const stamp = new Date().toISOString().slice(0, 10)
+    const fileName = `Export_${stamp}.xlsx`
+    const yearDir = path.join(accountingFolder, String(year))
+    mkdirSync(yearDir, { recursive: true })
+
+    const absolutePath = path.join(yearDir, fileName)
+    const relativePath = path.posix.join(String(year), fileName)
+
+    XLSX.writeFile(workbook, absolutePath)
+
+    return {
+      file_path: relativePath
+    }
+  })
+}

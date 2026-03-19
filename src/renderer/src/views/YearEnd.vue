@@ -52,6 +52,8 @@ const currentSnapshot = ref<YearEndSnapshot | null>(null)
 const previousSnapshot = ref<YearEndSnapshot | null>(null)
 const loadingSnapshots = ref(false)
 const savingSnapshot = ref(false)
+const exportingPdf = ref(false)
+const exportingExcel = ref(false)
 const feedback = ref<{ type: 'success' | 'error' | 'info'; message: string } | null>(null)
 
 const snapshotForm = ref({
@@ -499,6 +501,32 @@ const applyComputedReceivables = () => {
   snapshotForm.value.receivables_end = computedReceivablesCurrent.value
 }
 
+async function exportYearEndPdf(): Promise<void> {
+  exportingPdf.value = true
+  try {
+    const result = await window.api.exports.yearEndPdf(activeYear.value)
+    setFeedback('success', `PDF Export erstellt: ${result.file_path}`)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'PDF Export fehlgeschlagen.'
+    setFeedback('error', message)
+  } finally {
+    exportingPdf.value = false
+  }
+}
+
+async function exportExcel(): Promise<void> {
+  exportingExcel.value = true
+  try {
+    const result = await window.api.exports.excel(activeYear.value)
+    setFeedback('success', `Excel Export erstellt: ${result.file_path}`)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Excel Export fehlgeschlagen.'
+    setFeedback('error', message)
+  } finally {
+    exportingExcel.value = false
+  }
+}
+
 onMounted(async () => {
   await loadSnapshots()
 })
@@ -523,9 +551,25 @@ watch(computedReceivablesCurrent, (next) => {
         <h1 class="text-3xl font-bold mb-2">Jahresabschluss {{ activeYear }}</h1>
         <p class="text-neutral-400">Steuerlogik nach Formular 14 Sektion B</p>
       </div>
-      <div class="text-right text-sm text-neutral-400">
-        <p>Status: <span :class="isFinalized ? 'text-emerald-400' : 'text-amber-300'">{{ isFinalized ? 'Finalisiert' : 'Offen' }}</span></p>
-        <p v-if="currentSnapshot">Finalisiert am: {{ formatDateTime(currentSnapshot.finalized_at) }}</p>
+      <div class="flex items-center gap-3">
+        <button
+          class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
+          :disabled="exportingPdf || loading"
+          @click="exportYearEndPdf"
+        >
+          {{ exportingPdf ? 'PDF wird erstellt...' : 'PDF Beilagen exportieren' }}
+        </button>
+        <button
+          class="bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
+          :disabled="exportingExcel || loading"
+          @click="exportExcel"
+        >
+          {{ exportingExcel ? 'Excel wird erstellt...' : 'Excel exportieren' }}
+        </button>
+        <div class="text-right text-sm text-neutral-400">
+          <p>Status: <span :class="isFinalized ? 'text-emerald-400' : 'text-amber-300'">{{ isFinalized ? 'Finalisiert' : 'Offen' }}</span></p>
+          <p v-if="currentSnapshot">Finalisiert am: {{ formatDateTime(currentSnapshot.finalized_at) }}</p>
+        </div>
       </div>
     </div>
 

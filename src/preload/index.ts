@@ -111,6 +111,10 @@ const api = {
     finalize: (year: number) => ipcRenderer.invoke('yearEnd:finalize', year),
     unfinalize: (year: number) => ipcRenderer.invoke('yearEnd:unfinalize', year)
   },
+  exports: {
+    yearEndPdf: (year: number) => ipcRenderer.invoke('exports:yearEndPdf', year),
+    excel: (year: number) => ipcRenderer.invoke('exports:excel', year)
+  },
   ocr: {
     scanReceipt: (filePath: string): Promise<OCRScanResult> =>
       ipcRenderer.invoke('ocr:scanReceipt', filePath),

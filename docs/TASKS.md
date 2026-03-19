@@ -296,22 +296,22 @@ Status: `[ ]` pending, `[x]` done, `[~]` in progress.
 
 ### T32: PDF export (Jahresabschluss Beilagen)
 
-- [ ] Generate PDF via printToPDF() for each attachment:
+- [x] Generate PDF via printToPDF() for each attachment:
   - Income/expense listing
   - Depreciation schedule
   - Private account statement
   - Net worth statement
   - Formular 14 summary (for reference, not the official form)
-- [ ] Supplier payables beiblatt (conditional)
-- [ ] Save to {year}/Jahresabschluss\_{year}.pdf
-- [ ] **Commit:** `T32: PDF export for tax attachments`
+- [x] Supplier payables beiblatt (conditional)
+- [x] Save to {year}/Jahresabschluss\_{year}.pdf
+- [x] **Commit:** `T32: PDF export for tax attachments`
 
 ### T33: Excel export (SheetJS)
 
-- [ ] 5 sheets: Transaktionen, Rechnungen, Rechnungspositionen, Assets, Kunden
-- [ ] Include computed fields (amount_effective, book_value)
-- [ ] Save to {year}/Export\_{date}.xlsx
-- [ ] **Commit:** `T33: Excel export with SheetJS`
+- [x] 5 sheets: Transaktionen, Rechnungen, Rechnungspositionen, Assets, Kunden
+- [x] Include computed fields (amount_effective, book_value)
+- [x] Save to {year}/Export\_{date}.xlsx
+- [x] **Commit:** `T33: Excel export with SheetJS`
 
 ---
 
