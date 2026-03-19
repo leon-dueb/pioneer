@@ -226,69 +226,69 @@ Status: `[ ]` pending, `[x]` done, `[~]` in progress.
 
 ### T24: year_end_snapshots backend
 
-- [ ] Implement `src/main/ipc/year-end.ts`: get, upsert, finalize, unfinalize
-- [ ] computeReceivables: SUM(total) from sent invoices per 31.12.{year}
-- [ ] Finalize: set finalized_at = now, validate all fields present
-- [ ] Unfinalize: clear finalized_at (with confirmation in UI)
-- [ ] **Commit:** `T24: Year-end snapshot IPC handlers with finalization`
+- [x] Implement `src/main/ipc/year-end.ts`: get, upsert, finalize, unfinalize
+- [x] computeReceivables: SUM(total) from sent invoices per 31.12.{year}
+- [x] Finalize: set finalized_at = now, validate all fields present
+- [x] Unfinalize: clear finalized_at (with confirmation in UI)
+- [x] **Commit:** `T24: Year-end snapshot IPC handlers with finalization`
 
 ### T25: Jahresabschluss shell + Tab 1 (Einnahmen)
 
-- [ ] Jahresabschluss view with 7 tabs
-- [ ] Tab 1: Income total for selected year
-- [ ] Finalization status banner (finalized / open)
-- [ ] **Commit:** `T25: Year-end view shell with Tab 1 income`
+- [x] Jahresabschluss view with 7 tabs
+- [x] Tab 1: Income total for selected year
+- [x] Finalization status banner (finalized / open)
+- [x] **Commit:** `T25: Year-end view shell with Tab 1 income`
 
 ### T26: Tab 2 — Ausgaben
 
-- [ ] Deductible expenses: brutto, privatanteil, effektiv
-- [ ] Non-deductible expenses (shown separately)
-- [ ] Breakdown by category
-- [ ] **Commit:** `T26: Tab 2 expenses with private share split`
+- [x] Deductible expenses: brutto, privatanteil, effektiv
+- [x] Non-deductible expenses (shown separately)
+- [x] Breakdown by category
+- [x] **Commit:** `T26: Tab 2 expenses with private share split`
 
 ### T27: Tab 3 — Abschreibungen
 
-- [ ] Depreciation table: all qualifying assets with purchase info, annual depreciation, cumulative, book value
-- [ ] Total depreciation for the year
-- [ ] Filter: active + sold assets where purchase_year <= year
-- [ ] **Commit:** `T27: Tab 3 depreciation schedule`
+- [x] Depreciation table: all qualifying assets with purchase info, annual depreciation, cumulative, book value
+- [x] Total depreciation for the year
+- [x] Filter: active + sold assets where purchase_year <= year
+- [x] **Commit:** `T27: Tab 3 depreciation schedule`
 
 ### T28: Tab 4 — Privatkonto
 
-- [ ] Explicit deposits (private_einlage)
-- [ ] Implicit deposits (expense/capex paid from private account)
-- [ ] Withdrawals (private_entnahme)
-- [ ] Net movement
-- [ ] **Commit:** `T28: Tab 4 private account statement`
+- [x] Explicit deposits (private_einlage)
+- [x] Implicit deposits (expense/capex paid from private account)
+- [x] Withdrawals (private_entnahme)
+- [x] Net movement
+- [x] **Commit:** `T28: Tab 4 private account statement`
 
 ### T29: Tab 5 — Vermögenslage
 
-- [ ] Bank balance (from snapshot, editable if not finalized)
-- [ ] Receivables (computed + override)
-- [ ] Supplier payables (manual input)
-- [ ] Asset book values (active only)
-- [ ] Total business net worth
-- [ ] Finalize / Unfinalize buttons
-- [ ] First-year alert if no prior snapshot exists
-- [ ] **Commit:** `T29: Tab 5 net worth statement with finalization`
+- [x] Bank balance (from snapshot, editable if not finalized)
+- [x] Receivables (computed + override)
+- [x] Supplier payables (manual input)
+- [x] Asset book values (active only)
+- [x] Total business net worth
+- [x] Finalize / Unfinalize buttons
+- [x] First-year alert if no prior snapshot exists
+- [x] **Commit:** `T29: Tab 5 net worth statement with finalization`
 
 ### T30: Tab 6 — Formular 14
 
-- [ ] Full Formular 14 Sektion B mapping (see FORMULAR14.md)
-- [ ] Values in whole CHF (rounded)
-- [ ] Brutto expenses + Privatanteile deduction layout
-- [ ] Supplier payables beiblatt note (if applicable)
-- [ ] Read-only display (values computed from Tabs 1-5)
-- [ ] **Commit:** `T30: Tab 6 Formular 14 Sektion B display`
+- [x] Full Formular 14 Sektion B mapping (see FORMULAR14.md)
+- [x] Values in whole CHF (rounded)
+- [x] Brutto expenses + Privatanteile deduction layout
+- [x] Supplier payables beiblatt note (if applicable)
+- [x] Read-only display (values computed from Tabs 1-5)
+- [x] **Commit:** `T30: Tab 6 Formular 14 Sektion B display`
 
 ### T31: Tab 7 — AHV-Kalkulator
 
-- [ ] Input: Gewinn from Tab 6
-- [ ] Sliding scale calculation (5.371% - 10.00%)
-- [ ] FAK Thurgau 1.30%
-- [ ] Verwaltungskosten note
-- [ ] Disclaimer: "Provisorisch. Massgebend ist der Bescheid der Ausgleichskasse."
-- [ ] **Commit:** `T31: Tab 7 AHV calculator`
+- [x] Input: Gewinn from Tab 6
+- [x] Sliding scale calculation (5.371% - 10.00%)
+- [x] FAK Thurgau 1.30%
+- [x] Verwaltungskosten note
+- [x] Disclaimer: "Provisorisch. Massgebend ist der Bescheid der Ausgleichskasse."
+- [x] **Commit:** `T31: Tab 7 AHV calculator`
 
 ---
 
