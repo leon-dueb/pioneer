@@ -1,5 +1,12 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import Sidebar from './components/Sidebar.vue'
+import { initAppState, runYearChangeoverCheck } from './composables/useAppState'
+
+onMounted(async () => {
+  await initAppState()
+  await runYearChangeoverCheck()
+})
 </script>
 
 <template>

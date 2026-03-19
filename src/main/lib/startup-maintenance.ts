@@ -1,0 +1,271 @@
+import { BrowserWindow, dialog } from 'electron'
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
+import path from 'node:path'
+import { getDB } from '../db'
+
+type BackupCandidate = {
+  fileName: string
+  absolutePath: string
+  date: Date
+  monthKey: string
+}
+
+function toPosixRelative(...parts: string[]): string {
+  return path.posix.join(...parts)
+}
+
+function parseBackupDate(fileName: string): Date | null {
+  const match = fileName.match(/^(\d{4})-(\d{2})-(\d{2})_accounting\.db$/)
+  if (!match) {
+    return null
+  }
+
+  const year = Number.parseInt(match[1], 10)
+  const month = Number.parseInt(match[2], 10)
+  const day = Number.parseInt(match[3], 10)
+  const date = new Date(Date.UTC(year, month - 1, day))
+
+  if (Number.isNaN(date.getTime())) {
+    return null
+  }
+
+  return date
+}
+
+function collectBackupCandidates(backupsDir: string): BackupCandidate[] {
+  if (!existsSync(backupsDir)) {
+    return []
+  }
+
+  return readdirSync(backupsDir)
+    .map((fileName) => {
+      const date = parseBackupDate(fileName)
+      if (!date) {
+        return null
+      }
+
+      return {
+        fileName,
+        absolutePath: path.join(backupsDir, fileName),
+        date,
+        monthKey: `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
+      }
+    })
+    .filter((entry): entry is BackupCandidate => entry !== null)
+}
+
+function applyBackupRetention(backupsDir: string): void {
+  const candidates = collectBackupCandidates(backupsDir).sort(
+    (a, b) => b.date.getTime() - a.date.getTime()
+  )
+
+  if (candidates.length === 0) {
+    return
+  }
+
+  const keep = new Set<string>()
+
+  // Keep latest 30 daily backups.
+  for (const candidate of candidates.slice(0, 30)) {
+    keep.add(candidate.fileName)
+  }
+
+  // Keep 12 monthly backups, picking the oldest file inside each month bucket.
+  const perMonthOldest = new Map<string, BackupCandidate>()
+  for (const candidate of candidates) {
+    const existing = perMonthOldest.get(candidate.monthKey)
+    if (!existing || candidate.date.getTime() < existing.date.getTime()) {
+      perMonthOldest.set(candidate.monthKey, candidate)
+    }
+  }
+
+  const selectedMonths = Array.from(perMonthOldest.keys()).sort((a, b) => b.localeCompare(a)).slice(0, 12)
+  for (const monthKey of selectedMonths) {
+    const monthlyBackup = perMonthOldest.get(monthKey)
+    if (monthlyBackup) {
+      keep.add(monthlyBackup.fileName)
+    }
+  }
+
+  for (const candidate of candidates) {
+    if (keep.has(candidate.fileName)) {
+      continue
+    }
+
+    try {
+      rmSync(candidate.absolutePath, { force: true })
+    } catch (error) {
+      console.warn('Failed to delete old backup:', candidate.absolutePath, error)
+    }
+  }
+}
+
+function getDateStamp(date = new Date()): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+export async function createBackupWithRetention(accountingFolder: string): Promise<string> {
+  const db = getDB()
+  const appDir = path.join(accountingFolder, '.app')
+  const backupsDir = path.join(appDir, 'backups')
+  mkdirSync(backupsDir, { recursive: true })
+
+  const fileName = `${getDateStamp()}_accounting.db`
+  const backupPath = path.join(backupsDir, fileName)
+
+  if (existsSync(backupPath)) {
+    rmSync(backupPath, { force: true })
+  }
+
+  await db.backup(backupPath)
+
+  // Retention runs async and must never block startup rendering.
+  setTimeout(() => {
+    try {
+      applyBackupRetention(backupsDir)
+    } catch (error) {
+      console.warn('Backup retention failed:', error)
+    }
+  }, 0)
+
+  return backupPath
+}
+
+function collectFilesFromYears(
+  accountingFolder: string,
+  folderAliases: string[]
+): Set<string> {
+  const linkedFiles = new Set<string>()
+
+  const children = readdirSync(accountingFolder, { withFileTypes: true })
+  const yearFolders = children.filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
+
+  for (const yearFolder of yearFolders) {
+    for (const alias of folderAliases) {
+      const dirPath = path.join(accountingFolder, yearFolder.name, alias)
+      if (!existsSync(dirPath)) {
+        continue
+      }
+
+      const files = readdirSync(dirPath, { withFileTypes: true }).filter((entry) => entry.isFile())
+      for (const file of files) {
+        linkedFiles.add(toPosixRelative(yearFolder.name, alias, file.name))
+      }
+    }
+  }
+
+  return linkedFiles
+}
+
+export async function runFilesystemSyncCheck(
+  accountingFolder: string,
+  mainWindow: BrowserWindow
+): Promise<void> {
+  const db = getDB()
+
+  const transactionPaths = db
+    .prepare(
+      `
+      SELECT file_path
+      FROM transactions
+      WHERE file_path IS NOT NULL
+        AND file_path != ''
+        AND deleted_at IS NULL
+    `
+    )
+    .all() as Array<{ file_path: string }>
+
+  const invoicePaths = db
+    .prepare(
+      `
+      SELECT pdf_path
+      FROM invoices
+      WHERE pdf_path IS NOT NULL
+        AND pdf_path != ''
+        AND deleted_at IS NULL
+    `
+    )
+    .all() as Array<{ pdf_path: string }>
+
+  const missingReceipts: string[] = []
+  const missingInvoices: string[] = []
+
+  const linkedReceipts = new Set<string>()
+  for (const row of transactionPaths) {
+    const relativePath = row.file_path.replaceAll('\\\\', '/')
+    linkedReceipts.add(relativePath)
+
+    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    if (!existsSync(absolutePath)) {
+      missingReceipts.push(relativePath)
+    }
+  }
+
+  const linkedInvoices = new Set<string>()
+  for (const row of invoicePaths) {
+    const relativePath = row.pdf_path.replaceAll('\\\\', '/')
+    linkedInvoices.add(relativePath)
+
+    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    if (!existsSync(absolutePath)) {
+      missingInvoices.push(relativePath)
+    }
+  }
+
+  const receiptFilesOnDisk = collectFilesFromYears(accountingFolder, ['REC', 'Receipts'])
+  const invoiceFilesOnDisk = collectFilesFromYears(accountingFolder, ['INV', 'Invoices'])
+
+  const orphanReceipts = Array.from(receiptFilesOnDisk).filter((entry) => !linkedReceipts.has(entry))
+  const orphanInvoices = Array.from(invoiceFilesOnDisk).filter((entry) => !linkedInvoices.has(entry))
+
+  if (
+    missingReceipts.length === 0 &&
+    missingInvoices.length === 0 &&
+    orphanReceipts.length === 0 &&
+    orphanInvoices.length === 0
+  ) {
+    return
+  }
+
+  const sections: string[] = []
+
+  if (missingReceipts.length > 0) {
+    sections.push(`Fehlende Belege (DB -> Datei fehlt):\n${missingReceipts.slice(0, 40).join('\n')}`)
+  }
+
+  if (missingInvoices.length > 0) {
+    sections.push(`Fehlende Rechnungs-PDFs (DB -> Datei fehlt):\n${missingInvoices.slice(0, 40).join('\n')}`)
+  }
+
+  if (orphanReceipts.length > 0) {
+    sections.push(`Verwaiste Belege (Datei ohne DB-Referenz):\n${orphanReceipts.slice(0, 40).join('\n')}`)
+  }
+
+  if (orphanInvoices.length > 0) {
+    sections.push(`Verwaiste Rechnungs-PDFs (Datei ohne DB-Referenz):\n${orphanInvoices.slice(0, 40).join('\n')}`)
+  }
+
+  const overflowCount =
+    Math.max(0, missingReceipts.length - 40) +
+    Math.max(0, missingInvoices.length - 40) +
+    Math.max(0, orphanReceipts.length - 40) +
+    Math.max(0, orphanInvoices.length - 40)
+
+  const detailSuffix =
+    overflowCount > 0
+      ? `\n\nWeitere ${overflowCount} Eintraege wurden aus Platzgruenden nicht angezeigt.`
+      : ''
+
+  await dialog.showMessageBox(mainWindow, {
+    type: 'error',
+    title: 'Dateisystem-Sync-Pruefung',
+    message: 'Inkonsistenzen zwischen Datenbank und Dateisystem gefunden.',
+    detail: `${sections.join('\n\n')}${detailSuffix}\n\nEs wurde keine automatische Reparatur ausgefuehrt.`,
+    buttons: ['OK'],
+    defaultId: 0,
+    noLink: true
+  })
+}

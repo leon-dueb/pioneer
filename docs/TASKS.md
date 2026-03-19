@@ -319,36 +319,36 @@ Status: `[ ]` pending, `[x]` done, `[~]` in progress.
 
 ### T34: Dashboard
 
-- [ ] Income YTD, Expenses YTD (effective), Net Profit YTD
-- [ ] Open invoices count + total
-- [ ] Overdue invoices badge (red)
-- [ ] Last 5 transactions list
+- [x] Income YTD, Expenses YTD (effective), Net Profit YTD
+- [x] Open invoices count + total
+- [x] Overdue invoices badge (red)
+- [x] Last 5 transactions list
 - [ ] **Commit:** `T34: Dashboard with KPIs`
 
 ### T35: Filesystem sync check
 
-- [ ] On startup (async, after UI load): verify all file_path and pdf_path entries exist on disk
-- [ ] Check for orphaned files in Invoices/ and Receipts/ not linked in DB
-- [ ] Show error modal with list of discrepancies
-- [ ] No auto-repair — user decides
+- [x] On startup (async, after UI load): verify all file_path and pdf_path entries exist on disk
+- [x] Check for orphaned files in Invoices/ and Receipts/ not linked in DB
+- [x] Show error modal with list of discrepancies
+- [x] No auto-repair — user decides
 - [ ] **Commit:** `T35: Filesystem sync check on startup`
 
 ### T36: Backup retention
 
-- [ ] After creating backup: scan .app/backups/
-- [ ] Keep last 30 daily backups
-- [ ] Keep 12 monthly backups (oldest per month)
-- [ ] Delete everything else
-- [ ] Run async after backup creation
+- [x] After creating backup: scan .app/backups/
+- [x] Keep last 30 daily backups
+- [x] Keep 12 monthly backups (oldest per month)
+- [x] Delete everything else
+- [x] Run async after backup creation
 - [ ] **Commit:** `T36: Backup retention policy`
 
 ### T37: Year changeover
 
-- [ ] Detect active_year < current year on startup → show dialog
-- [ ] Dialog: "Neues Jahr {year} starten?"
-- [ ] Creates year folder ({year}/Invoices/, {year}/Receipts/)
-- [ ] Updates active_year in settings
-- [ ] Prompts to enter bank_balance for the previous year if no snapshot exists
+- [x] Detect active_year < current year on startup → show dialog
+- [x] Dialog: "Neues Jahr {year} starten?"
+- [x] Creates year folder ({year}/Invoices/, {year}/Receipts/)
+- [x] Updates active_year in settings
+- [x] Prompts to enter bank_balance for the previous year if no snapshot exists
 - [ ] **Commit:** `T37: Year changeover dialog and folder creation`
 
 ---
