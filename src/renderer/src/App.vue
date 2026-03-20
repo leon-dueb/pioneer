@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import Sidebar from './components/Sidebar.vue'
+import ToastContainer from './components/ui/ToastContainer.vue'
 import { initAppState, runYearChangeoverCheck } from './composables/useAppState'
 import { useTheme } from './composables/useTheme'
 
@@ -24,6 +25,7 @@ onMounted(async () => {
       </router-view>
     </main>
   </div>
+  <ToastContainer />
 </template>
 
 <style>
