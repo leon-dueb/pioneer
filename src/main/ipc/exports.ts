@@ -5,6 +5,10 @@ import * as XLSX from 'xlsx'
 import { getDB } from '../db'
 import { getAccountingFolder } from '../stores'
 import type { Asset, Customer, Invoice, InvoiceItem, Transaction, YearEndSnapshot } from '../../shared/types'
+import { round2, parseYear, formatCurrency, formatCurrencyWhole } from '../lib/formatters'
+import { calculateDepreciation } from '../lib/depreciation'
+import type { AssetDepreciation } from '../lib/depreciation'
+import { getSnapshot, computeReceivables } from '../lib/year-end-utils'
 
 type TransactionWithEffective = Transaction & {
   amount_effective: number
@@ -17,44 +21,6 @@ type InvoiceWithCustomer = Invoice & {
 type InvoiceItemWithInvoice = InvoiceItem & {
   invoice_number: string
   invoice_date: string
-}
-
-type AssetDepreciation = {
-  depreciableBase: number
-  annualDepreciation: number
-  priorTotal: number
-  thisYear: number
-  bookValue: number
-}
-
-function round2(value: number): number {
-  return Math.round(value * 100) / 100
-}
-
-function roundWhole(value: number): number {
-  return Math.round(value)
-}
-
-function parseYear(date: string): number {
-  return Number.parseInt(date.slice(0, 4), 10)
-}
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('de-CH', {
-    style: 'currency',
-    currency: 'CHF',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(value)
-}
-
-function formatCurrencyWhole(value: number): string {
-  return new Intl.NumberFormat('de-CH', {
-    style: 'currency',
-    currency: 'CHF',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0
-  }).format(roundWhole(value))
 }
 
 function escapeHtml(value: string | number | null | undefined): string {
@@ -81,53 +47,6 @@ function renderTable(headers: string[], rows: string[][]): string {
   return `<table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`
 }
 
-function calculateDepreciationForYear(asset: Asset, year: number): AssetDepreciation {
-  const purchaseYear = parseYear(asset.purchase_date)
-  const soldYear = asset.sold_at ? parseYear(asset.sold_at) : null
-
-  const depreciableBase = round2(asset.purchase_price * (asset.business_use_percent / 100))
-  const annualDepreciation = round2(depreciableBase / asset.useful_life_years)
-
-  if (year < purchaseYear) {
-    return {
-      depreciableBase,
-      annualDepreciation,
-      priorTotal: 0,
-      thisYear: 0,
-      bookValue: depreciableBase
-    }
-  }
-
-  if (asset.status === 'sold' && soldYear && soldYear < year) {
-    const totalUntilSale = Math.min(
-      annualDepreciation * (soldYear - purchaseYear + 1),
-      depreciableBase
-    )
-
-    return {
-      depreciableBase,
-      annualDepreciation,
-      priorTotal: round2(totalUntilSale),
-      thisYear: 0,
-      bookValue: 0
-    }
-  }
-
-  const yearsElapsed = year - purchaseYear + 1
-  const priorTotal = Math.min(annualDepreciation * (yearsElapsed - 1), depreciableBase)
-  const thisYear = Math.min(annualDepreciation, Math.max(0, depreciableBase - priorTotal))
-  const cumulative = Math.min(annualDepreciation * yearsElapsed, depreciableBase)
-  const bookValue = Math.max(0, depreciableBase - cumulative)
-
-  return {
-    depreciableBase: round2(depreciableBase),
-    annualDepreciation: round2(annualDepreciation),
-    priorTotal: round2(priorTotal),
-    thisYear: round2(thisYear),
-    bookValue: round2(bookValue)
-  }
-}
-
 function getTransactions(year: number): TransactionWithEffective[] {
   const db = getDB()
   return db
@@ -137,12 +56,12 @@ function getTransactions(year: number): TransactionWithEffective[] {
         t.*,
         ROUND(t.amount * t.business_use_percent / 100.0, 2) AS amount_effective
       FROM transactions t
-      WHERE strftime('%Y', t.date) = ?
+      WHERE t.date >= ? AND t.date < ?
         AND t.deleted_at IS NULL
       ORDER BY t.date ASC, t.id ASC
     `
     )
-    .all(year.toString()) as TransactionWithEffective[]
+    .all(`${year}-01-01`, `${year + 1}-01-01`) as TransactionWithEffective[]
 }
 
 function getInvoices(year: number): InvoiceWithCustomer[] {
@@ -154,12 +73,12 @@ function getInvoices(year: number): InvoiceWithCustomer[] {
         i.*, c.name AS customer_name
       FROM invoices i
       JOIN customers c ON c.id = i.customer_id
-      WHERE strftime('%Y', i.date) = ?
+      WHERE i.date >= ? AND i.date < ?
         AND i.deleted_at IS NULL
       ORDER BY i.date ASC, i.number ASC
     `
     )
-    .all(year.toString()) as InvoiceWithCustomer[]
+    .all(`${year}-01-01`, `${year + 1}-01-01`) as InvoiceWithCustomer[]
 }
 
 function getInvoiceItems(year: number): InvoiceItemWithInvoice[] {
@@ -173,13 +92,13 @@ function getInvoiceItems(year: number): InvoiceItemWithInvoice[] {
         i.date AS invoice_date
       FROM invoice_items ii
       JOIN invoices i ON i.id = ii.invoice_id
-      WHERE strftime('%Y', i.date) = ?
+      WHERE i.date >= ? AND i.date < ?
         AND i.deleted_at IS NULL
         AND ii.deleted_at IS NULL
       ORDER BY i.number ASC, ii.id ASC
     `
     )
-    .all(year.toString()) as InvoiceItemWithInvoice[]
+    .all(`${year}-01-01`, `${year + 1}-01-01`) as InvoiceItemWithInvoice[]
 }
 
 function getAssets(): Asset[] {
@@ -208,33 +127,6 @@ function getCustomers(): Customer[] {
     `
     )
     .all() as Customer[]
-}
-
-function getSnapshot(year: number): YearEndSnapshot | null {
-  const db = getDB()
-  const row = db.prepare('SELECT * FROM year_end_snapshots WHERE year = ?').get(year) as
-    | YearEndSnapshot
-    | undefined
-  return row ?? null
-}
-
-function computeReceivablesByYearEnd(year: number): number {
-  const db = getDB()
-  const cutoff = `${year}-12-31`
-
-  const row = db
-    .prepare(
-      `
-      SELECT ROUND(COALESCE(SUM(total), 0), 2) AS total
-      FROM invoices
-      WHERE status = 'sent'
-        AND date <= ?
-        AND deleted_at IS NULL
-    `
-    )
-    .get(cutoff) as { total?: number } | undefined
-
-  return row?.total ?? 0
 }
 
 async function renderPdfToFile(html: string, outputPath: string): Promise<void> {
@@ -611,7 +503,7 @@ export function registerExportHandlers(): void {
     const assets = getAssets()
     const snapshotCurrent = getSnapshot(year)
     const snapshotPrevious = getSnapshot(year - 1)
-    const computedReceivables = computeReceivablesByYearEnd(year)
+    const computedReceivables = computeReceivables(year)
 
     const depreciationRows = assets
       .filter((asset) => {
@@ -620,7 +512,7 @@ export function registerExportHandlers(): void {
       })
       .map((asset) => ({
         asset,
-        depreciation: calculateDepreciationForYear(asset, year)
+        depreciation: calculateDepreciation(asset, year)
       }))
 
     const html = buildYearEndPdfHtml({
@@ -709,7 +601,7 @@ export function registerExportHandlers(): void {
     }))
 
     const assetSheetRows = assets.map((asset) => {
-      const depreciation = calculateDepreciationForYear(asset, year)
+      const depreciation = calculateDepreciation(asset, year)
       return {
         id: asset.id,
         name: asset.name,

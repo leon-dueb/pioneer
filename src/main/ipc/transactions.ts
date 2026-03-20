@@ -46,12 +46,12 @@ export function registerTransactionHandlers(): void {
         *,
         ROUND(amount * business_use_percent / 100.0, 2) as amount_effective
       FROM transactions
-      WHERE strftime('%Y', date) = ?
+      WHERE date >= ? AND date < ?
         AND deleted_at IS NULL
       ORDER BY date DESC
     `
       )
-      .all(year.toString())
+      .all(`${year}-01-01`, `${year + 1}-01-01`)
   })
 
   ipcMain.handle(

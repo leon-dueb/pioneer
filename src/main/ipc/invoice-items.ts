@@ -2,24 +2,7 @@ import { ipcMain } from 'electron'
 import { getDB } from '../db'
 import type { InvoiceItem } from '../../shared/types'
 import { assertPositiveAmount } from '../lib/validation'
-
-function recalculateInvoiceTotal(invoiceId: number): number {
-  const db = getDB()
-  const row = db
-    .prepare(
-      `
-      SELECT ROUND(COALESCE(SUM(quantity * unit_price), 0), 2) as total
-      FROM invoice_items
-      WHERE invoice_id = ?
-        AND deleted_at IS NULL
-    `
-    )
-    .get(invoiceId) as { total?: number } | undefined
-
-  const total = row?.total ?? 0
-  db.prepare('UPDATE invoices SET total = ? WHERE id = ?').run(total, invoiceId)
-  return total
-}
+import { recalculateInvoiceTotal } from '../lib/invoice-utils'
 
 function getInvoiceItemOrThrow(id: number): InvoiceItem {
   const db = getDB()

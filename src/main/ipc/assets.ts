@@ -1,19 +1,13 @@
 import { ipcMain } from 'electron'
 import { getDB } from '../db'
-import { calcDepreciation } from '../db'
+import { calculateDepreciation } from '../lib/depreciation'
 import { getSettingsStore } from '../stores'
-import type { Asset } from '../../shared/types'
+import type { Asset, AssetWithDepreciation } from '../../shared/types'
 
 type AssetCreateInput = Omit<
   Asset,
   'id' | 'created_at' | 'deleted_at' | 'status' | 'sold_at' | 'sale_price' | 'transaction_id'
 >
-
-type AssetWithComputed = Asset & {
-  depreciable_base: number
-  annual_depreciation: number
-  book_value: number
-}
 
 function getAssetOrThrow(id: number): Asset {
   const db = getDB()
@@ -48,19 +42,15 @@ function getSettingsDefaultAccount(): { name: string; type: 'business' | 'privat
 }
 
 export function registerAssetHandlers(): void {
-  const toComputedAsset = (asset: Asset, year: number): AssetWithComputed => {
-    const dep = calcDepreciation(
-      asset.purchase_price,
-      asset.purchase_date,
-      asset.useful_life_years,
-      asset.business_use_percent,
-      year
-    )
+  const toComputedAsset = (asset: Asset, year: number): AssetWithDepreciation => {
+    const dep = calculateDepreciation(asset, year)
 
     return {
       ...asset,
       depreciable_base: dep.depreciableBase,
       annual_depreciation: dep.annualDepreciation,
+      prior_total: dep.priorTotal,
+      this_year_depreciation: dep.thisYear,
       book_value: dep.bookValue
     }
   }
