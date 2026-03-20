@@ -17,12 +17,29 @@ declare global {
     electron: ElectronAPI
     api: {
       settings: {
+        checkInitialized: () => Promise<
+          | { ready: true; folder: string }
+          | {
+              ready: false
+              reason:
+                | 'no-folder'
+                | 'folder-not-accessible'
+                | 'stores-not-initialized'
+                | 'settings-unreadable'
+              folder: string | null
+              message: string
+            }
+        >
         get: () => Promise<Settings>
         getFolder: () => Promise<string | null>
         setCompany: (companyData: Partial<Settings['company']>) => Promise<void>
         setAccounts: (accounts: Settings['accounts']) => Promise<void>
         setActiveYear: (year: number) => Promise<void>
-        resetFolder: () => Promise<void>
+        resetFolder: () => Promise<
+          | { changed: true; folder: string }
+          | { changed: false; canceled: true }
+          | { changed: false; canceled: false; error: string }
+        >
         getCategories: () => Promise<Category[]>
         setCategories: (categories: Category[]) => Promise<void>
         getProjects: () => Promise<Project[]>

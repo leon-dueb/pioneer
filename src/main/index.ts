@@ -1,5 +1,6 @@
 import { app, shell, BrowserWindow, dialog } from 'electron'
 import { join } from 'path'
+import { existsSync, statSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getAccountingFolder, setAccountingFolder, initStores, getSettingsStore } from './stores'
@@ -26,7 +27,9 @@ function createWindow(): BrowserWindow {
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: true
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
     }
   })
 
@@ -72,6 +75,29 @@ async function showFolderPicker(): Promise<string | null> {
   return result.filePaths[0]
 }
 
+function isExistingDirectory(folderPath: string): boolean {
+  try {
+    return existsSync(folderPath) && statSync(folderPath).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+async function confirmContinueWithoutDb(accountingFolder: string): Promise<boolean> {
+  const result = await dialog.showMessageBox({
+    type: 'warning',
+    title: 'Datenbank nicht gefunden',
+    message: 'Im gewählten Buchhaltungsordner wurde keine bestehende Datenbank gefunden.',
+    detail: `Pfad: ${accountingFolder}\n\nWenn dies der falsche Ordner ist, bitte jetzt einen anderen Ordner wählen.`,
+    buttons: ['Anderen Ordner wählen', 'Trotzdem fortfahren'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true
+  })
+
+  return result.response === 1
+}
+
 /**
  * Bootstrap sequence:
  * 1. Check bootstrapStore for accounting_folder
@@ -82,6 +108,11 @@ async function showFolderPicker(): Promise<string | null> {
  */
 async function bootstrap(): Promise<void> {
   let accountingFolder = getAccountingFolder()
+  const hadStoredFolder = Boolean(accountingFolder)
+
+  if (accountingFolder && !isExistingDirectory(accountingFolder)) {
+    accountingFolder = null
+  }
 
   // Onboarding: first-time setup
   if (!accountingFolder) {
@@ -94,6 +125,21 @@ async function bootstrap(): Promise<void> {
     }
 
     setAccountingFolder(accountingFolder)
+  }
+
+  const dbPath = join(accountingFolder, '.app', 'accounting.db')
+  if (hadStoredFolder && !existsSync(dbPath)) {
+    const continueWithFolder = await confirmContinueWithoutDb(accountingFolder)
+    if (!continueWithFolder) {
+      const reselectedFolder = await showFolderPicker()
+      if (!reselectedFolder) {
+        app.quit()
+        return
+      }
+
+      accountingFolder = reselectedFolder
+      setAccountingFolder(accountingFolder)
+    }
   }
 
   // Initialize stores and database

@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { X, Edit, Trash2, DollarSign } from 'lucide-vue-next'
+import { Edit, Trash2, DollarSign } from 'lucide-vue-next'
 import { activeYear } from '../../composables/useAppState'
 import type { Asset } from '../../../../shared/types'
+import { formatCurrency, formatDate } from '../../lib/formatters'
+import Modal from '../ui/Modal.vue'
+import Button from '../ui/button/Button.vue'
+import Badge from '../ui/Badge.vue'
 
 interface Props {
   open: boolean
@@ -27,19 +31,6 @@ type ScheduleRow = {
   isCurrentYear: boolean
 }
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('de-CH', {
-    style: 'currency',
-    currency: 'CHF'
-  }).format(amount)
-}
-
-const formatDate = (value: string | null) => {
-  if (!value) return '-'
-  return new Date(value).toLocaleDateString('de-CH')
-}
-
-// Calculate depreciation for a specific year
 const calcDepForYear = (asset: Asset, year: number) => {
   const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
   const depreciableBase = Math.round(asset.purchase_price * (asset.business_use_percent / 100) * 100) / 100
@@ -47,13 +38,7 @@ const calcDepForYear = (asset: Asset, year: number) => {
   const yearsElapsed = year - purchaseYear + 1
 
   if (yearsElapsed <= 0) {
-    return {
-      depreciableBase,
-      annualDepreciation,
-      thisYear: 0,
-      bookValue: depreciableBase,
-      cumulative: 0
-    }
+    return { depreciableBase, annualDepreciation, thisYear: 0, bookValue: depreciableBase, cumulative: 0 }
   }
 
   const priorYears = yearsElapsed - 1
@@ -65,19 +50,11 @@ const calcDepForYear = (asset: Asset, year: number) => {
   const totalCumulative = Math.round((priorCumulative + thisYearDepreciation) * 100) / 100
   const bookValue = Math.max(0, Math.round((depreciableBase - totalCumulative) * 100) / 100)
 
-  return {
-    depreciableBase,
-    annualDepreciation,
-    thisYear: thisYearDepreciation,
-    bookValue,
-    cumulative: totalCumulative
-  }
+  return { depreciableBase, annualDepreciation, thisYear: thisYearDepreciation, bookValue, cumulative: totalCumulative }
 }
 
-// Generate depreciation schedule
 const depreciationSchedule = computed(() => {
   if (!props.asset) return [] as ScheduleRow[]
-
   const asset = props.asset
   const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
   const maxYear = purchaseYear + asset.useful_life_years + (asset.status === 'sold' ? 2 : 0)
@@ -95,181 +72,152 @@ const depreciationSchedule = computed(() => {
       })
     }
   }
-
   return schedule
 })
 
-const currentYearData = computed(() => {
-  if (!props.asset) return null
-  return calcDepForYear(props.asset, activeYear.value)
-})
+const currentYearData = computed(() =>
+  props.asset ? calcDepForYear(props.asset, activeYear.value) : null
+)
 
-const currentAsset = computed(() => props.asset)
-
-const handleEdit = (): void => {
-  if (!currentAsset.value) return
-  emit('edit', currentAsset.value)
+const statusBadgeVariant = (status: string) => {
+  if (status === 'sold') return 'warning' as const
+  if (status === 'disposed') return 'danger' as const
+  return 'neutral' as const
 }
 
-const handleSell = (): void => {
-  if (!currentAsset.value) return
-  emit('sell', currentAsset.value)
-}
-
-const handleDelete = (): void => {
-  if (!currentAsset.value) return
-  emit('delete', currentAsset.value.id)
+const statusLabel = (status: string) => {
+  const labels: Record<string, string> = { active: 'Aktiv', sold: 'Verkauft', disposed: 'Ausgesondert' }
+  return labels[status] || status
 }
 </script>
 
 <template>
-  <Teleport to="body">
-    <div v-if="open && currentAsset" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div class="bg-neutral-900 border border-neutral-800 rounded-xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto flex flex-col">
-        <!-- Header -->
-        <div class="flex items-center justify-between p-6 border-b border-neutral-800">
-          <div class="flex-1">
-            <h2 class="text-2xl font-bold text-white">{{ currentAsset?.name }}</h2>
-            <p class="text-neutral-400 text-sm mt-1">
-              Gekauft {{ formatDate(currentAsset?.purchase_date ?? null) }}
+  <Modal
+    :open="open && !!asset"
+    :title="asset?.name"
+    size="lg"
+    @close="emit('close')"
+  >
+    <template #body>
+      <div v-if="asset" class="space-y-6">
+        <!-- Summary cards -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-bg-surface border border-border rounded-lg p-4">
+            <p class="text-sm text-text-secondary">Anschaffungswert</p>
+            <p class="text-xl font-bold text-text-primary mt-1 font-mono tabular-nums">
+              {{ formatCurrency(asset.purchase_price) }}
             </p>
           </div>
-          <button
-            @click="() => emit('close')"
-            class="text-neutral-400 hover:text-white transition-colors"
-          >
-            <X class="w-5 h-5" />
-          </button>
-        </div>
-
-        <!-- Content -->
-        <div class="flex-1 overflow-y-auto p-6 space-y-6">
-          <!-- Summary Cards -->
-          <div class="grid grid-cols-2 gap-4">
-            <div class="bg-neutral-800/50 border border-neutral-700 rounded-lg p-4">
-              <div class="text-neutral-400 text-sm">Anschaffungswert</div>
-              <div class="text-2xl font-bold text-white mt-1">
-                {{ formatCurrency(currentAsset?.purchase_price ?? 0) }}
-              </div>
-            </div>
-
-            <div class="bg-neutral-800/50 border border-neutral-700 rounded-lg p-4">
-              <div class="text-neutral-400 text-sm">Nutzungsdauer</div>
-              <div class="text-2xl font-bold text-white mt-1">
-                {{ currentAsset?.useful_life_years ?? 0 }} Jahre
-              </div>
-            </div>
-
-            <div class="bg-neutral-800/50 border border-neutral-700 rounded-lg p-4">
-              <div class="text-neutral-400 text-sm">Abschreibung p.a. (linear)</div>
-              <div class="text-2xl font-bold text-white mt-1">
-                {{ formatCurrency(currentYearData?.annualDepreciation ?? 0) }}
-              </div>
-            </div>
-
-            <div class="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4">
-              <div class="text-blue-300 text-sm">Aktueller Buchwert</div>
-              <div class="text-2xl font-bold text-blue-300 mt-1">
-                {{ formatCurrency(currentYearData?.bookValue ?? 0) }}
-              </div>
-            </div>
+          <div class="bg-bg-surface border border-border rounded-lg p-4">
+            <p class="text-sm text-text-secondary">Nutzungsdauer</p>
+            <p class="text-xl font-bold text-text-primary mt-1">
+              {{ asset.useful_life_years }} Jahre
+            </p>
           </div>
-
-          <!-- Asset Info -->
-          <div class="space-y-2">
-            <div class="flex justify-between">
-              <span class="text-neutral-400">Betriebsanteil:</span>
-              <span class="text-white font-medium">{{ currentAsset?.business_use_percent ?? 0 }}%</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-neutral-400">Status:</span>
-              <span class="text-white font-medium">
-                {{ currentAsset?.status === 'active' ? 'Aktiv' : currentAsset?.status === 'sold' ? 'Verkauft' : 'Ausgesondert' }}
-              </span>
-            </div>
-            <div v-if="currentAsset?.status === 'sold'" class="flex justify-between">
-              <span class="text-neutral-400">Verkauft:</span>
-              <span class="text-white font-medium">{{ formatDate(currentAsset?.sold_at ?? null) }} für {{ formatCurrency(currentAsset?.sale_price ?? 0) }}</span>
-            </div>
-            <div v-if="currentAsset?.description" class="flex justify-between">
-              <span class="text-neutral-400">Beschreibung:</span>
-              <span class="text-white font-medium">{{ currentAsset?.description }}</span>
-            </div>
+          <div class="bg-bg-surface border border-border rounded-lg p-4">
+            <p class="text-sm text-text-secondary">Abschreibung p.a. (linear)</p>
+            <p class="text-xl font-bold text-text-primary mt-1 font-mono tabular-nums">
+              {{ formatCurrency(currentYearData?.annualDepreciation ?? 0) }}
+            </p>
           </div>
-
-          <!-- Depreciation Schedule -->
-          <div class="space-y-3">
-            <h3 class="text-lg font-semibold text-white">Abschreibungsplan</h3>
-            <div class="overflow-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-neutral-950">
-                  <tr>
-                    <th class="py-2 px-3 text-left font-medium text-neutral-400 border-b border-neutral-800">Jahr</th>
-                    <th class="py-2 px-3 text-right font-medium text-neutral-400 border-b border-neutral-800">Abschreibung</th>
-                    <th class="py-2 px-3 text-right font-medium text-neutral-400 border-b border-neutral-800">Kumulativ</th>
-                    <th class="py-2 px-3 text-right font-medium text-neutral-400 border-b border-neutral-800">Buchwert</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-neutral-800">
-                  <tr
-                    v-for="row in depreciationSchedule"
-                    :key="row.year"
-                    :class="{
-                      'bg-blue-500/10 border-blue-500/30': row.isCurrentYear
-                    }"
-                  >
-                    <td class="py-2 px-3 text-white font-medium">
-                      {{ row.year }}
-                      <span v-if="row.isCurrentYear" class="text-blue-400 text-xs ml-2">← aktuell</span>
-                    </td>
-                    <td class="py-2 px-3 text-right text-neutral-300">
-                      {{ formatCurrency(row.annualDepreciation) }}
-                    </td>
-                    <td class="py-2 px-3 text-right text-neutral-300">
-                      {{ formatCurrency(row.cumulative) }}
-                    </td>
-                    <td class="py-2 px-3 text-right text-white font-medium">
-                      {{ formatCurrency(row.bookValue) }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+          <div class="bg-accent-bg border border-accent/20 rounded-lg p-4">
+            <p class="text-sm text-accent">Aktueller Buchwert</p>
+            <p class="text-xl font-bold text-accent mt-1 font-mono tabular-nums">
+              {{ formatCurrency(currentYearData?.bookValue ?? 0) }}
+            </p>
           </div>
         </div>
 
-        <!-- Footer -->
-        <div class="flex gap-3 p-6 border-t border-neutral-800 bg-neutral-950">
-          <button
-            @click="() => emit('close')"
-            class="flex-1 bg-neutral-800 hover:bg-neutral-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
-          >
-            Schließen
-          </button>
-          <button
-            v-if="currentAsset?.status === 'active'"
-            @click="handleSell"
-            class="flex-1 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
-          >
-            <DollarSign class="w-4 h-4" />
-            Verkaufen
-          </button>
-          <button
-            @click="handleEdit"
-            class="flex-1 bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
-          >
-            <Edit class="w-4 h-4" />
-            Bearbeiten
-          </button>
-          <button
-            @click="handleDelete"
-            class="flex-1 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
-          >
-            <Trash2 class="w-4 h-4" />
-            Löschen
-          </button>
+        <!-- Asset metadata -->
+        <div class="space-y-2 text-sm">
+          <div class="flex items-center justify-between py-1.5 border-b border-border-subtle">
+            <span class="text-text-secondary">Kaufdatum</span>
+            <span class="text-text-primary">{{ formatDate(asset.purchase_date) }}</span>
+          </div>
+          <div class="flex items-center justify-between py-1.5 border-b border-border-subtle">
+            <span class="text-text-secondary">Betriebsanteil</span>
+            <span class="text-text-primary font-medium">{{ asset.business_use_percent }}%</span>
+          </div>
+          <div class="flex items-center justify-between py-1.5 border-b border-border-subtle">
+            <span class="text-text-secondary">Status</span>
+            <Badge :variant="statusBadgeVariant(asset.status)">{{ statusLabel(asset.status) }}</Badge>
+          </div>
+          <div v-if="asset.status === 'sold'" class="flex items-center justify-between py-1.5 border-b border-border-subtle">
+            <span class="text-text-secondary">Verkauft</span>
+            <span class="text-text-primary">
+              {{ formatDate(asset.sold_at ?? null) }} für {{ formatCurrency(asset.sale_price ?? 0) }}
+            </span>
+          </div>
+          <div v-if="asset.description" class="flex items-start justify-between py-1.5">
+            <span class="text-text-secondary">Beschreibung</span>
+            <span class="text-text-primary text-right max-w-xs">{{ asset.description }}</span>
+          </div>
+        </div>
+
+        <!-- Depreciation schedule -->
+        <div>
+          <h3 class="text-sm font-semibold text-text-primary mb-3">Abschreibungsplan</h3>
+          <div class="overflow-x-auto rounded-lg border border-border">
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="bg-bg-surface">
+                  <th class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Jahr</th>
+                  <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Abschreibung</th>
+                  <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Kumulativ</th>
+                  <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Buchwert</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="row in depreciationSchedule"
+                  :key="row.year"
+                  class="border-b border-border-subtle transition-colors"
+                  :class="row.isCurrentYear ? 'bg-accent-bg' : 'hover:bg-bg-hover'"
+                >
+                  <td class="px-3 py-2.5 font-medium text-text-primary">
+                    {{ row.year }}
+                    <span v-if="row.isCurrentYear" class="text-accent text-xs ml-2">← aktuell</span>
+                  </td>
+                  <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">
+                    {{ formatCurrency(row.annualDepreciation) }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">
+                    {{ formatCurrency(row.cumulative) }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+                    {{ formatCurrency(row.bookValue) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
-    </div>
-  </Teleport>
+    </template>
+    <template #footer>
+      <Button variant="ghost" @click="emit('close')">Schliessen</Button>
+      <Button
+        v-if="asset?.status === 'active'"
+        variant="secondary"
+        @click="asset && emit('sell', asset)"
+      >
+        <DollarSign class="w-4 h-4" aria-hidden="true" />
+        Verkaufen
+      </Button>
+      <Button
+        variant="secondary"
+        @click="asset && emit('edit', asset)"
+      >
+        <Edit class="w-4 h-4" aria-hidden="true" />
+        Bearbeiten
+      </Button>
+      <Button
+        variant="danger"
+        @click="asset && emit('delete', asset.id)"
+      >
+        <Trash2 class="w-4 h-4" aria-hidden="true" />
+        Löschen
+      </Button>
+    </template>
+  </Modal>
 </template>

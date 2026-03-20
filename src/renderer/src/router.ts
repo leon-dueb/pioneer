@@ -7,7 +7,7 @@ const routes = [
   { path: '/invoices', component: () => import('./views/Invoices.vue') },
   { path: '/assets', component: () => import('./views/Assets.vue') },
   { path: '/customers', component: () => import('./views/Customers.vue') },
-  { path: '/year-end', component: () => import('./views/YearEnd.vue') },
+  { path: '/year-end', component: () => import('./views/year-end/YearEndPage.vue') },
   { path: '/settings', component: () => import('./views/Settings.vue') },
   { path: '/dev', component: () => import('./views/DevPage.vue') }
 ]
