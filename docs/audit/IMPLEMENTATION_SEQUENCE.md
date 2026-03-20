@@ -97,7 +97,7 @@ Chat 8: Polish & Accessibility ──────┘ (needs Chats 6-7)
 
 **Files to modify:**
 - `src/main/lib/depreciation.ts` (new)
-- `src/main/lib/invoice-utils.ts` (new)
+- `src/main/lib/invoice-unetils.ts` (new)
 - `src/main/lib/year-end-utils.ts` (new)
 - `src/main/lib/formatters.ts` (new)
 - `src/main/db.ts`

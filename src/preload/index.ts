@@ -16,6 +16,7 @@ import type {
 // Custom APIs for renderer
 const api = {
   settings: {
+    checkInitialized: () => ipcRenderer.invoke('settings:checkInitialized'),
     get: () => ipcRenderer.invoke('settings:get'),
     getFolder: () => ipcRenderer.invoke('settings:getFolder'),
     setCompany: (companyData: Partial<Settings['company']>) =>
@@ -132,4 +133,12 @@ if (process.contextIsolated) {
   } catch (error) {
     console.error(error)
   }
+} else {
+  // Fallback for environments where context isolation is disabled.
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore
+  window.electron = electronAPI
+  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+  // @ts-ignore
+  window.api = api
 }

@@ -1,7 +1,10 @@
-import { ipcMain, dialog, BrowserWindow } from 'electron'
+import { ipcMain, dialog, BrowserWindow, app } from 'electron'
+import type { OpenDialogOptions } from 'electron'
+import { accessSync, constants } from 'node:fs'
 import {
   getSettingsStore,
   setAccountingFolder,
+  resetAccountingFolder,
   getAccountingFolder,
   initStores,
   getCategoriesStore,
@@ -17,9 +20,87 @@ import {
 } from '../lib/secure-secrets'
 import { testGeminiApiKey } from '../lib/gemini-ocr'
 
+type SettingsInitStatus =
+  | {
+      ready: true
+      folder: string
+    }
+  | {
+      ready: false
+      reason: 'no-folder' | 'folder-not-accessible' | 'stores-not-initialized' | 'settings-unreadable'
+      folder: string | null
+      message: string
+    }
+
+type ResetFolderResult =
+  | {
+      changed: true
+      folder: string
+    }
+  | {
+      changed: false
+      canceled: true
+    }
+  | {
+      changed: false
+      canceled: false
+      error: string
+    }
+
 export function registerSettingsHandlers(): void {
   ipcMain.handle('settings:getFolder', () => {
     return getAccountingFolder()
+  })
+
+  ipcMain.handle('settings:checkInitialized', (): SettingsInitStatus => {
+    const folder = getAccountingFolder()
+    if (!folder) {
+      return {
+        ready: false,
+        reason: 'no-folder',
+        folder: null,
+        message: 'Kein Buchhaltungsordner konfiguriert.'
+      }
+    }
+
+    try {
+      accessSync(folder, constants.R_OK | constants.W_OK)
+    } catch {
+      return {
+        ready: false,
+        reason: 'folder-not-accessible',
+        folder,
+        message: 'Der konfigurierte Buchhaltungsordner ist nicht lesbar oder beschreibbar.'
+      }
+    }
+
+    let store: ReturnType<typeof getSettingsStore>
+    try {
+      store = getSettingsStore()
+    } catch {
+      return {
+        ready: false,
+        reason: 'stores-not-initialized',
+        folder,
+        message: 'Einstellungen konnten nicht initialisiert werden.'
+      }
+    }
+
+    try {
+      store.get('app.active_year')
+    } catch {
+      return {
+        ready: false,
+        reason: 'settings-unreadable',
+        folder,
+        message: 'Einstellungen konnten nicht gelesen werden.'
+      }
+    }
+
+    return {
+      ready: true,
+      folder
+    }
   })
 
   ipcMain.handle('settings:get', () => {
@@ -98,26 +179,51 @@ export function registerSettingsHandlers(): void {
     }
   })
 
-  ipcMain.handle('settings:resetFolder', async (event) => {
+  ipcMain.handle('settings:resetFolder', async (event): Promise<ResetFolderResult> => {
     const window = BrowserWindow.fromWebContents(event.sender)
-    
-    const result = await dialog.showOpenDialog(window!, {
+
+    if (process.platform === 'darwin') {
+      app.focus({ steal: true })
+    }
+
+    const dialogOptions: OpenDialogOptions = {
       title: 'Buchhaltungsordner wählen',
       message: 'Wähle oder erstelle einen Ordner für deine Buchhaltungsdaten.',
       buttonLabel: 'Ordner wählen',
       properties: ['openDirectory', 'createDirectory']
-    })
+    }
 
-    if (!result.canceled && result.filePaths.length > 0) {
-      const newFolder = result.filePaths[0]
-      setAccountingFolder(newFolder)
-      
-      // Graciously pivot without restarting the Electron binary
+    const result = window
+      ? await dialog.showOpenDialog(window, dialogOptions)
+      : await dialog.showOpenDialog(dialogOptions)
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return {
+        changed: false,
+        canceled: true
+      }
+    }
+
+    const newFolder = result.filePaths[0]
+
+    try {
+      // Ensure no stale path remains if any part of re-init fails.
+      resetAccountingFolder()
       closeDB()
+      setAccountingFolder(newFolder)
       initStores(newFolder)
       initDB(newFolder)
-      
-      window?.reload()
+
+      return {
+        changed: true,
+        folder: newFolder
+      }
+    } catch (error) {
+      return {
+        changed: false,
+        canceled: false,
+        error: error instanceof Error ? error.message : String(error)
+      }
     }
   })
 }
