@@ -96,6 +96,14 @@ export interface Asset {
   deleted_at: string | null
 }
 
+export interface AssetWithDepreciation extends Asset {
+  depreciable_base: number
+  annual_depreciation: number
+  prior_total: number
+  this_year_depreciation: number
+  book_value: number
+}
+
 export interface YearEndSnapshot {
   year: number
   bank_balance: number

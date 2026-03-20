@@ -4,7 +4,8 @@ import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useAssets } from '../composables/useAssets'
 import { useInvoices } from '../composables/useInvoices'
-import type { Asset, YearEndSnapshot } from '../../../shared/types'
+import type { AssetWithDepreciation, YearEndSnapshot } from '../../../shared/types'
+import { formatCurrency, formatCurrencyWhole, formatDateTime } from '../lib/formatters'
 
 type YearEndTab = 'income' | 'expenses' | 'depreciation' | 'private' | 'networth' | 'formular14' | 'ahv'
 
@@ -16,14 +17,6 @@ type CategoryBreakdownRow = {
   nonDeductible: number
 }
 
-type DepreciationRow = {
-  asset: Asset
-  depreciableBase: number
-  annualDepreciation: number
-  priorTotal: number
-  thisYear: number
-  bookValue: number
-}
 
 const tabs: Array<{ id: YearEndTab; label: string }> = [
   { id: 'income', label: '1 Einnahmen' },
@@ -70,28 +63,6 @@ const setFeedback = (type: 'success' | 'error' | 'info', message: string) => {
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100
-const roundWhole = (value: number) => Math.round(value)
-
-const formatCurrency = (value: number) =>
-  new Intl.NumberFormat('de-CH', {
-    style: 'currency',
-    currency: 'CHF',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(value)
-
-const formatCurrencyWhole = (value: number) =>
-  new Intl.NumberFormat('de-CH', {
-    style: 'currency',
-    currency: 'CHF',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0
-  }).format(roundWhole(value))
-
-const formatDateTime = (value: string | null) => {
-  if (!value) return '-'
-  return new Date(value).toLocaleString('de-CH')
-}
 
 const isFinalized = computed(() => Boolean(currentSnapshot.value?.finalized_at))
 const loading = computed(
@@ -176,64 +147,17 @@ const categoryBreakdown = computed<CategoryBreakdownRow[]>(() => {
     .sort((a, b) => a.category.localeCompare(b.category))
 })
 
-function calcDepreciationForYear(asset: Asset, year: number): DepreciationRow {
-  const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
-  const soldYear = asset.sold_at ? Number.parseInt(asset.sold_at.slice(0, 4), 10) : null
-
-  const depreciableBase = round2(asset.purchase_price * (asset.business_use_percent / 100))
-  const annualDepreciation = round2(depreciableBase / asset.useful_life_years)
-
-  if (year < purchaseYear) {
-    return {
-      asset,
-      depreciableBase,
-      annualDepreciation,
-      priorTotal: 0,
-      thisYear: 0,
-      bookValue: depreciableBase
-    }
-  }
-
-  if (asset.status === 'sold' && soldYear && soldYear < year) {
-    const totalUntilSale = Math.min(annualDepreciation * (soldYear - purchaseYear + 1), depreciableBase)
-    return {
-      asset,
-      depreciableBase,
-      annualDepreciation,
-      priorTotal: round2(totalUntilSale),
-      thisYear: 0,
-      bookValue: 0
-    }
-  }
-
-  const yearsElapsed = year - purchaseYear + 1
-  const priorTotal = Math.min(annualDepreciation * (yearsElapsed - 1), depreciableBase)
-  const thisYear = Math.min(annualDepreciation, Math.max(0, depreciableBase - priorTotal))
-  const cumulative = Math.min(annualDepreciation * yearsElapsed, depreciableBase)
-  const bookValue = Math.max(0, depreciableBase - cumulative)
-
-  return {
-    asset,
-    depreciableBase: round2(depreciableBase),
-    annualDepreciation: round2(annualDepreciation),
-    priorTotal: round2(priorTotal),
-    thisYear: round2(thisYear),
-    bookValue: round2(bookValue)
-  }
-}
-
-const depreciationRows = computed<DepreciationRow[]>(() => {
+const depreciationRows = computed<AssetWithDepreciation[]>(() => {
   return assets.value
     .filter((asset) => {
       const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
       return purchaseYear <= activeYear.value && (asset.status === 'active' || asset.status === 'sold')
     })
-    .map((asset) => calcDepreciationForYear(asset, activeYear.value))
-    .sort((a, b) => a.asset.name.localeCompare(b.asset.name))
+    .sort((a, b) => a.name.localeCompare(b.name))
 })
 
 const depreciationTotal = computed(() => {
-  return round2(depreciationRows.value.reduce((sum, row) => sum + row.thisYear, 0))
+  return round2(depreciationRows.value.reduce((sum, row) => sum + row.this_year_depreciation, 0))
 })
 
 const privateDepositsExplicit = computed(() => {
@@ -292,7 +216,7 @@ const assetBookValueActive = computed(() => {
         const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
         return asset.status === 'active' && purchaseYear <= activeYear.value
       })
-      .reduce((sum, asset) => sum + calcDepreciationForYear(asset, activeYear.value).bookValue, 0)
+      .reduce((sum, asset) => sum + asset.book_value, 0)
   )
 })
 
@@ -716,16 +640,16 @@ watch(computedReceivablesCurrent, (next) => {
             <tbody>
               <tr
                 v-for="row in depreciationRows"
-                :key="row.asset.id"
+                :key="row.id"
                 class="border-b border-neutral-800/60"
               >
-                <td class="px-3 py-2">{{ row.asset.name }}</td>
-                <td class="px-3 py-2 text-neutral-300">{{ row.asset.purchase_date }}</td>
-                <td class="px-3 py-2 text-right">{{ formatCurrency(row.depreciableBase) }}</td>
-                <td class="px-3 py-2 text-right">{{ formatCurrency(row.annualDepreciation) }}</td>
-                <td class="px-3 py-2 text-right">{{ formatCurrency(row.priorTotal) }}</td>
-                <td class="px-3 py-2 text-right text-blue-300">{{ formatCurrency(row.thisYear) }}</td>
-                <td class="px-3 py-2 text-right">{{ formatCurrency(row.bookValue) }}</td>
+                <td class="px-3 py-2">{{ row.name }}</td>
+                <td class="px-3 py-2 text-neutral-300">{{ row.purchase_date }}</td>
+                <td class="px-3 py-2 text-right">{{ formatCurrency(row.depreciable_base) }}</td>
+                <td class="px-3 py-2 text-right">{{ formatCurrency(row.annual_depreciation) }}</td>
+                <td class="px-3 py-2 text-right">{{ formatCurrency(row.prior_total) }}</td>
+                <td class="px-3 py-2 text-right text-blue-300">{{ formatCurrency(row.this_year_depreciation) }}</td>
+                <td class="px-3 py-2 text-right">{{ formatCurrency(row.book_value) }}</td>
               </tr>
             </tbody>
           </table>

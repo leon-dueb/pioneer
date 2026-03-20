@@ -4,6 +4,7 @@ import { Plus, Filter, FileText, Receipt, Search } from 'lucide-vue-next'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import type { Settings, Category, Project, Transaction } from '../../../shared/types'
+import { formatCurrency, formatDate, formatTransactionType } from '../lib/formatters'
 import TransactionDialog from '../components/transactions/TransactionDialog.vue'
 
 // Setup composables
@@ -55,14 +56,6 @@ const filteredTransactions = computed(() => {
   })
 })
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' }).format(amount)
-}
-
-const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleDateString('de-CH')
-}
-
 const getMissingAmountTooltip = (t: Transaction) => {
   if (t.business_use_percent < 100 && t.type === 'expense') {
     return `Privatanteil: ${100 - t.business_use_percent}%, Effektiv fürs Geschäft: ${formatCurrency(amountEffective(t))}`
@@ -72,17 +65,6 @@ const getMissingAmountTooltip = (t: Transaction) => {
 
 const amountEffective = (t: Transaction) => {
   return t.amount * (t.business_use_percent / 100)
-}
-
-const formatTransactionType = (type: string) => {
-  const map: Record<string, string> = {
-    'income': 'Einnahme',
-    'expense': 'Ausgabe',
-    'capital_expenditure': 'Investition',
-    'private_einlage': 'Privateinlage',
-    'private_entnahme': 'Privatentnahme'
-  }
-  return map[type] || type
 }
 
 const sanitizeFilePart = (value: string) => {

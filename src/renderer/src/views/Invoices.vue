@@ -4,6 +4,7 @@ import { Plus, FileText } from 'lucide-vue-next'
 import { activeYear } from '../composables/useAppState'
 import { useInvoices } from '../composables/useInvoices'
 import type { Account, Customer, Invoice, InvoiceItem, Project } from '../../../shared/types'
+import { formatCurrency, formatDate } from '../lib/formatters'
 import InvoiceDialog from '../components/invoices/InvoiceDialog.vue'
 import PaymentDialog from '../components/invoices/PaymentDialog.vue'
 
@@ -78,18 +79,6 @@ const filteredInvoices = computed(() => {
     )
   })
 })
-
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('de-CH', {
-    style: 'currency',
-    currency: 'CHF'
-  }).format(amount)
-}
-
-const formatDate = (value: string | null) => {
-  if (!value) return '-'
-  return new Date(value).toLocaleDateString('de-CH')
-}
 
 const getEffectiveStatus = (invoice: Invoice) => {
   const today = new Date().toISOString().split('T')[0]

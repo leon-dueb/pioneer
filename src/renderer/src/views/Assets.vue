@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Plus, Trash2, Eye, Tag } from 'lucide-vue-next'
-import { activeYear } from '../composables/useAppState'
 import { useAssets } from '../composables/useAssets'
 import type { Asset } from '../../../shared/types'
+import { formatCurrency, formatDate } from '../lib/formatters'
 import AssetDialog from '../components/assets/AssetDialog.vue'
 import AssetDetailModal from '../components/assets/AssetDetailModal.vue'
 import SellDialog from '../components/assets/SellDialog.vue'
@@ -62,57 +62,6 @@ const filteredAssets = computed(() => {
     return true
   })
 })
-
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('de-CH', {
-    style: 'currency',
-    currency: 'CHF'
-  }).format(amount)
-}
-
-const formatDate = (value: string | null) => {
-  if (!value) return '-'
-  return new Date(value).toLocaleDateString('de-CH')
-}
-
-type DepData = {
-  depreciableBase: number
-  annualDepreciation: number
-  thisYear: number
-  bookValue: number
-}
-
-function calcDepForAsset(asset: Asset): DepData {
-  const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
-  const depreciableBase = Math.round(asset.purchase_price * (asset.business_use_percent / 100) * 100) / 100
-  const annualDepreciation = Math.round((depreciableBase / asset.useful_life_years) * 100) / 100
-  const yearsElapsed = activeYear.value - purchaseYear + 1
-
-  if (yearsElapsed <= 0) {
-    return {
-      depreciableBase,
-      annualDepreciation,
-      thisYear: 0,
-      bookValue: depreciableBase
-    }
-  }
-
-  const priorYears = yearsElapsed - 1
-  const priorCumulative = Math.round(annualDepreciation * priorYears * 100) / 100
-  const thisYearDepreciation = Math.max(
-    0,
-    Math.min(annualDepreciation, Math.round((depreciableBase - priorCumulative) * 100) / 100)
-  )
-  const totalCumulative = Math.round((priorCumulative + thisYearDepreciation) * 100) / 100
-  const bookValue = Math.max(0, Math.round((depreciableBase - totalCumulative) * 100) / 100)
-
-  return {
-    depreciableBase,
-    annualDepreciation,
-    thisYear: thisYearDepreciation,
-    bookValue
-  }
-}
 
 const getStatusBadgeClass = (status: string) => {
   const classes: Record<string, string> = {
@@ -185,18 +134,6 @@ const handleDeleteAsset = async (id: number) => {
 const handleEditAsset = (asset: Asset) => {
   editingAsset.value = asset
   isAssetDialogOpen.value = true
-}
-
-const depreciationMap = computed(() => {
-  const map = new Map<number, DepData>()
-  for (const asset of assets.value) {
-    map.set(asset.id, calcDepForAsset(asset))
-  }
-  return map
-})
-
-const getDepData = (asset: Asset): DepData => {
-  return depreciationMap.value.get(asset.id) ?? calcDepForAsset(asset)
 }
 </script>
 
@@ -295,8 +232,8 @@ const getDepData = (asset: Asset): DepData => {
               <td class="py-3 px-4 font-medium text-white">{{ asset.name }}</td>
               <td class="py-3 px-4 text-neutral-300">{{ formatDate(asset.purchase_date) }}</td>
               <td class="py-3 px-4 text-right text-neutral-300">{{ formatCurrency(asset.purchase_price) }}</td>
-              <td class="py-3 px-4 text-right text-neutral-300">{{ formatCurrency(getDepData(asset).annualDepreciation) }}</td>
-              <td class="py-3 px-4 text-right text-neutral-300">{{ formatCurrency(getDepData(asset).bookValue) }}</td>
+              <td class="py-3 px-4 text-right text-neutral-300">{{ formatCurrency(asset.annual_depreciation) }}</td>
+              <td class="py-3 px-4 text-right text-neutral-300">{{ formatCurrency(asset.book_value) }}</td>
               <td class="py-3 px-4 text-neutral-300">{{ asset.business_use_percent }}%</td>
               <td class="py-3 px-4">
                 <span

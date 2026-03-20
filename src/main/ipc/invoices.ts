@@ -8,6 +8,7 @@ import { generateInvoicePDF } from '../lib/qr-invoice'
 import { getAccountingFolder, getSettingsStore } from '../stores'
 import { assertPathWithin } from '../lib/path-safety'
 import { assertYear, assertPositiveAmount } from '../lib/validation'
+import { recalculateInvoiceTotal } from '../lib/invoice-utils'
 
 type InvoiceCreateInput = Omit<Invoice, 'id' | 'number' | 'created_at' | 'deleted_at' | 'total'> & {
   number?: string
@@ -71,24 +72,6 @@ function nextInvoiceNumber(year: number): string {
   return `INV-${year}-${String(nextSeq).padStart(3, '0')}`
 }
 
-function recalculateInvoiceTotal(invoiceId: number): number {
-  const db = getDB()
-  const row = db
-    .prepare(
-      `
-      SELECT ROUND(COALESCE(SUM(quantity * unit_price), 0), 2) as total
-      FROM invoice_items
-      WHERE invoice_id = ?
-        AND deleted_at IS NULL
-    `
-    )
-    .get(invoiceId) as { total?: number } | undefined
-
-  const total = row?.total ?? 0
-  db.prepare('UPDATE invoices SET total = ? WHERE id = ?').run(total, invoiceId)
-  return total
-}
-
 function getInvoiceOrThrow(id: number): Invoice {
   const db = getDB()
   const invoice = db
@@ -111,12 +94,12 @@ export function registerInvoiceHandlers(): void {
         `
         SELECT *
         FROM invoices
-        WHERE strftime('%Y', date) = ?
+        WHERE date >= ? AND date < ?
           AND deleted_at IS NULL
         ORDER BY date DESC, number DESC
       `
       )
-      .all(year.toString()) as Invoice[]
+      .all(`${year}-01-01`, `${year + 1}-01-01`) as Invoice[]
   })
 
   ipcMain.handle('invoices:get', (_event, id: number) => {

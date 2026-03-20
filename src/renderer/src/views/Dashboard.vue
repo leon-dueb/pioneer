@@ -5,6 +5,7 @@ import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useInvoices } from '../composables/useInvoices'
 import type { Transaction } from '../../../shared/types'
+import { formatCurrency, formatDate, formatTransactionType } from '../lib/formatters'
 
 type TransactionWithEffective = Transaction & {
   amount_effective?: number
@@ -89,28 +90,7 @@ const lastTransactions = computed(() => {
 
 const isLoading = computed(() => transactionsLoading.value || invoicesLoading.value)
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('de-CH', {
-    style: 'currency',
-    currency: 'CHF'
-  }).format(amount)
-}
 
-const formatDate = (date: string) => {
-  return new Date(date).toLocaleDateString('de-CH')
-}
-
-const transactionTypeLabel = (type: string) => {
-  const labels: Record<string, string> = {
-    income: 'Einnahme',
-    expense: 'Ausgabe',
-    capital_expenditure: 'Investition',
-    private_einlage: 'Privateinlage',
-    private_entnahme: 'Privatentnahme'
-  }
-
-  return labels[type] || type
-}
 </script>
 
 <template>
@@ -196,7 +176,7 @@ const transactionTypeLabel = (type: string) => {
               class="border-t border-neutral-800/80"
             >
               <td class="px-5 py-3 text-neutral-300">{{ formatDate(entry.date) }}</td>
-              <td class="px-5 py-3 text-neutral-300">{{ transactionTypeLabel(entry.type) }}</td>
+              <td class="px-5 py-3 text-neutral-300">{{ formatTransactionType(entry.type) }}</td>
               <td class="px-5 py-3 text-neutral-200">{{ entry.description || 'Ohne Beschreibung' }}</td>
               <td class="px-5 py-3 text-right font-medium text-white">
                 {{ formatCurrency(entry.amount) }}

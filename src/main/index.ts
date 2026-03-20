@@ -15,6 +15,8 @@ import { registerYearEndHandlers } from './ipc/year-end'
 import { registerExportHandlers } from './ipc/exports'
 import { createBackupWithRetention, runFilesystemSyncCheck } from './lib/startup-maintenance'
 
+let handlersRegistered = false
+
 function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
     width: 1200,
@@ -107,16 +109,19 @@ async function bootstrap(): Promise<void> {
     }
   }
 
-  // Register all IPC handlers after stores are initialized
-  registerSettingsHandlers()
-  registerCustomersHandlers()
-  registerTransactionHandlers()
-  registerInvoiceHandlers()
-  registerInvoiceItemHandlers()
-  registerAssetHandlers()
-  registerYearEndHandlers()
-  registerOCRHandlers()
-  registerExportHandlers()
+  // Register all IPC handlers after stores are initialized (guard against double-registration on macOS activate)
+  if (!handlersRegistered) {
+    handlersRegistered = true
+    registerSettingsHandlers()
+    registerCustomersHandlers()
+    registerTransactionHandlers()
+    registerInvoiceHandlers()
+    registerInvoiceItemHandlers()
+    registerAssetHandlers()
+    registerYearEndHandlers()
+    registerOCRHandlers()
+    registerExportHandlers()
+  }
 
   // Create the main window
   const mainWindow = createWindow()
