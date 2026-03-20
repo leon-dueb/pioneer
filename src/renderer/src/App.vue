@@ -15,9 +15,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex h-screen w-screen bg-black overflow-hidden font-sans text-neutral-100">
+  <div class="flex h-screen w-screen bg-bg overflow-hidden font-sans text-text-primary">
     <Sidebar />
-    <main class="flex-1 h-full overflow-y-auto bg-[#0a0a0a]">
+    <main class="flex-1 h-full overflow-y-auto bg-bg">
       <router-view v-slot="{ Component }">
         <transition name="fade" mode="out-in">
           <component :is="Component" />
