@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { CheckCircle, XCircle, AlertCircle, Info, X } from 'lucide-vue-next'
+import type { ToastType } from '../../composables/useToast'
+
+const props = defineProps<{
+  id: number
+  type: ToastType
+  message: string
+}>()
+
+const emit = defineEmits<{
+  (e: 'dismiss', id: number): void
+}>()
+
+const config = computed(() => {
+  switch (props.type) {
+    case 'success': return { icon: CheckCircle, class: 'text-success', bg: 'bg-success-bg border-success/30' }
+    case 'error':   return { icon: XCircle,     class: 'text-danger',  bg: 'bg-danger-bg border-danger/30' }
+    case 'warning': return { icon: AlertCircle, class: 'text-warning', bg: 'bg-warning-bg border-warning/30' }
+    default:        return { icon: Info,         class: 'text-info',    bg: 'bg-info-bg border-info/30' }
+  }
+})
+</script>
+
+<template>
+  <div
+    role="alert"
+    aria-live="assertive"
+    aria-atomic="true"
+    :class="[
+      'flex items-start gap-3 w-80 rounded-lg border px-4 py-3 shadow-lg',
+      'bg-bg-elevated text-text-primary',
+      config.bg,
+    ]"
+  >
+    <component
+      :is="config.icon"
+      :class="['w-4 h-4 mt-0.5 shrink-0', config.class]"
+      aria-hidden="true"
+    />
+    <p class="flex-1 text-sm leading-snug">{{ message }}</p>
+    <button
+      @click="emit('dismiss', id)"
+      class="shrink-0 text-text-muted hover:text-text-primary transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded"
+      aria-label="Benachrichtigung schliessen"
+    >
+      <X class="w-4 h-4" aria-hidden="true" />
+    </button>
+  </div>
+</template>

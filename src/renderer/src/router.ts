@@ -8,7 +8,8 @@ const routes = [
   { path: '/assets', component: () => import('./views/Assets.vue') },
   { path: '/customers', component: () => import('./views/Customers.vue') },
   { path: '/year-end', component: () => import('./views/YearEnd.vue') },
-  { path: '/settings', component: () => import('./views/Settings.vue') }
+  { path: '/settings', component: () => import('./views/Settings.vue') },
+  { path: '/dev', component: () => import('./views/DevPage.vue') }
 ]
 
 const router = createRouter({

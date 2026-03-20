@@ -1,0 +1,29 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+const props = defineProps<{
+  variant?: 'success' | 'danger' | 'warning' | 'info' | 'neutral'
+}>()
+
+const classes = computed(() => {
+  switch (props.variant) {
+    case 'success': return 'bg-success-bg text-success'
+    case 'danger':  return 'bg-danger-bg text-danger'
+    case 'warning': return 'bg-warning-bg text-warning'
+    case 'info':    return 'bg-info-bg text-info'
+    default:        return 'bg-bg-hover text-text-secondary'
+  }
+})
+</script>
+
+<template>
+  <span
+    :class="[
+      'inline-flex items-center gap-1 rounded',
+      'px-2 py-0.5 text-xs font-medium leading-none',
+      classes,
+    ]"
+  >
+    <slot />
+  </span>
+</template>
