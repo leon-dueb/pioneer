@@ -10,6 +10,7 @@ import {
 } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { activeYear, updateActiveYear } from '../composables/useAppState'
+import ThemeToggle from './ui/ThemeToggle.vue'
 
 const availableYears = computed(() => {
   const current = new Date().getFullYear()
@@ -70,17 +71,20 @@ const navItems = [
     </nav>
 
     <div class="p-4 border-t border-neutral-800">
-      <router-link
-        to="/settings"
-        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-neutral-800 hover:text-white group"
-        active-class="bg-neutral-800 text-white font-medium"
-      >
-        <Settings
-          class="w-[18px] h-[18px] text-neutral-400 group-hover:text-white"
-          :class="{ 'text-white': $route.path === '/settings' }"
-        />
-        Einstellungen
-      </router-link>
+      <div class="flex items-center justify-between">
+        <router-link
+          to="/settings"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-neutral-800 hover:text-white group"
+          active-class="bg-neutral-800 text-white font-medium"
+        >
+          <Settings
+            class="w-[18px] h-[18px] text-neutral-400 group-hover:text-white"
+            :class="{ 'text-white': $route.path === '/settings' }"
+          />
+          Einstellungen
+        </router-link>
+        <ThemeToggle />
+      </div>
     </div>
   </aside>
 </template>
