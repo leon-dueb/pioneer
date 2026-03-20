@@ -2,8 +2,12 @@
 import { onMounted } from 'vue'
 import Sidebar from './components/Sidebar.vue'
 import { initAppState, runYearChangeoverCheck } from './composables/useAppState'
+import { useTheme } from './composables/useTheme'
+
+const { init: initTheme } = useTheme()
 
 onMounted(async () => {
+  initTheme()
   await initAppState()
   await runYearChangeoverCheck()
 })
