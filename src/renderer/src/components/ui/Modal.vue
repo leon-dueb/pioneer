@@ -1,0 +1,168 @@
+<script setup lang="ts">
+import { ref, watch, nextTick, onUnmounted, computed } from 'vue'
+import { X } from 'lucide-vue-next'
+
+const props = defineProps<{
+  open: boolean
+  title?: string
+  size?: 'sm' | 'md' | 'lg' | 'xl'
+}>()
+
+const emit = defineEmits<{
+  (e: 'close'): void
+}>()
+
+const panelRef = ref<HTMLElement | null>(null)
+const titleId = `modal-title-${Math.random().toString(36).slice(2)}`
+
+const maxWidth = computed(() => {
+  switch (props.size) {
+    case 'sm': return 'max-w-[480px]'
+    case 'lg': return 'max-w-[800px]'
+    case 'xl': return 'max-w-[960px]'
+    default:   return 'max-w-[640px]'
+  }
+})
+
+// Focusable elements selector
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+function getFocusable(): HTMLElement[] {
+  return panelRef.value
+    ? Array.from(panelRef.value.querySelectorAll<HTMLElement>(FOCUSABLE))
+    : []
+}
+
+function trapFocus(e: KeyboardEvent) {
+  if (e.key !== 'Tab') return
+  const focusable = getFocusable()
+  if (!focusable.length) return
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+
+  if (e.shiftKey) {
+    if (document.activeElement === first) {
+      e.preventDefault()
+      last.focus()
+    }
+  } else {
+    if (document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
+}
+
+function onEscape(e: KeyboardEvent) {
+  if (e.key === 'Escape') emit('close')
+}
+
+let previouslyFocused: HTMLElement | null = null
+
+watch(() => props.open, async (isOpen) => {
+  if (isOpen) {
+    previouslyFocused = document.activeElement as HTMLElement
+    document.addEventListener('keydown', onEscape)
+    document.addEventListener('keydown', trapFocus)
+    document.body.style.overflow = 'hidden'
+    await nextTick()
+    const focusable = getFocusable()
+    if (focusable.length) focusable[0].focus()
+  } else {
+    document.removeEventListener('keydown', onEscape)
+    document.removeEventListener('keydown', trapFocus)
+    document.body.style.overflow = ''
+    previouslyFocused?.focus()
+  }
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', onEscape)
+  document.removeEventListener('keydown', trapFocus)
+  document.body.style.overflow = ''
+})
+</script>
+
+<template>
+  <Teleport to="body">
+    <Transition
+      enter-active-class="transition-opacity duration-150 ease-out"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition-opacity duration-100 ease-in"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <div
+        v-if="open"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style="background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);"
+        aria-hidden="true"
+        @click.self="emit('close')"
+      >
+        <Transition
+          enter-active-class="transition-all duration-150 ease-out"
+          enter-from-class="opacity-0 scale-95"
+          enter-to-class="opacity-100 scale-100"
+          leave-active-class="transition-all duration-100 ease-in"
+          leave-from-class="opacity-100 scale-100"
+          leave-to-class="opacity-0 scale-95"
+        >
+          <div
+            v-if="open"
+            ref="panelRef"
+            role="dialog"
+            aria-modal="true"
+            :aria-labelledby="title ? titleId : undefined"
+            :class="[
+              'relative w-full bg-bg-elevated rounded-xl shadow-xl',
+              'flex flex-col max-h-[90vh]',
+              maxWidth,
+            ]"
+          >
+            <!-- Header -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
+              <h2
+                v-if="title"
+                :id="titleId"
+                class="text-base font-semibold text-text-primary"
+              >
+                {{ title }}
+              </h2>
+              <slot v-else name="title" />
+              <button
+                @click="emit('close')"
+                class="ml-auto flex items-center justify-center w-7 h-7 rounded-md text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                aria-label="Dialog schliessen"
+              >
+                <X class="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <!-- Body -->
+            <div class="flex-1 overflow-y-auto px-6 py-5">
+              <slot name="body">
+                <slot />
+              </slot>
+            </div>
+
+            <!-- Footer -->
+            <div
+              v-if="$slots.footer"
+              class="flex items-center justify-end gap-3 px-6 py-4 border-t border-border shrink-0"
+            >
+              <slot name="footer" />
+            </div>
+          </div>
+        </Transition>
+      </div>
+    </Transition>
+  </Teleport>
+</template>

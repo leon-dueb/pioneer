@@ -1,6 +1,9 @@
 <script setup lang="ts">
+defineOptions({ inheritAttrs: false })
+
 const props = defineProps<{
   modelValue?: string | number | null
+  error?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -12,7 +15,17 @@ const emit = defineEmits<{
   <input
     :value="modelValue"
     @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-    class="flex h-10 w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-neutral-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 disabled:cursor-not-allowed disabled:opacity-50"
+    :class="[
+      'flex h-9 w-full rounded-md px-3 py-2 text-sm',
+      'bg-[var(--input-bg)] text-text-primary',
+      'border transition-colors duration-100',
+      error
+        ? 'border-danger focus:outline-none focus:ring-2 focus:ring-danger focus:ring-offset-2'
+        : 'border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2',
+      'placeholder:text-text-muted',
+      'disabled:cursor-not-allowed disabled:opacity-50',
+      'file:border-0 file:bg-transparent file:text-sm file:font-medium',
+    ]"
     v-bind="$attrs"
   />
 </template>

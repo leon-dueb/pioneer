@@ -1,41 +1,66 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Loader2 } from 'lucide-vue-next'
 
 const props = defineProps<{
-  variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'
-  size?: 'default' | 'sm' | 'lg' | 'icon'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'default' | 'destructive' | 'outline' | 'link'
+  size?: 'sm' | 'md' | 'lg' | 'default' | 'icon'
+  loading?: boolean
+  iconOnly?: boolean
+  disabled?: boolean
 }>()
 
 const variantClasses = computed(() => {
   switch (props.variant) {
-    case 'destructive': return 'bg-red-500 text-white hover:bg-red-600'
-    case 'outline': return 'border border-neutral-700 hover:bg-neutral-800'
-    case 'secondary': return 'bg-neutral-800 text-white hover:bg-neutral-700'
-    case 'ghost': return 'hover:bg-neutral-800'
-    case 'link': return 'underline-offset-4 hover:underline text-neutral-50'
-    default: return 'bg-white text-black hover:bg-neutral-200'
+    case 'primary':
+    case 'default':
+      return 'bg-accent text-white hover:bg-accent-hover active:opacity-90'
+    case 'secondary':
+    case 'outline':
+      return 'bg-bg-surface text-text-primary border border-border hover:bg-bg-hover active:bg-bg-active'
+    case 'ghost':
+      return 'bg-transparent text-text-secondary hover:bg-bg-hover hover:text-text-primary active:bg-bg-active'
+    case 'danger':
+    case 'destructive':
+      return 'bg-danger text-white hover:opacity-90 active:opacity-80'
+    case 'link':
+      return 'bg-transparent text-accent underline-offset-4 hover:underline'
+    default:
+      return 'bg-accent text-white hover:bg-accent-hover active:opacity-90'
   }
 })
 
 const sizeClasses = computed(() => {
+  if (props.iconOnly || props.size === 'icon') {
+    return 'h-9 w-9 p-0'
+  }
   switch (props.size) {
-    case 'sm': return 'h-9 px-3 rounded-md'
-    case 'lg': return 'h-11 px-8 rounded-md'
-    case 'icon': return 'h-10 w-10'
-    default: return 'h-10 px-4 py-2 rounded-lg'
+    case 'sm':      return 'h-7 px-3 text-xs rounded-md'
+    case 'lg':      return 'h-11 px-6 text-base rounded-lg'
+    case 'md':
+    case 'default':
+    default:        return 'h-9 px-4 text-sm rounded-md'
   }
 })
 </script>
 
 <template>
   <button
+    :disabled="disabled || loading"
+    :aria-disabled="disabled || loading"
+    :aria-busy="loading"
     :class="[
-      'inline-flex items-center justify-center whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+      'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium',
+      'transition-colors duration-100',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+      'disabled:pointer-events-none disabled:opacity-50',
       variantClasses,
       sizeClasses,
-      $attrs.class
     ]"
+    v-bind="$attrs"
   >
-    <slot />
+    <Loader2 v-if="loading" class="w-4 h-4 animate-spin" aria-hidden="true" />
+    <slot v-if="!loading" />
+    <span v-if="loading" class="sr-only">Wird geladen…</span>
   </button>
 </template>
