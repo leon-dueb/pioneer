@@ -27,12 +27,39 @@ export function formatDateTime(value: string | null | undefined): string {
 }
 
 export function formatTransactionType(type: string): string {
-  const labels: Record<string, string> = {
-    income: 'Einnahme',
-    expense: 'Ausgabe',
-    capital_expenditure: 'Investition',
-    private_einlage: 'Privateinlage',
-    private_entnahme: 'Privatentnahme'
-  }
-  return labels[type] ?? type
+  return transactionTypeLabel[type] ?? type
+}
+
+export type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral'
+
+export const transactionTypeLabel: Record<string, string> = {
+  income: 'Einnahme',
+  expense: 'Ausgabe',
+  capital_expenditure: 'Investition',
+  private_einlage: 'Privateinlage',
+  private_entnahme: 'Privatentnahme',
+}
+
+export const transactionTypeColor: Record<string, BadgeVariant> = {
+  income: 'success',
+  expense: 'danger',
+  capital_expenditure: 'info',
+  private_einlage: 'neutral',
+  private_entnahme: 'neutral',
+}
+
+export const invoiceStatusLabel: Record<string, string> = {
+  draft: 'Entwurf',
+  sent: 'Versendet',
+  overdue: 'Überfällig',
+  paid: 'Bezahlt',
+  cancelled: 'Storniert',
+}
+
+export const invoiceStatusVariant: Record<string, BadgeVariant> = {
+  draft: 'neutral',
+  sent: 'info',
+  overdue: 'danger',
+  paid: 'success',
+  cancelled: 'neutral',
 }
