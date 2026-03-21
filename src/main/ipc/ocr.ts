@@ -7,16 +7,19 @@ import { getAccountingFolder } from '../stores'
 import { assertPathWithin } from '../lib/path-safety'
 
 function resolveReceiptPath(inputPath: string): string {
-  if (path.isAbsolute(inputPath)) {
-    return inputPath
-  }
-
   const accountingFolder = getAccountingFolder()
   if (!accountingFolder) {
     throw new Error('No accounting folder configured')
   }
 
-  return path.join(accountingFolder, ...inputPath.split('/'))
+  const resolvedPath = path.isAbsolute(inputPath)
+    ? inputPath
+    : path.join(accountingFolder, ...inputPath.split('/'))
+
+  // OCR path scans must stay within the accounting-folder trust boundary.
+  assertPathWithin(accountingFolder, resolvedPath)
+
+  return resolvedPath
 }
 
 export function registerOCRHandlers(): void {
@@ -27,14 +30,6 @@ export function registerOCRHandlers(): void {
     }
 
     const resolvedPath = resolveReceiptPath(filePath)
-
-    // For relative paths (stored receipts), enforce containment within accounting folder
-    if (!path.isAbsolute(filePath)) {
-      const accountingFolder = getAccountingFolder()
-      if (accountingFolder) {
-        assertPathWithin(accountingFolder, resolvedPath)
-      }
-    }
 
     if (!existsSync(resolvedPath)) {
       throw new Error('Receipt file was not found')

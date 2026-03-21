@@ -138,12 +138,19 @@ const runOCR = async () => {
 
   try {
     let result
+    const selected = selectedFile.value
     const localPath = selectedFile.value
       ? ((selectedFile.value as any).path as string | undefined)
       : undefined
 
-    if (localPath) {
-      result = await window.api.ocr.scanReceipt(localPath)
+    if (localPath && selected) {
+      // Unsaved local files may be outside the accounting folder.
+      // Use buffer OCR to keep the main-process path trust boundary strict.
+      const base64 = await fileToBase64(selected)
+      result = await window.api.ocr.scanReceiptBuffer({
+        base64,
+        mimeType: selected.type || 'application/octet-stream',
+      })
     } else if (form.value.file_path) {
       result = await window.api.ocr.scanReceipt(form.value.file_path)
     } else if (selectedFile.value) {
