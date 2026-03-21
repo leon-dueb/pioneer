@@ -9,6 +9,7 @@ import { round2, parseYear, formatCurrency, formatCurrencyWhole } from '../lib/f
 import { calculateDepreciation } from '../lib/depreciation'
 import type { AssetDepreciation } from '../lib/depreciation'
 import { getSnapshot, computeReceivables } from '../lib/year-end-utils'
+import { assertYear } from '../lib/validation'
 
 type TransactionWithEffective = Transaction & {
   amount_effective: number
@@ -494,6 +495,7 @@ function buildYearEndPdfHtml(params: {
 
 export function registerExportHandlers(): void {
   ipcMain.handle('exports:yearEndPdf', async (_event, year: number) => {
+    assertYear(year)
     const accountingFolder = getAccountingFolder()
     if (!accountingFolder) {
       throw new Error('No accounting folder configured')
@@ -539,6 +541,7 @@ export function registerExportHandlers(): void {
   })
 
   ipcMain.handle('exports:excel', (_event, year: number) => {
+    assertYear(year)
     const accountingFolder = getAccountingFolder()
     if (!accountingFolder) {
       throw new Error('No accounting folder configured')

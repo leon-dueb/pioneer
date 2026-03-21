@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import type { ComputedRef } from 'vue'
 import { initAppState, runYearChangeoverCheck } from './useAppState'
 
 export type AppBootstrapState = 'loading' | 'needs-folder' | 'initializing' | 'ready' | 'error'
@@ -121,7 +122,7 @@ async function selectFolder(): Promise<void> {
 
 export function useAppBootstrap(): {
   state: typeof state
-  isReady: ReturnType<typeof computed<boolean>>
+  isReady: ComputedRef<boolean>
   folderPath: typeof folderPath
   reason: typeof reason
   errorMessage: typeof errorMessage
