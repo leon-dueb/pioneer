@@ -209,7 +209,7 @@ const save = async () => {
         <!-- Left column -->
         <div class="space-y-4">
           <InputField label="Buchungstyp">
-            <Select v-model="form.type">
+            <Select v-model="form.type" data-autofocus>
               <option value="income">Einnahme</option>
               <option value="expense">Ausgabe</option>
               <option value="capital_expenditure">Investition (Anlagevermögen)</option>

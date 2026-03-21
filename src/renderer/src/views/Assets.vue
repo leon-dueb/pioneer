@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { Plus, Tag, Eye, Pencil, Trash2, DollarSign } from 'lucide-vue-next'
 import { useAssets } from '../composables/useAssets'
+import { useDialog } from '../composables/useDialog'
 import type { Asset } from '../../../shared/types'
 import { formatCurrency, formatDate } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
@@ -14,6 +15,7 @@ import AssetDetailModal from '../components/assets/AssetDetailModal.vue'
 import SellDialog from '../components/assets/SellDialog.vue'
 
 const { assets, loading, load } = useAssets()
+const dialog = useDialog()
 
 const searchQuery = ref('')
 const filterStatus = ref<'all' | 'active' | 'sold' | 'disposed'>('all')
@@ -103,7 +105,14 @@ const handleSellAsset = async () => {
 }
 
 const handleDeleteAsset = async (id: number) => {
-  if (!confirm('Anlage wirklich löschen?')) return
+  const shouldDelete = await dialog.confirm({
+    title: 'Anlage löschen',
+    message: 'Anlage wirklich löschen?',
+    confirmText: 'Löschen',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!shouldDelete) return
   await window.api.assets.softDelete(id)
   closeDetailModal()
   await load()
@@ -152,8 +161,23 @@ const handleEditAsset = (asset: Asset) => {
     <!-- Table -->
     <div class="flex-1 flex flex-col bg-bg-surface border border-border rounded-lg overflow-hidden">
       <!-- Loading -->
-      <div v-if="loading" class="flex-1 flex items-center justify-center py-16">
-        <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-accent" />
+      <div v-if="loading" class="overflow-x-auto flex-1">
+        <table class="w-full text-sm border-collapse">
+          <thead class="sticky top-0 bg-bg-surface z-10">
+            <tr>
+              <th v-for="i in 8" :key="`skeleton-head-${i}`" class="px-3 py-2.5 border-b border-border">
+                <div class="h-3 bg-bg-hover rounded animate-pulse" />
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in 7" :key="`skeleton-row-${row}`" class="border-b border-border-subtle">
+              <td v-for="col in 8" :key="`skeleton-cell-${row}-${col}`" class="px-3 py-3">
+                <div class="h-4 bg-bg-hover rounded animate-pulse" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <!-- Empty — no assets at all -->

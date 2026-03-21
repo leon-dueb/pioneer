@@ -4,6 +4,7 @@ import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useAssets } from '../composables/useAssets'
 import { useInvoices } from '../composables/useInvoices'
+import { useDialog } from '../composables/useDialog'
 import type { AssetWithDepreciation, YearEndSnapshot } from '../../../shared/types'
 import { formatCurrency, formatCurrencyWhole, formatDateTime } from '../lib/formatters'
 
@@ -29,6 +30,7 @@ const tabs: Array<{ id: YearEndTab; label: string }> = [
 ]
 
 const selectedTab = ref<YearEndTab>('income')
+const dialog = useDialog()
 
 const { transactions, loading: loadingTransactions, load: loadTransactions } = useTransactions(activeYear)
 const { assets, loading: loadingAssets, load: loadAssets } = useAssets()
@@ -383,7 +385,14 @@ async function finalizeYear(): Promise<void> {
 }
 
 async function unfinalizeYear(): Promise<void> {
-  if (!confirm(`Finalisierung fuer ${activeYear.value} wirklich aufheben?`)) {
+  const shouldUnfinalize = await dialog.confirm({
+    title: 'Finalisierung aufheben',
+    message: `Finalisierung fuer ${activeYear.value} wirklich aufheben?`,
+    confirmText: 'Aufheben',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!shouldUnfinalize) {
     return
   }
 
@@ -473,7 +482,7 @@ watch(computedReceivablesCurrent, (next) => {
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-3xl font-bold mb-2">Jahresabschluss {{ activeYear }}</h1>
-        <p class="text-neutral-400">Steuerlogik nach Formular 14 Sektion B</p>
+        <p class="text-text-secondary">Steuerlogik nach Formular 14 Sektion B</p>
       </div>
       <div class="flex items-center gap-3">
         <button
@@ -490,7 +499,7 @@ watch(computedReceivablesCurrent, (next) => {
         >
           {{ exportingExcel ? 'Excel wird erstellt...' : 'Excel exportieren' }}
         </button>
-        <div class="text-right text-sm text-neutral-400">
+        <div class="text-right text-sm text-text-secondary">
           <p>Status: <span :class="isFinalized ? 'text-emerald-400' : 'text-amber-300'">{{ isFinalized ? 'Finalisiert' : 'Offen' }}</span></p>
           <p v-if="currentSnapshot">Finalisiert am: {{ formatDateTime(currentSnapshot.finalized_at) }}</p>
         </div>
@@ -528,7 +537,7 @@ watch(computedReceivablesCurrent, (next) => {
       {{ feedback.message }}
     </div>
 
-    <div class="bg-neutral-900 border border-neutral-800 rounded-xl p-2 flex flex-wrap gap-2">
+    <div class="bg-bg-surface border border-border rounded-xl p-2 flex flex-wrap gap-2">
       <button
         v-for="tab in tabs"
         :key="tab.id"
@@ -536,7 +545,7 @@ watch(computedReceivablesCurrent, (next) => {
         :class="
           selectedTab === tab.id
             ? 'bg-blue-600 text-white'
-            : 'text-neutral-300 hover:bg-neutral-800 hover:text-white'
+            : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'
         "
         @click="selectedTab = tab.id"
       >
@@ -544,21 +553,21 @@ watch(computedReceivablesCurrent, (next) => {
       </button>
     </div>
 
-    <div v-if="loading" class="bg-neutral-900 border border-neutral-800 rounded-xl p-12 flex justify-center">
+    <div v-if="loading" class="bg-bg-surface border border-border rounded-xl p-12 flex justify-center">
       <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
     </div>
 
-    <div v-else class="bg-neutral-900 border border-neutral-800 rounded-xl p-6 space-y-6">
+    <div v-else class="bg-bg-surface border border-border rounded-xl p-6 space-y-6">
       <template v-if="selectedTab === 'income'">
         <h2 class="text-xl font-semibold">Tab 1: Einnahmen</h2>
-        <p class="text-neutral-400 text-sm">Summe aller Einnahmen im Jahr {{ activeYear }}</p>
+        <p class="text-text-secondary text-sm">Summe aller Einnahmen im Jahr {{ activeYear }}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-sm text-neutral-400">Einnahmen Total</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-sm text-text-secondary">Einnahmen Total</p>
             <p class="text-2xl font-bold text-emerald-400 mt-1">{{ formatCurrency(incomeTotal) }}</p>
           </div>
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-sm text-neutral-400">Finalisierungsstatus</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-sm text-text-secondary">Finalisierungsstatus</p>
             <p class="text-lg font-semibold mt-1" :class="isFinalized ? 'text-emerald-400' : 'text-amber-300'">
               {{ isFinalized ? 'Finalisiert' : 'Offen (bearbeitbar)' }}
             </p>
@@ -569,20 +578,20 @@ watch(computedReceivablesCurrent, (next) => {
       <template v-if="selectedTab === 'expenses'">
         <h2 class="text-xl font-semibold">Tab 2: Ausgaben</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">Abzugsfaehig brutto</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">Abzugsfaehig brutto</p>
             <p class="text-lg font-semibold mt-1">{{ formatCurrency(deductibleExpensesGross) }}</p>
           </div>
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">Abzugsfaehig effektiv</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">Abzugsfaehig effektiv</p>
             <p class="text-lg font-semibold mt-1 text-emerald-400">{{ formatCurrency(deductibleExpensesEffective) }}</p>
           </div>
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">Privatanteil</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">Privatanteil</p>
             <p class="text-lg font-semibold mt-1 text-amber-300">{{ formatCurrency(privateShareExpenses) }}</p>
           </div>
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">Nicht abzugsfaehig</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">Nicht abzugsfaehig</p>
             <p class="text-lg font-semibold mt-1 text-red-300">{{ formatCurrency(nonDeductibleExpenses) }}</p>
           </div>
         </div>
@@ -590,21 +599,21 @@ watch(computedReceivablesCurrent, (next) => {
         <div class="overflow-auto">
           <table class="w-full text-sm border-collapse">
             <thead>
-              <tr class="bg-neutral-950/60">
-                <th class="text-left px-3 py-2 border-b border-neutral-800">Kategorie</th>
-                <th class="text-right px-3 py-2 border-b border-neutral-800">Brutto</th>
-                <th class="text-right px-3 py-2 border-b border-neutral-800">Effektiv</th>
-                <th class="text-right px-3 py-2 border-b border-neutral-800">Privatanteil</th>
-                <th class="text-right px-3 py-2 border-b border-neutral-800">Nicht abzugsfaehig</th>
+              <tr class="bg-bg-hover">
+                <th class="text-left px-3 py-2 border-b border-border">Kategorie</th>
+                <th class="text-right px-3 py-2 border-b border-border">Brutto</th>
+                <th class="text-right px-3 py-2 border-b border-border">Effektiv</th>
+                <th class="text-right px-3 py-2 border-b border-border">Privatanteil</th>
+                <th class="text-right px-3 py-2 border-b border-border">Nicht abzugsfaehig</th>
               </tr>
             </thead>
             <tbody>
               <tr
                 v-for="row in categoryBreakdown"
                 :key="row.category"
-                class="border-b border-neutral-800/60"
+                class="border-b border-border-subtle"
               >
-                <td class="px-3 py-2 text-neutral-200">{{ row.category }}</td>
+                <td class="px-3 py-2 text-text-primary">{{ row.category }}</td>
                 <td class="px-3 py-2 text-right">{{ formatCurrency(row.grossDeductible) }}</td>
                 <td class="px-3 py-2 text-right text-emerald-400">{{ formatCurrency(row.effectiveDeductible) }}</td>
                 <td class="px-3 py-2 text-right text-amber-300">{{ formatCurrency(row.privateShare) }}</td>
@@ -617,34 +626,34 @@ watch(computedReceivablesCurrent, (next) => {
 
       <template v-if="selectedTab === 'depreciation'">
         <h2 class="text-xl font-semibold">Tab 3: Abschreibungen</h2>
-        <p class="text-sm text-neutral-400">Aktive und verkaufte Anlagen mit Abschreibung fuer {{ activeYear }}</p>
+        <p class="text-sm text-text-secondary">Aktive und verkaufte Anlagen mit Abschreibung fuer {{ activeYear }}</p>
 
-        <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-          <p class="text-sm text-neutral-400">Total Abschreibung {{ activeYear }}</p>
+        <div class="rounded-lg border border-border bg-bg p-4">
+          <p class="text-sm text-text-secondary">Total Abschreibung {{ activeYear }}</p>
           <p class="text-2xl font-bold mt-1 text-blue-300">{{ formatCurrency(depreciationTotal) }}</p>
         </div>
 
         <div class="overflow-auto">
           <table class="w-full text-sm border-collapse">
             <thead>
-              <tr class="bg-neutral-950/60">
-                <th class="text-left px-3 py-2 border-b border-neutral-800">Anlage</th>
-                <th class="text-left px-3 py-2 border-b border-neutral-800">Kaufdatum</th>
-                <th class="text-right px-3 py-2 border-b border-neutral-800">Basis</th>
-                <th class="text-right px-3 py-2 border-b border-neutral-800">p.a.</th>
-                <th class="text-right px-3 py-2 border-b border-neutral-800">Bisher</th>
-                <th class="text-right px-3 py-2 border-b border-neutral-800">Dieses Jahr</th>
-                <th class="text-right px-3 py-2 border-b border-neutral-800">Buchwert</th>
+              <tr class="bg-bg-hover">
+                <th class="text-left px-3 py-2 border-b border-border">Anlage</th>
+                <th class="text-left px-3 py-2 border-b border-border">Kaufdatum</th>
+                <th class="text-right px-3 py-2 border-b border-border">Basis</th>
+                <th class="text-right px-3 py-2 border-b border-border">p.a.</th>
+                <th class="text-right px-3 py-2 border-b border-border">Bisher</th>
+                <th class="text-right px-3 py-2 border-b border-border">Dieses Jahr</th>
+                <th class="text-right px-3 py-2 border-b border-border">Buchwert</th>
               </tr>
             </thead>
             <tbody>
               <tr
                 v-for="row in depreciationRows"
                 :key="row.id"
-                class="border-b border-neutral-800/60"
+                class="border-b border-border-subtle"
               >
                 <td class="px-3 py-2">{{ row.name }}</td>
-                <td class="px-3 py-2 text-neutral-300">{{ row.purchase_date }}</td>
+                <td class="px-3 py-2 text-text-secondary">{{ row.purchase_date }}</td>
                 <td class="px-3 py-2 text-right">{{ formatCurrency(row.depreciable_base) }}</td>
                 <td class="px-3 py-2 text-right">{{ formatCurrency(row.annual_depreciation) }}</td>
                 <td class="px-3 py-2 text-right">{{ formatCurrency(row.prior_total) }}</td>
@@ -659,20 +668,20 @@ watch(computedReceivablesCurrent, (next) => {
       <template v-if="selectedTab === 'private'">
         <h2 class="text-xl font-semibold">Tab 4: Privatkonto</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">Privateinlagen (explizit)</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">Privateinlagen (explizit)</p>
             <p class="text-lg font-semibold mt-1 text-emerald-400">{{ formatCurrency(privateDepositsExplicit) }}</p>
           </div>
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">Privateinlagen (implizit)</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">Privateinlagen (implizit)</p>
             <p class="text-lg font-semibold mt-1 text-emerald-400">{{ formatCurrency(privateDepositsImplicit) }}</p>
           </div>
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">Privatentnahmen</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">Privatentnahmen</p>
             <p class="text-lg font-semibold mt-1 text-red-300">{{ formatCurrency(privateWithdrawals) }}</p>
           </div>
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">Netto-Bewegung</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">Netto-Bewegung</p>
             <p class="text-lg font-semibold mt-1" :class="privateNetMovement >= 0 ? 'text-emerald-400' : 'text-red-300'">
               {{ formatCurrency(privateNetMovement) }}
             </p>
@@ -685,19 +694,19 @@ watch(computedReceivablesCurrent, (next) => {
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <label class="space-y-1">
-            <span class="text-sm text-neutral-400">Bankguthaben</span>
+            <span class="text-sm text-text-secondary">Bankguthaben</span>
             <input
               v-model.number="snapshotForm.bank_balance"
               type="number"
               step="0.01"
-              class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm disabled:opacity-50"
+              class="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm disabled:opacity-50"
               :disabled="isFinalized"
             />
           </label>
 
           <label class="space-y-1">
             <div class="flex items-center justify-between">
-              <span class="text-sm text-neutral-400">Kundenguthaben Ende Jahr</span>
+              <span class="text-sm text-text-secondary">Kundenguthaben Ende Jahr</span>
               <button
                 class="text-xs text-blue-400 hover:text-blue-300"
                 :disabled="isFinalized"
@@ -710,40 +719,40 @@ watch(computedReceivablesCurrent, (next) => {
               v-model.number="snapshotForm.receivables_end"
               type="number"
               step="0.01"
-              class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm disabled:opacity-50"
+              class="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm disabled:opacity-50"
               :disabled="isFinalized"
             />
           </label>
 
           <label class="space-y-1">
-            <span class="text-sm text-neutral-400">Lieferantenverbindlichkeiten</span>
+            <span class="text-sm text-text-secondary">Lieferantenverbindlichkeiten</span>
             <input
               v-model.number="snapshotForm.supplier_payables"
               type="number"
               step="0.01"
-              class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm disabled:opacity-50"
+              class="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm disabled:opacity-50"
               :disabled="isFinalized"
             />
           </label>
 
           <label class="space-y-1">
-            <span class="text-sm text-neutral-400">Notizen</span>
+            <span class="text-sm text-text-secondary">Notizen</span>
             <textarea
               v-model="snapshotForm.notes"
               rows="3"
-              class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm disabled:opacity-50"
+              class="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm disabled:opacity-50"
               :disabled="isFinalized"
             ></textarea>
           </label>
         </div>
 
-        <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4 space-y-2">
+        <div class="rounded-lg border border-border bg-bg p-4 space-y-2">
           <div class="flex items-center justify-between text-sm">
-            <span class="text-neutral-400">Aktive Anlagen (Buchwert)</span>
+            <span class="text-text-secondary">Aktive Anlagen (Buchwert)</span>
             <span>{{ formatCurrency(assetBookValueActive) }}</span>
           </div>
           <div class="flex items-center justify-between text-sm">
-            <span class="text-neutral-400">Geschaeftsvermoegen netto</span>
+            <span class="text-text-secondary">Geschaeftsvermoegen netto</span>
             <span class="text-lg font-semibold">{{ formatCurrency(businessNetWorth) }}</span>
           </div>
         </div>
@@ -777,34 +786,34 @@ watch(computedReceivablesCurrent, (next) => {
 
       <template v-if="selectedTab === 'formular14'">
         <h2 class="text-xl font-semibold">Tab 6: Formular 14 Sektion B</h2>
-        <p class="text-sm text-neutral-400">Anzeige in ganzen CHF (gerundet)</p>
+        <p class="text-sm text-text-secondary">Anzeige in ganzen CHF (gerundet)</p>
 
         <div v-if="requiresFirstYearSetup" class="rounded-lg border border-red-700/50 bg-red-950/20 p-4 text-red-200 text-sm">
           Formular 14 ist gesperrt, bis ein Vorjahres-Snapshot vorhanden ist.
         </div>
 
         <div v-else class="space-y-4">
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4 space-y-2">
+          <div class="rounded-lg border border-border bg-bg p-4 space-y-2">
             <h3 class="font-semibold">Umsatz (Ziffer 1)</h3>
-            <div class="flex justify-between text-sm"><span class="text-neutral-400">1c Einnahmen auf Bankkonto</span><span>{{ formatCurrencyWhole(incomeTotal) }}</span></div>
-            <div class="flex justify-between text-sm"><span class="text-neutral-400">+ Kundenguthaben Ende {{ activeYear }}</span><span>{{ formatCurrencyWhole(snapshotForm.receivables_end) }}</span></div>
-            <div class="flex justify-between text-sm"><span class="text-neutral-400">- Kundenguthaben Anfang {{ activeYear }}</span><span>{{ formatCurrencyWhole(previousReceivablesEnd) }}</span></div>
-            <div class="flex justify-between text-base font-semibold border-t border-neutral-800 pt-2"><span>Umsatz</span><span>{{ formatCurrencyWhole(formularUmsatz) }}</span></div>
+            <div class="flex justify-between text-sm"><span class="text-text-secondary">1c Einnahmen auf Bankkonto</span><span>{{ formatCurrencyWhole(incomeTotal) }}</span></div>
+            <div class="flex justify-between text-sm"><span class="text-text-secondary">+ Kundenguthaben Ende {{ activeYear }}</span><span>{{ formatCurrencyWhole(snapshotForm.receivables_end) }}</span></div>
+            <div class="flex justify-between text-sm"><span class="text-text-secondary">- Kundenguthaben Anfang {{ activeYear }}</span><span>{{ formatCurrencyWhole(previousReceivablesEnd) }}</span></div>
+            <div class="flex justify-between text-base font-semibold border-t border-border pt-2"><span>Umsatz</span><span>{{ formatCurrencyWhole(formularUmsatz) }}</span></div>
           </div>
 
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4 space-y-2">
+          <div class="rounded-lg border border-border bg-bg p-4 space-y-2">
             <h3 class="font-semibold">Bruttogewinn (Ziffer 3)</h3>
-            <div class="flex justify-between text-sm"><span class="text-neutral-400">Warenaufwand (Ziffer 2)</span><span>{{ formatCurrencyWhole(0) }}</span></div>
-            <div class="flex justify-between text-base font-semibold border-t border-neutral-800 pt-2"><span>Bruttogewinn</span><span>{{ formatCurrencyWhole(formularBruttogewinn) }}</span></div>
+            <div class="flex justify-between text-sm"><span class="text-text-secondary">Warenaufwand (Ziffer 2)</span><span>{{ formatCurrencyWhole(0) }}</span></div>
+            <div class="flex justify-between text-base font-semibold border-t border-border pt-2"><span>Bruttogewinn</span><span>{{ formatCurrencyWhole(formularBruttogewinn) }}</span></div>
           </div>
 
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4 space-y-2">
+          <div class="rounded-lg border border-border bg-bg p-4 space-y-2">
             <h3 class="font-semibold">Geschaeftsausgaben (Ziffer 4f)</h3>
-            <div class="flex justify-between text-sm"><span class="text-neutral-400">Laufende Ausgaben brutto</span><span>{{ formatCurrencyWhole(deductibleExpensesGross) }}</span></div>
-            <div class="flex justify-between text-sm"><span class="text-neutral-400">+ Abschreibungen</span><span>{{ formatCurrencyWhole(depreciationTotal) }}</span></div>
-            <div class="flex justify-between text-sm"><span class="text-neutral-400">+/- Lieferantenverbindlichkeiten Differenz</span><span>{{ formatCurrencyWhole(supplierPayablesDiff) }}</span></div>
-            <div class="flex justify-between text-sm"><span class="text-neutral-400">davon Privatanteile (Abzug)</span><span class="text-amber-300">{{ formatCurrencyWhole(formularPrivatanteileAbzug) }}</span></div>
-            <div class="flex justify-between text-base font-semibold border-t border-neutral-800 pt-2"><span>Verbleibende Geschaeftsunkosten</span><span>{{ formatCurrencyWhole(formularGeschaeftsunkosten) }}</span></div>
+            <div class="flex justify-between text-sm"><span class="text-text-secondary">Laufende Ausgaben brutto</span><span>{{ formatCurrencyWhole(deductibleExpensesGross) }}</span></div>
+            <div class="flex justify-between text-sm"><span class="text-text-secondary">+ Abschreibungen</span><span>{{ formatCurrencyWhole(depreciationTotal) }}</span></div>
+            <div class="flex justify-between text-sm"><span class="text-text-secondary">+/- Lieferantenverbindlichkeiten Differenz</span><span>{{ formatCurrencyWhole(supplierPayablesDiff) }}</span></div>
+            <div class="flex justify-between text-sm"><span class="text-text-secondary">davon Privatanteile (Abzug)</span><span class="text-amber-300">{{ formatCurrencyWhole(formularPrivatanteileAbzug) }}</span></div>
+            <div class="flex justify-between text-base font-semibold border-t border-border pt-2"><span>Verbleibende Geschaeftsunkosten</span><span>{{ formatCurrencyWhole(formularGeschaeftsunkosten) }}</span></div>
           </div>
 
           <div class="rounded-lg border border-emerald-700/40 bg-emerald-950/20 p-4 flex items-center justify-between">
@@ -823,33 +832,33 @@ watch(computedReceivablesCurrent, (next) => {
 
       <template v-if="selectedTab === 'ahv'">
         <h2 class="text-xl font-semibold">Tab 7: AHV-Kalkulator</h2>
-        <p class="text-sm text-neutral-400">Provisorische Schaetzung auf Basis Gewinn aus Tab 6</p>
+        <p class="text-sm text-text-secondary">Provisorische Schaetzung auf Basis Gewinn aus Tab 6</p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label class="space-y-1">
-            <span class="text-sm text-neutral-400">Gewinn (optional ueberschreiben)</span>
+            <span class="text-sm text-text-secondary">Gewinn (optional ueberschreiben)</span>
             <input
               v-model.number="ahvProfitInput"
               type="number"
               step="1"
               placeholder="Wenn leer: Gewinn aus Tab 6"
-              class="w-full bg-neutral-950 border border-neutral-800 rounded-lg px-3 py-2 text-sm"
+              class="w-full bg-bg border border-border rounded-lg px-3 py-2 text-sm"
             />
           </label>
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-sm text-neutral-400">Verwendeter Gewinn</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-sm text-text-secondary">Verwendeter Gewinn</p>
             <p class="text-lg font-semibold mt-1">{{ formatCurrency(effectiveAhvProfit) }}</p>
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">AHV-Beitrag</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">AHV-Beitrag</p>
             <p class="text-lg font-semibold mt-1">{{ formatCurrency(ahvContribution) }}</p>
-            <p class="text-xs text-neutral-500 mt-1">Satz: {{ (ahvRate * 100).toFixed(3) }}%</p>
+            <p class="text-xs text-text-muted mt-1">Satz: {{ (ahvRate * 100).toFixed(3) }}%</p>
           </div>
-          <div class="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
-            <p class="text-xs text-neutral-400">FAK Thurgau (1.30%)</p>
+          <div class="rounded-lg border border-border bg-bg p-4">
+            <p class="text-xs text-text-secondary">FAK Thurgau (1.30%)</p>
             <p class="text-lg font-semibold mt-1">{{ formatCurrency(fakContribution) }}</p>
           </div>
           <div class="rounded-lg border border-emerald-700/40 bg-emerald-950/20 p-4">

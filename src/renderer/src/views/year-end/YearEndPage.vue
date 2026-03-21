@@ -5,6 +5,7 @@ import { useTransactions } from '../../composables/useTransactions'
 import { useAssets } from '../../composables/useAssets'
 import { useInvoices } from '../../composables/useInvoices'
 import { useFeedback } from '../../composables/useFeedback'
+import { useDialog } from '../../composables/useDialog'
 import type { AssetWithDepreciation, YearEndSnapshot } from '../../../../shared/types'
 import { formatDateTime } from '../../lib/formatters'
 import Tabs from '../../components/ui/Tabs.vue'
@@ -33,6 +34,7 @@ const tabs = [
 const selectedTab = ref('income')
 
 const { showSuccess, showError, showInfo } = useFeedback()
+const dialog = useDialog()
 
 const { transactions, loading: loadingTransactions, load: loadTransactions } = useTransactions(activeYear)
 const { assets, loading: loadingAssets, load: loadAssets } = useAssets()
@@ -316,7 +318,14 @@ async function finalizeYear(): Promise<void> {
 }
 
 async function unfinalizeYear(): Promise<void> {
-  if (!confirm(`Finalisierung für ${activeYear.value} wirklich aufheben?`)) return
+  const shouldUnfinalize = await dialog.confirm({
+    title: 'Finalisierung aufheben',
+    message: `Finalisierung für ${activeYear.value} wirklich aufheben?`,
+    confirmText: 'Aufheben',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!shouldUnfinalize) return
   savingSnapshot.value = true
   try {
     const result = await window.api.yearEnd.unfinalize(activeYear.value)
@@ -450,8 +459,17 @@ watch(computedReceivablesCurrent, (next) => {
     <Tabs v-model="selectedTab" :tabs="tabs" />
 
     <!-- Loading -->
-    <div v-if="loading" class="flex justify-center py-16">
-      <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-accent" />
+    <div v-if="loading" class="space-y-4" aria-label="Jahresabschluss wird geladen">
+      <div class="rounded-lg border border-border p-5 space-y-3">
+        <div class="h-5 w-56 bg-bg-hover rounded animate-pulse" />
+        <div class="h-4 w-full bg-bg-hover rounded animate-pulse" />
+        <div class="h-4 w-2/3 bg-bg-hover rounded animate-pulse" />
+      </div>
+      <div class="rounded-lg border border-border p-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div v-for="idx in 6" :key="`ye-skeleton-${idx}`" class="h-20 bg-bg-hover rounded animate-pulse" />
+        </div>
+      </div>
     </div>
 
     <!-- Tab content -->

@@ -169,7 +169,7 @@ const save = () => {
         <!-- Meta fields -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="Kunde">
-            <Select v-model="form.customer_id" :disabled="isReadOnly">
+            <Select v-model="form.customer_id" :disabled="isReadOnly" data-autofocus>
               <option v-for="customer in customers" :key="customer.id" :value="customer.id">
                 {{ customer.name }}
               </option>

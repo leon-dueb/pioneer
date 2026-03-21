@@ -1,16 +1,18 @@
 import { ref } from 'vue'
 import type { Settings } from '../../../shared/types'
+import { useDialog } from './useDialog'
+import { useFeedback } from './useFeedback'
 
 export const activeYear = ref(new Date().getFullYear())
 export const settingsState = ref<Settings | null>(null)
 
-export async function initAppState() {
+export async function initAppState(): Promise<void> {
   const currentSettings = await window.api.settings.get()
   settingsState.value = currentSettings
   activeYear.value = currentSettings.app.active_year
 }
 
-export async function updateActiveYear(year: number) {
+export async function updateActiveYear(year: number): Promise<void> {
   activeYear.value = year
   await window.api.settings.setActiveYear(year)
   if (settingsState.value) {
@@ -33,6 +35,9 @@ function parseCurrencyInput(raw: string): number | null {
 }
 
 export async function runYearChangeoverCheck(): Promise<void> {
+  const dialog = useDialog()
+  const { showError, showInfo } = useFeedback()
+
   if (!settingsState.value) {
     await initAppState()
   }
@@ -49,7 +54,12 @@ export async function runYearChangeoverCheck(): Promise<void> {
     return
   }
 
-  const shouldStart = confirm(`Neues Jahr ${currentYear} starten?`)
+  const shouldStart = await dialog.confirm({
+    title: 'Neues Jahr starten',
+    message: `Neues Jahr ${currentYear} starten?`,
+    confirmText: 'Jahr starten',
+    cancelText: 'Abbrechen',
+  })
   if (!shouldStart) {
     return
   }
@@ -61,13 +71,23 @@ export async function runYearChangeoverCheck(): Promise<void> {
     let bankBalance: number | null = null
 
     while (bankBalance === null) {
-      const input = prompt(
-        `Für ${previousYear} existiert noch kein Jahresabschluss-Snapshot.\nBitte Bankbestand per 31.12.${previousYear} in CHF eingeben:`,
-        '0'
-      )
+      const input = await dialog.prompt({
+        title: `Vorjahreswert ${previousYear}`,
+        message: `Für ${previousYear} existiert noch kein Jahresabschluss-Snapshot. Bitte Bankbestand per 31.12.${previousYear} in CHF eingeben:`,
+        inputLabel: 'Bankbestand in CHF',
+        placeholder: '0',
+        defaultValue: '0',
+        confirmText: 'Speichern',
+        cancelText: 'Abbrechen',
+      })
 
       if (input === null) {
-        const fallback = confirm('Keine Eingabe erkannt. Soll 0 CHF gespeichert werden?')
+        const fallback = await dialog.confirm({
+          title: 'Leere Eingabe',
+          message: 'Keine Eingabe erkannt. Soll 0 CHF gespeichert werden?',
+          confirmText: '0 CHF speichern',
+          cancelText: 'Zurück',
+        })
         if (fallback) {
           bankBalance = 0
         }
@@ -76,7 +96,7 @@ export async function runYearChangeoverCheck(): Promise<void> {
 
       const parsed = parseCurrencyInput(input)
       if (parsed === null) {
-        alert('Bitte eine gueltige Zahl eingeben (z.B. 12500.50).')
+        showError('Bitte eine gueltige Zahl eingeben (z.B. 12500.50).')
         continue
       }
 
@@ -89,5 +109,5 @@ export async function runYearChangeoverCheck(): Promise<void> {
   }
 
   await updateActiveYear(currentYear)
-  alert(`Aktives Jahr wurde auf ${currentYear} gesetzt.`)
+  showInfo(`Aktives Jahr wurde auf ${currentYear} gesetzt.`)
 }
