@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import Sidebar from './components/Sidebar.vue'
 import AppGate from './components/AppGate.vue'
 import ToastContainer from './components/ui/ToastContainer.vue'
+import DialogHost from './components/ui/DialogHost.vue'
 import { useAppBootstrap } from './composables/useAppBootstrap'
 import { useTheme } from './composables/useTheme'
 
@@ -51,6 +52,7 @@ onMounted(async () => {
     </main>
   </div>
   <ToastContainer />
+  <DialogHost />
 </template>
 
 <style>
