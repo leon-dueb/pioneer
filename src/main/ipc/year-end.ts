@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import { getDB } from '../db'
 import type { YearEndSnapshot } from '../../shared/types'
 import { getSnapshot, computeReceivables } from '../lib/year-end-utils'
+import { assertYear } from '../lib/validation'
 
 type YearEndUpsertInput = Partial<
   Pick<YearEndSnapshot, 'bank_balance' | 'receivables_end' | 'supplier_payables' | 'notes'>
@@ -16,10 +17,12 @@ function ensureNotFinalized(year: number): void {
 
 export function registerYearEndHandlers(): void {
   ipcMain.handle('yearEnd:get', (_event, year: number) => {
+    assertYear(year)
     return getSnapshot(year)
   })
 
   ipcMain.handle('yearEnd:upsert', (_event, year: number, data: YearEndUpsertInput) => {
+    assertYear(year)
     const db = getDB()
     ensureNotFinalized(year)
 
@@ -68,6 +71,7 @@ export function registerYearEndHandlers(): void {
   })
 
   ipcMain.handle('yearEnd:finalize', (_event, year: number) => {
+    assertYear(year)
     const db = getDB()
 
     const existing = getSnapshot(year)
@@ -118,6 +122,7 @@ export function registerYearEndHandlers(): void {
   })
 
   ipcMain.handle('yearEnd:unfinalize', (_event, year: number) => {
+    assertYear(year)
     const db = getDB()
 
     db.prepare(
