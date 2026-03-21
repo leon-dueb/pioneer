@@ -256,6 +256,7 @@ export function registerInvoiceHandlers(): void {
     }
 
     const absolutePath = path.join(accountingFolder, ...invoice.pdf_path.split('/'))
+    assertPathWithin(accountingFolder, absolutePath)
     if (!existsSync(absolutePath)) {
       throw new Error('Invoice PDF file was not found on disk')
     }

@@ -45,6 +45,9 @@ export function registerInvoiceItemHandlers(): void {
     (_event, data: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>) => {
       const db = getDB()
       const createTx = db.transaction((payload: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>) => {
+        assertPositiveAmount(payload.quantity)
+        assertPositiveAmount(payload.unit_price)
+
         const stmt = db.prepare(`
           INSERT INTO invoice_items (invoice_id, description, quantity, unit, unit_price)
           VALUES (@invoice_id, @description, @quantity, @unit, @unit_price)
@@ -74,6 +77,7 @@ export function registerInvoiceItemHandlers(): void {
     const db = getDB()
     const existing = getInvoiceItemOrThrow(id)
 
+    if (data.quantity !== undefined) assertPositiveAmount(data.quantity)
     if (data.unit_price !== undefined) assertPositiveAmount(data.unit_price)
 
     const keys = Object.keys(data).filter((key) => mutableFields.has(key))
