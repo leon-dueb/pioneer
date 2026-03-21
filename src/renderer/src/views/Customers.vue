@@ -6,6 +6,7 @@ import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
 import Modal from '../components/ui/Modal.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import { useFeedback } from '../composables/useFeedback'
 import type { Customer } from '../../../shared/types'
 
 const customers = ref<Customer[]>([])
@@ -14,6 +15,8 @@ const isDialogOpen = ref(false)
 const isDeleteDialogOpen = ref(false)
 const customerToDelete = ref<number | null>(null)
 const isSaving = ref(false)
+const isLoading = ref(false)
+const { showError, showSuccess } = useFeedback()
 
 const defaultForm = {
   name: '',
@@ -32,10 +35,13 @@ const form = ref({ ...defaultForm })
 const editingId = ref<number | null>(null)
 
 const loadCustomers = async () => {
+  isLoading.value = true
   try {
     customers.value = await window.api.customers.list()
   } catch (error: unknown) {
     console.error('Error loading customers:', error)
+  } finally {
+    isLoading.value = false
   }
 }
 
@@ -87,7 +93,7 @@ const saveCustomer = async () => {
     await loadCustomers()
   } catch (error: unknown) {
     console.error('Save error:', error)
-    alert('Fehler beim Speichern: ' + (error instanceof Error ? error.message : String(error)))
+    showError('Fehler beim Speichern: ' + (error instanceof Error ? error.message : String(error)))
   } finally {
     isSaving.value = false
   }
@@ -104,9 +110,10 @@ const deleteCustomer = async () => {
     await window.api.customers.softDelete(customerToDelete.value)
     isDeleteDialogOpen.value = false
     customerToDelete.value = null
+    showSuccess('Kunde wurde gelöscht.')
     await loadCustomers()
   } catch (error: unknown) {
-    alert('Fehler beim Löschen: ' + (error instanceof Error ? error.message : String(error)))
+    showError('Fehler beim Löschen: ' + (error instanceof Error ? error.message : String(error)))
   }
 }
 </script>
@@ -140,7 +147,7 @@ const deleteCustomer = async () => {
     <div class="flex-1 bg-bg-surface border border-border rounded-lg overflow-hidden">
       <!-- Empty state -->
       <EmptyState
-        v-if="customers.length === 0"
+        v-if="!isLoading && customers.length === 0"
         :icon="Users"
         title="Keine Kunden vorhanden"
         description="Füge deinen ersten Kunden hinzu."
@@ -163,7 +170,15 @@ const deleteCustomer = async () => {
             </tr>
           </thead>
           <tbody>
+            <template v-if="isLoading">
+              <tr v-for="i in 6" :key="`skeleton-${i}`" class="border-b border-border-subtle">
+                <td v-for="col in 5" :key="`skeleton-${i}-${col}`" class="px-4 py-3">
+                  <div class="h-4 bg-bg-hover rounded animate-pulse" />
+                </td>
+              </tr>
+            </template>
             <tr
+              v-else
               v-for="customer in filteredCustomers"
               :key="customer.id"
               class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100"
@@ -197,7 +212,7 @@ const deleteCustomer = async () => {
                 </div>
               </td>
             </tr>
-            <tr v-if="filteredCustomers.length === 0 && customers.length > 0">
+            <tr v-if="!isLoading && filteredCustomers.length === 0 && customers.length > 0">
               <td colspan="5" class="px-4 py-12 text-center text-text-muted text-sm">
                 Keine Kunden für die aktuelle Suche gefunden.
               </td>

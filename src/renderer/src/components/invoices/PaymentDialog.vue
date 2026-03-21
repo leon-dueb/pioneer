@@ -75,7 +75,7 @@ const save = () => {
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="Zahlungsdatum">
-            <Input v-model="form.date" type="date" class="w-full" />
+            <Input v-model="form.date" type="date" class="w-full" data-autofocus />
           </InputField>
 
           <InputField label="Betrag (CHF)" :error="Number(form.amount) < invoice.total ? `Mindestens ${invoice.total.toFixed(2)} CHF` : undefined">

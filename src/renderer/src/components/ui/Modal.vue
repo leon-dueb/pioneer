@@ -6,6 +6,8 @@ const props = defineProps<{
   open: boolean
   title?: string
   size?: 'sm' | 'md' | 'lg' | 'xl'
+  closeOnEscape?: boolean
+  closeOnBackdrop?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -61,7 +63,7 @@ function trapFocus(e: KeyboardEvent) {
 }
 
 function onEscape(e: KeyboardEvent) {
-  if (e.key === 'Escape') emit('close')
+  if (e.key === 'Escape' && props.closeOnEscape !== false) emit('close')
 }
 
 let previouslyFocused: HTMLElement | null = null
@@ -73,7 +75,12 @@ watch(() => props.open, async (isOpen) => {
     document.addEventListener('keydown', trapFocus)
     document.body.style.overflow = 'hidden'
     await nextTick()
+    const autofocusTarget = panelRef.value?.querySelector<HTMLElement>('[data-autofocus], [autofocus]')
     const focusable = getFocusable()
+    if (autofocusTarget) {
+      autofocusTarget.focus()
+      return
+    }
     if (focusable.length) focusable[0].focus()
   } else {
     document.removeEventListener('keydown', onEscape)
@@ -104,8 +111,7 @@ onUnmounted(() => {
         v-if="open"
         class="fixed inset-0 z-50 flex items-center justify-center p-4"
         style="background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);"
-        aria-hidden="true"
-        @click.self="emit('close')"
+        @click.self="props.closeOnBackdrop === false ? null : emit('close')"
       >
         <Transition
           enter-active-class="transition-all duration-150 ease-out"

@@ -4,6 +4,7 @@ import { Plus, FileText } from 'lucide-vue-next'
 import { activeYear } from '../composables/useAppState'
 import { useInvoices } from '../composables/useInvoices'
 import { useFeedback } from '../composables/useFeedback'
+import { useDialog } from '../composables/useDialog'
 import type { Account, Customer, Invoice, InvoiceItem, Project } from '../../../shared/types'
 import {
   formatCurrency,
@@ -30,6 +31,7 @@ type InvoiceFormItem = {
 
 const { invoices, loading, load } = useInvoices(activeYear)
 const { showSuccess, showError, showInfo } = useFeedback()
+const dialog = useDialog()
 
 const customers = ref<Customer[]>([])
 const accounts = ref<Account[]>([])
@@ -195,7 +197,14 @@ const handleSaveInvoice = async (payload: {
 }
 
 const handleDeleteInvoice = async (id: number) => {
-  if (!confirm('Rechnung wirklich löschen? Diese Aktion setzt nur deleted_at.')) return
+  const shouldDelete = await dialog.confirm({
+    title: 'Rechnung löschen',
+    message: 'Rechnung wirklich löschen? Diese Aktion setzt nur deleted_at.',
+    confirmText: 'Löschen',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!shouldDelete) return
   await window.api.invoices.softDelete(id)
   closeEditDialog()
   await load()
@@ -253,7 +262,14 @@ const previewPdf = async (invoice: Invoice) => {
 }
 
 const cancelInvoice = async (invoice: Invoice) => {
-  if (!confirm(`Rechnung ${invoice.number} stornieren?`)) return
+  const shouldCancel = await dialog.confirm({
+    title: 'Rechnung stornieren',
+    message: `Rechnung ${invoice.number} stornieren?`,
+    confirmText: 'Stornieren',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!shouldCancel) return
   await window.api.invoices.cancel(invoice.id)
   await load()
   showInfo(`Rechnung ${invoice.number} wurde storniert.`)
@@ -285,7 +301,14 @@ const handleMarkPaid = async (payload: {
 }
 
 const undoPayment = async (invoice: Invoice) => {
-  if (!confirm(`Zahlung für ${invoice.number} wirklich rückgängig machen?`)) return
+  const shouldUndo = await dialog.confirm({
+    title: 'Zahlung rückgängig',
+    message: `Zahlung für ${invoice.number} wirklich rückgängig machen?`,
+    confirmText: 'Rückgängig machen',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!shouldUndo) return
   await window.api.invoices.undoPayment(invoice.id)
   await load()
   showInfo(`Zahlung fuer ${invoice.number} wurde rueckgaengig gemacht.`)

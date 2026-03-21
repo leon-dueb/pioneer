@@ -4,6 +4,7 @@ import { Plus, FileText, Receipt, Filter, Search } from 'lucide-vue-next'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useFeedback } from '../composables/useFeedback'
+import { useDialog } from '../composables/useDialog'
 import type { Settings, Category, Project, Transaction } from '../../../shared/types'
 import { formatCurrency, formatDate, formatTransactionType, transactionTypeColor } from '../lib/formatters'
 import TransactionDialog from '../components/transactions/TransactionDialog.vue'
@@ -16,6 +17,7 @@ import type { Column } from '../components/ui/DataTable.vue'
 
 const { transactions, loading, load } = useTransactions(activeYear)
 const { showSuccess, showError, showInfo } = useFeedback()
+const dialog = useDialog()
 
 const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
@@ -110,12 +112,19 @@ const openEditDialog = (row: Record<string, unknown>) => {
 
 const handleSaveTransaction = async (params: any) => {
   if (params.action === 'delete' && params.id) {
-    if (confirm('Bist du sicher, dass du diese Buchung löschen möchtest?')) {
-      await window.api.transactions.softDelete(params.id)
-      isDialogOpen.value = false
-      load()
-      showInfo('Buchung wurde geloescht.')
-    }
+    const shouldDelete = await dialog.confirm({
+      title: 'Buchung löschen',
+      message: 'Bist du sicher, dass du diese Buchung löschen möchtest?',
+      confirmText: 'Löschen',
+      cancelText: 'Abbrechen',
+      variant: 'danger',
+    })
+    if (!shouldDelete) return
+
+    await window.api.transactions.softDelete(params.id)
+    isDialogOpen.value = false
+    load()
+    showInfo('Buchung wurde geloescht.')
     return
   }
 

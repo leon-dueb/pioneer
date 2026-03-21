@@ -146,7 +146,7 @@ const handleSave = async () => {
         </div>
 
         <InputField label="Name" required :error="errors.name">
-          <Input v-model="name" placeholder="z.B. Laptop, Schreibtisch, Kfz" :error="!!errors.name" />
+          <Input v-model="name" placeholder="z.B. Laptop, Schreibtisch, Kfz" :error="!!errors.name" data-autofocus />
         </InputField>
 
         <InputField label="Anschaffungswert (CHF)" required :error="errors.purchase_price">

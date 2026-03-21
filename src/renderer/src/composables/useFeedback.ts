@@ -1,12 +1,19 @@
 import { useToast } from './useToast'
 
-export function useFeedback() {
+type UseFeedbackApi = {
+  showSuccess: (message: string) => number
+  showError: (message: string) => number
+  showInfo: (message: string) => number
+  showWarning: (message: string) => number
+}
+
+export function useFeedback(): UseFeedbackApi {
   const toast = useToast()
 
   return {
     showSuccess: (message: string) => toast.success(message),
     showError: (message: string) => toast.error(message),
     showInfo: (message: string) => toast.info(message),
-    showWarning: (message: string) => toast.warning(message),
+    showWarning: (message: string) => toast.warning(message)
   }
 }

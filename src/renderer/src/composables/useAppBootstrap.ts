@@ -119,7 +119,17 @@ async function selectFolder(): Promise<void> {
   }
 }
 
-export function useAppBootstrap() {
+export function useAppBootstrap(): {
+  state: typeof state
+  isReady: ReturnType<typeof computed<boolean>>
+  folderPath: typeof folderPath
+  reason: typeof reason
+  errorMessage: typeof errorMessage
+  busy: typeof busy
+  start: () => Promise<void>
+  retry: () => Promise<void>
+  selectFolder: () => Promise<void>
+} {
   const isReady = computed(() => state.value === 'ready')
 
   return {

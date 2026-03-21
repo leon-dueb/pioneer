@@ -3,6 +3,8 @@ import { ref, onMounted, toRaw, computed } from 'vue'
 import { Plus, Trash2, CheckCircle2, Circle, Folder } from 'lucide-vue-next'
 import { activeYear, updateActiveYear } from '../composables/useAppState'
 import { useTheme } from '../composables/useTheme'
+import { useFeedback } from '../composables/useFeedback'
+import { useDialog } from '../composables/useDialog'
 import Card from '../components/ui/card/Card.vue'
 import Button from '../components/ui/button/Button.vue'
 import Input from '../components/ui/input/Input.vue'
@@ -21,6 +23,8 @@ const geminiKeyInput = ref('')
 const geminiConfigured = ref(false)
 const geminiStatusMessage = ref('')
 const isGeminiBusy = ref(false)
+const { showSuccess, showError, showInfo } = useFeedback()
+const dialog = useDialog()
 
 const { isDark } = useTheme()
 
@@ -106,14 +110,23 @@ const testGeminiKey = async () => {
 }
 
 const removeGeminiKey = async () => {
-  if (!confirm('Gemini API Key wirklich entfernen?')) return
+  const shouldRemove = await dialog.confirm({
+    title: 'Gemini API Key entfernen',
+    message: 'Gemini API Key wirklich entfernen?',
+    confirmText: 'Entfernen',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!shouldRemove) return
   isGeminiBusy.value = true
   try {
     await window.api.settings.deleteGeminiKey()
     await refreshGeminiStatus()
     geminiStatusMessage.value = 'Gemini API Key wurde entfernt.'
+    showInfo('Gemini API Key wurde entfernt.')
   } catch (error) {
     geminiStatusMessage.value = `Löschen fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`
+    showError(geminiStatusMessage.value)
   } finally {
     isGeminiBusy.value = false
   }
@@ -155,24 +168,32 @@ const handleYearChange = async (year: string) => {
 }
 
 const resetFolder = async () => {
-  if (confirm('Bist du sicher, dass du den Buchhaltungsordner ändern möchtest?')) {
-    try {
-      const settingsApi = getSettingsApi()
-      const result = await settingsApi.resetFolder()
-      if (!result.changed) {
-        if (!result.canceled) {
-          loadError.value = result.error
-          alert(`Ordnerwechsel fehlgeschlagen: ${result.error}`)
-        }
-        return
-      }
+  const shouldReset = await dialog.confirm({
+    title: 'Buchhaltungsordner ändern',
+    message: 'Bist du sicher, dass du den Buchhaltungsordner ändern möchtest?',
+    confirmText: 'Ordner ändern',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!shouldReset) return
 
-      // Full reload avoids stale renderer state while main process switches stores/DB.
-      window.location.reload()
-    } catch (error) {
-      loadError.value = error instanceof Error ? error.message : String(error)
-      alert(`Ordnerwechsel fehlgeschlagen: ${loadError.value}`)
+  try {
+    const settingsApi = getSettingsApi()
+    const result = await settingsApi.resetFolder()
+    if (!result.changed) {
+      if (!result.canceled) {
+        loadError.value = result.error
+        showError(`Ordnerwechsel fehlgeschlagen: ${result.error}`)
+      }
+      return
     }
+
+    showSuccess('Ordnerwechsel erfolgreich. App wird neu geladen.')
+    // Full reload avoids stale renderer state while main process switches stores/DB.
+    window.location.reload()
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : String(error)
+    showError(`Ordnerwechsel fehlgeschlagen: ${loadError.value}`)
   }
 }
 
@@ -541,9 +562,11 @@ const toggleArchiveProject = (index: number) => {
 
       <Card v-if="!settings && !loadError" class="p-6">
         <h2 class="text-base font-semibold text-text-primary mb-2">Einstellungen werden geladen</h2>
-        <p class="text-sm text-text-secondary">
-          Falls dieser Zustand bestehen bleibt, bitte den Speicherort zurücksetzen.
-        </p>
+        <div class="space-y-3 mt-4" aria-label="Lade Platzhalter">
+          <div class="h-4 w-3/4 rounded bg-bg-hover animate-pulse" />
+          <div class="h-4 w-full rounded bg-bg-hover animate-pulse" />
+          <div class="h-4 w-2/3 rounded bg-bg-hover animate-pulse" />
+        </div>
       </Card>
     </div>
   </div>

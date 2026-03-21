@@ -34,52 +34,54 @@ const navItems = [
 
 <template>
   <aside
-    class="flex flex-col w-64 h-full bg-neutral-950 border-r border-neutral-800 text-neutral-300"
+    class="flex flex-col w-64 h-full bg-bg-sidebar border-r border-border text-text-secondary"
   >
     <div class="p-6 flex items-center justify-between">
-      <h1 class="text-xl font-bold text-white tracking-wide">Pioneer</h1>
+      <h1 class="text-xl font-bold text-text-primary tracking-wide">Pioneer</h1>
     </div>
 
-    <div class="px-4 pb-4 border-b border-neutral-800 mb-4">
-      <label class="text-xs uppercase text-neutral-500 font-semibold mb-2 ml-1 block tracking-wider"
+    <div class="px-4 pb-4 border-b border-border mb-4">
+      <label class="text-xs uppercase text-text-muted font-semibold mb-2 ml-1 block tracking-wider"
         >Aktives Jahr</label
       >
       <select
         :value="activeYear"
         @change="handleYearChange"
-        class="w-full bg-neutral-900 border border-neutral-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 transition-colors cursor-pointer"
+        class="w-full bg-bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent transition-colors cursor-pointer"
       >
         <option v-for="year in availableYears" :key="year" :value="year">{{ year }}</option>
       </select>
     </div>
 
-    <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
+    <nav class="flex-1 px-4 space-y-1 overflow-y-auto" aria-label="Hauptnavigation">
       <router-link
         v-for="item in navItems"
         :key="item.path"
         :to="item.path"
-        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-neutral-800 hover:text-white group"
-        active-class="bg-neutral-800 text-white font-medium"
+        :aria-current="$route.path === item.path ? 'page' : undefined"
+        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-bg-hover hover:text-text-primary group"
+        active-class="bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium"
       >
         <component
           :is="item.icon"
-          class="w-[18px] h-[18px] text-neutral-400 group-hover:text-white"
-          :class="{ 'text-white': $route.path === item.path }"
+          class="w-[18px] h-[18px] text-text-muted group-hover:text-text-primary"
+          :class="{ 'text-text-primary': $route.path === item.path }"
         />
         {{ item.name }}
       </router-link>
     </nav>
 
-    <div class="p-4 border-t border-neutral-800">
+    <div class="p-4 border-t border-border">
       <div class="flex items-center justify-between">
         <router-link
           to="/settings"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-neutral-800 hover:text-white group"
-          active-class="bg-neutral-800 text-white font-medium"
+          :aria-current="$route.path === '/settings' ? 'page' : undefined"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-bg-hover hover:text-text-primary group"
+          active-class="bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium"
         >
           <Settings
-            class="w-[18px] h-[18px] text-neutral-400 group-hover:text-white"
-            :class="{ 'text-white': $route.path === '/settings' }"
+            class="w-[18px] h-[18px] text-text-muted group-hover:text-text-primary"
+            :class="{ 'text-text-primary': $route.path === '/settings' }"
           />
           Einstellungen
         </router-link>
