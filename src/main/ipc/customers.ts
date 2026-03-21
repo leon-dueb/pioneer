@@ -2,6 +2,25 @@ import { ipcMain } from 'electron'
 import { getDB } from '../db'
 import type { Customer } from '../../shared/types'
 
+function assertValidZipForCountry(zip: unknown, country: unknown): void {
+  if (country !== undefined && country !== null && typeof country !== 'string') {
+    throw new Error('Country must be a string when provided')
+  }
+
+  if (zip === undefined || zip === null || zip === '') {
+    return
+  }
+
+  if (typeof zip !== 'string') {
+    throw new Error('ZIP must be a string when provided')
+  }
+
+  const normalizedCountry = typeof country === 'string' ? country.trim().toUpperCase() : 'CH'
+  if (normalizedCountry === 'CH' && !/^\d{4}$/.test(zip)) {
+    throw new Error('ZIP for CH must be exactly 4 numeric digits')
+  }
+}
+
 export function registerCustomersHandlers(): void {
   ipcMain.handle('customers:list', () => {
     const db = getDB()
@@ -15,6 +34,7 @@ export function registerCustomersHandlers(): void {
 
   ipcMain.handle('customers:create', (_, data: Omit<Customer, 'id' | 'created_at' | 'deleted_at'>) => {
     const db = getDB()
+    assertValidZipForCountry(data.zip, data.country)
     const stmt = db.prepare(`
       INSERT INTO customers (name, email, phone, street, street_number, zip, city, country, notes, is_active)
       VALUES (@name, @email, @phone, @street, @street_number, @zip, @city, @country, @notes, @is_active)
@@ -40,6 +60,15 @@ export function registerCustomersHandlers(): void {
       'zip', 'city', 'country', 'notes', 'is_active'
     ])
     const db = getDB()
+
+    const existing = db.prepare('SELECT * FROM customers WHERE id = ?').get(id) as Customer | undefined
+    if (!existing) {
+      throw new Error('Customer not found')
+    }
+
+    const effectiveCountry = data.country !== undefined ? data.country : existing.country
+    const effectiveZip = data.zip !== undefined ? data.zip : existing.zip
+    assertValidZipForCountry(effectiveZip, effectiveCountry)
 
     const fields: string[] = []
     const params: Record<string, unknown> = { id }
