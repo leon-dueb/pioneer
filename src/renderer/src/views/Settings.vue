@@ -23,6 +23,12 @@ const geminiKeyInput = ref('')
 const geminiConfigured = ref(false)
 const geminiStatusMessage = ref('')
 const isGeminiBusy = ref(false)
+const appHealth = ref<{
+  folder: string | null
+  dbConnected: boolean
+  status: 'connected' | 'disconnected'
+  lastCheckTime: string
+} | null>(null)
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
 
@@ -47,15 +53,17 @@ const loadSettingsData = async () => {
 
   folderPath.value = (await settingsApi.getFolder()) || 'Kein Ordner ausgewählt'
 
-  const [loadedSettings, loadedCategories, loadedProjects] = await Promise.all([
+  const [loadedSettings, loadedCategories, loadedProjects, health] = await Promise.all([
     settingsApi.get(),
     settingsApi.getCategories(),
-    settingsApi.getProjects()
+    settingsApi.getProjects(),
+    settingsApi.getAppHealth()
   ])
 
   settings.value = loadedSettings
   categories.value = loadedCategories
   projects.value = loadedProjects
+  appHealth.value = health
   await refreshGeminiStatus()
 }
 
@@ -209,19 +217,35 @@ const saveCategories = async () => {
   await window.api.settings.setCategories(structuredClone(toRaw(categories.value)))
 }
 
+const activeCategories = computed(() => {
+  return categories.value.filter((c) => !c.is_archived)
+})
+
+const activeProjects = computed(() => {
+  return projects.value.filter((p) => !p.is_archived)
+})
+
 const addCategory = () => {
-  categories.value.push({ name: 'Neue Kategorie', is_deductible: true })
+  categories.value.push({ name: 'Neue Kategorie', is_deductible: true, is_archived: false })
   saveCategories()
 }
 
 const removeCategory = (index: number) => {
-  categories.value.splice(index, 1)
-  saveCategories()
+  const activeCats = categories.value.filter((c) => !c.is_archived)
+  const targetCategory = activeCats[index]
+  if (targetCategory) {
+    targetCategory.is_archived = true
+    saveCategories()
+  }
 }
 
 const toggleIsDeductible = (index: number) => {
-  categories.value[index].is_deductible = !categories.value[index].is_deductible
-  saveCategories()
+  const activeCats = categories.value.filter((c) => !c.is_archived)
+  const targetCategory = activeCats[index]
+  if (targetCategory) {
+    targetCategory.is_deductible = !targetCategory.is_deductible
+    saveCategories()
+  }
 }
 
 const saveProjects = async () => {
@@ -234,8 +258,11 @@ const addProject = () => {
 }
 
 const toggleArchiveProject = (index: number) => {
-  projects.value[index].is_archived = !projects.value[index].is_archived
-  saveProjects()
+  const activeProj = activeProjects.value[index]
+  if (activeProj) {
+    activeProj.is_archived = true
+    saveProjects()
+  }
 }
 </script>
 
@@ -258,6 +285,23 @@ const toggleArchiveProject = (index: number) => {
         <div class="flex flex-wrap gap-3">
           <Button variant="secondary" @click="retryLoad">Erneut laden</Button>
           <Button variant="danger" @click="resetFolder">Ordner zurücksetzen</Button>
+        </div>
+      </Card>
+
+      <!-- App Health Status -->
+      <Card class="p-6" :class="appHealth?.dbConnected ? 'border-success-bg/30' : 'border-danger/20'">
+        <div class="flex items-start justify-between">
+          <div class="flex-1">
+            <div class="flex items-center gap-2 mb-3">
+              <CheckCircle2 v-if="appHealth?.dbConnected" class="w-5 h-5 text-success" aria-hidden="true" />
+              <Circle v-else class="w-5 h-5 text-danger" aria-hidden="true" />
+              <h2 class="text-base font-semibold text-text-primary">App-Status</h2>
+            </div>
+            <p class="text-sm text-text-secondary mb-2">
+              Verbindungsstatus: <span :class="appHealth?.dbConnected ? 'text-success font-medium' : 'text-danger font-medium'">{{ appHealth?.dbConnected ? 'Verbunden' : 'Getrennt' }}</span>
+            </p>
+            <p class="text-xs text-text-muted">Buchhaltungsordner: {{ appHealth?.folder || 'nicht konfiguriert' }}</p>
+          </div>
         </div>
       </Card>
 
@@ -426,7 +470,7 @@ const toggleArchiveProject = (index: number) => {
 
         <div class="space-y-2">
           <div
-            v-for="(category, index) in categories"
+            v-for="(category, index) in activeCategories"
             :key="index"
             class="flex gap-3 items-center bg-bg p-2.5 rounded-lg border border-border transition-all focus-within:border-border-strong"
           >
@@ -450,7 +494,8 @@ const toggleArchiveProject = (index: number) => {
             <button
               @click="removeCategory(index)"
               class="text-text-muted hover:text-danger transition-colors p-1.5 focus:outline-none flex-shrink-0 rounded hover:bg-danger-bg"
-              aria-label="Kategorie löschen"
+              aria-label="Kategorie archivieren"
+              title="Archivieren"
             >
               <Trash2 class="w-4 h-4" aria-hidden="true" />
             </button>
@@ -473,28 +518,23 @@ const toggleArchiveProject = (index: number) => {
 
         <div class="space-y-2">
           <div
-            v-for="(project, index) in projects"
+            v-for="(project, index) in activeProjects"
             :key="project.id"
             class="flex gap-3 items-center bg-bg p-2.5 rounded-lg border border-border transition-all focus-within:border-border-strong"
-            :class="{ 'opacity-60': project.is_archived }"
           >
             <Input
               v-model="project.name"
               @blur="saveProjects"
-              :disabled="project.is_archived"
-              class="flex-1 bg-transparent border-none focus-visible:ring-0 shadow-none px-2 font-medium disabled:opacity-50"
+              class="flex-1 bg-transparent border-none focus-visible:ring-0 shadow-none px-2 font-medium"
               placeholder="Projektname"
             />
             <button
               @click="toggleArchiveProject(index)"
-              class="text-xs px-3 py-1.5 rounded-md border transition-colors focus:outline-none flex-shrink-0"
-              :class="
-                project.is_archived
-                  ? 'bg-bg-active text-text-primary border-border-strong'
-                  : 'bg-bg-hover text-text-secondary border-border hover:text-text-primary'
-              "
+              class="text-text-muted hover:text-danger transition-colors p-1.5 focus:outline-none flex-shrink-0 rounded hover:bg-danger-bg"
+              aria-label="Projekt archivieren"
+              title="Archivieren"
             >
-              {{ project.is_archived ? 'Archiviert' : 'Aktiv' }}
+              <Trash2 class="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -550,11 +590,12 @@ const toggleArchiveProject = (index: number) => {
             <div>
               <h3 class="text-sm font-medium text-text-primary">Speicherort ändern</h3>
               <p class="text-xs text-text-muted mt-1 max-w-sm leading-relaxed">
-                Wähle einen anderen Datenordner. Die Datenansicht wird danach direkt neu geladen.
+                Wähle einen anderen Datenordner für deine Buchhaltung.
               </p>
+              <p class="text-xs text-warning mt-2 font-medium">⚠️ Alle Daten werden neugeladen – stelle sicher, dass der neue Ordner eine gültige accounting.db enthält.</p>
             </div>
             <Button variant="danger" @click="resetFolder" class="shrink-0">
-              Ordner zurücksetzen
+              Ordner ändern
             </Button>
           </div>
         </div>

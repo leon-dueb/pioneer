@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowDownCircle, ArrowUpCircle, CircleAlert, HandCoins, Receipt } from 'lucide-vue-next'
+import {
+  ArrowDownCircle,
+  ArrowUpCircle,
+  CircleAlert,
+  HandCoins,
+  Plus,
+  Receipt,
+  Wallet,
+} from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useInvoices } from '../composables/useInvoices'
@@ -8,6 +17,7 @@ import type { Transaction } from '../../../shared/types'
 import { formatCurrency, formatDate, formatTransactionType, transactionTypeColor } from '../lib/formatters'
 import DataTable from '../components/ui/DataTable.vue'
 import Badge from '../components/ui/Badge.vue'
+import Button from '../components/ui/button/Button.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 
 type TransactionWithEffective = Transaction & {
@@ -16,6 +26,7 @@ type TransactionWithEffective = Transaction & {
 
 const { transactions, loading: transactionsLoading } = useTransactions(activeYear)
 const { invoices, loading: invoicesLoading } = useInvoices(activeYear)
+const router = useRouter()
 
 const today = new Date()
 const todayIso = today.toISOString().split('T')[0]
@@ -87,6 +98,14 @@ const tableData = computed(() =>
 
 const isLoading = computed(() => transactionsLoading.value || invoicesLoading.value)
 
+const openInvoiceCreate = async () => {
+  await router.push({ path: '/invoices/new' })
+}
+
+const openExpenseCreate = async () => {
+  await router.push({ path: '/expenses/new' })
+}
+
 const columns: Column[] = [
   { key: 'date', label: 'Datum' },
   { key: 'type', label: 'Typ' },
@@ -98,9 +117,31 @@ const columns: Column[] = [
 <template>
   <div class="p-8 pb-20 max-w-5xl mx-auto space-y-8">
     <!-- Page Header -->
-    <div>
+    <div class="space-y-1">
       <h1 class="text-2xl font-bold text-text-primary">Dashboard</h1>
-      <p class="text-sm text-text-secondary mt-1">Kennzahlen für {{ activeYear }}</p>
+      <p class="text-sm text-text-secondary">Schnellstart und Kennzahlen für {{ activeYear }}</p>
+    </div>
+
+    <!-- Quick Actions -->
+    <div
+      class="bg-bg-surface border border-border-subtle rounded-lg p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+    >
+      <div>
+        <h2 class="text-base font-semibold text-text-primary">Schnellaktionen</h2>
+        <p class="text-sm text-text-secondary mt-1">
+          Starte direkt mit den häufigsten Aufgaben.
+        </p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+        <Button variant="primary" class="sm:min-w-[220px]" @click="openInvoiceCreate">
+          <Plus class="w-4 h-4" aria-hidden="true" />
+          Neue Rechnung
+        </Button>
+        <Button variant="secondary" class="sm:min-w-[220px]" @click="openExpenseCreate">
+          <Wallet class="w-4 h-4" aria-hidden="true" />
+          Neue Ausgabe
+        </Button>
+      </div>
     </div>
 
     <!-- Loading skeleton -->

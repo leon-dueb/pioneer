@@ -26,14 +26,17 @@ const api = {
     setActiveYear: (year: number) => ipcRenderer.invoke('settings:setActiveYear', year),
     resetFolder: () => ipcRenderer.invoke('settings:resetFolder'),
     getCategories: () => ipcRenderer.invoke('settings:getCategories'),
+    getActiveCategories: () => ipcRenderer.invoke('settings:getActiveCategories'),
     setCategories: (categories: Category[]) =>
       ipcRenderer.invoke('settings:setCategories', categories),
     getProjects: () => ipcRenderer.invoke('settings:getProjects'),
+    getActiveProjects: () => ipcRenderer.invoke('settings:getActiveProjects'),
     setProjects: (projects: Project[]) => ipcRenderer.invoke('settings:setProjects', projects),
     getGeminiKeyStatus: () => ipcRenderer.invoke('settings:getGeminiKeyStatus'),
     setGeminiKey: (apiKey: string) => ipcRenderer.invoke('settings:setGeminiKey', apiKey),
     testGeminiKey: (apiKey: string | null) => ipcRenderer.invoke('settings:testGeminiKey', apiKey),
-    deleteGeminiKey: () => ipcRenderer.invoke('settings:deleteGeminiKey')
+    deleteGeminiKey: () => ipcRenderer.invoke('settings:deleteGeminiKey'),
+    getAppHealth: () => ipcRenderer.invoke('settings:getAppHealth')
   },
   customers: {
     list: () => ipcRenderer.invoke('customers:list'),
@@ -42,7 +45,8 @@ const api = {
       ipcRenderer.invoke('customers:create', data),
     update: (id: number, data: Partial<Customer>) =>
       ipcRenderer.invoke('customers:update', id, data),
-    softDelete: (id: number) => ipcRenderer.invoke('customers:softDelete', id)
+    softDelete: (id: number) => ipcRenderer.invoke('customers:softDelete', id),
+    getInvoiceCounts: () => ipcRenderer.invoke('customers:getInvoiceCounts')
   },
   transactions: {
     list: (year: number) => ipcRenderer.invoke('transactions:list', year),
@@ -119,9 +123,13 @@ const api = {
     excel: (year: number) => ipcRenderer.invoke('exports:excel', year)
   },
   ocr: {
-    scanReceipt: (filePath: string): Promise<OCRScanResult> =>
-      ipcRenderer.invoke('ocr:scanReceipt', filePath),
-    scanReceiptBuffer: (payload: { base64: string; mimeType: string }): Promise<OCRScanResult> =>
+    scanReceipt: (filePath: string, categoryOptions?: string[]): Promise<OCRScanResult> =>
+      ipcRenderer.invoke('ocr:scanReceipt', filePath, categoryOptions || []),
+    scanReceiptBuffer: (payload: {
+      base64: string
+      mimeType: string
+      categoryOptions?: string[]
+    }): Promise<OCRScanResult> =>
       ipcRenderer.invoke('ocr:scanReceiptBuffer', payload)
   }
 }

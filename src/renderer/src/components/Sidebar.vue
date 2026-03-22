@@ -5,6 +5,7 @@ import {
   FileText,
   Box,
   Users,
+  FolderOpen,
   Calculator,
   Settings
 } from 'lucide-vue-next'
@@ -24,10 +25,12 @@ const handleYearChange = async (e: Event) => {
 
 const navItems = [
   { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-  { name: 'E&A', path: '/transactions', icon: ArrowRightLeft },
   { name: 'Rechnungen', path: '/invoices', icon: FileText },
+  { name: 'Ausgaben', path: '/expenses', icon: ArrowRightLeft },
+  { name: 'Alle Buchungen', path: '/transactions', icon: ArrowRightLeft },
   { name: 'Assets', path: '/assets', icon: Box },
   { name: 'Kunden', path: '/customers', icon: Users },
+  { name: 'Projekte', path: '/projects', icon: FolderOpen },
   { name: 'Jahresabschluss', path: '/year-end', icon: Calculator }
 ]
 </script>

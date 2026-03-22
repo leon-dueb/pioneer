@@ -23,7 +23,9 @@ function resolveReceiptPath(inputPath: string): string {
 }
 
 export function registerOCRHandlers(): void {
-  ipcMain.handle('ocr:scanReceipt', async (_event, filePath: string) => {
+  ipcMain.handle(
+    'ocr:scanReceipt',
+    async (_event, filePath: string, categoryOptions?: string[]) => {
     const apiKey = getGeminiApiKey()
     if (!apiKey) {
       throw new Error('Gemini API key is not configured')
@@ -35,18 +37,24 @@ export function registerOCRHandlers(): void {
       throw new Error('Receipt file was not found')
     }
 
-    return scanReceiptWithGemini(resolvedPath, apiKey)
-  })
+      return scanReceiptWithGemini(resolvedPath, apiKey, categoryOptions || [])
+    }
+  )
 
   ipcMain.handle(
     'ocr:scanReceiptBuffer',
-    async (_event, payload: { base64: string; mimeType: string }) => {
+    async (_event, payload: { base64: string; mimeType: string; categoryOptions?: string[] }) => {
       const apiKey = getGeminiApiKey()
       if (!apiKey) {
         throw new Error('Gemini API key is not configured')
       }
 
-      return scanReceiptBase64WithGemini(payload.base64, payload.mimeType, apiKey)
+      return scanReceiptBase64WithGemini(
+        payload.base64,
+        payload.mimeType,
+        apiKey,
+        payload.categoryOptions || []
+      )
     }
   )
 }

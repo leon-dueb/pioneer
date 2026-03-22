@@ -11,7 +11,7 @@ import {
   getProjectsStore,
   ensureYearFolders
 } from '../stores'
-import { closeDB, initDB } from '../db'
+import { closeDB, initDB, getDB } from '../db'
 import type { Settings } from '../../shared/types'
 import { deleteGeminiApiKey, hasGeminiApiKey, setGeminiApiKey } from '../lib/secure-secrets'
 import { testGeminiApiKey } from '../lib/gemini-ocr'
@@ -128,12 +128,22 @@ export function registerSettingsHandlers(): void {
     return getCategoriesStore().store.categories
   })
 
+  ipcMain.handle('settings:getActiveCategories', () => {
+    const all = getCategoriesStore().store.categories
+    return all.filter((c) => !c.is_archived)
+  })
+
   ipcMain.handle('settings:setCategories', (_, categories) => {
     getCategoriesStore().set('categories', categories)
   })
 
   ipcMain.handle('settings:getProjects', () => {
     return getProjectsStore().store.projects
+  })
+
+  ipcMain.handle('settings:getActiveProjects', () => {
+    const all = getProjectsStore().store.projects
+    return all.filter((p) => !p.is_archived)
   })
 
   ipcMain.handle('settings:setProjects', (_, projects) => {
@@ -226,4 +236,25 @@ export function registerSettingsHandlers(): void {
       }
     }
   })
+
+  ipcMain.handle('settings:getAppHealth', () => {
+    const folder = getAccountingFolder()
+    const dbConnected = (() => {
+      try {
+        const db = getDB()
+        db.prepare('SELECT 1').get()
+        return true
+      } catch {
+        return false
+      }
+    })()
+
+    return {
+      folder,
+      dbConnected,
+      status: dbConnected ? 'connected' : 'disconnected',
+      lastCheckTime: new Date().toISOString()
+    }
+  })
 }
+

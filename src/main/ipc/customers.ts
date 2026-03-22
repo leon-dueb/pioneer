@@ -108,4 +108,22 @@ export function registerCustomersHandlers(): void {
     const info = stmt.run(id)
     return info.changes > 0
   })
+
+  ipcMain.handle('customers:getInvoiceCounts', () => {
+    const db = getDB()
+    const results = db
+      .prepare(
+        `SELECT customer_id, COUNT(*) as count 
+         FROM invoices 
+         WHERE customer_id IS NOT NULL
+         GROUP BY customer_id`
+      )
+      .all() as Array<{ customer_id: number; count: number }>
+
+    const counts: Record<number, number> = {}
+    results.forEach((row) => {
+      counts[row.customer_id] = row.count
+    })
+    return counts
+  })
 }
