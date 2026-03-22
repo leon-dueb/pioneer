@@ -94,7 +94,9 @@ declare global {
       invoiceItems: {
         list: (invoiceId: number) => Promise<InvoiceItem[]>
         get: (id: number) => Promise<InvoiceItem | null>
-        create: (data: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>) => Promise<InvoiceItem>
+        create: (
+          data: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>
+        ) => Promise<InvoiceItem>
         update: (id: number, data: Partial<InvoiceItem>) => Promise<InvoiceItem>
         softDelete: (id: number) => Promise<void>
       }

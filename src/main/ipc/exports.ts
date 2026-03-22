@@ -4,7 +4,14 @@ import path from 'node:path'
 import * as XLSX from 'xlsx'
 import { getDB } from '../db'
 import { getAccountingFolder } from '../stores'
-import type { Asset, Customer, Invoice, InvoiceItem, Transaction, YearEndSnapshot } from '../../shared/types'
+import type {
+  Asset,
+  Customer,
+  Invoice,
+  InvoiceItem,
+  Transaction,
+  YearEndSnapshot
+} from '../../shared/types'
 import { round2, parseYear, formatCurrency, formatCurrencyWhole } from '../lib/formatters'
 import { calculateDepreciation } from '../lib/depreciation'
 import type { AssetDepreciation } from '../lib/depreciation'
@@ -167,7 +174,14 @@ function buildYearEndPdfHtml(params: {
   snapshotPrevious: YearEndSnapshot | null
   computedReceivables: number
 }): string {
-  const { year, transactions, depreciationRows, snapshotCurrent, snapshotPrevious, computedReceivables } = params
+  const {
+    year,
+    transactions,
+    depreciationRows,
+    snapshotCurrent,
+    snapshotPrevious,
+    computedReceivables
+  } = params
 
   const incomeTotal = round2(
     transactions.filter((tx) => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0)
@@ -185,18 +199,23 @@ function buildYearEndPdfHtml(params: {
   const privateShare = round2(deductibleExpensesGross - deductibleExpensesEffective)
 
   const privateDepositsExplicit = round2(
-    transactions.filter((tx) => tx.type === 'private_einlage').reduce((sum, tx) => sum + tx.amount, 0)
+    transactions
+      .filter((tx) => tx.type === 'private_einlage')
+      .reduce((sum, tx) => sum + tx.amount, 0)
   )
   const privateDepositsImplicit = round2(
     transactions
       .filter(
         (tx) =>
-          (tx.type === 'expense' || tx.type === 'capital_expenditure') && tx.account_type === 'private'
+          (tx.type === 'expense' || tx.type === 'capital_expenditure') &&
+          tx.account_type === 'private'
       )
       .reduce((sum, tx) => sum + tx.amount_effective, 0)
   )
   const privateWithdrawals = round2(
-    transactions.filter((tx) => tx.type === 'private_entnahme').reduce((sum, tx) => sum + tx.amount, 0)
+    transactions
+      .filter((tx) => tx.type === 'private_entnahme')
+      .reduce((sum, tx) => sum + tx.amount, 0)
   )
   const privateNet = round2(privateDepositsExplicit + privateDepositsImplicit - privateWithdrawals)
 
@@ -379,7 +398,17 @@ function buildYearEndPdfHtml(params: {
       <p class="muted">Export erstellt am ${escapeHtml(new Date().toLocaleString('de-CH'))}</p>
       <p class="muted">Beilage: Einnahmen-/Ausgabenliste (Detaildaten in Rappen)</p>
       ${renderTable(
-        ['Datum', 'Typ', 'Kategorie', 'Konto', 'Konto-Typ', 'Betrag', 'Effektiv', 'Beschreibung', 'Beleg'],
+        [
+          'Datum',
+          'Typ',
+          'Kategorie',
+          'Konto',
+          'Konto-Typ',
+          'Betrag',
+          'Effektiv',
+          'Beschreibung',
+          'Beleg'
+        ],
         transactionRows
       )}
     </section>
@@ -468,18 +497,18 @@ function buildYearEndPdfHtml(params: {
         ? `<section class="section">
       <h2>Beiblatt Lieferantenverbindlichkeiten</h2>
       <p class="muted">Nur sichtbar, wenn Ende ${escapeHtml(year)} oder Ende ${escapeHtml(
-            year - 1
-          )} ein Wert vorhanden ist.</p>
+        year - 1
+      )} ein Wert vorhanden ist.</p>
       <div class="formula">
         <div class="formula-row"><span>Ende ${escapeHtml(year)}</span><strong>${escapeHtml(
-            formatCurrencyWhole(supplierPayables)
-          )}</strong></div>
+          formatCurrencyWhole(supplierPayables)
+        )}</strong></div>
         <div class="formula-row"><span>Ende ${escapeHtml(year - 1)}</span><strong>${escapeHtml(
-            formatCurrencyWhole(previousSupplierPayables)
-          )}</strong></div>
+          formatCurrencyWhole(previousSupplierPayables)
+        )}</strong></div>
         <div class="formula-row total"><span>Differenz</span><strong>${escapeHtml(
-            formatCurrencyWhole(supplierPayablesDiff)
-          )}</strong></div>
+          formatCurrencyWhole(supplierPayablesDiff)
+        )}</strong></div>
       </div>
       <p style="margin-top: 10px;">
         In Ziffer 4f enthalten: Korrektur Lieferantenverbindlichkeiten Ende ${escapeHtml(

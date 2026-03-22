@@ -35,38 +35,40 @@ export function registerInvoiceItemHandlers(): void {
 
   ipcMain.handle('invoiceItems:get', (_event, id: number) => {
     const db = getDB()
-    return db
-      .prepare('SELECT * FROM invoice_items WHERE id = ? AND deleted_at IS NULL')
-      .get(id) as InvoiceItem | undefined
+    return db.prepare('SELECT * FROM invoice_items WHERE id = ? AND deleted_at IS NULL').get(id) as
+      | InvoiceItem
+      | undefined
   })
 
   ipcMain.handle(
     'invoiceItems:create',
     (_event, data: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>) => {
       const db = getDB()
-      const createTx = db.transaction((payload: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>) => {
-        assertPositiveAmount(payload.quantity)
-        assertPositiveAmount(payload.unit_price)
+      const createTx = db.transaction(
+        (payload: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>) => {
+          assertPositiveAmount(payload.quantity)
+          assertPositiveAmount(payload.unit_price)
 
-        const stmt = db.prepare(`
+          const stmt = db.prepare(`
           INSERT INTO invoice_items (invoice_id, description, quantity, unit, unit_price)
           VALUES (@invoice_id, @description, @quantity, @unit, @unit_price)
         `)
 
-        const result = stmt.run({
-          invoice_id: payload.invoice_id,
-          description: payload.description,
-          quantity: payload.quantity,
-          unit: payload.unit ?? null,
-          unit_price: payload.unit_price
-        })
+          const result = stmt.run({
+            invoice_id: payload.invoice_id,
+            description: payload.description,
+            quantity: payload.quantity,
+            unit: payload.unit ?? null,
+            unit_price: payload.unit_price
+          })
 
-        recalculateInvoiceTotal(payload.invoice_id)
+          recalculateInvoiceTotal(payload.invoice_id)
 
-        return db
-          .prepare('SELECT * FROM invoice_items WHERE id = ?')
-          .get(result.lastInsertRowid) as InvoiceItem
-      })
+          return db
+            .prepare('SELECT * FROM invoice_items WHERE id = ?')
+            .get(result.lastInsertRowid) as InvoiceItem
+        }
+      )
 
       return createTx(data)
     }

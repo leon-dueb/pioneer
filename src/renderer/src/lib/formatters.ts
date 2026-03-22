@@ -37,7 +37,7 @@ export const transactionTypeLabel: Record<string, string> = {
   expense: 'Ausgabe',
   capital_expenditure: 'Investition',
   private_einlage: 'Privateinlage',
-  private_entnahme: 'Privatentnahme',
+  private_entnahme: 'Privatentnahme'
 }
 
 export const transactionTypeColor: Record<string, BadgeVariant> = {
@@ -45,7 +45,7 @@ export const transactionTypeColor: Record<string, BadgeVariant> = {
   expense: 'danger',
   capital_expenditure: 'info',
   private_einlage: 'neutral',
-  private_entnahme: 'neutral',
+  private_entnahme: 'neutral'
 }
 
 export const invoiceStatusLabel: Record<string, string> = {
@@ -53,7 +53,7 @@ export const invoiceStatusLabel: Record<string, string> = {
   sent: 'Versendet',
   overdue: 'Überfällig',
   paid: 'Bezahlt',
-  cancelled: 'Storniert',
+  cancelled: 'Storniert'
 }
 
 export const invoiceStatusVariant: Record<string, BadgeVariant> = {
@@ -61,5 +61,5 @@ export const invoiceStatusVariant: Record<string, BadgeVariant> = {
   sent: 'info',
   overdue: 'danger',
   paid: 'success',
-  cancelled: 'neutral',
+  cancelled: 'neutral'
 }

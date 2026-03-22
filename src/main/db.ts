@@ -175,4 +175,3 @@ CREATE TABLE IF NOT EXISTS year_end_snapshots (
   notes               TEXT
 );
 `
-

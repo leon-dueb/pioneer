@@ -94,9 +94,20 @@ export function registerTransactionHandlers(): void {
 
   ipcMain.handle('transactions:update', (_event, id: number, data: Partial<Transaction>) => {
     const mutableFields = new Set([
-      'date', 'amount', 'type', 'business_use_percent', 'category_name',
-      'is_deductible', 'account_name', 'account_type', 'invoice_id',
-      'project_id', 'description', 'notes', 'file_path', 'ocr_raw'
+      'date',
+      'amount',
+      'type',
+      'business_use_percent',
+      'category_name',
+      'is_deductible',
+      'account_name',
+      'account_type',
+      'invoice_id',
+      'project_id',
+      'description',
+      'notes',
+      'file_path',
+      'ocr_raw'
     ])
     const keys = Object.keys(data).filter((k) => mutableFields.has(k))
 
@@ -156,7 +167,9 @@ export function registerTransactionHandlers(): void {
 
       const invoice = db
         .prepare('SELECT total, status, deleted_at FROM invoices WHERE id = ?')
-        .get(existing.invoice_id) as { total: number; status: string; deleted_at: string | null } | undefined
+        .get(existing.invoice_id) as
+        | { total: number; status: string; deleted_at: string | null }
+        | undefined
 
       if (!invoice || invoice.deleted_at) {
         return

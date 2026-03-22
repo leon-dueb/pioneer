@@ -30,8 +30,7 @@ export function registerYearEndHandlers(): void {
     const computedReceivables = computeReceivables(year)
 
     const bankBalance = data.bank_balance ?? existing?.bank_balance ?? 0
-    const receivablesEnd =
-      data.receivables_end ?? existing?.receivables_end ?? computedReceivables
+    const receivablesEnd = data.receivables_end ?? existing?.receivables_end ?? computedReceivables
     const supplierPayables = data.supplier_payables ?? existing?.supplier_payables ?? 0
     const notes = data.notes ?? existing?.notes ?? null
 

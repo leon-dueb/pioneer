@@ -1,12 +1,19 @@
 import { ref, watch, type Ref } from 'vue'
 import type { Transaction } from '../../../shared/types'
 
-export function useTransactions(year: Ref<number>) {
+type UseTransactionsResult = {
+  transactions: Ref<Transaction[]>
+  loading: Ref<boolean>
+  error: Ref<string | null>
+  load: () => Promise<void>
+}
+
+export function useTransactions(year: Ref<number>): UseTransactionsResult {
   const transactions = ref<Transaction[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  async function load() {
+  async function load(): Promise<void> {
     loading.value = true
     error.value = null
     try {
