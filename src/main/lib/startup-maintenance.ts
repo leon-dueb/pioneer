@@ -1,5 +1,5 @@
 import { BrowserWindow, dialog } from 'electron'
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, rmSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
 import { getDB } from '../db'
 
@@ -270,6 +270,43 @@ export async function runFilesystemSyncCheck(
       ? `\n\nWeitere ${overflowCount} Eintraege wurden aus Platzgruenden nicht angezeigt.`
       : ''
 
+  const orphanCount = orphanReceipts.length + orphanInvoices.length
+  const hasMissing = missingReceipts.length > 0 || missingInvoices.length > 0
+
+  // For orphan-only cases (files without DB reference = deleted transactions that left files behind),
+  // offer automatic cleanup instead of just reporting.
+  if (!hasMissing && orphanCount > 0) {
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      title: 'Verwaiste Dateien gefunden',
+      message: `${orphanCount} Datei${orphanCount !== 1 ? 'en' : ''} ohne Datenbankreferenz gefunden.`,
+      detail: `${sections.join('\n\n')}${detailSuffix}\n\nDiese Dateien gehoeren zu geloeschten Buchungen und koennen bereinigt werden.`,
+      buttons: ['Bereinigen', 'Ignorieren'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    })
+
+    if (response === 0) {
+      const allOrphans = [...orphanReceipts, ...orphanInvoices]
+      let deleted = 0
+      for (const relativePath of allOrphans) {
+        try {
+          const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+          if (existsSync(absolutePath)) {
+            unlinkSync(absolutePath)
+            deleted++
+          }
+        } catch (err) {
+          console.warn('Could not delete orphan file:', relativePath, err)
+        }
+      }
+      console.log(`Startup cleanup: deleted ${deleted} orphan file(s).`)
+    }
+    return
+  }
+
+  // For missing files or mixed cases, just report (no auto-repair).
   await dialog.showMessageBox(mainWindow, {
     type: 'error',
     title: 'Dateisystem-Sync-Pruefung',

@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Plus, Tag, Eye, Pencil, Trash2, DollarSign } from 'lucide-vue-next'
+import { PhPlus, PhTag, PhEye, PhPencil, PhTrash, PhArrowSquareOut } from '@phosphor-icons/vue'
 import { useAssets } from '../composables/useAssets'
 import { useDialog } from '../composables/useDialog'
 import type { Asset } from '../../../shared/types'
 import { formatCurrency, formatDate } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
+import IconButton from '../components/ui/IconButton.vue'
 import Badge from '../components/ui/Badge.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Input from '../components/ui/input/Input.vue'
 import Select from '../components/ui/Select.vue'
+import PageHeader from '../components/PageHeader.vue'
 import AssetDialog from '../components/assets/AssetDialog.vue'
 import AssetDetailModal from '../components/assets/AssetDetailModal.vue'
 import SellDialog from '../components/assets/SellDialog.vue'
@@ -125,18 +127,18 @@ const handleEditAsset = (asset: Asset) => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 pb-20 max-w-7xl mx-auto space-y-6">
-    <!-- Header -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold text-text-primary">Anlagevermögen</h1>
-        <p class="text-sm text-text-secondary mt-1">Verwaltung von Vermögensgegenständen</p>
-      </div>
-      <Button @click="openCreateDialog">
-        <Plus class="w-4 h-4" aria-hidden="true" />
-        Anlage erstellen
-      </Button>
-    </div>
+  <div class="h-full flex flex-col p-6 pb-20 max-w-7xl mx-auto space-y-5">
+    <PageHeader
+      title="Anlagen"
+      subtitle="Langlebige Wirtschaftsgüter über CHF 1'000, die über mehrere Jahre abgeschrieben werden."
+    >
+      <template #actions>
+        <Button @click="openCreateDialog">
+          <PhPlus :size="16" aria-hidden="true" />
+          Neue Anlage
+        </Button>
+      </template>
+    </PageHeader>
 
     <!-- Filter bar -->
     <div class="flex flex-col sm:flex-row gap-3">
@@ -183,13 +185,13 @@ const handleEditAsset = (asset: Asset) => {
       <!-- Empty — no assets at all -->
       <EmptyState
         v-else-if="assets.length === 0"
-        :icon="Tag"
+        :icon="PhTag"
         title="Keine Anlagen vorhanden"
-        description="Starten Sie, indem Sie eine neue Anlage erstellen."
+        description="Erfasse Geräte, Fahrzeuge oder Möbel über CHF 1'000, die du dauerhaft geschäftlich nutzt."
       >
         <Button @click="openCreateDialog">
-          <Plus class="w-4 h-4" />
-          Anlage erstellen
+          <PhPlus :size="16" />
+          Erste Anlage erfassen
         </Button>
       </EmptyState>
 
@@ -211,7 +213,7 @@ const handleEditAsset = (asset: Asset) => {
               <th class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Anschaffung</th>
               <th class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Abschr. p.a.</th>
               <th class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Buchwert</th>
-              <th class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">BUP</th>
+              <th class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border" title="Geschäftlicher Anteil in %">Gesch. %</th>
               <th class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Status</th>
               <th class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"></th>
             </tr>
@@ -236,35 +238,15 @@ const handleEditAsset = (asset: Asset) => {
               </td>
               <td class="px-3 py-2.5" @click.stop>
                 <div class="flex items-center gap-1">
-                  <button
-                    @click="openDetailModal(asset)"
-                    class="p-1.5 rounded text-text-muted hover:text-accent hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-label="Details anzeigen"
-                  >
-                    <Eye class="w-4 h-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    @click="handleEditAsset(asset)"
-                    class="p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-label="Anlage bearbeiten"
-                  >
-                    <Pencil class="w-4 h-4" aria-hidden="true" />
-                  </button>
-                  <button
+                  <IconButton :icon="PhEye" label="Details anzeigen" variant="primary" @click="openDetailModal(asset)" />
+                  <IconButton :icon="PhPencil" label="Anlage bearbeiten" @click="handleEditAsset(asset)" />
+                  <IconButton
                     v-if="asset.status === 'active'"
+                    :icon="PhArrowSquareOut"
+                    label="Anlage verkaufen"
                     @click="openSellDialog(asset)"
-                    class="p-1.5 rounded text-text-muted hover:text-success hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-label="Anlage verkaufen"
-                  >
-                    <DollarSign class="w-4 h-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    @click="handleDeleteAsset(asset.id)"
-                    class="p-1.5 rounded text-text-muted hover:text-danger hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-label="Anlage löschen"
-                  >
-                    <Trash2 class="w-4 h-4" aria-hidden="true" />
-                  </button>
+                  />
+                  <IconButton :icon="PhTrash" label="Anlage löschen" variant="danger" @click="handleDeleteAsset(asset.id)" />
                 </div>
               </td>
             </tr>

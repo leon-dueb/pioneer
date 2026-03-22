@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { FileText, Plus, Search, Wallet } from 'lucide-vue-next'
+import {
+  PhMagnifyingGlass,
+  PhPlus,
+  PhPaperclip,
+  PhWallet,
+  PhPencil,
+  PhTrash,
+  PhX,
+} from '@phosphor-icons/vue'
 import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
@@ -11,12 +19,14 @@ import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Badge from '../components/ui/Badge.vue'
 import Button from '../components/ui/button/Button.vue'
-import Select from '../components/ui/Select.vue'
+import IconButton from '../components/ui/IconButton.vue'
+import Modal from '../components/ui/Modal.vue'
+import PageHeader from '../components/PageHeader.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 
 const router = useRouter()
-const { showError, showInfo } = useFeedback()
-const { transactions, loading } = useTransactions(activeYear)
+const { showError, showInfo, showSuccess } = useFeedback()
+const { transactions, loading, load: loadTransactions } = useTransactions(activeYear)
 
 const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
@@ -27,6 +37,9 @@ const filterAccount = ref('')
 const filterProject = ref('')
 const filterSearch = ref('')
 const filterHasReceipt = ref(false)
+
+const isDeleteDialogOpen = ref(false)
+const expenseToDelete = ref<number | null>(null)
 
 onMounted(async () => {
   const settings = await window.api.settings.get()
@@ -98,90 +111,140 @@ const openReceipt = async (relativePath: string) => {
   }
 }
 
+const confirmDelete = (id: number) => {
+  expenseToDelete.value = id
+  isDeleteDialogOpen.value = true
+}
+
+const deleteExpense = async () => {
+  if (!expenseToDelete.value) return
+  try {
+    await window.api.transactions.softDelete(expenseToDelete.value)
+    isDeleteDialogOpen.value = false
+    expenseToDelete.value = null
+    showSuccess('Ausgabe wurde gelöscht.')
+    await loadTransactions()
+  } catch (error) {
+    showError('Fehler beim Löschen: ' + (error instanceof Error ? error.message : String(error)))
+  }
+}
+
 const columns: Column[] = [
   { key: 'date', label: 'Datum' },
   { key: 'description', label: 'Beschreibung' },
   { key: 'category', label: 'Kategorie / Projekt' },
   { key: 'amount', label: 'Betrag', align: 'right' },
   { key: 'receipt', label: 'Beleg', align: 'center' },
+  { key: 'actions', label: '', align: 'right' },
 ]
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 pb-20 max-w-6xl mx-auto space-y-6">
-    <div class="rounded-xl border border-border-subtle bg-bg-surface p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <p class="text-xs uppercase tracking-[0.14em] text-text-muted">Primärbereich</p>
-        <h1 class="mt-1 text-2xl font-semibold text-text-primary">Ausgaben</h1>
-        <p class="text-sm text-text-secondary mt-2">
-          Erfassung und Kontrolle aller Ausgaben für {{ activeYear }}.
-        </p>
-      </div>
-      <Button variant="primary" class="md:min-w-[220px]" @click="openCreateExpense">
-        <Plus class="w-4 h-4" aria-hidden="true" />
-        Neue Ausgabe
-      </Button>
+  <div class="h-full flex flex-col p-6 pb-20 max-w-6xl mx-auto space-y-5">
+    <PageHeader
+      title="Ausgaben"
+      :subtitle="`Betriebliche Kosten und Belege — ${activeYear}`"
+    >
+      <template #actions>
+        <Button variant="primary" class="md:min-w-[220px]" @click="openCreateExpense">
+          <PhPlus :size="16" aria-hidden="true" />
+          Neue Ausgabe
+        </Button>
+      </template>
+    </PageHeader>
+
+    <!-- Search -->
+    <div class="relative">
+      <PhMagnifyingGlass
+        :size="15"
+        class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+        aria-hidden="true"
+      />
+      <input
+        v-model="filterSearch"
+        type="text"
+        placeholder="Ausgaben suchen — Beschreibung oder Notizen…"
+        class="h-9 w-full rounded-lg pl-9 pr-9 text-sm bg-bg-surface border border-border focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent placeholder:text-text-muted transition-colors text-text-primary"
+      />
+      <button
+        v-if="filterSearch"
+        @click="filterSearch = ''"
+        class="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors"
+        aria-label="Suche löschen"
+      >
+        <PhX :size="14" />
+      </button>
     </div>
 
-    <div class="rounded-lg border border-border-subtle bg-bg-surface p-3 flex flex-wrap items-center gap-3">
-      <div class="relative flex-1 min-w-[220px]">
-        <Search
-          class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
-          aria-hidden="true"
-        />
-        <input
-          v-model="filterSearch"
-          type="text"
-          placeholder="Ausgaben suchen…"
-          class="h-9 w-full rounded-md pl-9 pr-3 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 placeholder:text-text-muted"
-        />
-      </div>
-
-      <Select v-model="filterCategory" class="w-40">
-        <option value="">Alle Kategorien</option>
-        <option v-for="cat in categories" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
-      </Select>
-
-      <Select v-model="filterAccount" class="w-40">
-        <option value="">Alle Konten</option>
-        <option v-for="acc in accounts" :key="acc.name" :value="acc.name">{{ acc.name }}</option>
-      </Select>
-
-      <Select v-model="filterProject" class="w-40">
-        <option value="">Alle Projekte</option>
-        <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
-      </Select>
-
-      <label
-        class="flex items-center gap-2 cursor-pointer text-sm text-text-secondary hover:text-text-primary transition-colors duration-100 select-none"
+    <!-- Compact secondary filters -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <select
+        v-model="filterCategory"
+        class="filter-select"
+        :class="filterCategory ? 'filter-select--active' : ''"
+        aria-label="Nach Kategorie filtern"
       >
-        <input
-          type="checkbox"
-          v-model="filterHasReceipt"
-          class="rounded border-[var(--input-border)] text-accent focus:ring-accent"
-        />
-        Nur mit Beleg
-      </label>
+        <option value="">Kategorie</option>
+        <option v-for="cat in categories" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
+      </select>
 
-      <Button v-if="hasFilters" variant="ghost" size="sm" @click="resetFilters">Zurücksetzen</Button>
+      <select
+        v-model="filterAccount"
+        class="filter-select"
+        :class="filterAccount ? 'filter-select--active' : ''"
+        aria-label="Nach Konto filtern"
+      >
+        <option value="">Konto</option>
+        <option v-for="acc in accounts" :key="acc.name" :value="acc.name">{{ acc.name }}</option>
+      </select>
+
+      <select
+        v-model="filterProject"
+        class="filter-select"
+        :class="filterProject ? 'filter-select--active' : ''"
+        aria-label="Nach Projekt filtern"
+      >
+        <option value="">Projekt</option>
+        <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
+      </select>
+
+      <button
+        @click="filterHasReceipt = !filterHasReceipt"
+        class="filter-toggle"
+        :class="filterHasReceipt ? 'filter-toggle--active' : ''"
+        aria-label="Nur Buchungen mit Beleg anzeigen"
+      >
+        <PhPaperclip :size="13" aria-hidden="true" />
+        Mit Beleg
+      </button>
+
+      <button
+        v-if="hasFilters"
+        @click="resetFilters"
+        class="flex items-center gap-1 h-8 px-2.5 text-sm rounded-lg text-text-muted hover:text-text-primary transition-colors"
+        aria-label="Filter zurücksetzen"
+      >
+        <PhX :size="13" aria-hidden="true" />
+        Zurücksetzen
+      </button>
     </div>
 
     <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col">
       <EmptyState
         v-if="!loading && expenses.length === 0"
-        :icon="Wallet"
+        :icon="PhWallet"
         title="Keine Ausgaben vorhanden"
         :description="`Für ${activeYear} wurden noch keine Ausgaben erfasst.`"
       >
         <Button variant="primary" @click="openCreateExpense">
-          <Plus class="w-4 h-4" aria-hidden="true" />
+          <PhPlus :size="16" aria-hidden="true" />
           Erste Ausgabe erfassen
         </Button>
       </EmptyState>
 
       <EmptyState
         v-else-if="!loading && filteredExpenses.length === 0"
-        :icon="Search"
+        :icon="PhMagnifyingGlass"
         title="Keine Treffer"
         description="Die Filter liefern aktuell keine Ausgaben."
       >
@@ -195,7 +258,6 @@ const columns: Column[] = [
           :loading="loading"
           row-key="id"
           empty-text="Keine Ausgaben vorhanden."
-          @row-click="openEditExpense"
         >
           <template #cell-date="{ row }">
             <span class="text-sm text-text-secondary tabular-nums whitespace-nowrap">
@@ -215,9 +277,10 @@ const columns: Column[] = [
           </template>
 
           <template #cell-category="{ row }">
-            <div class="flex flex-col gap-1">
-              <span class="text-sm text-text-primary">{{ (row.category_name as string) || '—' }}</span>
+            <div class="flex flex-wrap items-center gap-1">
+              <Badge v-if="row.category_name" variant="neutral">{{ row.category_name as string }}</Badge>
               <Badge v-if="row._projectName" variant="info">{{ row._projectName as string }}</Badge>
+              <span v-if="!row.category_name && !row._projectName" class="text-sm text-text-muted">—</span>
             </div>
           </template>
 
@@ -236,19 +299,114 @@ const columns: Column[] = [
           </template>
 
           <template #cell-receipt="{ row }">
-            <button
+            <IconButton
               v-if="row.file_path"
-              class="p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              title="Beleg öffnen"
+              :icon="PhPaperclip"
+              label="Beleg öffnen"
               @click.stop="openReceipt(row.file_path as string)"
-              :aria-label="`Beleg öffnen: ${row.file_path as string}`"
-            >
-              <FileText class="w-4 h-4" aria-hidden="true" />
-            </button>
+            />
             <span v-else class="text-text-muted">—</span>
+          </template>
+
+          <template #cell-actions="{ row }">
+            <div class="flex items-center gap-1 justify-end">
+              <IconButton
+                :icon="PhPencil"
+                label="Bearbeiten"
+                @click.stop="openEditExpense(row)"
+              />
+              <IconButton
+                :icon="PhTrash"
+                label="Löschen"
+                variant="danger"
+                @click.stop="confirmDelete(row.id as number)"
+              />
+            </div>
           </template>
         </DataTable>
       </div>
     </div>
+
+    <!-- Delete Confirmation Dialog -->
+    <Modal
+      :open="isDeleteDialogOpen"
+      title="Ausgabe löschen?"
+      size="sm"
+      @close="isDeleteDialogOpen = false"
+    >
+      <template #body>
+        <p class="text-sm text-text-secondary leading-relaxed">
+          Möchtest du diese Ausgabe wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.
+        </p>
+      </template>
+      <template #footer>
+        <Button variant="ghost" @click="isDeleteDialogOpen = false">Abbrechen</Button>
+        <Button variant="danger" @click="deleteExpense">Löschen</Button>
+      </template>
+    </Modal>
   </div>
 </template>
+
+<style scoped>
+.filter-select {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  font-size: 0.8125rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b6b6b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right 6px center;
+  background-repeat: no-repeat;
+  background-size: 14px;
+  transition: border-color 0.1s, color 0.1s, background-color 0.1s;
+  outline: none;
+}
+
+.filter-select:hover {
+  border-color: var(--border-strong, var(--border));
+  color: var(--text-primary);
+}
+
+.filter-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.filter-select--active {
+  border-color: var(--accent);
+  background-color: var(--accent-bg);
+  color: var(--accent);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%235271ff' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+}
+
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.1s, color 0.1s, background-color 0.1s;
+  white-space: nowrap;
+}
+
+.filter-toggle:hover {
+  border-color: var(--border-strong, var(--border));
+  color: var(--text-primary);
+}
+
+.filter-toggle--active {
+  border-color: var(--accent);
+  background-color: var(--accent-bg);
+  color: var(--accent);
+}
+</style>

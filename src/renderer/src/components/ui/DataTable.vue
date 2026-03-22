@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-vue-next'
+import { PhCaretUp, PhCaretDown, PhCaretUpDown } from '@phosphor-icons/vue'
 
 export interface Column {
   key: string
@@ -71,19 +71,22 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
             <span class="inline-flex items-center gap-1">
               {{ col.label }}
               <template v-if="col.sortable">
-                <ChevronUp
+                <PhCaretUp
                   v-if="sortKey === col.key && sortDir === 'asc'"
-                  class="w-3 h-3 text-accent"
+                  :size="12"
+                  class="text-accent"
                   aria-hidden="true"
                 />
-                <ChevronDown
+                <PhCaretDown
                   v-else-if="sortKey === col.key && sortDir === 'desc'"
-                  class="w-3 h-3 text-accent"
+                  :size="12"
+                  class="text-accent"
                   aria-hidden="true"
                 />
-                <ChevronsUpDown
+                <PhCaretUpDown
                   v-else
-                  class="w-3 h-3 opacity-40"
+                  :size="12"
+                  class="opacity-40"
                   aria-hidden="true"
                 />
               </template>

@@ -11,6 +11,7 @@ import { formatDateTime } from '../../lib/formatters'
 import Tabs from '../../components/ui/Tabs.vue'
 import Badge from '../../components/ui/Badge.vue'
 import Button from '../../components/ui/button/Button.vue'
+import PageHeader from '../../components/PageHeader.vue'
 import IncomeTab from './IncomeTab.vue'
 import ExpensesTab from './ExpensesTab.vue'
 import type { CategoryBreakdownRow } from './ExpensesTab.vue'
@@ -400,14 +401,12 @@ watch(computedReceivablesCurrent, (next) => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 pb-20 max-w-7xl mx-auto space-y-6">
-    <!-- Header -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold text-text-primary">Jahresabschluss {{ activeYear }}</h1>
-        <p class="text-sm text-text-secondary mt-1">Steuerlogik nach Formular 14 Sektion B</p>
-      </div>
-      <div class="flex items-center gap-3">
+  <div class="h-full flex flex-col p-6 pb-20 max-w-7xl mx-auto space-y-5">
+    <PageHeader
+      :title="`Jahresabschluss ${activeYear}`"
+      subtitle="Gewinn- und Verlustrechnung — Grundlage für Formular 14 (Steuererklärung Selbständige)."
+    >
+      <template #actions>
         <Button
           variant="secondary"
           :disabled="exportingPdf || loading"
@@ -432,8 +431,8 @@ watch(computedReceivablesCurrent, (next) => {
             {{ formatDateTime(currentSnapshot.finalized_at) }}
           </p>
         </div>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <!-- First-year setup banner -->
     <div

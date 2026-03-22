@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { Plus, Search, FolderOpen } from 'lucide-vue-next'
+import { PhPlus, PhMagnifyingGlass, PhFolderOpen, PhPencil, PhTrash } from '@phosphor-icons/vue'
 import Button from '../components/ui/button/Button.vue'
+import IconButton from '../components/ui/IconButton.vue'
 import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
 import Modal from '../components/ui/Modal.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import PageHeader from '../components/PageHeader.vue'
 import { useFeedback } from '../composables/useFeedback'
 import type { Project } from '../../../shared/types'
 
@@ -116,21 +118,21 @@ const deleteProject = async () => {
 
 <template>
   <div class="h-full flex flex-col p-8 pb-20 max-w-5xl mx-auto space-y-6">
-    <!-- Header -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold text-text-primary">Projekte</h1>
-        <p class="text-sm text-text-secondary mt-1">Organisiere deine Ausgaben und Rechnungen nach Projekten.</p>
-      </div>
-      <Button @click="openCreateDialog">
-        <Plus class="w-4 h-4" aria-hidden="true" />
-        Projekt hinzufügen
-      </Button>
-    </div>
+    <PageHeader
+      title="Projekte"
+      subtitle="Gruppiere Ausgaben und Rechnungen nach Projekten für eine bessere Übersicht."
+    >
+      <template #actions>
+        <Button @click="openCreateDialog">
+          <PhPlus :size="16" aria-hidden="true" />
+          Projekt hinzufügen
+        </Button>
+      </template>
+    </PageHeader>
 
     <!-- Search -->
     <div class="relative max-w-sm">
-      <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none" aria-hidden="true" />
+      <PhMagnifyingGlass :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" aria-hidden="true" />
       <Input
         v-model="searchQuery"
         type="text"
@@ -150,12 +152,12 @@ const deleteProject = async () => {
       <!-- Empty state -->
       <EmptyState
         v-if="!isLoading && projects.length === 0"
-        :icon="FolderOpen"
+        :icon="PhFolderOpen"
         title="Keine Projekte vorhanden"
         description="Füge dein erstes Projekt hinzu."
       >
         <Button @click="openCreateDialog">
-          <Plus class="w-4 h-4" />
+          <PhPlus :size="16" />
           Projekt hinzufügen
         </Button>
       </EmptyState>
@@ -191,24 +193,8 @@ const deleteProject = async () => {
               </td>
               <td class="px-4 py-3 text-right">
                 <div class="inline-flex items-center gap-1">
-                  <button
-                    @click="openEditDialog(project)"
-                    class="p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-label="Projekt bearbeiten"
-                  >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                  </button>
-                  <button
-                    @click="confirmDelete(project.id)"
-                    class="p-1.5 rounded text-text-muted hover:text-danger hover:bg-danger-bg transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    aria-label="Projekt archivieren"
-                  >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
+                  <IconButton :icon="PhPencil" label="Projekt bearbeiten" @click="openEditDialog(project)" />
+                  <IconButton :icon="PhTrash" label="Projekt archivieren" variant="danger" @click="confirmDelete(project.id)" />
                 </div>
               </td>
             </tr>

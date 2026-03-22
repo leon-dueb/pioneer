@@ -55,6 +55,8 @@ declare global {
           dbConnected: boolean
           status: 'connected' | 'disconnected'
           lastCheckTime: string
+          lastBackupDate: string | null
+          backupCount: number
         }>
       }
       customers: {
@@ -127,6 +129,8 @@ declare global {
         update: (id: number, data: Partial<Asset>) => Promise<Asset>
         softDelete: (id: number) => Promise<void>
         sell: (id: number, date: string, price: number) => Promise<Asset>
+        saveFile: (base64: string, year: number, formatStr: string) => Promise<string>
+        openFile: (relativePath: string) => Promise<void>
       }
       yearEnd: {
         get: (year: number) => Promise<YearEndSnapshot | null>

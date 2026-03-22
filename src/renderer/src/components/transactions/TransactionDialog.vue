@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, computed, onBeforeUnmount } from 'vue'
-import { FileText } from 'lucide-vue-next'
+import { PhFile, PhArrowsClockwise } from '@phosphor-icons/vue'
 import type { Settings, Category, Project, Transaction } from '../../../../shared/types'
 import Input from '../ui/input/Input.vue'
 import Button from '../ui/button/Button.vue'
@@ -9,6 +9,34 @@ import InputField from '../ui/InputField.vue'
 import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
 import DropZone from '../ui/DropZone.vue'
+
+const TYPE_META = [
+  {
+    value: 'expense' as const,
+    label: 'Ausgabe',
+    description: 'Betriebliche Kosten wie Miete, Software, Lizenzen — steuerlich abziehbar.',
+  },
+  {
+    value: 'income' as const,
+    label: 'Einnahme',
+    description: 'Zahlungseingang für eine erbrachte Leistung oder Rechnung.',
+  },
+  {
+    value: 'capital_expenditure' as const,
+    label: 'Investition',
+    description: 'Anschaffung über CHF 1\'000 (Laptop, Gerät) — wird über mehrere Jahre abgeschrieben, nicht sofort abgezogen.',
+  },
+  {
+    value: 'private_einlage' as const,
+    label: 'Privateinlage',
+    description: 'Eigenes Geld ins Geschäft einlegen — z.B. Startkapital oder Überbrückung. Steuerlich neutral.',
+  },
+  {
+    value: 'private_entnahme' as const,
+    label: 'Privatentnahme',
+    description: 'Geld aus dem Geschäft entnehmen — z.B. als Lohn oder Auszahlung. Steuerlich neutral.',
+  },
+]
 
 const props = defineProps<{
   transaction: Partial<Transaction> | null
@@ -45,6 +73,15 @@ const filePreviewUrl = ref<string | null>(null)
 const pdfPreviewExpanded = ref(false)
 const receiptNumberPreview = ref<number | null>(null)
 
+const currentTypeMeta = computed(
+  () => TYPE_META.find((t) => t.value === form.value.type) ?? TYPE_META[0]
+)
+
+const isEditing = computed(() => !!props.transaction?.id)
+const isIncomeOrExpense = computed(
+  () => form.value.type === 'expense' || form.value.type === 'income'
+)
+
 watch(
   () => props.transaction,
   (newVal) => {
@@ -75,26 +112,20 @@ watch(
   { immediate: true }
 )
 
-watch(
-  selectedFile,
-  async (file) => {
-    if (filePreviewUrl.value) {
-      URL.revokeObjectURL(filePreviewUrl.value)
-      filePreviewUrl.value = null
-    }
-
-    if (file) {
-      pdfPreviewExpanded.value = false
-      filePreviewUrl.value = URL.createObjectURL(file)
-      receiptNumberPreview.value = await window.api.transactions.getNextReceiptNumber(props.activeYear)
-      if (!isOCRScanning.value) {
-        void runOCR(true)
-      }
-    } else {
-      receiptNumberPreview.value = null
-    }
+watch(selectedFile, async (file) => {
+  if (filePreviewUrl.value) {
+    URL.revokeObjectURL(filePreviewUrl.value)
+    filePreviewUrl.value = null
   }
-)
+  if (file) {
+    pdfPreviewExpanded.value = false
+    filePreviewUrl.value = URL.createObjectURL(file)
+    receiptNumberPreview.value = await window.api.transactions.getNextReceiptNumber(props.activeYear)
+    // No auto-OCR — user clicks "Analysieren" manually
+  } else {
+    receiptNumberPreview.value = null
+  }
+})
 
 onBeforeUnmount(() => {
   if (filePreviewUrl.value) {
@@ -102,10 +133,32 @@ onBeforeUnmount(() => {
   }
 })
 
-const isExpense = computed(() => form.value.type === 'expense')
-const isIncomeOrExpense = computed(
-  () => form.value.type === 'expense' || form.value.type === 'income'
-)
+const setType = (type: string) => {
+  form.value.type = type as Transaction['type']
+  if (type !== 'expense') {
+    form.value.business_use_percent = 100
+    selectedFile.value = null
+    ocrSuggestion.value = null
+    ocrError.value = null
+    ocrInfo.value = null
+  }
+  if (type !== 'expense' && type !== 'income') {
+    form.value.category_name = null
+    form.value.is_deductible = 1
+  }
+}
+
+const canSave = computed(() => {
+  const amount = Number(form.value.amount)
+  if (!amount || amount <= 0) return false
+  if (form.value.type === 'expense') {
+    return !!(form.value.description?.trim() && form.value.category_name?.trim())
+  }
+  if (form.value.type === 'income' || form.value.type === 'capital_expenditure') {
+    return !!form.value.description?.trim()
+  }
+  return true // private types only require amount
+})
 
 const previewMime = computed(() => selectedFile.value?.type || '')
 const isPdfPreview = computed(() => previewMime.value === 'application/pdf')
@@ -155,10 +208,8 @@ const findSuggestedCategory = (suggestion: string | null): string | null => {
   if (!suggestion) return null
   const normalized = suggestion.trim().toLowerCase()
   if (!normalized) return null
-
   const exact = props.categories.find((item) => item.name.trim().toLowerCase() === normalized)
   if (exact) return exact.name
-
   const fuzzy = props.categories.find((item) => {
     const candidate = item.name.trim().toLowerCase()
     return candidate.includes(normalized) || normalized.includes(candidate)
@@ -166,34 +217,23 @@ const findSuggestedCategory = (suggestion: string | null): string | null => {
   return fuzzy?.name || null
 }
 
-const togglePdfPreviewSize = () => {
-  pdfPreviewExpanded.value = !pdfPreviewExpanded.value
-}
-
-const openPreviewInWindow = () => {
-  if (!filePreviewUrl.value) return
-  window.open(filePreviewUrl.value, '_blank')
-}
-
-watch(
-  () => form.value.account_name,
-  (newAccount) => {
-    const account = props.accounts.find((a) => a.name === newAccount)
-    if (account) {
-      form.value.account_type = account.type
-    }
+const applyOCRSuggestion = () => {
+  if (!ocrSuggestion.value) return
+  if (ocrSuggestion.value.date) form.value.date = ocrSuggestion.value.date
+  if (ocrSuggestion.value.amount !== null) form.value.amount = ocrSuggestion.value.amount
+  const bestDescription = ocrSuggestion.value.description || ocrSuggestion.value.vendor
+  if (bestDescription) form.value.description = bestDescription
+  const mappedCategory = findSuggestedCategory(ocrSuggestion.value.category_suggestion)
+  if (mappedCategory) form.value.category_name = mappedCategory
+  form.value.ocr_raw = ocrSuggestion.value.rawResponse
+  if (ocrSuggestion.value.foreignCurrency) {
+    ocrInfo.value = `Fremdwährung erkannt (${ocrSuggestion.value.currency || 'N/A'}). Bitte CHF-Betrag manuell prüfen.`
+  } else {
+    ocrInfo.value = mappedCategory
+      ? `OCR übernommen: Beschreibung und Kategorie „${mappedCategory}" gesetzt.`
+      : 'OCR übernommen: Beschreibung und Betrag aktualisiert.'
   }
-)
-
-watch(
-  () => form.value.category_name,
-  (newCat) => {
-    if (newCat) {
-      const cat = props.categories.find((c) => c.name === newCat)
-      form.value.is_deductible = cat?.is_deductible ? 1 : 0
-    }
-  }
-)
+}
 
 const fileToBase64 = async (file: File): Promise<string> => {
   return await new Promise<string>((resolve, reject) => {
@@ -216,35 +256,15 @@ const fileToBase64 = async (file: File): Promise<string> => {
   })
 }
 
-const applyOCRSuggestion = () => {
-  if (!ocrSuggestion.value) return
-  if (ocrSuggestion.value.date) form.value.date = ocrSuggestion.value.date
-  if (ocrSuggestion.value.amount !== null) form.value.amount = ocrSuggestion.value.amount
-  const bestDescription = ocrSuggestion.value.description || ocrSuggestion.value.vendor
-  if (bestDescription) form.value.description = bestDescription
-  const mappedCategory = findSuggestedCategory(ocrSuggestion.value.category_suggestion)
-  if (mappedCategory) form.value.category_name = mappedCategory
-  form.value.ocr_raw = ocrSuggestion.value.rawResponse
-  if (ocrSuggestion.value.foreignCurrency) {
-    ocrInfo.value = `Fremdwährung erkannt (${ocrSuggestion.value.currency || 'N/A'}). Bitte CHF-Betrag manuell prüfen.`
-  } else {
-    ocrInfo.value = mappedCategory
-      ? `OCR übernommen: Beschreibung und Kategorie „${mappedCategory}“ gesetzt.`
-      : 'OCR übernommen: Beschreibung und Betrag aktualisiert.'
-  }
-}
-
 const runOCR = async (isAuto = false) => {
   if (!selectedFile.value && !form.value.file_path) {
-    ocrError.value = 'Bitte zuerst einen Beleg auswaehlen oder einen vorhandenen Beleg speichern.'
+    ocrError.value = 'Bitte zuerst einen Beleg auswählen.'
     return
   }
-
   ocrError.value = null
   ocrInfo.value = null
   ocrSuggestion.value = null
   isOCRScanning.value = true
-
   try {
     let result
     const selected = selectedFile.value
@@ -254,8 +274,6 @@ const runOCR = async (isAuto = false) => {
     const categoryOptions = props.categories.map((item) => item.name)
 
     if (localPath && selected) {
-      // Unsaved local files may be outside the accounting folder.
-      // Use buffer OCR to keep the main-process path trust boundary strict.
       const base64 = await fileToBase64(selected)
       result = await window.api.ocr.scanReceiptBuffer({
         base64,
@@ -288,6 +306,30 @@ const runOCR = async (isAuto = false) => {
   } finally {
     isOCRScanning.value = false
   }
+}
+
+watch(
+  () => form.value.account_name,
+  (newAccount) => {
+    const account = props.accounts.find((a) => a.name === newAccount)
+    if (account) {
+      form.value.account_type = account.type
+    }
+  }
+)
+
+watch(
+  () => form.value.category_name,
+  (newCat) => {
+    if (newCat) {
+      const cat = props.categories.find((c) => c.name === newCat)
+      form.value.is_deductible = cat?.is_deductible ? 1 : 0
+    }
+  }
+)
+
+const openPreviewWindow = () => {
+  if (filePreviewUrl.value) window.open(filePreviewUrl.value, '_blank')
 }
 
 const save = async () => {
@@ -324,44 +366,66 @@ const save = async () => {
 <template>
   <Modal
     :open="true"
-    :title="props.transaction?.id ? 'Buchung bearbeiten' : 'Neue Buchung erfassen'"
+    :title="isEditing ? 'Buchung bearbeiten' : 'Buchung erfassen'"
     size="lg"
     @close="emit('close')"
   >
     <template #body>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Type tabs — full bleed across modal body -->
+      <div class="-mx-6 -mt-5 mb-5 border-b border-border overflow-x-auto">
+        <div class="flex">
+          <button
+            v-for="tab in TYPE_META"
+            :key="tab.value"
+            type="button"
+            @click="setType(tab.value)"
+            class="flex-shrink-0 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap"
+            :class="
+              form.type === tab.value
+                ? 'border-accent text-accent'
+                : 'border-transparent text-text-secondary hover:text-text-primary'
+            "
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Type description -->
+      <p class="mb-5 text-sm text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-3.5 py-2.5 leading-relaxed">
+        {{ currentTypeMeta.description }}
+      </p>
+
+      <!-- ===== EXPENSE form ===== -->
+      <div v-if="form.type === 'expense'" class="grid grid-cols-2 gap-6">
         <!-- Left column -->
         <div class="space-y-4">
-          <InputField label="Buchungstyp">
-            <Select v-model="form.type" data-autofocus>
-              <option value="income">Einnahme</option>
-              <option value="expense">Ausgabe</option>
-              <option value="capital_expenditure">Investition (Anlagevermögen)</option>
-              <option value="private_einlage">Privateinlage</option>
-              <option value="private_entnahme">Privatentnahme</option>
-            </Select>
-          </InputField>
-
-          <div class="grid grid-cols-2 gap-4">
+          <div class="grid grid-cols-2 gap-3">
             <InputField label="Datum">
               <Input type="date" v-model="form.date" required class="w-full" />
             </InputField>
             <InputField label="Betrag (CHF)">
-              <Input type="number" step="0.05" min="0" v-model="form.amount" required class="w-full" />
+              <Input
+                type="number"
+                step="0.05"
+                min="0"
+                v-model="form.amount"
+                data-autofocus
+                class="w-full"
+              />
             </InputField>
           </div>
 
           <InputField
-            v-if="isExpense"
             label="Geschäftlicher Anteil (%)"
-            hint="Nur der geschäftliche Teil wird berücksichtigt."
+            hint="Nur der geschäftliche Teil ist steuerlich abziehbar."
           >
             <Input type="number" min="1" max="100" v-model="form.business_use_percent" class="w-full" />
           </InputField>
 
-          <InputField v-if="isIncomeOrExpense" label="Kategorie">
+          <InputField label="Kategorie">
             <Select v-model="form.category_name">
-              <option disabled value="">Kategorie wählen…</option>
+              <option value="" disabled>Kategorie wählen…</option>
               <option v-for="cat in props.categories" :key="cat.name" :value="cat.name">
                 {{ cat.name }}
               </option>
@@ -396,74 +460,93 @@ const save = async () => {
             <Input
               type="text"
               v-model="form.description"
-              required
               placeholder="Digitec Galaxus AG"
               class="w-full"
             />
           </InputField>
 
-          <InputField label="Interne Notizen">
+          <InputField label="Notizen (optional)">
             <Textarea v-model="form.notes" placeholder="Zusätzliche Infos…" rows="2" />
           </InputField>
 
-          <!-- Receipt upload -->
           <InputField label="Beleg / Quittung">
-            <!-- Existing saved receipt indicator -->
             <div
               v-if="form.file_path && !selectedFile"
               class="mb-2 flex items-center gap-2 px-3 py-2 rounded-md bg-bg-hover text-sm text-text-secondary"
             >
-              <FileText class="w-4 h-4 shrink-0 text-text-muted" aria-hidden="true" />
+              <PhFile :size="15" class="shrink-0 text-text-muted" aria-hidden="true" />
               <span class="truncate flex-1">{{ form.file_path.split('/').pop() }}</span>
               <span class="text-xs text-text-muted shrink-0">gespeichert</span>
             </div>
             <DropZone v-model="selectedFile" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" />
           </InputField>
 
+          <!-- Planned receipt path -->
           <div
             v-if="plannedReceiptPath"
             class="rounded-md border border-border-subtle bg-bg px-3 py-2 text-sm"
           >
-            <div class="text-xs uppercase tracking-wide text-text-muted">Speicherort beim Speichern</div>
-            <div class="mt-1 font-medium text-text-primary break-all">{{ plannedReceiptPath }}</div>
+            <div class="text-xs text-text-muted mb-0.5">Speicherort</div>
+            <div class="font-medium text-text-primary break-all text-xs">{{ plannedReceiptPath }}</div>
           </div>
 
+          <!-- OCR button (manual trigger only) -->
+          <Button
+            v-if="(selectedFile || form.file_path) && !isOCRScanning"
+            variant="secondary"
+            type="button"
+            @click="runOCR(false)"
+            class="w-full justify-center"
+          >
+            <PhArrowsClockwise :size="15" class="mr-1.5" />
+            {{ ocrSuggestion ? 'Neu analysieren' : 'Beleg analysieren (OCR)' }}
+          </Button>
+          <Button
+            v-else-if="isOCRScanning"
+            variant="secondary"
+            type="button"
+            disabled
+            class="w-full justify-center"
+          >
+            <PhArrowsClockwise :size="15" class="mr-1.5 animate-spin" />
+            Analysiere…
+          </Button>
+
+          <!-- File preview -->
           <div
             v-if="selectedFile && filePreviewUrl"
             class="rounded-md border border-border-subtle bg-bg-elevated p-3 space-y-2"
           >
-            <div class="text-xs font-semibold text-text-secondary uppercase tracking-wider">
-              Beleg-Vorschau
-            </div>
-            <div class="text-xs text-text-muted">
-              {{ selectedFile.name }}
-            </div>
-            <div class="flex items-center justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" @click="togglePdfPreviewSize">
-                {{ pdfPreviewExpanded ? 'Kompakter' : 'Größer' }}
-              </Button>
-              <Button type="button" variant="ghost" size="sm" @click="openPreviewInWindow">
-                Neues Fenster
-              </Button>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-text-secondary">{{ selectedFile.name }}</span>
+              <div class="flex items-center gap-2">
+                <Button type="button" variant="ghost" size="sm" @click="pdfPreviewExpanded = !pdfPreviewExpanded">
+                  {{ pdfPreviewExpanded ? 'Kleiner' : 'Größer' }}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" @click="openPreviewWindow">
+                  Neues Fenster
+                </Button>
+              </div>
             </div>
             <iframe
               v-if="isPdfPreview"
               :src="pdfPreviewSrc || filePreviewUrl"
-              class="w-full rounded border border-border-subtle bg-white"
-              :class="pdfPreviewExpanded ? 'h-[78vh]' : 'h-[60vh]'"
+              class="w-full rounded border border-border-subtle bg-white transition-all"
+              :class="pdfPreviewExpanded ? 'h-[65vh]' : 'h-[35vh]'"
               title="PDF Vorschau"
             />
             <img
               v-else-if="isImagePreview"
               :src="filePreviewUrl"
               alt="Beleg Vorschau"
-              class="w-full max-h-56 object-contain rounded border border-border-subtle bg-white"
+              class="w-full max-h-48 object-contain rounded border border-border-subtle bg-white"
             />
             <p v-else class="text-xs text-text-muted">
-              Für diesen Dateityp ist keine Inline-Vorschau verfügbar.
+              Keine Inline-Vorschau für diesen Dateityp verfügbar.
             </p>
           </div>
 
+          <!-- OCR error -->
           <div
             v-if="ocrError"
             class="rounded-md border border-danger bg-danger-bg px-3 py-2 text-sm text-danger"
@@ -471,6 +554,7 @@ const save = async () => {
             {{ ocrError }}
           </div>
 
+          <!-- OCR info (no suggestion) -->
           <div
             v-if="ocrInfo && !ocrSuggestion"
             class="rounded-md border border-[var(--info)] bg-info-bg px-3 py-2 text-sm text-info"
@@ -478,6 +562,7 @@ const save = async () => {
             {{ ocrInfo }}
           </div>
 
+          <!-- OCR suggestion -->
           <div
             v-if="ocrSuggestion"
             class="rounded-md border border-border bg-bg-elevated p-3 space-y-3"
@@ -518,35 +603,153 @@ const save = async () => {
               <div class="text-text-primary">{{ ocrSuggestion.currency || '—' }}</div>
             </div>
             <div class="flex justify-end gap-2">
-              <Button type="button" variant="ghost" size="sm" @click="ocrSuggestion = null">
-                Verwerfen
-              </Button>
-              <Button type="button" variant="secondary" size="sm" @click="applyOCRSuggestion">
-                Übernehmen
-              </Button>
+              <Button type="button" variant="ghost" size="sm" @click="ocrSuggestion = null">Verwerfen</Button>
+              <Button type="button" variant="secondary" size="sm" @click="applyOCRSuggestion">Übernehmen</Button>
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- ===== INCOME form ===== -->
+      <div v-else-if="form.type === 'income'" class="grid grid-cols-2 gap-6">
+        <!-- Left column -->
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <InputField label="Datum">
+              <Input type="date" v-model="form.date" data-autofocus class="w-full" />
+            </InputField>
+            <InputField label="Betrag (CHF)">
+              <Input type="number" step="0.05" min="0" v-model="form.amount" class="w-full" />
+            </InputField>
+          </div>
+
+          <InputField label="Kategorie (optional)">
+            <Select v-model="form.category_name">
+              <option value="">Keine Kategorie</option>
+              <option v-for="cat in props.categories" :key="cat.name" :value="cat.name">
+                {{ cat.name }}
+              </option>
+            </Select>
+          </InputField>
+
+          <InputField label="Bankkonto">
+            <Select v-model="form.account_name">
+              <option v-for="acc in props.accounts" :key="acc.name" :value="acc.name">
+                {{ acc.name }} ({{ acc.type === 'business' ? 'Geschäftlich' : 'Privat' }})
+              </option>
+            </Select>
+          </InputField>
+
+          <InputField label="Projekt (optional)">
+            <Select v-model="form.project_id">
+              <option value="">Kein Projekt</option>
+              <option
+                v-for="p in props.projects.filter((p) => !p.is_archived || p.id === form.project_id)"
+                :key="p.id"
+                :value="p.id"
+              >
+                {{ p.name }}
+              </option>
+            </Select>
+          </InputField>
+        </div>
+
+        <!-- Right column -->
+        <div class="space-y-4">
+          <InputField label="Beschreibung">
+            <Input
+              type="text"
+              v-model="form.description"
+              placeholder="Beschreibung der Einnahme"
+              class="w-full"
+            />
+          </InputField>
+          <InputField label="Notizen (optional)">
+            <Textarea v-model="form.notes" rows="4" placeholder="Zusätzliche Infos…" />
+          </InputField>
+        </div>
+      </div>
+
+      <!-- ===== CAPITAL EXPENDITURE form ===== -->
+      <div v-else-if="form.type === 'capital_expenditure'" class="max-w-md mx-auto space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <InputField label="Datum">
+            <Input type="date" v-model="form.date" data-autofocus class="w-full" />
+          </InputField>
+          <InputField label="Betrag (CHF)">
+            <Input type="number" step="0.05" min="0" v-model="form.amount" class="w-full" />
+          </InputField>
+        </div>
+
+        <InputField label="Bankkonto">
+          <Select v-model="form.account_name">
+            <option v-for="acc in props.accounts" :key="acc.name" :value="acc.name">
+              {{ acc.name }} ({{ acc.type === 'business' ? 'Geschäftlich' : 'Privat' }})
+            </option>
+          </Select>
+        </InputField>
+
+        <InputField label="Beschreibung">
+          <Input
+            type="text"
+            v-model="form.description"
+            placeholder="z.B. MacBook Pro M4, Kamera Nikon Z6"
+            class="w-full"
+          />
+        </InputField>
+
+        <InputField label="Notizen (optional)">
+          <Textarea v-model="form.notes" rows="2" placeholder="Zusätzliche Infos…" />
+        </InputField>
+
+        <div class="rounded-lg bg-info-bg border border-[var(--info)] px-3.5 py-3 text-sm text-info leading-relaxed">
+          <strong class="font-medium">Tipp:</strong> Für die jährliche Abschreibungsverfolgung (Buchwert, AfA) diese Anlage zusätzlich in der <strong>Anlagen</strong>-Ansicht erfassen.
+        </div>
+      </div>
+
+      <!-- ===== PRIVATE EINLAGE / ENTNAHME form ===== -->
+      <div v-else class="max-w-sm mx-auto space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <InputField label="Datum">
+            <Input type="date" v-model="form.date" data-autofocus class="w-full" />
+          </InputField>
+          <InputField label="Betrag (CHF)">
+            <Input type="number" step="0.05" min="0" v-model="form.amount" class="w-full" />
+          </InputField>
+        </div>
+
+        <InputField
+          :label="form.type === 'private_einlage' ? 'Geschäftskonto (Einzahlung)' : 'Geschäftskonto (Entnahme)'"
+          :hint="form.type === 'private_einlage'
+            ? 'Dein eigenes Geld fliesst auf dieses Geschäftskonto ein.'
+            : 'Das Geld wird von diesem Geschäftskonto entnommen und geht zu dir privat.'"
+        >
+          <Select v-model="form.account_name">
+            <option v-for="acc in props.accounts" :key="acc.name" :value="acc.name">
+              {{ acc.name }} ({{ acc.type === 'business' ? 'Geschäftlich' : 'Privat' }})
+            </option>
+          </Select>
+        </InputField>
+
+        <InputField label="Notizen (optional)">
+          <Textarea v-model="form.notes" rows="3" placeholder="Zweck oder Anmerkung…" />
+        </InputField>
       </div>
     </template>
 
     <template #footer>
       <Button
-        v-if="props.transaction?.id"
+        v-if="isEditing"
         variant="danger"
         size="sm"
-        @click="emit('save', { action: 'delete', id: props.transaction.id })"
         type="button"
+        @click="emit('save', { action: 'delete', id: props.transaction!.id })"
       >
         Löschen
       </Button>
       <div v-else class="flex-1" />
-      <Button variant="ghost" @click="emit('close')" type="button">Abbrechen</Button>
-      <Button
-        variant="primary"
-        @click="save"
-        :disabled="!form.amount || !form.description || (isIncomeOrExpense && !form.category_name)"
-      >
+      <Button variant="ghost" type="button" @click="emit('close')">Abbrechen</Button>
+      <Button variant="primary" type="button" @click="save" :disabled="!canSave">
         Buchung speichern
       </Button>
     </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatCurrencyWhole } from '../../lib/formatters'
+import HelpTooltip from '../../components/ui/HelpTooltip.vue'
 
 defineProps<{
   requiresFirstYearSetup: boolean
@@ -38,7 +39,10 @@ defineProps<{
     <template v-else>
       <!-- Umsatz -->
       <div class="bg-bg-surface border border-border rounded-lg p-4 space-y-2">
-        <h3 class="text-sm font-semibold text-text-primary">Umsatz (Ziffer 1)</h3>
+        <h3 class="text-sm font-semibold text-text-primary flex items-center gap-1.5">
+          Umsatz (Ziffer 1)
+          <HelpTooltip text="Einnahmen + offene Forderungen Ende Jahr − offene Forderungen Vorjahr. Entspricht dem Rechnungs-Umsatz (Ist-Methode)." />
+        </h3>
         <div class="space-y-1.5">
           <div class="flex justify-between text-sm">
             <span class="text-text-secondary">1c Einnahmen auf Bankkonto</span>
@@ -83,7 +87,10 @@ defineProps<{
             <span class="font-mono tabular-nums text-text-primary">{{ formatCurrencyWhole(deductibleExpensesGross) }}</span>
           </div>
           <div class="flex justify-between text-sm">
-            <span class="text-text-secondary">+ Abschreibungen</span>
+            <span class="text-text-secondary flex items-center gap-1">
+              + Abschreibungen
+              <HelpTooltip text="Lineare Abschreibung auf Anlagevermögen (> CHF 1'000). Volle Jahresabschreibung im Kauf- und Verkaufsjahr, keine Proration." />
+            </span>
             <span class="font-mono tabular-nums text-text-primary">{{ formatCurrencyWhole(depreciationTotal) }}</span>
           </div>
           <div class="flex justify-between text-sm">
@@ -91,7 +98,10 @@ defineProps<{
             <span class="font-mono tabular-nums text-text-primary">{{ formatCurrencyWhole(supplierPayablesDiff) }}</span>
           </div>
           <div class="flex justify-between text-sm">
-            <span class="text-text-secondary">davon Privatanteile (Abzug)</span>
+            <span class="text-text-secondary flex items-center gap-1">
+              davon Privatanteile (Abzug)
+              <HelpTooltip text="Anteil der abzugsfähigen Ausgaben der privat genutzt wurde. Z.B. Autokosten mit 20% Privatanteil. Wird von den Geschäftsausgaben abgezogen." />
+            </span>
             <span class="font-mono tabular-nums text-warning">{{ formatCurrencyWhole(formularPrivatanteileAbzug) }}</span>
           </div>
           <div class="flex justify-between text-sm font-semibold border-t border-border pt-2">
@@ -103,7 +113,10 @@ defineProps<{
 
       <!-- Gewinn -->
       <div class="bg-success-bg border border-success/30 rounded-lg p-4 flex items-center justify-between">
-        <span class="text-base font-semibold text-text-primary">Gewinn (Ziffer 5)</span>
+        <span class="text-base font-semibold text-text-primary flex items-center gap-1.5">
+          Gewinn (Ziffer 5)
+          <HelpTooltip text="Umsatz − Geschäftsausgaben (nach Abzug Privatanteile). Basis für AHV-Beiträge und Steuererklärung Formular 14." />
+        </span>
         <span class="text-xl font-bold text-success font-mono tabular-nums">{{ formatCurrencyWhole(formularGewinn) }}</span>
       </div>
 

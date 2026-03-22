@@ -1,6 +1,7 @@
 import { ipcMain, dialog, BrowserWindow, app } from 'electron'
 import type { OpenDialogOptions } from 'electron'
-import { accessSync, constants } from 'node:fs'
+import { accessSync, constants, readdirSync, existsSync } from 'node:fs'
+import path from 'node:path'
 import {
   getSettingsStore,
   setAccountingFolder,
@@ -249,11 +250,30 @@ export function registerSettingsHandlers(): void {
       }
     })()
 
+    let lastBackupDate: string | null = null
+    let backupCount = 0
+    if (folder) {
+      const backupsDir = path.join(folder, '.app', 'backups')
+      if (existsSync(backupsDir)) {
+        const files = readdirSync(backupsDir)
+          .filter((f) => /^\d{4}-\d{2}-\d{2}_accounting\.db$/.test(f))
+          .sort()
+          .reverse()
+        backupCount = files.length
+        if (files.length > 0) {
+          const match = files[0].match(/^(\d{4}-\d{2}-\d{2})/)
+          lastBackupDate = match ? match[1] : null
+        }
+      }
+    }
+
     return {
       folder,
       dbConnected,
       status: dbConnected ? 'connected' : 'disconnected',
-      lastCheckTime: new Date().toISOString()
+      lastCheckTime: new Date().toISOString(),
+      lastBackupDate,
+      backupCount,
     }
   })
 }

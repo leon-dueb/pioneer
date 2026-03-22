@@ -109,7 +109,11 @@ const api = {
     update: (id: number, data: Partial<Asset>) => ipcRenderer.invoke('assets:update', id, data),
     softDelete: (id: number) => ipcRenderer.invoke('assets:softDelete', id),
     sell: (id: number, date: string, price: number) =>
-      ipcRenderer.invoke('assets:sell', id, date, price)
+      ipcRenderer.invoke('assets:sell', id, date, price),
+    saveFile: (base64: string, year: number, formatStr: string) =>
+      ipcRenderer.invoke('assets:saveFile', base64, year, formatStr),
+    openFile: (relativePath: string) =>
+      ipcRenderer.invoke('assets:openFile', relativePath)
   },
   yearEnd: {
     get: (year: number) => ipcRenderer.invoke('yearEnd:get', year),

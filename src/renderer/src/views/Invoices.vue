@@ -1,65 +1,58 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { Plus, FileText } from 'lucide-vue-next'
-import { useRoute, useRouter } from 'vue-router'
+import {
+  PhPlus,
+  PhReceipt,
+  PhFolderOpen,
+  PhPencil,
+  PhPaperPlaneTilt,
+  PhCurrencyCircleDollar,
+  PhArrowCounterClockwise,
+  PhProhibit,
+  PhTrash,
+  PhMagnifyingGlass,
+} from '@phosphor-icons/vue'
+import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useInvoices } from '../composables/useInvoices'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
-import type { Account, Customer, Invoice, InvoiceItem, Project } from '../../../shared/types'
+import type { Account, Customer, Invoice, Project } from '../../../shared/types'
 import {
   formatCurrency,
   formatDate,
   invoiceStatusLabel,
   invoiceStatusVariant,
 } from '../lib/formatters'
-import InvoiceDialog from '../components/invoices/InvoiceDialog.vue'
-import PaymentDialog from '../components/invoices/PaymentDialog.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import Badge from '../components/ui/Badge.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
-import Select from '../components/ui/Select.vue'
+import PageHeader from '../components/PageHeader.vue'
+import IconButton from '../components/ui/IconButton.vue'
 import type { Column } from '../components/ui/DataTable.vue'
-
-type InvoiceFormItem = {
-  id?: number
-  description: string
-  quantity: number
-  unit: string
-  unit_price: number
-}
 
 const { invoices, loading, load } = useInvoices(activeYear)
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
-const route = useRoute()
 const router = useRouter()
 
 const customers = ref<Customer[]>([])
 const accounts = ref<Account[]>([])
 const projects = ref<Project[]>([])
 
-const filterStatus = ref<string>('')
+const activeFilter = ref<string>('all')
 const searchQuery = ref('')
-
-const isDialogOpen = ref(false)
-const editingInvoice = ref<Invoice | null>(null)
-const editingItems = ref<InvoiceItem[]>([])
-
-const isPaymentDialogOpen = ref(false)
-const payingInvoice = ref<Invoice | null>(null)
-const preview = ref<{ invoiceNumber: string; dataUrl: string } | null>(null)
 
 const customerMap = computed(() => {
   const map = new Map<number, Customer>()
-  for (const customer of customers.value) map.set(customer.id, customer)
+  for (const c of customers.value) map.set(c.id, c)
   return map
 })
 
 const projectMap = computed(() => {
   const map = new Map<string, Project>()
-  for (const project of projects.value) map.set(project.id, project)
+  for (const p of projects.value) map.set(p.id, p)
   return map
 })
 
@@ -76,24 +69,54 @@ const filteredInvoices = computed(() => {
       invoice.status === 'sent' && invoice.due_date && invoice.due_date < today
         ? 'overdue'
         : invoice.status
-    if (filterStatus.value && effectiveStatus !== filterStatus.value) return false
+
+    if (activeFilter.value === 'open') {
+      if (effectiveStatus !== 'sent' && effectiveStatus !== 'overdue') return false
+    } else if (activeFilter.value === 'overdue') {
+      if (effectiveStatus !== 'overdue') return false
+    } else if (activeFilter.value === 'paid') {
+      if (effectiveStatus !== 'paid') return false
+    } else if (activeFilter.value === 'draft') {
+      if (effectiveStatus !== 'draft') return false
+    }
+
     if (!searchQuery.value) return true
     const query = searchQuery.value.toLowerCase()
     const customerName = customerMap.value.get(invoice.customer_id)?.name.toLowerCase() || ''
-    const invoiceNumber = invoice.number.toLowerCase()
-    const notes = invoice.notes?.toLowerCase() || ''
-    return customerName.includes(query) || invoiceNumber.includes(query) || notes.includes(query)
+    return (
+      customerName.includes(query) ||
+      invoice.number.toLowerCase().includes(query) ||
+      (invoice.notes?.toLowerCase() || '').includes(query)
+    )
   })
 })
+
+const tabCounts = computed(() => {
+  const today = new Date().toISOString().split('T')[0]
+  let open = 0, overdue = 0, paid = 0, draft = 0
+  for (const inv of invoices.value) {
+    const s = inv.status === 'sent' && inv.due_date && inv.due_date < today ? 'overdue' : inv.status
+    if (s === 'sent' || s === 'overdue') open++
+    if (s === 'overdue') overdue++
+    if (s === 'paid') paid++
+    if (s === 'draft') draft++
+  }
+  return { all: invoices.value.length, open, overdue, paid, draft }
+})
+
+const tabs = computed(() => [
+  { value: 'all',     label: 'Alle',       count: tabCounts.value.all },
+  { value: 'open',    label: 'Offen',      count: tabCounts.value.open },
+  { value: 'overdue', label: 'Überfällig', count: tabCounts.value.overdue },
+  { value: 'paid',    label: 'Bezahlt',    count: tabCounts.value.paid },
+  { value: 'draft',   label: 'Entwurf',   count: tabCounts.value.draft },
+])
 
 const tableData = computed(() =>
   filteredInvoices.value.map((invoice) => ({
     ...invoice,
-    _customerName:
-      customerMap.value.get(invoice.customer_id)?.name || 'Unbekannter Kunde',
-    _projectName: invoice.project_id
-      ? projectMap.value.get(invoice.project_id)?.name || null
-      : null,
+    _customerName: customerMap.value.get(invoice.customer_id)?.name || 'Unbekannt',
+    _projectName: invoice.project_id ? projectMap.value.get(invoice.project_id)?.name || null : null,
     _effectiveStatus: getEffectiveStatus(invoice),
   } as Record<string, unknown>))
 )
@@ -105,118 +128,22 @@ const loadDependencies = async () => {
   projects.value = await window.api.settings.getActiveProjects()
 }
 
-onMounted(async () => {
-  await loadDependencies()
+onMounted(loadDependencies)
 
-  if (route.query.create === '1') {
-    openCreateDialog()
-    const nextQuery = { ...route.query }
-    delete nextQuery.create
-    await router.replace({ path: route.path, query: nextQuery })
-  }
-})
-
-const openCreateDialog = () => {
-  editingInvoice.value = null
-  editingItems.value = []
-  isDialogOpen.value = true
-}
-
-const openEditDialog = async (row: Record<string, unknown>) => {
-  const invoice = row as unknown as Invoice
-  editingInvoice.value = invoice
-  editingItems.value = await window.api.invoiceItems.list(invoice.id)
-  isDialogOpen.value = true
-}
-
-const closeEditDialog = () => {
-  isDialogOpen.value = false
-  editingInvoice.value = null
-  editingItems.value = []
-}
-
-const syncInvoiceItems = async (invoiceId: number, nextItems: InvoiceFormItem[]) => {
-  const existing = await window.api.invoiceItems.list(invoiceId)
-  const nextById = new Map<number, InvoiceFormItem>()
-  for (const item of nextItems) {
-    if (item.id) nextById.set(item.id, item)
-  }
-  for (const current of existing) {
-    if (!nextById.has(current.id)) await window.api.invoiceItems.softDelete(current.id)
-  }
-  for (const item of nextItems) {
-    const payload = {
-      invoice_id: invoiceId,
-      description: item.description,
-      quantity: Number(item.quantity),
-      unit: item.unit || null,
-      unit_price: Number(item.unit_price),
-    }
-    if (item.id) {
-      await window.api.invoiceItems.update(item.id, payload)
-    } else {
-      await window.api.invoiceItems.create(payload)
-    }
-  }
-}
-
-const handleSaveInvoice = async (payload: {
-  invoice: {
-    id?: number
-    customer_id: number
-    date: string
-    due_date: string | null
-    notes: string | null
-    project_id: string | null
-    currency: string
-  }
-  items: InvoiceFormItem[]
-}) => {
-  const cleanItems = payload.items.filter((item) => item.description.trim().length > 0)
-  let invoiceId: number
-
-  if (payload.invoice.id) {
-    const updated = await window.api.invoices.update(payload.invoice.id, {
-      customer_id: payload.invoice.customer_id,
-      date: payload.invoice.date,
-      due_date: payload.invoice.due_date,
-      notes: payload.invoice.notes,
-      project_id: payload.invoice.project_id,
-      currency: payload.invoice.currency,
-    })
-    invoiceId = updated.id
-  } else {
-    const created = await window.api.invoices.create({
-      number: '',
-      customer_id: payload.invoice.customer_id,
-      date: payload.invoice.date,
-      due_date: payload.invoice.due_date,
-      status: 'draft',
-      total: 0,
-      currency: payload.invoice.currency,
-      notes: payload.invoice.notes,
-      pdf_path: null,
-      project_id: payload.invoice.project_id,
-    })
-    invoiceId = created.id
-  }
-
-  await syncInvoiceItems(invoiceId, cleanItems)
-  closeEditDialog()
-  await load()
+const openEditPage = async (row: Record<string, unknown>) => {
+  await router.push(`/invoices/${(row as any).id}/edit`)
 }
 
 const handleDeleteInvoice = async (id: number) => {
-  const shouldDelete = await dialog.confirm({
+  const ok = await dialog.confirm({
     title: 'Rechnung löschen',
-    message: 'Rechnung wirklich löschen? Diese Aktion setzt nur deleted_at.',
+    message: 'Rechnung wirklich löschen?',
     confirmText: 'Löschen',
     cancelText: 'Abbrechen',
     variant: 'danger',
   })
-  if (!shouldDelete) return
+  if (!ok) return
   await window.api.invoices.softDelete(id)
-  closeEditDialog()
   await load()
 }
 
@@ -224,159 +151,145 @@ const markSent = async (invoice: Invoice) => {
   try {
     await window.api.invoices.markSent(invoice.id)
     await load()
-    showSuccess(`Rechnung ${invoice.number} wurde versendet und PDF erstellt.`)
+    showSuccess(`Rechnung ${invoice.number} wurde versendet.`)
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    showError(`Rechnung konnte nicht gesendet werden: ${message}`)
-  }
-}
-
-const regeneratePdf = async (invoice: Invoice) => {
-  try {
-    const result = await window.api.invoices.generatePdf(invoice.id)
-    await load()
-    showSuccess(`PDF erstellt: ${result.pdf_path}`)
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    showError(`PDF konnte nicht erstellt werden: ${message}`)
+    showError(`Senden fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
   }
 }
 
 const openPdf = async (invoice: Invoice) => {
   try {
-    if (!invoice.pdf_path) {
-      const generated = await window.api.invoices.generatePdf(invoice.id)
-      await window.api.invoices.openPdf(generated.pdf_path)
-      await load()
-      showInfo(`PDF in Finder geöffnet: ${generated.pdf_path}`)
-      return
-    }
-    await window.api.invoices.openPdf(invoice.pdf_path)
-    showInfo(`PDF in Finder geöffnet: ${invoice.pdf_path}`)
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    showError(`PDF konnte nicht geöffnet werden: ${message}`)
-  }
-}
-
-const previewPdf = async (invoice: Invoice) => {
-  try {
-    const result = await window.api.invoices.getPdfPreview(invoice.id)
-    preview.value = { invoiceNumber: invoice.number, dataUrl: result.dataUrl }
+    // Always regenerate so edits are reflected immediately
+    const generated = await window.api.invoices.generatePdf(invoice.id)
+    await window.api.invoices.openPdf(generated.pdf_path)
     await load()
-    showSuccess(`Vorschau geladen: ${result.pdf_path}`)
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    showError(`PDF-Vorschau konnte nicht geladen werden: ${message}`)
+    showError(`PDF konnte nicht geöffnet werden: ${error instanceof Error ? error.message : String(error)}`)
   }
 }
 
 const cancelInvoice = async (invoice: Invoice) => {
-  const shouldCancel = await dialog.confirm({
+  const ok = await dialog.confirm({
     title: 'Rechnung stornieren',
     message: `Rechnung ${invoice.number} stornieren?`,
     confirmText: 'Stornieren',
     cancelText: 'Abbrechen',
     variant: 'danger',
   })
-  if (!shouldCancel) return
+  if (!ok) return
   await window.api.invoices.cancel(invoice.id)
   await load()
   showInfo(`Rechnung ${invoice.number} wurde storniert.`)
 }
 
-const openPaymentDialog = (invoice: Invoice) => {
-  payingInvoice.value = invoice
-  isPaymentDialogOpen.value = true
-}
-
-const closePaymentDialog = () => {
-  isPaymentDialogOpen.value = false
-  payingInvoice.value = null
-}
-
-const handleMarkPaid = async (payload: {
-  date: string
-  amount: number
-  account_name: string
-  account_type: 'business' | 'private'
-  notes?: string | null
-}) => {
-  if (!payingInvoice.value) return
-  await window.api.invoices.markPaid(payingInvoice.value.id, payload)
-  const invoiceNumber = payingInvoice.value.number
-  closePaymentDialog()
+const markPaidQuick = async (invoice: Invoice) => {
+  const defaultAccount = accounts.value.find((a) => a.is_default) || accounts.value[0]
+  if (!defaultAccount) {
+    showError('Kein Konto konfiguriert. Bitte zuerst ein Konto in den Einstellungen anlegen.')
+    return
+  }
+  const today = new Date().toISOString().split('T')[0]
+  await window.api.invoices.markPaid(invoice.id, {
+    date: today,
+    amount: invoice.total,
+    account_name: defaultAccount.name,
+    account_type: defaultAccount.type,
+    notes: 'Schnellaktion',
+  })
   await load()
-  showSuccess(`Rechnung ${invoiceNumber} wurde als bezahlt markiert.`)
+  showSuccess(`Rechnung ${invoice.number} als bezahlt markiert.`)
 }
 
 const undoPayment = async (invoice: Invoice) => {
-  const shouldUndo = await dialog.confirm({
+  const ok = await dialog.confirm({
     title: 'Zahlung rückgängig',
     message: `Zahlung für ${invoice.number} wirklich rückgängig machen?`,
-    confirmText: 'Rückgängig machen',
+    confirmText: 'Rückgängig',
     cancelText: 'Abbrechen',
     variant: 'danger',
   })
-  if (!shouldUndo) return
+  if (!ok) return
   await window.api.invoices.undoPayment(invoice.id)
   await load()
-  showInfo(`Zahlung fuer ${invoice.number} wurde rueckgaengig gemacht.`)
+  showInfo(`Zahlung für ${invoice.number} wurde rückgängig gemacht.`)
 }
 
 const columns: Column[] = [
-  { key: 'number', label: 'Nummer' },
+  { key: 'number',   label: 'Nummer' },
   { key: 'customer', label: 'Kunde' },
-  { key: 'status', label: 'Status' },
-  { key: 'date', label: 'Datum' },
+  { key: 'status',   label: 'Status' },
+  { key: 'date',     label: 'Datum' },
   { key: 'due_date', label: 'Fällig' },
-  { key: 'total', label: 'Total', align: 'right' },
-  { key: 'actions', label: 'Aktionen' },
+  { key: 'total',    label: 'Total', align: 'right' },
+  { key: 'actions',  label: '' },
 ]
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 pb-20 max-w-7xl mx-auto space-y-6">
-    <!-- Page Header -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold text-text-primary">Rechnungen</h1>
-        <p class="text-sm text-text-secondary mt-1">Rechnungen für das Jahr {{ activeYear }}</p>
+  <div class="h-full flex flex-col p-6 pb-20 max-w-7xl mx-auto space-y-5">
+    <PageHeader
+      title="Rechnungen"
+      :subtitle="`Ausgangsrechnungen an Kunden — ${activeYear}`"
+    >
+      <template #actions>
+        <Button variant="primary" @click="router.push('/invoices/new')">
+          <PhPlus :size="15" class="mr-1" />
+          Neue Rechnung
+        </Button>
+      </template>
+    </PageHeader>
+
+    <!-- Filter tabs + Search -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+      <!-- Tabs -->
+      <div class="flex items-center border-b border-border -mb-px">
+        <button
+          v-for="tab in tabs"
+          :key="tab.value"
+          @click="activeFilter = tab.value"
+          class="flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap"
+          :class="
+            activeFilter === tab.value
+              ? 'border-accent text-accent'
+              : 'border-transparent text-text-secondary hover:text-text-primary hover:border-border-strong'
+          "
+        >
+          {{ tab.label }}
+          <span
+            v-if="tab.count > 0"
+            class="text-xs px-1.5 py-0.5 rounded-full font-normal"
+            :class="activeFilter === tab.value ? 'bg-accent-bg text-accent' : 'bg-bg-hover text-text-muted'"
+          >
+            {{ tab.count }}
+          </span>
+        </button>
       </div>
-      <Button variant="primary" @click="openCreateDialog">
-        <Plus class="w-4 h-4" aria-hidden="true" />
-        Rechnung erstellen
-      </Button>
+
+      <!-- Search -->
+      <div class="relative sm:ml-auto sm:w-64">
+        <PhMagnifyingGlass
+          :size="14"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+        />
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Suche…"
+          class="h-9 w-full rounded-lg pl-9 pr-3 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent placeholder:text-text-muted"
+        />
+      </div>
     </div>
 
-    <!-- Inline Filter Bar -->
-    <div class="flex flex-wrap items-center gap-3">
-      <input
-        v-model="searchQuery"
-        type="text"
-        placeholder="Suche nach Nummer, Kunde oder Notiz…"
-        class="h-9 flex-1 min-w-[200px] rounded-md px-3 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 placeholder:text-text-muted transition-colors duration-100"
-      />
-      <Select v-model="filterStatus" class="w-36">
-        <option value="">Alle Stati</option>
-        <option value="draft">Entwurf</option>
-        <option value="sent">Versendet</option>
-        <option value="overdue">Überfällig</option>
-        <option value="paid">Bezahlt</option>
-        <option value="cancelled">Storniert</option>
-      </Select>
-    </div>
-
-    <!-- Table area -->
-    <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col">
+    <!-- Table -->
+    <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0">
       <EmptyState
         v-if="!loading && invoices.length === 0"
-        :icon="FileText"
+        :icon="PhReceipt"
         title="Keine Rechnungen vorhanden"
-        :description="`Für das Jahr ${activeYear} wurden noch keine Rechnungen erfasst.`"
+        :description="`Für ${activeYear} wurden noch keine Rechnungen erfasst.`"
       >
-        <Button variant="primary" @click="openCreateDialog">
-          <Plus class="w-4 h-4" aria-hidden="true" />
+        <Button variant="primary" @click="router.push('/invoices/new')">
+          <PhPlus :size="15" class="mr-1" />
           Rechnung erstellen
         </Button>
       </EmptyState>
@@ -385,7 +298,7 @@ const columns: Column[] = [
         v-else-if="!loading && filteredInvoices.length === 0"
         class="flex-1 flex items-center justify-center p-12"
       >
-        <p class="text-sm text-text-muted">Keine Rechnungen für die aktuellen Filter.</p>
+        <p class="text-sm text-text-muted">Keine Rechnungen für diesen Filter.</p>
       </div>
 
       <div v-else class="overflow-auto flex-1">
@@ -394,7 +307,7 @@ const columns: Column[] = [
           :data="tableData"
           :loading="loading"
           row-key="id"
-          @row-click="openEditDialog"
+          @row-click="openEditPage"
         >
           <template #cell-number="{ row }">
             <span class="text-sm font-medium text-text-primary tabular-nums">
@@ -405,9 +318,7 @@ const columns: Column[] = [
           <template #cell-customer="{ row }">
             <div class="flex flex-col gap-0.5">
               <span class="text-sm text-text-primary">{{ row._customerName as string }}</span>
-              <Badge v-if="row._projectName" variant="info">
-                {{ row._projectName as string }}
-              </Badge>
+              <Badge v-if="row._projectName" variant="info">{{ row._projectName as string }}</Badge>
             </div>
           </template>
 
@@ -424,7 +335,14 @@ const columns: Column[] = [
           </template>
 
           <template #cell-due_date="{ row }">
-            <span class="text-sm text-text-secondary tabular-nums">
+            <span
+              class="text-sm tabular-nums"
+              :class="
+                (row._effectiveStatus as string) === 'overdue'
+                  ? 'text-danger font-medium'
+                  : 'text-text-secondary'
+              "
+            >
               {{ formatDate(row.due_date as string | null | undefined) }}
             </span>
           </template>
@@ -436,121 +354,64 @@ const columns: Column[] = [
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="flex flex-wrap gap-1.5" @click.stop>
-              <Button size="sm" variant="secondary" @click="openEditDialog(row)">Öffnen</Button>
-
-              <Button
+            <div class="flex items-center gap-0.5" @click.stop>
+              <!-- Edit -->
+              <IconButton
+                :icon="PhPencil"
+                label="Bearbeiten"
+                @click="openEditPage(row)"
+              />
+              <!-- In Finder öffnen (regeneriert PDF automatisch) -->
+              <IconButton
                 v-if="(row as any).status !== 'draft'"
-                size="sm"
-                variant="ghost"
-                @click="regeneratePdf(row as unknown as Invoice)"
-              >
-                PDF erzeugen
-              </Button>
-
-              <Button
-                v-if="(row as any).status !== 'draft'"
-                size="sm"
-                variant="ghost"
+                :icon="PhFolderOpen"
+                label="PDF in Finder öffnen"
                 @click="openPdf(row as unknown as Invoice)"
-              >
-                PDF öffnen
-              </Button>
-
-              <Button
-                v-if="(row as any).status !== 'draft'"
-                size="sm"
-                variant="ghost"
-                @click="previewPdf(row as unknown as Invoice)"
-              >
-                Vorschau
-              </Button>
-
-              <Button
+              />
+              <!-- Senden -->
+              <IconButton
                 v-if="(row as any).status === 'draft'"
-                size="sm"
+                :icon="PhPaperPlaneTilt"
+                label="Als gesendet markieren"
                 variant="primary"
                 @click="markSent(row as unknown as Invoice)"
-              >
-                Senden
-              </Button>
-
-              <Button
+              />
+              <!-- Bezahlt -->
+              <IconButton
                 v-if="(row as any).status === 'sent' || (row as any)._effectiveStatus === 'overdue'"
-                size="sm"
-                variant="secondary"
-                @click="openPaymentDialog(row as unknown as Invoice)"
-              >
-                Als bezahlt
-              </Button>
-
-              <Button
+                :icon="PhCurrencyCircleDollar"
+                label="Als bezahlt markieren"
+                variant="primary"
+                @click="markPaidQuick(row as unknown as Invoice)"
+              />
+              <!-- Zahlung rückgängig -->
+              <IconButton
                 v-if="(row as any).status === 'paid'"
-                size="sm"
-                variant="ghost"
+                :icon="PhArrowCounterClockwise"
+                label="Zahlung rückgängig"
                 @click="undoPayment(row as unknown as Invoice)"
-              >
-                Zahlung rückgängig
-              </Button>
-
-              <Button
+              />
+              <!-- Stornieren -->
+              <IconButton
                 v-if="(row as any).status === 'draft' || (row as any).status === 'sent'"
-                size="sm"
-                variant="ghost"
+                :icon="PhProhibit"
+                label="Stornieren"
+                variant="danger"
                 @click="cancelInvoice(row as unknown as Invoice)"
-              >
-                Stornieren
-              </Button>
-
-              <Button
+              />
+              <!-- Löschen -->
+              <IconButton
                 v-if="(row as any).status === 'draft' || (row as any).status === 'cancelled'"
-                size="sm"
+                :icon="PhTrash"
+                label="Löschen"
                 variant="danger"
                 @click="handleDeleteInvoice((row as any).id)"
-              >
-                Löschen
-              </Button>
+              />
             </div>
           </template>
         </DataTable>
       </div>
     </div>
 
-    <InvoiceDialog
-      v-if="isDialogOpen"
-      :invoice="editingInvoice"
-      :customers="customers"
-      :projects="projects"
-      :items="editingItems"
-      @close="closeEditDialog"
-      @save="handleSaveInvoice"
-      @delete="handleDeleteInvoice"
-    />
-
-    <PaymentDialog
-      v-if="isPaymentDialogOpen && payingInvoice"
-      :invoice="payingInvoice"
-      :accounts="accounts"
-      @close="closePaymentDialog"
-      @save="handleMarkPaid"
-    />
-
-    <!-- PDF Preview Modal -->
-    <div
-      v-if="preview"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style="background: rgba(0,0,0,0.6); backdrop-filter: blur(2px);"
-      @click.self="preview = null"
-    >
-      <div
-        class="w-full max-w-6xl h-[88vh] bg-bg-elevated border border-border rounded-xl overflow-hidden flex flex-col"
-      >
-        <div class="px-5 py-3 border-b border-border flex items-center justify-between shrink-0">
-          <span class="text-sm text-text-secondary">PDF Vorschau: {{ preview.invoiceNumber }}</span>
-          <Button variant="ghost" size="sm" @click="preview = null">Schliessen</Button>
-        </div>
-        <iframe :src="preview.dataUrl" class="w-full flex-1 bg-white" title="PDF Vorschau" />
-      </div>
-    </div>
   </div>
 </template>
