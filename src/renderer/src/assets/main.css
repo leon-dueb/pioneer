@@ -39,6 +39,20 @@
   --info:           #2383e2;
   --info-bg:        #e8f0fe;
 
+  /* Dashboard semantic cards */
+  --dashboard-income:       #0f7b5f;
+  --dashboard-income-bg:    #eef8f4;
+  --dashboard-income-ring:  #cbe8dc;
+  --dashboard-expense:      #b13737;
+  --dashboard-expense-bg:   #fdeeee;
+  --dashboard-expense-ring: #efcccc;
+  --dashboard-pending:      #b06a13;
+  --dashboard-pending-bg:   #fff7e8;
+  --dashboard-pending-ring: #f1debb;
+  --dashboard-overdue:      #cf3030;
+  --dashboard-overdue-bg:   #fce8e8;
+  --dashboard-overdue-ring: #f1c4c4;
+
   /* Specific */
   --sidebar-active-bg:   #f0efed;
   --sidebar-active-text: #1f1f1f;
@@ -87,6 +101,20 @@
   --info:           #4da3ff;
   --info-bg:        #1a2e45;
 
+  /* Dashboard semantic cards */
+  --dashboard-income:       #4dcc9a;
+  --dashboard-income-bg:    #1a2f27;
+  --dashboard-income-ring:  #295340;
+  --dashboard-expense:      #ff8686;
+  --dashboard-expense-bg:   #332020;
+  --dashboard-expense-ring: #583434;
+  --dashboard-pending:      #efbe6f;
+  --dashboard-pending-bg:   #3a2f18;
+  --dashboard-pending-ring: #5e4b23;
+  --dashboard-overdue:      #ff7272;
+  --dashboard-overdue-bg:   #3b1c1c;
+  --dashboard-overdue-ring: #613434;
+
   /* Specific */
   --sidebar-active-bg:   #2c2c2c;
   --sidebar-active-text: #ececec;
@@ -130,6 +158,20 @@
   --color-warning-bg:  var(--warning-bg);
   --color-info:        var(--info);
   --color-info-bg:     var(--info-bg);
+
+  /* dashboard card colors */
+  --color-dashboard-income:       var(--dashboard-income);
+  --color-dashboard-income-bg:    var(--dashboard-income-bg);
+  --color-dashboard-income-ring:  var(--dashboard-income-ring);
+  --color-dashboard-expense:      var(--dashboard-expense);
+  --color-dashboard-expense-bg:   var(--dashboard-expense-bg);
+  --color-dashboard-expense-ring: var(--dashboard-expense-ring);
+  --color-dashboard-pending:      var(--dashboard-pending);
+  --color-dashboard-pending-bg:   var(--dashboard-pending-bg);
+  --color-dashboard-pending-ring: var(--dashboard-pending-ring);
+  --color-dashboard-overdue:      var(--dashboard-overdue);
+  --color-dashboard-overdue-bg:   var(--dashboard-overdue-bg);
+  --color-dashboard-overdue-ring: var(--dashboard-overdue-ring);
 }
 
 /* ─── Typography utilities ───────────────────────────────────── */

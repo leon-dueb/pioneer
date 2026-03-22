@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { FileText, List, Save, Trash2 } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
-import type { Category, Project, Settings } from '../../../../shared/types'
+import type { Category, Settings } from '../../../../shared/types'
 import { activeYear } from '../../composables/useAppState'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
@@ -20,7 +20,6 @@ const { showError, showInfo, showSuccess } = useFeedback()
 
 const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
-const projects = ref<Project[]>([])
 
 const loading = ref(false)
 const saving = ref(false)
@@ -53,7 +52,6 @@ const form = ref({
   category_name: '',
   account_name: '',
   account_type: 'business' as 'business' | 'private',
-  project_id: '',
   description: '',
   notes: '',
   file_path: null as string | null,
@@ -285,7 +283,6 @@ const loadDependencies = async () => {
   const settings = await window.api.settings.get()
   accounts.value = settings.accounts
   categories.value = await window.api.settings.getActiveCategories()
-  projects.value = await window.api.settings.getActiveProjects()
 
   const defaultAccount = accounts.value.find((item) => item.is_default) || accounts.value[0]
   if (defaultAccount) {
@@ -312,7 +309,6 @@ const loadExpense = async () => {
     category_name: expense.category_name || '',
     account_name: expense.account_name || '',
     account_type: expense.account_type || 'business',
-    project_id: expense.project_id || '',
     description: expense.description || '',
     notes: expense.notes || '',
     file_path: expense.file_path,
@@ -360,7 +356,7 @@ const saveExpense = async () => {
       notes: form.value.notes || null,
       file_path: filePath,
       invoice_id: null,
-      project_id: form.value.project_id || null,
+      project_id: null,
       ocr_raw: form.value.ocr_raw,
     }
 
@@ -457,24 +453,11 @@ onMounted(async () => {
         </InputField>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField label="Kategorie">
+          <InputField label="Kategorie" hint="Pflichtfeld fuer Ausgaben. Projekte werden bei Rechnungen gefuehrt.">
             <Select v-model="form.category_name">
               <option disabled value="">Kategorie wählen…</option>
               <option v-for="category in categories" :key="category.name" :value="category.name">
                 {{ category.name }}
-              </option>
-            </Select>
-          </InputField>
-
-          <InputField label="Projekt (optional)">
-            <Select v-model="form.project_id">
-              <option value="">Kein Projekt</option>
-              <option
-                v-for="project in projects.filter((p) => !p.is_archived || p.id === form.project_id)"
-                :key="project.id"
-                :value="project.id"
-              >
-                {{ project.name }}
               </option>
             </Select>
           </InputField>
