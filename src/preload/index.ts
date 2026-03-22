@@ -51,12 +51,14 @@ const api = {
     update: (id: number, data: Partial<Transaction>) =>
       ipcRenderer.invoke('transactions:update', id, data),
     softDelete: (id: number) => ipcRenderer.invoke('transactions:softDelete', id),
-    getNextReceiptNumber: (year: number) => ipcRenderer.invoke('transactions:getNextReceiptNumber', year),
+    getNextReceiptNumber: (year: number) =>
+      ipcRenderer.invoke('transactions:getNextReceiptNumber', year),
     saveReceipt: (originalPath: string, year: number, formatStr: string) =>
       ipcRenderer.invoke('transactions:saveReceipt', originalPath, year, formatStr),
     saveReceiptBuffer: (base64: string, year: number, formatStr: string) =>
       ipcRenderer.invoke('transactions:saveReceiptBuffer', base64, year, formatStr),
-    openReceipt: (relativePath: string) => ipcRenderer.invoke('transactions:openReceipt', relativePath)
+    openReceipt: (relativePath: string) =>
+      ipcRenderer.invoke('transactions:openReceipt', relativePath)
   },
   invoices: {
     list: (year: number) => ipcRenderer.invoke('invoices:list', year),

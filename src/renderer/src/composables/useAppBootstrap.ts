@@ -20,9 +20,9 @@ function hasSettingsBridge(): boolean {
   const bridge = (window as Window & { api?: Window['api'] }).api
   return Boolean(
     bridge &&
-      bridge.settings &&
-      typeof bridge.settings.checkInitialized === 'function' &&
-      typeof bridge.settings.resetFolder === 'function'
+    bridge.settings &&
+    typeof bridge.settings.checkInitialized === 'function' &&
+    typeof bridge.settings.resetFolder === 'function'
   )
 }
 
@@ -48,8 +48,7 @@ async function initializeInternal(): Promise<void> {
     const bridgeReady = await waitForBridge()
     if (!bridgeReady) {
       state.value = 'error'
-      errorMessage.value =
-        'Bridge API konnte nicht initialisiert werden. Bitte Fenster neu laden.'
+      errorMessage.value = 'Bridge API konnte nicht initialisiert werden. Bitte Fenster neu laden.'
       return
     }
 
@@ -89,8 +88,7 @@ async function selectFolder(): Promise<void> {
     const bridgeReady = await waitForBridge()
     if (!bridgeReady) {
       state.value = 'error'
-      errorMessage.value =
-        'Bridge API konnte nicht initialisiert werden. Bitte Fenster neu laden.'
+      errorMessage.value = 'Bridge API konnte nicht initialisiert werden. Bitte Fenster neu laden.'
       return
     }
   }

@@ -1,9 +1,7 @@
 import { ref, watch, type Ref } from 'vue'
 import type { Invoice } from '../../../shared/types'
 
-export function useInvoices(
-  year: Ref<number>
-): {
+export function useInvoices(year: Ref<number>): {
   invoices: Ref<Invoice[]>
   loading: Ref<boolean>
   error: Ref<string | null>

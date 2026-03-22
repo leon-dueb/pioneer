@@ -2,7 +2,13 @@ import { ipcMain, shell } from 'electron'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { getDB } from '../db'
-import type { AccountType, Invoice, InvoiceItem, InvoiceStatus, Transaction } from '../../shared/types'
+import type {
+  AccountType,
+  Invoice,
+  InvoiceItem,
+  InvoiceStatus,
+  Transaction
+} from '../../shared/types'
 import type { Customer } from '../../shared/types'
 import { generateInvoicePDF } from '../lib/qr-invoice'
 import { getAccountingFolder, getSettingsStore } from '../stores'
@@ -104,9 +110,9 @@ export function registerInvoiceHandlers(): void {
 
   ipcMain.handle('invoices:get', (_event, id: number) => {
     const db = getDB()
-    return db
-      .prepare('SELECT * FROM invoices WHERE id = ? AND deleted_at IS NULL')
-      .get(id) as Invoice | undefined
+    return db.prepare('SELECT * FROM invoices WHERE id = ? AND deleted_at IS NULL').get(id) as
+      | Invoice
+      | undefined
   })
 
   ipcMain.handle('invoices:create', (_event, data: InvoiceCreateInput) => {
@@ -143,7 +149,9 @@ export function registerInvoiceHandlers(): void {
         project_id: payload.project_id ?? null
       })
 
-      return db.prepare('SELECT * FROM invoices WHERE id = ?').get(result.lastInsertRowid) as Invoice
+      return db
+        .prepare('SELECT * FROM invoices WHERE id = ?')
+        .get(result.lastInsertRowid) as Invoice
     })
 
     let tries = 0
@@ -164,8 +172,16 @@ export function registerInvoiceHandlers(): void {
 
   ipcMain.handle('invoices:update', (_event, id: number, data: Partial<Invoice>) => {
     const mutableFields = new Set([
-      'number', 'customer_id', 'date', 'due_date', 'status',
-      'total', 'currency', 'notes', 'pdf_path', 'project_id'
+      'number',
+      'customer_id',
+      'date',
+      'due_date',
+      'status',
+      'total',
+      'currency',
+      'notes',
+      'pdf_path',
+      'project_id'
     ])
     const db = getDB()
     const existing = getInvoiceOrThrow(id)

@@ -24,7 +24,9 @@ function assertValidZipForCountry(zip: unknown, country: unknown): void {
 export function registerCustomersHandlers(): void {
   ipcMain.handle('customers:list', () => {
     const db = getDB()
-    return db.prepare('SELECT * FROM customers WHERE deleted_at IS NULL ORDER BY name ASC').all() as Customer[]
+    return db
+      .prepare('SELECT * FROM customers WHERE deleted_at IS NULL ORDER BY name ASC')
+      .all() as Customer[]
   })
 
   ipcMain.handle('customers:get', (_, id: number) => {
@@ -32,36 +34,49 @@ export function registerCustomersHandlers(): void {
     return db.prepare('SELECT * FROM customers WHERE id = ?').get(id) as Customer | undefined
   })
 
-  ipcMain.handle('customers:create', (_, data: Omit<Customer, 'id' | 'created_at' | 'deleted_at'>) => {
-    const db = getDB()
-    assertValidZipForCountry(data.zip, data.country)
-    const stmt = db.prepare(`
+  ipcMain.handle(
+    'customers:create',
+    (_, data: Omit<Customer, 'id' | 'created_at' | 'deleted_at'>) => {
+      const db = getDB()
+      assertValidZipForCountry(data.zip, data.country)
+      const stmt = db.prepare(`
       INSERT INTO customers (name, email, phone, street, street_number, zip, city, country, notes, is_active)
       VALUES (@name, @email, @phone, @street, @street_number, @zip, @city, @country, @notes, @is_active)
     `)
-    const info = stmt.run({
-      name: data.name,
-      email: data.email || null,
-      phone: data.phone || null,
-      street: data.street || null,
-      street_number: data.street_number || null,
-      zip: data.zip || null,
-      city: data.city || null,
-      country: data.country || 'CH',
-      notes: data.notes || null,
-      is_active: data.is_active ?? 1
-    })
-    return info.lastInsertRowid as number
-  })
+      const info = stmt.run({
+        name: data.name,
+        email: data.email || null,
+        phone: data.phone || null,
+        street: data.street || null,
+        street_number: data.street_number || null,
+        zip: data.zip || null,
+        city: data.city || null,
+        country: data.country || 'CH',
+        notes: data.notes || null,
+        is_active: data.is_active ?? 1
+      })
+      return info.lastInsertRowid as number
+    }
+  )
 
   ipcMain.handle('customers:update', (_, id: number, data: Partial<Customer>) => {
     const mutableFields = new Set([
-      'name', 'email', 'phone', 'street', 'street_number',
-      'zip', 'city', 'country', 'notes', 'is_active'
+      'name',
+      'email',
+      'phone',
+      'street',
+      'street_number',
+      'zip',
+      'city',
+      'country',
+      'notes',
+      'is_active'
     ])
     const db = getDB()
 
-    const existing = db.prepare('SELECT * FROM customers WHERE id = ?').get(id) as Customer | undefined
+    const existing = db.prepare('SELECT * FROM customers WHERE id = ?').get(id) as
+      | Customer
+      | undefined
     if (!existing) {
       throw new Error('Customer not found')
     }

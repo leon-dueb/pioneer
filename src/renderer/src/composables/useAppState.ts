@@ -58,7 +58,7 @@ export async function runYearChangeoverCheck(): Promise<void> {
     title: 'Neues Jahr starten',
     message: `Neues Jahr ${currentYear} starten?`,
     confirmText: 'Jahr starten',
-    cancelText: 'Abbrechen',
+    cancelText: 'Abbrechen'
   })
   if (!shouldStart) {
     return
@@ -78,7 +78,7 @@ export async function runYearChangeoverCheck(): Promise<void> {
         placeholder: '0',
         defaultValue: '0',
         confirmText: 'Speichern',
-        cancelText: 'Abbrechen',
+        cancelText: 'Abbrechen'
       })
 
       if (input === null) {
@@ -86,7 +86,7 @@ export async function runYearChangeoverCheck(): Promise<void> {
           title: 'Leere Eingabe',
           message: 'Keine Eingabe erkannt. Soll 0 CHF gespeichert werden?',
           confirmText: '0 CHF speichern',
-          cancelText: 'Zurück',
+          cancelText: 'Zurück'
         })
         if (fallback) {
           bankBalance = 0

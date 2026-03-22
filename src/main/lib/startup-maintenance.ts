@@ -79,7 +79,9 @@ function applyBackupRetention(backupsDir: string): void {
     }
   }
 
-  const selectedMonths = Array.from(perMonthOldest.keys()).sort((a, b) => b.localeCompare(a)).slice(0, 12)
+  const selectedMonths = Array.from(perMonthOldest.keys())
+    .sort((a, b) => b.localeCompare(a))
+    .slice(0, 12)
   for (const monthKey of selectedMonths) {
     const monthlyBackup = perMonthOldest.get(monthKey)
     if (monthlyBackup) {
@@ -134,10 +136,7 @@ export async function createBackupWithRetention(accountingFolder: string): Promi
   return backupPath
 }
 
-function collectFilesFromYears(
-  accountingFolder: string,
-  folderAliases: string[]
-): Set<string> {
+function collectFilesFromYears(accountingFolder: string, folderAliases: string[]): Set<string> {
   const linkedFiles = new Set<string>()
 
   const children = readdirSync(accountingFolder, { withFileTypes: true })
@@ -218,8 +217,12 @@ export async function runFilesystemSyncCheck(
   const receiptFilesOnDisk = collectFilesFromYears(accountingFolder, ['REC', 'Receipts'])
   const invoiceFilesOnDisk = collectFilesFromYears(accountingFolder, ['INV', 'Invoices'])
 
-  const orphanReceipts = Array.from(receiptFilesOnDisk).filter((entry) => !linkedReceipts.has(entry))
-  const orphanInvoices = Array.from(invoiceFilesOnDisk).filter((entry) => !linkedInvoices.has(entry))
+  const orphanReceipts = Array.from(receiptFilesOnDisk).filter(
+    (entry) => !linkedReceipts.has(entry)
+  )
+  const orphanInvoices = Array.from(invoiceFilesOnDisk).filter(
+    (entry) => !linkedInvoices.has(entry)
+  )
 
   if (
     missingReceipts.length === 0 &&
@@ -233,19 +236,27 @@ export async function runFilesystemSyncCheck(
   const sections: string[] = []
 
   if (missingReceipts.length > 0) {
-    sections.push(`Fehlende Belege (DB -> Datei fehlt):\n${missingReceipts.slice(0, 40).join('\n')}`)
+    sections.push(
+      `Fehlende Belege (DB -> Datei fehlt):\n${missingReceipts.slice(0, 40).join('\n')}`
+    )
   }
 
   if (missingInvoices.length > 0) {
-    sections.push(`Fehlende Rechnungs-PDFs (DB -> Datei fehlt):\n${missingInvoices.slice(0, 40).join('\n')}`)
+    sections.push(
+      `Fehlende Rechnungs-PDFs (DB -> Datei fehlt):\n${missingInvoices.slice(0, 40).join('\n')}`
+    )
   }
 
   if (orphanReceipts.length > 0) {
-    sections.push(`Verwaiste Belege (Datei ohne DB-Referenz):\n${orphanReceipts.slice(0, 40).join('\n')}`)
+    sections.push(
+      `Verwaiste Belege (Datei ohne DB-Referenz):\n${orphanReceipts.slice(0, 40).join('\n')}`
+    )
   }
 
   if (orphanInvoices.length > 0) {
-    sections.push(`Verwaiste Rechnungs-PDFs (Datei ohne DB-Referenz):\n${orphanInvoices.slice(0, 40).join('\n')}`)
+    sections.push(
+      `Verwaiste Rechnungs-PDFs (Datei ohne DB-Referenz):\n${orphanInvoices.slice(0, 40).join('\n')}`
+    )
   }
 
   const overflowCount =

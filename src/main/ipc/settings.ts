@@ -13,11 +13,7 @@ import {
 } from '../stores'
 import { closeDB, initDB } from '../db'
 import type { Settings } from '../../shared/types'
-import {
-  deleteGeminiApiKey,
-  hasGeminiApiKey,
-  setGeminiApiKey
-} from '../lib/secure-secrets'
+import { deleteGeminiApiKey, hasGeminiApiKey, setGeminiApiKey } from '../lib/secure-secrets'
 import { testGeminiApiKey } from '../lib/gemini-ocr'
 
 type SettingsInitStatus =
@@ -27,7 +23,11 @@ type SettingsInitStatus =
     }
   | {
       ready: false
-      reason: 'no-folder' | 'folder-not-accessible' | 'stores-not-initialized' | 'settings-unreadable'
+      reason:
+        | 'no-folder'
+        | 'folder-not-accessible'
+        | 'stores-not-initialized'
+        | 'settings-unreadable'
       folder: string | null
       message: string
     }

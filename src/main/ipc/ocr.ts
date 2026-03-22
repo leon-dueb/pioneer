@@ -38,12 +38,15 @@ export function registerOCRHandlers(): void {
     return scanReceiptWithGemini(resolvedPath, apiKey)
   })
 
-  ipcMain.handle('ocr:scanReceiptBuffer', async (_event, payload: { base64: string; mimeType: string }) => {
-    const apiKey = getGeminiApiKey()
-    if (!apiKey) {
-      throw new Error('Gemini API key is not configured')
-    }
+  ipcMain.handle(
+    'ocr:scanReceiptBuffer',
+    async (_event, payload: { base64: string; mimeType: string }) => {
+      const apiKey = getGeminiApiKey()
+      if (!apiKey) {
+        throw new Error('Gemini API key is not configured')
+      }
 
-    return scanReceiptBase64WithGemini(payload.base64, payload.mimeType, apiKey)
-  })
+      return scanReceiptBase64WithGemini(payload.base64, payload.mimeType, apiKey)
+    }
+  )
 }
