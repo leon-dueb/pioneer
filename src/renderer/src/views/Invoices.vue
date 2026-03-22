@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Plus, FileText } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useInvoices } from '../composables/useInvoices'
 import { useFeedback } from '../composables/useFeedback'
@@ -32,6 +33,8 @@ type InvoiceFormItem = {
 const { invoices, loading, load } = useInvoices(activeYear)
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
+const route = useRoute()
+const router = useRouter()
 
 const customers = ref<Customer[]>([])
 const accounts = ref<Account[]>([])
@@ -99,11 +102,18 @@ const loadDependencies = async () => {
   customers.value = await window.api.customers.list()
   const settings = await window.api.settings.get()
   accounts.value = settings.accounts
-  projects.value = await window.api.settings.getProjects()
+  projects.value = await window.api.settings.getActiveProjects()
 }
 
 onMounted(async () => {
   await loadDependencies()
+
+  if (route.query.create === '1') {
+    openCreateDialog()
+    const nextQuery = { ...route.query }
+    delete nextQuery.create
+    await router.replace({ path: route.path, query: nextQuery })
+  }
 })
 
 const openCreateDialog = () => {
@@ -238,14 +248,14 @@ const openPdf = async (invoice: Invoice) => {
       const generated = await window.api.invoices.generatePdf(invoice.id)
       await window.api.invoices.openPdf(generated.pdf_path)
       await load()
-      showInfo(`PDF in Finder geoeffnet: ${generated.pdf_path}`)
+      showInfo(`PDF in Finder geöffnet: ${generated.pdf_path}`)
       return
     }
     await window.api.invoices.openPdf(invoice.pdf_path)
-    showInfo(`PDF in Finder geoeffnet: ${invoice.pdf_path}`)
+    showInfo(`PDF in Finder geöffnet: ${invoice.pdf_path}`)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    showError(`PDF konnte nicht geoeffnet werden: ${message}`)
+    showError(`PDF konnte nicht geöffnet werden: ${message}`)
   }
 }
 

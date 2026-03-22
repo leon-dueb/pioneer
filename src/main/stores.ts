@@ -44,17 +44,17 @@ let categoriesStore: Store<{ categories: Category[] }> | null = null
 let projectsStore: Store<{ projects: Project[] }> | null = null
 
 const DEFAULT_CATEGORIES: Category[] = [
-  { name: 'Software', is_deductible: true },
-  { name: 'Hardware', is_deductible: true },
-  { name: 'Büromaterial', is_deductible: true },
-  { name: 'Abonnements', is_deductible: true },
-  { name: 'Telefon/Internet', is_deductible: true },
-  { name: 'Hosting/Cloud', is_deductible: true },
-  { name: 'Reisen/Transport', is_deductible: true },
-  { name: 'Verpflegung', is_deductible: true },
-  { name: 'Versicherungen', is_deductible: true },
-  { name: 'Steuern/AHV', is_deductible: false },
-  { name: 'Übrige', is_deductible: true }
+  { name: 'Software', is_deductible: true, is_archived: false },
+  { name: 'Hardware', is_deductible: true, is_archived: false },
+  { name: 'Büromaterial', is_deductible: true, is_archived: false },
+  { name: 'Abonnements', is_deductible: true, is_archived: false },
+  { name: 'Telefon/Internet', is_deductible: true, is_archived: false },
+  { name: 'Hosting/Cloud', is_deductible: true, is_archived: false },
+  { name: 'Reisen/Transport', is_deductible: true, is_archived: false },
+  { name: 'Verpflegung', is_deductible: true, is_archived: false },
+  { name: 'Versicherungen', is_deductible: true, is_archived: false },
+  { name: 'Steuern/AHV', is_deductible: false, is_archived: false },
+  { name: 'Übrige', is_deductible: true, is_archived: false }
 ]
 
 /**

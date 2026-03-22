@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { Plus, FileText, Receipt, Filter, Search } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useFeedback } from '../composables/useFeedback'
@@ -18,6 +19,8 @@ import type { Column } from '../components/ui/DataTable.vue'
 const { transactions, loading, load } = useTransactions(activeYear)
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
+const route = useRoute()
+const router = useRouter()
 
 const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
@@ -36,8 +39,16 @@ const editingTransaction = ref<Partial<Transaction> | null>(null)
 onMounted(async () => {
   const settings = await window.api.settings.get()
   accounts.value = settings.accounts
-  categories.value = await window.api.settings.getCategories()
-  projects.value = await window.api.settings.getProjects()
+  categories.value = await window.api.settings.getActiveCategories()
+  projects.value = await window.api.settings.getActiveProjects()
+
+  if (route.query.create === '1') {
+    openCreateDialog()
+    const nextQuery = { ...route.query }
+    delete nextQuery.create
+    delete nextQuery.mode
+    await router.replace({ path: route.path, query: nextQuery })
+  }
 })
 
 const filteredTransactions = computed(() => {

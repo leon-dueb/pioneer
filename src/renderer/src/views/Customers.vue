@@ -10,6 +10,7 @@ import { useFeedback } from '../composables/useFeedback'
 import type { Customer } from '../../../shared/types'
 
 const customers = ref<Customer[]>([])
+const invoiceCounts = ref<Record<number, number>>({})
 const searchQuery = ref('')
 const isDialogOpen = ref(false)
 const isDeleteDialogOpen = ref(false)
@@ -38,6 +39,7 @@ const loadCustomers = async () => {
   isLoading.value = true
   try {
     customers.value = await window.api.customers.list()
+    invoiceCounts.value = await window.api.customers.getInvoiceCounts()
   } catch (error: unknown) {
     console.error('Error loading customers:', error)
   } finally {
@@ -166,6 +168,7 @@ const deleteCustomer = async () => {
               <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Email</th>
               <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Telefon</th>
               <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Ort</th>
+              <th class="px-4 py-2.5 text-center text-xs font-medium text-text-secondary border-b border-border">Rechnungen</th>
               <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Aktionen</th>
             </tr>
           </thead>
@@ -188,6 +191,12 @@ const deleteCustomer = async () => {
               <td class="px-4 py-3 text-text-secondary">{{ customer.phone || '—' }}</td>
               <td class="px-4 py-3 text-text-secondary">
                 {{ customer.city ? `${customer.zip} ${customer.city}` : '—' }}
+              </td>
+              <td class="px-4 py-3 text-center text-text-secondary text-sm">
+                <span v-if="(invoiceCounts[customer.id] ?? 0) > 0" class="font-medium">
+                  {{ invoiceCounts[customer.id] }}
+                </span>
+                <span v-else class="text-text-muted">—</span>
               </td>
               <td class="px-4 py-3 text-right">
                 <div class="inline-flex items-center gap-1">
@@ -213,7 +222,7 @@ const deleteCustomer = async () => {
               </td>
             </tr>
             <tr v-if="!isLoading && filteredCustomers.length === 0 && customers.length > 0">
-              <td colspan="5" class="px-4 py-12 text-center text-text-muted text-sm">
+              <td colspan="6" class="px-4 py-12 text-center text-text-muted text-sm">
                 Keine Kunden für die aktuelle Suche gefunden.
               </td>
             </tr>

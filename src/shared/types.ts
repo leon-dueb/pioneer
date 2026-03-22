@@ -117,8 +117,13 @@ export interface OCRScanResult {
   date: string | null
   amount: number | null
   vendor: string | null
+  description: string | null
+  category_suggestion: string | null
   currency: string | null
   foreignCurrency: boolean
+  date_confidence: number | null
+  amount_confidence: number | null
+  vendor_confidence: number | null
   rawResponse: string
 }
 
@@ -157,6 +162,7 @@ export interface Settings {
 export interface Category {
   name: string
   is_deductible: boolean
+  is_archived?: boolean
 }
 
 export interface Project {

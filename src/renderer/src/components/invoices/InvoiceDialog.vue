@@ -44,11 +44,11 @@ const emit = defineEmits<{
 const form = ref({
   customer_id: 0,
   date: new Date().toISOString().split('T')[0],
-  due_date: '',
   notes: '',
   project_id: '',
   currency: 'CHF',
 })
+const paymentTermDays = ref<14 | 30>(30)
 
 const itemRows = ref<InvoiceFormItem[]>([])
 const isReadOnly = computed(() => props.invoice?.status === 'paid')
@@ -60,17 +60,20 @@ watch(
       form.value = {
         customer_id: props.customers[0]?.id ?? 0,
         date: new Date().toISOString().split('T')[0],
-        due_date: '',
         notes: '',
         project_id: '',
         currency: 'CHF',
       }
+      paymentTermDays.value = 30
       return
     }
+
+    const plus14 = addDaysToIso(invoice.date, 14)
+    paymentTermDays.value = plus14 === (invoice.due_date || '') ? 14 : 30
+
     form.value = {
       customer_id: invoice.customer_id,
       date: invoice.date,
-      due_date: invoice.due_date || '',
       notes: invoice.notes || '',
       project_id: invoice.project_id || '',
       currency: invoice.currency || 'CHF',
@@ -114,6 +117,21 @@ const liveTotal = computed(() =>
   )
 )
 
+const addDaysToIso = (isoDate: string, days: number): string => {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  date.setDate(date.getDate() + days)
+  const yyyy = date.getFullYear()
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const dd = String(date.getDate()).padStart(2, '0')
+  return `${yyyy}-${mm}-${dd}`
+}
+
+const calculatedDueDate = computed(() => {
+  if (!form.value.date) return ''
+  return addDaysToIso(form.value.date, paymentTermDays.value)
+})
+
 const addItem = () => {
   itemRows.value.push({ description: '', quantity: 1, unit: '', unit_price: 0 })
 }
@@ -133,7 +151,7 @@ const save = () => {
       id: props.invoice?.id,
       customer_id: Number(form.value.customer_id),
       date: form.value.date,
-      due_date: form.value.due_date || null,
+      due_date: calculatedDueDate.value || null,
       notes: form.value.notes || null,
       project_id: form.value.project_id || null,
       currency: form.value.currency || 'CHF',
@@ -193,9 +211,17 @@ const save = () => {
             <Input v-model="form.date" type="date" :disabled="isReadOnly" class="w-full" />
           </InputField>
 
-          <InputField label="Fällig am">
-            <Input v-model="form.due_date" type="date" :disabled="isReadOnly" class="w-full" />
+          <InputField label="Fälligkeit">
+            <Select v-model="paymentTermDays" :disabled="isReadOnly">
+              <option :value="14">14 Tage</option>
+              <option :value="30">30 Tage</option>
+            </Select>
           </InputField>
+        </div>
+
+        <div class="rounded-md border border-border-subtle bg-bg px-4 py-3">
+          <p class="text-xs uppercase tracking-wide text-text-muted">Automatisch berechnet</p>
+          <p class="text-sm font-medium text-text-primary mt-1">Fällig am {{ calculatedDueDate || '—' }}</p>
         </div>
 
         <InputField label="Notizen">

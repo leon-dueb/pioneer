@@ -41,13 +41,21 @@ declare global {
           | { changed: false; canceled: false; error: string }
         >
         getCategories: () => Promise<Category[]>
+        getActiveCategories: () => Promise<Category[]>
         setCategories: (categories: Category[]) => Promise<void>
         getProjects: () => Promise<Project[]>
+        getActiveProjects: () => Promise<Project[]>
         setProjects: (projects: Project[]) => Promise<void>
         getGeminiKeyStatus: () => Promise<{ configured: boolean }>
         setGeminiKey: (apiKey: string) => Promise<{ configured: boolean }>
         testGeminiKey: (apiKey: string | null) => Promise<{ ok: boolean }>
         deleteGeminiKey: () => Promise<{ configured: boolean }>
+        getAppHealth: () => Promise<{
+          folder: string | null
+          dbConnected: boolean
+          status: 'connected' | 'disconnected'
+          lastCheckTime: string
+        }>
       }
       customers: {
         list: () => Promise<Customer[]>
@@ -55,6 +63,7 @@ declare global {
         create: (data: Omit<Customer, 'id' | 'created_at' | 'deleted_at'>) => Promise<Customer>
         update: (id: number, data: Partial<Customer>) => Promise<Customer>
         softDelete: (id: number) => Promise<void>
+        getInvoiceCounts: () => Promise<Record<number, number>>
       }
       transactions: {
         list: (year: number) => Promise<Transaction[]>
@@ -130,8 +139,12 @@ declare global {
         excel: (year: number) => Promise<{ file_path: string }>
       }
       ocr: {
-        scanReceipt: (filePath: string) => Promise<OCRScanResult>
-        scanReceiptBuffer: (payload: { base64: string; mimeType: string }) => Promise<OCRScanResult>
+        scanReceipt: (filePath: string, categoryOptions?: string[]) => Promise<OCRScanResult>
+        scanReceiptBuffer: (payload: {
+          base64: string
+          mimeType: string
+          categoryOptions?: string[]
+        }) => Promise<OCRScanResult>
       }
     }
   }
