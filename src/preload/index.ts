@@ -138,12 +138,18 @@ const api = {
   }
 }
 
+// ── App-level events (main → renderer) ───────────────────────────
+const onNavigate = (callback: (path: string) => void): void => {
+  ipcRenderer.on('app:navigate', (_event, path: string) => callback(path))
+}
+
 // Use `contextBridge` APIs to expose Electron APIs to the renderer.
 // Context isolation is always required.
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('electron', electronAPI)
     contextBridge.exposeInMainWorld('api', api)
+    contextBridge.exposeInMainWorld('appEvents', { onNavigate })
   } catch (error) {
     console.error(error)
   }

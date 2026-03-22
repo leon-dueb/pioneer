@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import Sidebar from './components/Sidebar.vue'
 import AppGate from './components/AppGate.vue'
 import ToastContainer from './components/ui/ToastContainer.vue'
@@ -7,6 +8,7 @@ import DialogHost from './components/ui/DialogHost.vue'
 import { useAppBootstrap } from './composables/useAppBootstrap'
 import { useTheme } from './composables/useTheme'
 
+const router = useRouter()
 const { init: initTheme } = useTheme()
 const {
   state,
@@ -23,6 +25,7 @@ const {
 onMounted(async () => {
   initTheme()
   await start()
+  window.appEvents.onNavigate((path) => router.push(path))
 })
 </script>
 

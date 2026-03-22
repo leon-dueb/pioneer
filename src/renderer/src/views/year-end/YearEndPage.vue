@@ -164,7 +164,9 @@ const privateDepositsImplicit = computed(() =>
     transactions.value
       .filter(
         (tx) =>
-          (tx.type === 'expense' || tx.type === 'capital_expenditure') && tx.account_type === 'private'
+          (tx.type === 'expense' || tx.type === 'capital_expenditure') &&
+          tx.account_type === 'private' &&
+          tx.is_deductible === 1
       )
       .reduce((sum, tx) => sum + tx.amount * (tx.business_use_percent / 100), 0)
   )

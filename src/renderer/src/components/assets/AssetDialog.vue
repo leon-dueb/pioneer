@@ -190,7 +190,7 @@ const handleSave = async () => {
 
         <!-- Intro hint for new assets -->
         <div v-if="!asset" class="rounded-md bg-bg border border-border px-3 py-2.5 text-xs text-text-secondary leading-relaxed">
-          Anlagen sind Objekte mit einem Kaufpreis über <strong class="text-text-primary">CHF 1'000</strong>, die du dauerhaft für dein Geschäft nutzt (z.B. Laptop, Kamera, Fahrzeug). Sie werden nicht sofort abgezogen, sondern über ihre Nutzungsdauer <em>abgeschrieben</em>.
+          Anlagen sind Gegenstände, die du dauerhaft für dein Geschäft nutzt (z.B. Laptop, Kamera, Fahrzeug). Sie werden nicht sofort abgezogen, sondern über ihre Nutzungsdauer <em>abgeschrieben</em>.
         </div>
 
         <InputField
