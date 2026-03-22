@@ -53,6 +53,15 @@ function migrate(db: Database.Database): void {
     db.exec(`ALTER TABLE assets ADD COLUMN file_path TEXT`)
     db.pragma('user_version = 2')
   }
+
+  if (version < 3) {
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_transactions_type ON transactions(type);
+      CREATE INDEX IF NOT EXISTS idx_transactions_deleted_at ON transactions(deleted_at);
+      CREATE INDEX IF NOT EXISTS idx_assets_status_deleted ON assets(status, deleted_at);
+    `)
+    db.pragma('user_version = 3')
+  }
 }
 
 // ─── Schema v1 (embedded from docs/DB_SCHEMA.sql) ───────────────

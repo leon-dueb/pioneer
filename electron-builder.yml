@@ -1,5 +1,5 @@
-appId: com.electron.app
-productName: pioneer
+appId: ch.pioneer.buchhaltung
+productName: Pioneer
 directories:
   buildResources: build
 files:

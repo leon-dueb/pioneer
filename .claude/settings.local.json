@@ -4,7 +4,9 @@
       "Bash(wc -l \"/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/.claude/worktrees/sleepy-greider/src/renderer/src/views/\"*.vue)",
       "Bash(npm run:*)",
       "Bash(node -e \"const icons = require\\(''@phosphor-icons/vue''\\); console.log\\(Object.keys\\(icons\\).filter\\(k => k.includes\\(''Circle''\\)\\).slice\\(0,15\\).join\\('', ''\\)\\)\")",
-      "Bash(node -e \"const icons = require\\(''@phosphor-icons/vue''\\); console.log\\(Object.keys\\(icons\\).filter\\(k => /PhX|PhCheck|PhMinus/.test\\(k\\)\\).slice\\(0,15\\).join\\('', ''\\)\\)\")"
+      "Bash(node -e \"const icons = require\\(''@phosphor-icons/vue''\\); console.log\\(Object.keys\\(icons\\).filter\\(k => /PhX|PhCheck|PhMinus/.test\\(k\\)\\).slice\\(0,15\\).join\\('', ''\\)\\)\")",
+      "Bash(npm install:*)",
+      "Bash(node scripts/build-icon.mjs)"
     ]
   }
 }

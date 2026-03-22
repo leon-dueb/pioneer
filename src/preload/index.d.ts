@@ -15,6 +15,9 @@ import type {
 declare global {
   interface Window {
     electron: ElectronAPI
+    appEvents: {
+      onNavigate: (callback: (path: string) => void) => void
+    }
     api: {
       settings: {
         checkInitialized: () => Promise<
