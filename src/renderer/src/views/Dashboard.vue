@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
-  ArrowDownCircle,
-  ArrowUpCircle,
-  CircleAlert,
-  HandCoins,
-  Plus,
-  Receipt,
-  Wallet,
-} from 'lucide-vue-next'
+  PhArrowCircleDown,
+  PhArrowCircleUp,
+  PhHandCoins,
+  PhPlus,
+  PhReceipt,
+  PhWarningCircle,
+  PhWallet,
+} from '@phosphor-icons/vue'
 import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
@@ -18,6 +18,9 @@ import { formatCurrency, formatDate, formatTransactionType, transactionTypeColor
 import DataTable from '../components/ui/DataTable.vue'
 import Badge from '../components/ui/Badge.vue'
 import Button from '../components/ui/button/Button.vue'
+import PageHeader from '../components/PageHeader.vue'
+import DashboardCard from '../components/dashboard/DashboardCard.vue'
+import Icon from '../components/ui/Icon.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 
 type TransactionWithEffective = Transaction & {
@@ -97,6 +100,7 @@ const tableData = computed(() =>
 )
 
 const isLoading = computed(() => transactionsLoading.value || invoicesLoading.value)
+const netProfitTone = computed(() => (netProfitYtd.value >= 0 ? 'income' : 'expense'))
 
 const openInvoiceCreate = async () => {
   await router.push({ path: '/invoices/new' })
@@ -116,11 +120,10 @@ const columns: Column[] = [
 
 <template>
   <div class="p-8 pb-20 max-w-5xl mx-auto space-y-8">
-    <!-- Page Header -->
-    <div class="space-y-1">
-      <h1 class="text-2xl font-bold text-text-primary">Dashboard</h1>
-      <p class="text-sm text-text-secondary">Schnellstart und Kennzahlen für {{ activeYear }}</p>
-    </div>
+    <PageHeader
+      title="Dashboard"
+      :subtitle="`Schnellstart und Kennzahlen fuer ${activeYear}`"
+    />
 
     <!-- Quick Actions -->
     <div
@@ -134,11 +137,11 @@ const columns: Column[] = [
       </div>
       <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
         <Button variant="primary" class="sm:min-w-[220px]" @click="openInvoiceCreate">
-          <Plus class="w-4 h-4" aria-hidden="true" />
+          <Icon :icon="PhPlus" :size="16" aria-hidden="true" />
           Neue Rechnung
         </Button>
         <Button variant="secondary" class="sm:min-w-[220px]" @click="openExpenseCreate">
-          <Wallet class="w-4 h-4" aria-hidden="true" />
+          <Icon :icon="PhWallet" :size="16" aria-hidden="true" />
           Neue Ausgabe
         </Button>
       </div>
@@ -152,59 +155,41 @@ const columns: Column[] = [
     <div v-else class="space-y-8">
       <!-- KPI Cards -->
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <!-- Income -->
-        <div class="bg-bg-surface border border-border-subtle rounded-lg p-5">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-sm font-medium text-text-secondary">Einnahmen YTD</span>
-            <ArrowUpCircle class="w-5 h-5 text-success" aria-hidden="true" />
-          </div>
-          <p class="text-2xl font-semibold text-success tabular-nums">
-            {{ formatCurrency(incomeYtd) }}
-          </p>
-        </div>
+        <DashboardCard
+          title="Einnahmen YTD"
+          :value="formatCurrency(incomeYtd)"
+          tone="income"
+          :icon="PhArrowCircleUp"
+        />
 
-        <!-- Expenses -->
-        <div class="bg-bg-surface border border-border-subtle rounded-lg p-5">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-sm font-medium text-text-secondary">Ausgaben YTD (effektiv)</span>
-            <ArrowDownCircle class="w-5 h-5 text-danger" aria-hidden="true" />
-          </div>
-          <p class="text-2xl font-semibold text-danger tabular-nums">
-            {{ formatCurrency(expensesYtdEffective) }}
-          </p>
-        </div>
+        <DashboardCard
+          title="Ausgaben YTD (effektiv)"
+          :value="formatCurrency(expensesYtdEffective)"
+          tone="expense"
+          :icon="PhArrowCircleDown"
+        />
 
-        <!-- Net Profit -->
-        <div class="bg-bg-surface border border-border-subtle rounded-lg p-5">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-sm font-medium text-text-secondary">Netto-Gewinn YTD</span>
-            <HandCoins class="w-5 h-5 text-text-muted" aria-hidden="true" />
-          </div>
-          <p
-            class="text-2xl font-semibold tabular-nums"
-            :class="netProfitYtd >= 0 ? 'text-success' : 'text-danger'"
-          >
-            {{ formatCurrency(netProfitYtd) }}
-          </p>
-        </div>
+        <DashboardCard
+          title="Netto-Gewinn YTD"
+          :value="formatCurrency(netProfitYtd)"
+          :tone="netProfitTone"
+          :icon="PhHandCoins"
+        />
 
-        <!-- Open Invoices -->
-        <div class="bg-bg-surface border border-border-subtle rounded-lg p-5">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-sm font-medium text-text-secondary">Offene Rechnungen</span>
-            <Receipt class="w-5 h-5 text-text-muted" aria-hidden="true" />
-          </div>
-          <p class="text-2xl font-semibold text-text-primary">{{ openInvoicesCount }}</p>
-          <p class="text-sm text-text-secondary mt-1 tabular-nums">
-            {{ formatCurrency(openInvoicesTotal) }}
-          </p>
+        <DashboardCard
+          title="Offene Rechnungen"
+          :value="openInvoicesCount"
+          :subtitle="formatCurrency(openInvoicesTotal)"
+          tone="pending"
+          :icon="PhReceipt"
+        >
           <div v-if="overdueInvoicesCount > 0" class="mt-3">
             <Badge variant="danger">
-              <CircleAlert class="w-3.5 h-3.5" aria-hidden="true" />
+              <Icon :icon="PhWarningCircle" :size="14" aria-hidden="true" />
               Überfällig: {{ overdueInvoicesCount }} ({{ formatCurrency(overdueInvoicesTotal) }})
             </Badge>
           </div>
-        </div>
+        </DashboardCard>
       </div>
 
       <!-- Recent Transactions -->

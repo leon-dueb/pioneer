@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { ref, onMounted, toRaw, computed } from 'vue'
-import { Plus, Trash2, CheckCircle2, Circle, Folder } from 'lucide-vue-next'
+import { PhCheckCircle, PhCircle, PhFolder, PhPlus } from '@phosphor-icons/vue'
 import { activeYear, updateActiveYear } from '../composables/useAppState'
 import { useTheme } from '../composables/useTheme'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
+import PageHeader from '../components/PageHeader.vue'
 import Card from '../components/ui/card/Card.vue'
 import Button from '../components/ui/button/Button.vue'
 import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
 import Select from '../components/ui/Select.vue'
+import EditableListItem from '../components/ui/EditableListItem.vue'
+import Icon from '../components/ui/Icon.vue'
 import ThemeToggle from '../components/ui/ThemeToggle.vue'
 import type { Settings, Category, Project } from '../../../shared/types'
 
@@ -268,11 +271,10 @@ const toggleArchiveProject = (index: number) => {
 
 <template>
   <div class="p-8 max-w-3xl mx-auto space-y-6 pb-20">
-    <!-- Header -->
-    <div>
-      <h1 class="text-2xl font-bold text-text-primary">Einstellungen</h1>
-      <p class="text-sm text-text-secondary mt-1">Firmendaten, Konten und App-Konfiguration.</p>
-    </div>
+    <PageHeader
+      title="Einstellungen"
+      subtitle="Firmendaten, Konten und App-Konfiguration."
+    />
 
     <div class="space-y-6">
 
@@ -293,8 +295,14 @@ const toggleArchiveProject = (index: number) => {
         <div class="flex items-start justify-between">
           <div class="flex-1">
             <div class="flex items-center gap-2 mb-3">
-              <CheckCircle2 v-if="appHealth?.dbConnected" class="w-5 h-5 text-success" aria-hidden="true" />
-              <Circle v-else class="w-5 h-5 text-danger" aria-hidden="true" />
+              <Icon
+                v-if="appHealth?.dbConnected"
+                :icon="PhCheckCircle"
+                :size="20"
+                class="text-success"
+                aria-hidden="true"
+              />
+              <Icon v-else :icon="PhCircle" :size="20" class="text-danger" aria-hidden="true" />
               <h2 class="text-base font-semibold text-text-primary">App-Status</h2>
             </div>
             <p class="text-sm text-text-secondary mb-2">
@@ -410,48 +418,48 @@ const toggleArchiveProject = (index: number) => {
             <p class="text-sm text-text-secondary mt-0.5">Definiere deine Geschäfts- und Privatkonten.</p>
           </div>
           <Button variant="secondary" size="sm" @click="addAccount">
-            <Plus class="w-4 h-4" aria-hidden="true" />
+            <Icon :icon="PhPlus" :size="16" aria-hidden="true" />
             Konto hinzufügen
           </Button>
         </div>
 
         <div class="space-y-2">
-          <div
+          <EditableListItem
             v-for="(account, index) in settings.accounts"
             :key="index"
-            class="flex gap-3 items-center bg-bg p-2.5 rounded-lg border border-border transition-all focus-within:border-border-strong"
+            v-model="account.name"
+            placeholder="Kontoname"
+            :can-remove="!account.is_default"
+            remove-label="Konto entfernen"
+            @save="saveAccounts"
+            @remove="removeAccount(index)"
           >
-            <button
-              @click="setDefaultAccount(index)"
-              class="text-text-muted hover:text-text-primary transition-colors focus:outline-none flex-shrink-0 ml-1"
-              :aria-label="account.is_default ? 'Standard-Konto' : 'Als Standard setzen'"
-            >
-              <CheckCircle2 v-if="account.is_default" class="w-5 h-5 text-success" aria-hidden="true" />
-              <Circle v-else class="w-5 h-5" aria-hidden="true" />
-            </button>
-            <Input
-              v-model="account.name"
-              @blur="saveAccounts"
-              class="flex-1 bg-transparent border-none focus-visible:ring-0 shadow-none px-2"
-              placeholder="Kontoname"
-            />
-            <Select
-              v-model="account.type"
-              @change="saveAccounts"
-              class="w-40"
-            >
-              <option value="business">Geschäftskonto</option>
-              <option value="private">Privatkonto</option>
-            </Select>
-            <button
-              @click="removeAccount(index)"
-              :disabled="account.is_default"
-              class="text-text-muted hover:text-danger transition-colors disabled:opacity-30 disabled:hover:text-text-muted p-1.5 focus:outline-none flex-shrink-0 rounded hover:bg-danger-bg"
-              aria-label="Konto entfernen"
-            >
-              <Trash2 class="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
+            <template #actions>
+              <button
+                type="button"
+                @click="setDefaultAccount(index)"
+                class="text-text-muted hover:text-text-primary transition-colors focus:outline-none flex-shrink-0"
+                :aria-label="account.is_default ? 'Standard-Konto' : 'Als Standard setzen'"
+              >
+                <Icon
+                  v-if="account.is_default"
+                  :icon="PhCheckCircle"
+                  :size="20"
+                  class="text-success"
+                  aria-hidden="true"
+                />
+                <Icon v-else :icon="PhCircle" :size="20" aria-hidden="true" />
+              </button>
+              <Select
+                v-model="account.type"
+                @change="saveAccounts"
+                class="w-40"
+              >
+                <option value="business">Geschäftskonto</option>
+                <option value="private">Privatkonto</option>
+              </Select>
+            </template>
+          </EditableListItem>
         </div>
       </Card>
 
@@ -459,47 +467,40 @@ const toggleArchiveProject = (index: number) => {
       <Card class="p-6">
         <div class="flex items-start justify-between mb-5">
           <div>
-            <h2 class="text-base font-semibold text-text-primary">Kategorien</h2>
-            <p class="text-sm text-text-secondary mt-0.5">Kategorien für Einnahmen und Ausgaben.</p>
+            <h2 class="text-base font-semibold text-text-primary">Ausgabenkategorien</h2>
+            <p class="text-sm text-text-secondary mt-0.5">Kategorien fuer die Erfassung von Ausgaben und OCR-Zuordnung.</p>
           </div>
           <Button variant="secondary" size="sm" @click="addCategory">
-            <Plus class="w-4 h-4" aria-hidden="true" />
+            <Icon :icon="PhPlus" :size="16" aria-hidden="true" />
             Kategorie hinzufügen
           </Button>
         </div>
 
         <div class="space-y-2">
-          <div
+          <EditableListItem
             v-for="(category, index) in activeCategories"
             :key="index"
-            class="flex gap-3 items-center bg-bg p-2.5 rounded-lg border border-border transition-all focus-within:border-border-strong"
+            v-model="category.name"
+            placeholder="Kategoriename"
+            remove-label="Kategorie archivieren"
+            @save="saveCategories"
+            @remove="removeCategory(index)"
           >
-            <Input
-              v-model="category.name"
-              @blur="saveCategories"
-              class="flex-1 bg-transparent border-none focus-visible:ring-0 shadow-none px-2 font-medium"
-              placeholder="Kategoriename"
-            />
-            <button
-              @click="toggleIsDeductible(index)"
-              class="text-xs px-3 py-1.5 rounded-md border transition-colors focus:outline-none flex-shrink-0"
-              :class="
-                category.is_deductible
-                  ? 'bg-success-bg text-success border-success/30 hover:opacity-80'
-                  : 'bg-bg-hover text-text-secondary border-border hover:text-text-primary'
-              "
-            >
-              {{ category.is_deductible ? 'Abzugsfähig' : 'Nicht abzugsfähig' }}
-            </button>
-            <button
-              @click="removeCategory(index)"
-              class="text-text-muted hover:text-danger transition-colors p-1.5 focus:outline-none flex-shrink-0 rounded hover:bg-danger-bg"
-              aria-label="Kategorie archivieren"
-              title="Archivieren"
-            >
-              <Trash2 class="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
+            <template #actions>
+              <button
+                type="button"
+                @click="toggleIsDeductible(index)"
+                class="text-xs px-3 py-1.5 rounded-md border transition-colors focus:outline-none flex-shrink-0"
+                :class="
+                  category.is_deductible
+                    ? 'bg-success-bg text-success border-success/30 hover:opacity-80'
+                    : 'bg-bg-hover text-text-secondary border-border hover:text-text-primary'
+                "
+              >
+                {{ category.is_deductible ? 'Abzugsfähig' : 'Nicht abzugsfähig' }}
+              </button>
+            </template>
+          </EditableListItem>
         </div>
       </Card>
 
@@ -508,35 +509,25 @@ const toggleArchiveProject = (index: number) => {
         <div class="flex items-start justify-between mb-5">
           <div>
             <h2 class="text-base font-semibold text-text-primary">Projekte</h2>
-            <p class="text-sm text-text-secondary mt-0.5">Erfasse Projekte zur Filterung von Transaktionen und Rechnungen.</p>
+            <p class="text-sm text-text-secondary mt-0.5">Projekte fuer Rechnungen und optionale Auswertungen im Einnahmen-/Ausgabenkontext.</p>
           </div>
           <Button variant="secondary" size="sm" @click="addProject">
-            <Plus class="w-4 h-4" aria-hidden="true" />
+            <Icon :icon="PhPlus" :size="16" aria-hidden="true" />
             Projekt hinzufügen
           </Button>
         </div>
 
         <div class="space-y-2">
-          <div
+          <EditableListItem
             v-for="(project, index) in activeProjects"
             :key="project.id"
-            class="flex gap-3 items-center bg-bg p-2.5 rounded-lg border border-border transition-all focus-within:border-border-strong"
+            v-model="project.name"
+            placeholder="Projektname"
+            remove-label="Projekt archivieren"
+            @save="saveProjects"
+            @remove="toggleArchiveProject(index)"
           >
-            <Input
-              v-model="project.name"
-              @blur="saveProjects"
-              class="flex-1 bg-transparent border-none focus-visible:ring-0 shadow-none px-2 font-medium"
-              placeholder="Projektname"
-            />
-            <button
-              @click="toggleArchiveProject(index)"
-              class="text-text-muted hover:text-danger transition-colors p-1.5 focus:outline-none flex-shrink-0 rounded hover:bg-danger-bg"
-              aria-label="Projekt archivieren"
-              title="Archivieren"
-            >
-              <Trash2 class="w-4 h-4" aria-hidden="true" />
-            </button>
-          </div>
+          </EditableListItem>
         </div>
       </Card>
 
@@ -577,7 +568,7 @@ const toggleArchiveProject = (index: number) => {
           <div class="flex flex-col gap-2">
             <h3 class="text-sm font-medium text-text-primary">Aktueller Speicherort</h3>
             <div class="flex items-center gap-3 bg-bg p-3 rounded-lg border border-border">
-              <Folder class="w-4 h-4 text-text-muted flex-shrink-0" aria-hidden="true" />
+              <Icon :icon="PhFolder" :size="16" class="text-text-muted flex-shrink-0" aria-hidden="true" />
               <code class="text-xs text-text-secondary truncate flex-1">{{ folderPath }}</code>
             </div>
             <p class="text-xs text-text-muted leading-relaxed">
