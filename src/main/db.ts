@@ -41,17 +41,18 @@ export function closeDB(): void {
 
 // ─── Migrations ──────────────────────────────────────────────────
 
-const CURRENT_VERSION = 1
-
 function migrate(db: Database.Database): void {
   const version = db.pragma('user_version', { simple: true }) as number
 
   if (version < 1) {
     db.exec(SCHEMA_V1)
-    db.pragma(`user_version = ${CURRENT_VERSION}`)
+    db.pragma('user_version = 1')
   }
 
-  // Future: if (version < 2) { ... db.pragma('user_version = 2'); }
+  if (version < 2) {
+    db.exec(`ALTER TABLE assets ADD COLUMN file_path TEXT`)
+    db.pragma('user_version = 2')
+  }
 }
 
 // ─── Schema v1 (embedded from docs/DB_SCHEMA.sql) ───────────────

@@ -35,6 +35,7 @@ function createWindow(): BrowserWindow {
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
+    mainWindow.setTitle('Pioneer')
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {

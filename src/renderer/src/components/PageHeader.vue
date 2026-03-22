@@ -7,12 +7,14 @@ const props = withDefaults(
   defineProps<{
     title: string
     subtitle?: string
+    eyebrow?: string
     backLabel?: string
     showBack?: boolean
   }>(),
   {
     subtitle: '',
-    backLabel: 'Zurueck',
+    eyebrow: '',
+    backLabel: 'Zurück',
     showBack: false,
   }
 )
@@ -23,7 +25,9 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="flex items-start justify-between gap-4">
+  <header
+    class="flex flex-col gap-4 border-b border-border-subtle pb-4 md:flex-row md:items-start md:justify-between"
+  >
     <div class="flex items-start gap-3">
       <Button
         v-if="props.showBack"
@@ -37,13 +41,16 @@ const emit = defineEmits<{
       </Button>
 
       <div>
-        <h1 class="text-2xl font-bold text-text-primary">{{ props.title }}</h1>
-        <p v-if="props.subtitle" class="text-sm text-text-secondary mt-1">{{ props.subtitle }}</p>
+        <p v-if="props.eyebrow" class="text-xs font-medium text-text-muted mb-0.5">
+          {{ props.eyebrow }}
+        </p>
+        <h1 class="text-xl font-semibold text-text-primary tracking-tight">{{ props.title }}</h1>
+        <p v-if="props.subtitle" class="text-sm text-text-secondary mt-0.5">{{ props.subtitle }}</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 md:justify-end">
       <slot name="actions" />
     </div>
-  </div>
+  </header>
 </template>

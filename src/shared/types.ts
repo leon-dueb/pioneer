@@ -88,6 +88,7 @@ export interface Asset {
   useful_life_years: number
   business_use_percent: number
   description: string | null
+  file_path: string | null
   status: AssetStatus
   sold_at: string | null
   sale_price: number | null

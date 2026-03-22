@@ -1,7 +1,11 @@
-import { ipcMain } from 'electron'
+import { ipcMain, shell } from 'electron'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { getDB } from '../db'
 import { calculateDepreciation } from '../lib/depreciation'
-import { getSettingsStore } from '../stores'
+import { getSettingsStore, getAccountingFolder } from '../stores'
+import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
+import { assertYear } from '../lib/validation'
 import type { Asset, AssetWithDepreciation } from '../../shared/types'
 
 type AssetCreateInput = Omit<
@@ -178,6 +182,7 @@ export function registerAssetHandlers(): void {
       'useful_life_years',
       'business_use_percent',
       'description',
+      'file_path',
       'status',
       'sold_at',
       'sale_price',
@@ -299,5 +304,48 @@ export function registerAssetHandlers(): void {
     })
 
     return sellTx()
+  })
+
+  /**
+   * Save a file (base64) to {accountingFolder}/{year}/AST/{formatStr}
+   * Returns the posix-relative path for DB storage.
+   */
+  ipcMain.handle(
+    'assets:saveFile',
+    (_event, base64: string, year: number, formatStr: string) => {
+      assertYear(year)
+      assertSafeFilename(formatStr)
+
+      const accountingFolder = getAccountingFolder()
+      if (!accountingFolder) throw new Error('No accounting folder configured')
+
+      const dir = path.join(accountingFolder, year.toString(), 'AST')
+      mkdirSync(dir, { recursive: true })
+
+      const dest = path.join(dir, formatStr)
+      assertPathWithin(accountingFolder, dest)
+
+      const data = Buffer.from(base64, 'base64')
+      writeFileSync(dest, data)
+
+      return path.posix.join(year.toString(), 'AST', formatStr)
+    }
+  )
+
+  /**
+   * Open an asset file in Finder/Explorer.
+   */
+  ipcMain.handle('assets:openFile', (_event, relativePath: string) => {
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) throw new Error('No accounting folder configured')
+
+    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    assertPathWithin(accountingFolder, absolutePath)
+
+    if (!existsSync(absolutePath)) {
+      throw new Error('File not found on disk')
+    }
+
+    shell.showItemInFolder(absolutePath)
   })
 }

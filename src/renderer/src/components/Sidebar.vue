@@ -1,95 +1,170 @@
 <script setup lang="ts">
 import {
-  LayoutDashboard,
-  ArrowRightLeft,
-  FileText,
-  Box,
-  Users,
-  FolderOpen,
-  Calculator,
-  Settings
-} from 'lucide-vue-next'
-import { computed } from 'vue'
+  PhSquaresFour,
+  PhReceipt,
+  PhArrowFatLineDown,
+  PhArrowsLeftRight,
+  PhPackage,
+  PhUsers,
+  PhTag,
+  PhChartBar,
+  PhGear,
+  PhCalendar,
+  PhList,
+  PhCaretRight,
+} from '@phosphor-icons/vue'
+import { ref, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { activeYear, updateActiveYear } from '../composables/useAppState'
 import ThemeToggle from './ui/ThemeToggle.vue'
 
+const route = useRoute()
+const isCollapsed = ref(localStorage.getItem('sidebar-collapsed') === 'true')
+const showYearPicker = ref(false)
+
+const toggle = () => {
+  isCollapsed.value = !isCollapsed.value
+  localStorage.setItem('sidebar-collapsed', String(isCollapsed.value))
+  if (isCollapsed.value) showYearPicker.value = false
+}
+
 const availableYears = computed(() => {
-  const current = new Date().getFullYear()
-  return [current - 2, current - 1, current, current + 1, current + 2]
+  const y = new Date().getFullYear()
+  return [y - 2, y - 1, y, y + 1, y + 2]
 })
 
-const handleYearChange = async (e: Event) => {
-  const target = e.target as HTMLSelectElement
-  await updateActiveYear(parseInt(target.value))
+const handleYearSelect = async (year: number) => {
+  await updateActiveYear(year)
+  showYearPicker.value = false
+}
+
+const isRouteActive = (path: string) => {
+  if (path === '/dashboard') return route.path === '/dashboard' || route.path === '/'
+  return route.path === path || route.path.startsWith(`${path}/`)
 }
 
 const navItems = [
-  { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-  { name: 'Rechnungen', path: '/invoices', icon: FileText },
-  { name: 'Ausgaben', path: '/expenses', icon: ArrowRightLeft },
-  { name: 'Alle Buchungen', path: '/transactions', icon: ArrowRightLeft },
-  { name: 'Assets', path: '/assets', icon: Box },
-  { name: 'Kunden', path: '/customers', icon: Users },
-  { name: 'Projekte', path: '/projects', icon: FolderOpen },
-  { name: 'Jahresabschluss', path: '/year-end', icon: Calculator }
+  { name: 'Übersicht',       path: '/dashboard',      icon: PhSquaresFour },
+  { name: 'Rechnungen',      path: '/invoices',       icon: PhReceipt },
+  { name: 'Ausgaben',        path: '/expenses',       icon: PhArrowFatLineDown },
+  { name: 'Alle Buchungen',  path: '/transactions',   icon: PhArrowsLeftRight },
+  { name: 'Anlagen',         path: '/assets',         icon: PhPackage },
+  { name: 'Kunden',          path: '/customers',      icon: PhUsers },
+  { name: 'Organisation',    path: '/organisation',   icon: PhTag },
+  { name: 'Jahresabschluss', path: '/year-end',       icon: PhChartBar },
 ]
 </script>
 
 <template>
   <aside
-    class="flex flex-col w-64 h-full bg-bg-sidebar border-r border-border text-text-secondary"
+    :class="[
+      'flex flex-col h-full bg-bg-sidebar border-r border-border text-text-secondary transition-all duration-200 ease-in-out shrink-0',
+      isCollapsed ? 'w-12' : 'w-52',
+    ]"
   >
-    <div class="p-6 flex items-center justify-between">
-      <h1 class="text-xl font-bold text-text-primary tracking-wide">Pioneer</h1>
+    <!-- Header -->
+    <div
+      class="flex items-center h-12 border-b border-border shrink-0"
+      :class="isCollapsed ? 'justify-center px-2' : 'justify-between px-3'"
+    >
+      <span v-if="!isCollapsed" class="text-sm font-semibold text-text-primary tracking-tight select-none">
+        Pioneer
+      </span>
+      <button
+        @click="toggle"
+        class="p-1.5 rounded-md hover:bg-bg-hover text-text-muted hover:text-text-primary transition-colors"
+        :title="isCollapsed ? 'Navigation öffnen' : 'Navigation schließen'"
+      >
+        <PhList :size="16" />
+      </button>
     </div>
 
-    <div class="px-4 pb-4 border-b border-border mb-4">
-      <label class="text-xs uppercase text-text-muted font-semibold mb-2 ml-1 block tracking-wider"
-        >Aktives Jahr</label
-      >
-      <select
-        :value="activeYear"
-        @change="handleYearChange"
-        class="w-full bg-bg-surface border border-border rounded-lg px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent transition-colors cursor-pointer"
-      >
-        <option v-for="year in availableYears" :key="year" :value="year">{{ year }}</option>
-      </select>
-    </div>
-
-    <nav class="flex-1 px-4 space-y-1 overflow-y-auto" aria-label="Hauptnavigation">
+    <!-- Navigation -->
+    <nav class="flex-1 p-2 space-y-0.5 overflow-y-auto overflow-x-hidden" aria-label="Hauptnavigation">
       <router-link
         v-for="item in navItems"
         :key="item.path"
         :to="item.path"
-        :aria-current="$route.path === item.path ? 'page' : undefined"
-        class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-bg-hover hover:text-text-primary group"
-        active-class="bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium"
+        :title="isCollapsed ? item.name : undefined"
+        :aria-current="isRouteActive(item.path) ? 'page' : undefined"
+        class="flex items-center gap-2.5 px-2 py-2 rounded-md text-sm transition-colors hover:bg-bg-hover hover:text-text-primary min-w-0"
+        :class="
+          isRouteActive(item.path)
+            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium'
+            : 'text-text-secondary'
+        "
       >
-        <component
-          :is="item.icon"
-          class="w-[18px] h-[18px] text-text-muted group-hover:text-text-primary"
-          :class="{ 'text-text-primary': $route.path === item.path }"
-        />
-        {{ item.name }}
+        <component :is="item.icon" :size="17" class="shrink-0" />
+        <span v-if="!isCollapsed" class="truncate">{{ item.name }}</span>
       </router-link>
     </nav>
 
-    <div class="p-4 border-t border-border">
-      <div class="flex items-center justify-between">
-        <router-link
-          to="/settings"
-          :aria-current="$route.path === '/settings' ? 'page' : undefined"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors hover:bg-bg-hover hover:text-text-primary group"
-          active-class="bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium"
+    <!-- Footer -->
+    <div class="p-2 border-t border-border space-y-0.5 shrink-0">
+      <!-- Settings -->
+      <router-link
+        to="/settings"
+        :title="isCollapsed ? 'Einstellungen' : undefined"
+        :aria-current="route.path === '/settings' ? 'page' : undefined"
+        class="flex items-center gap-2.5 px-2 py-2 rounded-md text-sm transition-colors hover:bg-bg-hover hover:text-text-primary"
+        :class="
+          route.path === '/settings'
+            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium'
+            : 'text-text-secondary'
+        "
+      >
+        <PhGear :size="17" class="shrink-0" />
+        <span v-if="!isCollapsed">Einstellungen</span>
+      </router-link>
+
+      <!-- Year picker -->
+      <div class="relative">
+        <button
+          @click="showYearPicker = !showYearPicker"
+          :title="isCollapsed ? `Jahr: ${activeYear}` : undefined"
+          class="w-full flex items-center gap-2.5 px-2 py-2 rounded-md text-sm hover:bg-bg-hover text-text-secondary hover:text-text-primary transition-colors"
         >
-          <Settings
-            class="w-[18px] h-[18px] text-text-muted group-hover:text-text-primary"
-            :class="{ 'text-text-primary': $route.path === '/settings' }"
+          <PhCalendar :size="17" class="shrink-0" />
+          <span v-if="!isCollapsed" class="flex-1 text-left tabular-nums">{{ activeYear }}</span>
+          <PhCaretRight
+            v-if="!isCollapsed"
+            :size="12"
+            class="text-text-muted transition-transform duration-150"
+            :class="showYearPicker ? 'rotate-90' : ''"
           />
-          Einstellungen
-        </router-link>
+        </button>
+
+        <!-- Year popover -->
+        <Transition name="popover">
+          <div
+            v-if="showYearPicker"
+            class="absolute bottom-full mb-1 bg-bg-elevated border border-border rounded-lg shadow-lg py-1 z-50"
+            :class="isCollapsed ? 'left-10 w-28' : 'left-0 w-full'"
+          >
+            <button
+              v-for="year in availableYears"
+              :key="year"
+              @click="handleYearSelect(year)"
+              class="w-full px-3 py-1.5 text-sm text-left transition-colors hover:bg-bg-hover"
+              :class="year === activeYear ? 'text-accent font-semibold' : 'text-text-primary'"
+            >
+              {{ year }}
+            </button>
+          </div>
+        </Transition>
+      </div>
+
+      <!-- Theme toggle (only expanded) -->
+      <div v-if="!isCollapsed" class="px-2 pt-1">
         <ThemeToggle />
       </div>
     </div>
   </aside>
 </template>
+
+<style scoped>
+.popover-enter-active { transition: opacity 0.1s ease, transform 0.1s ease; }
+.popover-leave-active { transition: opacity 0.08s ease; }
+.popover-enter-from,
+.popover-leave-to { opacity: 0; transform: translateY(4px); }
+</style>

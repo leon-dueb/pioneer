@@ -3,11 +3,11 @@ import { computed } from 'vue'
 import {
   PhArrowCircleDown,
   PhArrowCircleUp,
+  PhFilePdf,
   PhHandCoins,
   PhPlus,
   PhReceipt,
   PhWarningCircle,
-  PhWallet,
 } from '@phosphor-icons/vue'
 import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
@@ -106,7 +106,7 @@ const openInvoiceCreate = async () => {
   await router.push({ path: '/invoices/new' })
 }
 
-const openExpenseCreate = async () => {
+const openExpenseCapture = async () => {
   await router.push({ path: '/expenses/new' })
 }
 
@@ -121,28 +121,28 @@ const columns: Column[] = [
 <template>
   <div class="p-8 pb-20 max-w-5xl mx-auto space-y-8">
     <PageHeader
-      title="Dashboard"
-      :subtitle="`Schnellstart und Kennzahlen fuer ${activeYear}`"
+      title="Übersicht"
+      :subtitle="`Kennzahlen und Schnellstart — ${activeYear}`"
     />
 
     <!-- Quick Actions -->
     <div
-      class="bg-bg-surface border border-border-subtle rounded-lg p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+      class="bg-bg-surface border border-border-subtle rounded-lg p-5 flex flex-col gap-4"
     >
       <div>
-        <h2 class="text-base font-semibold text-text-primary">Schnellaktionen</h2>
+        <h2 class="text-base font-semibold text-text-primary">Schnellerfassung</h2>
         <p class="text-sm text-text-secondary mt-1">
-          Starte direkt mit den häufigsten Aufgaben.
+          Rechnung erstellt? Eintragen. Ausgabe gehabt? Belegen.
         </p>
       </div>
-      <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-        <Button variant="primary" class="sm:min-w-[220px]" @click="openInvoiceCreate">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <Button variant="primary" class="h-11 w-full justify-center" @click="openInvoiceCreate">
           <Icon :icon="PhPlus" :size="16" aria-hidden="true" />
           Neue Rechnung
         </Button>
-        <Button variant="secondary" class="sm:min-w-[220px]" @click="openExpenseCreate">
-          <Icon :icon="PhWallet" :size="16" aria-hidden="true" />
-          Neue Ausgabe
+        <Button variant="secondary" class="h-11 w-full justify-center" @click="openExpenseCapture">
+          <Icon :icon="PhFilePdf" :size="16" aria-hidden="true" />
+          Ausgabe erfassen
         </Button>
       </div>
     </div>

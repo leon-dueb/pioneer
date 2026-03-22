@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Upload, File, X } from 'lucide-vue-next'
+import { PhUploadSimple, PhFile, PhX } from '@phosphor-icons/vue'
 
 const props = defineProps<{
   accept?: string
@@ -52,7 +52,7 @@ function openFilePicker() {
       v-if="modelValue"
       class="flex items-center gap-3 px-4 py-3 rounded-md border border-border bg-bg-surface"
     >
-      <File class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true" />
+      <PhFile :size="16" class="text-text-secondary shrink-0" aria-hidden="true" />
       <span class="flex-1 text-sm text-text-primary truncate">{{ modelValue.name }}</span>
       <button
         type="button"
@@ -60,7 +60,7 @@ function openFilePicker() {
         class="shrink-0 text-text-muted hover:text-danger transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded"
         aria-label="Datei entfernen"
       >
-        <X class="w-4 h-4" aria-hidden="true" />
+        <PhX :size="16" aria-hidden="true" />
       </button>
     </div>
 
@@ -84,7 +84,7 @@ function openFilePicker() {
       @dragleave="onDragLeave"
       @drop="onDrop"
     >
-      <Upload class="w-6 h-6" aria-hidden="true" />
+      <PhUploadSimple :size="24" aria-hidden="true" />
       <div>
         <p class="text-sm font-medium">Datei hierher ziehen</p>
         <p class="text-xs mt-0.5">oder klicken zum Auswählen</p>

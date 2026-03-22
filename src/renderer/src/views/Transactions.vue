@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { Plus, FileText, Receipt, Filter, Search } from 'lucide-vue-next'
+import { PhPlus, PhPaperclip, PhReceipt, PhMagnifyingGlass, PhX } from '@phosphor-icons/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
@@ -13,7 +13,7 @@ import DataTable from '../components/ui/DataTable.vue'
 import Badge from '../components/ui/Badge.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
-import Select from '../components/ui/Select.vue'
+import PageHeader from '../components/PageHeader.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 
 const { transactions, loading, load } = useTransactions(activeYear)
@@ -26,15 +26,35 @@ const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
 const projects = ref<Project[]>([])
 
+// Type tab filter
 const filterType = ref<string>('')
+// Secondary filters
 const filterCategory = ref<string>('')
 const filterAccount = ref<string>('')
 const filterProject = ref<string>('')
 const filterSearch = ref<string>('')
 const filterHasReceipt = ref<boolean>(false)
+const filterMonth = ref<string>('')
 
 const isDialogOpen = ref(false)
 const editingTransaction = ref<Partial<Transaction> | null>(null)
+
+const typeTabs = [
+  { value: '',                    label: 'Alle' },
+  { value: 'income',              label: 'Einnahmen',       tooltip: 'Geld, das du für deine Leistungen erhalten hast (z.B. Rechnungszahlungen).' },
+  { value: 'expense',             label: 'Ausgaben',        tooltip: 'Betriebliche Kosten (Miete, Material, Software). Steuerlich abziehbar.' },
+  { value: 'capital_expenditure', label: 'Investitionen',   tooltip: 'Anschaffungen über CHF 1\'000 (Geräte, Maschinen). Werden abgeschrieben, nicht sofort abgezogen.' },
+  { value: 'private',             label: 'Privatbuchungen', tooltip: 'Privateinlagen (eigenes Geld ins Geschäft) und Privatentnahmen. Steuerlich neutral.' },
+]
+
+const monthOptions = [
+  { value: '01', label: 'Januar' },  { value: '02', label: 'Februar' },
+  { value: '03', label: 'März' },    { value: '04', label: 'April' },
+  { value: '05', label: 'Mai' },     { value: '06', label: 'Juni' },
+  { value: '07', label: 'Juli' },    { value: '08', label: 'August' },
+  { value: '09', label: 'September' }, { value: '10', label: 'Oktober' },
+  { value: '11', label: 'November' }, { value: '12', label: 'Dezember' },
+]
 
 onMounted(async () => {
   const settings = await window.api.settings.get()
@@ -51,13 +71,21 @@ onMounted(async () => {
   }
 })
 
+const isPrivateType = (t: Transaction) =>
+  t.type === 'private_einlage' || t.type === 'private_entnahme'
+
 const filteredTransactions = computed(() => {
   return transactions.value.filter((t) => {
-    if (filterType.value && t.type !== filterType.value) return false
+    if (filterType.value === 'private') {
+      if (!isPrivateType(t)) return false
+    } else if (filterType.value && t.type !== filterType.value) {
+      return false
+    }
     if (filterCategory.value && t.category_name !== filterCategory.value) return false
     if (filterAccount.value && t.account_name !== filterAccount.value) return false
     if (filterProject.value && t.project_id !== filterProject.value) return false
     if (filterHasReceipt.value && !t.file_path) return false
+    if (filterMonth.value && !t.date.startsWith(`${activeYear.value}-${filterMonth.value}`)) return false
     if (filterSearch.value) {
       const search = filterSearch.value.toLowerCase()
       const desc = t.description?.toLowerCase() || ''
@@ -68,6 +96,25 @@ const filteredTransactions = computed(() => {
   })
 })
 
+const tabCounts = computed(() => {
+  const counts: Record<string, number> = { '': transactions.value.length }
+  for (const t of transactions.value) {
+    counts[t.type] = (counts[t.type] || 0) + 1
+    if (isPrivateType(t)) counts['private'] = (counts['private'] || 0) + 1
+  }
+  return counts
+})
+
+const filteredTotals = computed(() => {
+  let income = 0, expenses = 0, net = 0
+  for (const t of filteredTransactions.value) {
+    if (t.type === 'income') income += t.amount
+    else if (t.type === 'expense') expenses += (t.amount * t.business_use_percent) / 100
+  }
+  net = income - expenses
+  return { income, expenses, net }
+})
+
 const tableData = computed(() =>
   filteredTransactions.value.map((t) => ({
     ...t,
@@ -75,23 +122,23 @@ const tableData = computed(() =>
   } as Record<string, unknown>))
 )
 
-const hasActiveFilters = computed(
+const hasSecondaryFilters = computed(
   () =>
-    filterType.value ||
     filterCategory.value ||
     filterAccount.value ||
     filterProject.value ||
     filterSearch.value ||
-    filterHasReceipt.value
+    filterHasReceipt.value ||
+    filterMonth.value
 )
 
-const resetFilters = () => {
-  filterType.value = ''
+const resetSecondaryFilters = () => {
   filterCategory.value = ''
   filterAccount.value = ''
   filterProject.value = ''
   filterSearch.value = ''
   filterHasReceipt.value = false
+  filterMonth.value = ''
 }
 
 const amountEffective = (t: Transaction) => t.amount * (t.business_use_percent / 100)
@@ -135,7 +182,7 @@ const handleSaveTransaction = async (params: any) => {
     await window.api.transactions.softDelete(params.id)
     isDialogOpen.value = false
     load()
-    showInfo('Buchung wurde geloescht.')
+    showInfo('Buchung wurde gelöscht.')
     return
   }
 
@@ -170,7 +217,7 @@ const handleSaveTransaction = async (params: any) => {
         formatStr
       )
     } else {
-      throw new Error('Beleg konnte nicht gespeichert werden (keine gueltige Dateiquelle).')
+      throw new Error('Beleg konnte nicht gespeichert werden.')
     }
 
     params.file_path = relativePath
@@ -193,124 +240,201 @@ const handleSaveTransaction = async (params: any) => {
 const openReceipt = async (relativePath: string) => {
   try {
     await window.api.transactions.openReceipt(relativePath)
-    showInfo(`Beleg in Finder geoeffnet: ${relativePath}`)
+    showInfo(`Beleg geöffnet: ${relativePath}`)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    showError(`Beleg konnte nicht geoeffnet werden: ${message}`)
+    showError(`Beleg konnte nicht geöffnet werden: ${message}`)
   }
 }
 
 const columns: Column[] = [
-  { key: 'date', label: 'Datum' },
-  { key: 'type', label: 'Typ' },
-  { key: 'category', label: 'Kategorie / Projekt' },
-  { key: 'account', label: 'Konto' },
+  { key: 'date',        label: 'Datum' },
+  { key: 'type',        label: 'Typ' },
+  { key: 'category',    label: 'Kategorie / Projekt' },
+  { key: 'account',     label: 'Konto' },
   { key: 'description', label: 'Beschreibung' },
-  { key: 'amount', label: 'Betrag', align: 'right' },
-  { key: 'receipt', label: 'Beleg', align: 'center' },
+  { key: 'amount',      label: 'Betrag', align: 'right' },
+  { key: 'receipt',     label: 'Beleg', align: 'center' },
 ]
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 pb-20 max-w-7xl mx-auto space-y-6">
-    <!-- Page Header -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold text-text-primary">Einnahmen & Ausgaben</h1>
-        <p class="text-sm text-text-secondary mt-1">Buchungen für das Jahr {{ activeYear }}</p>
-      </div>
-      <Button variant="primary" @click="openCreateDialog">
-        <Plus class="w-4 h-4" aria-hidden="true" />
-        E&A erfassen
-      </Button>
+  <div class="h-full flex flex-col p-6 pb-20 max-w-7xl mx-auto space-y-4">
+    <PageHeader
+      title="Alle Buchungen"
+      :subtitle="`Vollständiges Journal aller Einnahmen, Ausgaben und Buchungen — ${activeYear}`"
+    >
+      <template #actions>
+        <Button variant="primary" @click="openCreateDialog">
+          <PhPlus :size="16" aria-hidden="true" />
+          Buchung erfassen
+        </Button>
+      </template>
+    </PageHeader>
+
+    <!-- Type tabs -->
+    <div class="flex items-center gap-0 border-b border-border">
+      <button
+        v-for="tab in typeTabs"
+        :key="tab.value"
+        @click="filterType = tab.value"
+        :title="tab.tooltip"
+        class="flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px whitespace-nowrap"
+        :class="
+          filterType === tab.value
+            ? 'border-accent text-accent'
+            : 'border-transparent text-text-secondary hover:text-text-primary hover:border-border'
+        "
+      >
+        {{ tab.label }}
+        <span
+          class="text-xs px-1.5 py-0.5 rounded-full font-normal tabular-nums"
+          :class="filterType === tab.value ? 'bg-accent-bg text-accent' : 'bg-bg-hover text-text-muted'"
+        >
+          {{ tab.value === '' ? transactions.length : (tabCounts[tab.value] ?? 0) }}
+        </span>
+      </button>
     </div>
 
-    <!-- Inline Filter Bar -->
-    <div class="flex flex-wrap items-center gap-3">
+    <!-- Search + filters -->
+    <div class="space-y-2">
       <!-- Search -->
-      <div class="relative flex-1 min-w-[180px]">
-        <Search
-          class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+      <div class="relative">
+        <PhMagnifyingGlass
+          :size="15"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
           aria-hidden="true"
         />
         <input
           v-model="filterSearch"
           type="text"
-          placeholder="Suchen…"
-          class="h-9 w-full rounded-md pl-9 pr-3 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 placeholder:text-text-muted transition-colors duration-100"
+          placeholder="Buchungen suchen — Beschreibung oder Notizen…"
+          class="h-9 w-full rounded-lg pl-9 pr-9 text-sm bg-bg-surface border border-border focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent placeholder:text-text-muted transition-colors text-text-primary"
         />
+        <button
+          v-if="filterSearch"
+          @click="filterSearch = ''"
+          class="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors"
+          aria-label="Suche löschen"
+        >
+          <PhX :size="14" />
+        </button>
       </div>
 
-      <Select v-model="filterType" class="w-36">
-        <option value="">Alle Typen</option>
-        <option value="income">Einnahme</option>
-        <option value="expense">Ausgabe</option>
-        <option value="capital_expenditure">Investition</option>
-        <option value="private_einlage">Privateinlage</option>
-        <option value="private_entnahme">Privatentnahme</option>
-      </Select>
+      <!-- Compact secondary filters -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <select
+          v-model="filterMonth"
+          class="filter-select"
+          :class="filterMonth ? 'filter-select--active' : ''"
+          aria-label="Nach Monat filtern"
+        >
+          <option value="">Monat</option>
+          <option v-for="m in monthOptions" :key="m.value" :value="m.value">{{ m.label }}</option>
+        </select>
 
-      <Select v-model="filterCategory" class="w-40">
-        <option value="">Alle Kategorien</option>
-        <option v-for="cat in categories" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
-      </Select>
+        <select
+          v-model="filterCategory"
+          class="filter-select"
+          :class="filterCategory ? 'filter-select--active' : ''"
+          aria-label="Nach Kategorie filtern"
+        >
+          <option value="">Kategorie</option>
+          <option v-for="cat in categories" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
+        </select>
 
-      <Select v-model="filterAccount" class="w-36">
-        <option value="">Alle Konten</option>
-        <option v-for="acc in accounts" :key="acc.name" :value="acc.name">{{ acc.name }}</option>
-      </Select>
+        <select
+          v-model="filterAccount"
+          class="filter-select"
+          :class="filterAccount ? 'filter-select--active' : ''"
+          aria-label="Nach Konto filtern"
+        >
+          <option value="">Konto</option>
+          <option v-for="acc in accounts" :key="acc.name" :value="acc.name">{{ acc.name }}</option>
+        </select>
 
-      <Select v-model="filterProject" class="w-36">
-        <option value="">Alle Projekte</option>
-        <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.name }}</option>
-      </Select>
+        <select
+          v-model="filterProject"
+          class="filter-select"
+          :class="filterProject ? 'filter-select--active' : ''"
+          aria-label="Nach Projekt filtern"
+        >
+          <option value="">Projekt</option>
+          <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.name }}</option>
+        </select>
 
-      <label
-        class="flex items-center gap-2 cursor-pointer text-sm text-text-secondary hover:text-text-primary transition-colors duration-100 select-none"
-      >
-        <input
-          type="checkbox"
-          v-model="filterHasReceipt"
-          class="rounded border-[var(--input-border)] text-accent focus:ring-accent"
-        />
-        Nur mit Beleg
-      </label>
+        <button
+          @click="filterHasReceipt = !filterHasReceipt"
+          class="filter-toggle"
+          :class="filterHasReceipt ? 'filter-toggle--active' : ''"
+          aria-label="Nur Buchungen mit Beleg anzeigen"
+        >
+          <PhPaperclip :size="13" aria-hidden="true" />
+          Mit Beleg
+        </button>
 
-      <Button
-        v-if="hasActiveFilters"
-        variant="ghost"
-        size="sm"
-        @click="resetFilters"
-        class="text-text-muted"
-      >
-        <Filter class="w-4 h-4" aria-hidden="true" />
-        Zurücksetzen
-      </Button>
+        <button
+          v-if="hasSecondaryFilters"
+          @click="resetSecondaryFilters"
+          class="flex items-center gap-1 h-8 px-2.5 text-sm rounded-lg text-text-muted hover:text-text-primary transition-colors"
+          aria-label="Alle Filter zurücksetzen"
+        >
+          <PhX :size="13" aria-hidden="true" />
+          Zurücksetzen
+        </button>
+      </div>
     </div>
 
-    <!-- Table -->
+    <!-- Filtered totals summary -->
+    <div
+      v-if="!loading && filteredTransactions.length > 0 && (filteredTotals.income > 0 || filteredTotals.expenses > 0)"
+      class="flex items-center gap-4 px-4 py-2.5 rounded-lg bg-bg-surface border border-border-subtle text-sm"
+    >
+      <span class="text-text-muted text-xs font-medium">Auswahl</span>
+      <span v-if="filteredTotals.income > 0" class="flex items-center gap-1.5">
+        <span class="text-text-muted text-xs">Einnahmen</span>
+        <span class="font-semibold tabular-nums text-success">{{ formatCurrency(filteredTotals.income) }}</span>
+      </span>
+      <span v-if="filteredTotals.expenses > 0" class="flex items-center gap-1.5">
+        <span class="text-text-muted text-xs">Ausgaben</span>
+        <span class="font-semibold tabular-nums text-danger">{{ formatCurrency(filteredTotals.expenses) }}</span>
+      </span>
+      <span v-if="filteredTotals.income > 0 && filteredTotals.expenses > 0" class="flex items-center gap-1.5 ml-auto">
+        <span class="text-text-muted text-xs">Netto</span>
+        <span
+          class="font-semibold tabular-nums"
+          :class="filteredTotals.net >= 0 ? 'text-success' : 'text-danger'"
+        >
+          {{ formatCurrency(filteredTotals.net) }}
+        </span>
+      </span>
+    </div>
+
+    <!-- Table container -->
     <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col">
       <!-- Empty: no transactions at all -->
       <EmptyState
         v-if="!loading && transactions.length === 0"
-        :icon="Receipt"
-        title="Keine Buchungen vorhanden"
-        :description="`Für das Jahr ${activeYear} wurden noch keine Einnahmen oder Ausgaben erfasst.`"
+        :icon="PhReceipt"
+        title="Noch keine Buchungen"
+        :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
       >
         <Button variant="primary" @click="openCreateDialog">
-          <Plus class="w-4 h-4" aria-hidden="true" />
-          E&A erfassen
+          <PhPlus :size="16" aria-hidden="true" />
+          Erste Buchung erfassen
         </Button>
       </EmptyState>
 
       <!-- Empty: filters have no results -->
       <EmptyState
         v-else-if="!loading && filteredTransactions.length === 0"
-        :icon="Filter"
+        :icon="PhMagnifyingGlass"
         title="Keine Treffer"
-        description="Es wurden keine Buchungen gefunden, die den gewählten Filtern entsprechen."
+        description="Für die gewählten Filter gibt es keine Buchungen."
       >
-        <Button variant="secondary" @click="resetFilters">Filter zurücksetzen</Button>
+        <Button variant="secondary" @click="filterType = ''; resetSecondaryFilters()">
+          Alle Filter zurücksetzen
+        </Button>
       </EmptyState>
 
       <!-- Table -->
@@ -389,7 +513,7 @@ const columns: Column[] = [
                 {{ formatCurrency(row.amount as number) }}
               </span>
               <span
-                v-if="(row.business_use_percent as number) < 100"
+                v-if="(row.business_use_percent as number) < 100 && row.type === 'expense'"
                 class="text-xs text-warning cursor-help mt-0.5"
                 :title="getMissingAmountTooltip(row as unknown as Transaction)"
               >
@@ -401,12 +525,12 @@ const columns: Column[] = [
           <template #cell-receipt="{ row }">
             <button
               v-if="row.file_path"
-              class="p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              class="p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               title="Beleg öffnen"
               @click.stop="openReceipt(row.file_path as string)"
               :aria-label="`Beleg öffnen: ${row.file_path as string}`"
             >
-              <FileText class="w-4 h-4" aria-hidden="true" />
+              <PhPaperclip :size="16" aria-hidden="true" />
             </button>
             <span v-else class="text-text-muted">—</span>
           </template>
@@ -427,3 +551,67 @@ const columns: Column[] = [
     />
   </div>
 </template>
+
+<style scoped>
+.filter-select {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  font-size: 0.8125rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b6b6b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right 6px center;
+  background-repeat: no-repeat;
+  background-size: 14px;
+  transition: border-color 0.1s, color 0.1s, background-color 0.1s;
+  outline: none;
+}
+
+.filter-select:hover {
+  border-color: var(--border-strong, var(--border));
+  color: var(--text-primary);
+}
+
+.filter-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.filter-select--active {
+  border-color: var(--accent);
+  background-color: var(--accent-bg);
+  color: var(--accent);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%235271ff' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+}
+
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 0.1s, color 0.1s, background-color 0.1s;
+  white-space: nowrap;
+}
+
+.filter-toggle:hover {
+  border-color: var(--border-strong, var(--border));
+  color: var(--text-primary);
+}
+
+.filter-toggle--active {
+  border-color: var(--accent);
+  background-color: var(--accent-bg);
+  color: var(--accent);
+}
+</style>

@@ -1,7 +1,7 @@
 import { ipcMain, shell } from 'electron'
 import { getDB } from '../db'
 import { getAccountingFolder } from '../stores'
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Transaction } from '../../shared/types'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
@@ -134,8 +134,8 @@ export function registerTransactionHandlers(): void {
     const db = getDB()
     const softDeleteTx = db.transaction((transactionId: number) => {
       const existing = db
-        .prepare('SELECT id, invoice_id FROM transactions WHERE id = ? AND deleted_at IS NULL')
-        .get(transactionId) as { id: number; invoice_id: number | null } | undefined
+        .prepare('SELECT id, invoice_id, file_path FROM transactions WHERE id = ? AND deleted_at IS NULL')
+        .get(transactionId) as { id: number; invoice_id: number | null; file_path: string | null } | undefined
 
       if (!existing) {
         return
@@ -148,6 +148,21 @@ export function registerTransactionHandlers(): void {
         WHERE id = ?
       `
       ).run(transactionId)
+
+      // Delete the associated receipt file from disk (best-effort, never blocks the delete)
+      if (existing.file_path) {
+        const accountingFolder = getAccountingFolder()
+        if (accountingFolder) {
+          try {
+            const absolutePath = path.join(accountingFolder, ...existing.file_path.split('/'))
+            if (existsSync(absolutePath)) {
+              rmSync(absolutePath, { force: true })
+            }
+          } catch (err) {
+            console.warn('Could not delete receipt file during transaction delete:', err)
+          }
+        }
+      }
 
       if (!existing.invoice_id) {
         return

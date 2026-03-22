@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onUnmounted, computed } from 'vue'
-import { X } from 'lucide-vue-next'
+import { PhX } from '@phosphor-icons/vue'
 
 const props = defineProps<{
   open: boolean
@@ -148,7 +148,7 @@ onUnmounted(() => {
                 class="ml-auto flex items-center justify-center w-7 h-7 rounded-md text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 aria-label="Dialog schliessen"
               >
-                <X class="w-4 h-4" aria-hidden="true" />
+                <PhX :size="16" aria-hidden="true" />
               </button>
             </div>
 

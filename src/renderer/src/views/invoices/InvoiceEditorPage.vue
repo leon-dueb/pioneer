@@ -1,15 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ChevronLeft, ChevronRight, List, Plus, Save, Trash2 } from 'lucide-vue-next'
+import {
+  PhTrash,
+  PhPlus,
+  PhFloppyDisk,
+} from '@phosphor-icons/vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Customer, Invoice, InvoiceItem, Project } from '../../../../shared/types'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import InputField from '../../components/ui/InputField.vue'
-import Select from '../../components/ui/Select.vue'
 import Input from '../../components/ui/input/Input.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 import Button from '../../components/ui/button/Button.vue'
+import PageHeader from '../../components/PageHeader.vue'
+import CustomSelect from '../../components/ui/CustomSelect.vue'
+import CustomDatePicker from '../../components/ui/CustomDatePicker.vue'
+import IconButton from '../../components/ui/IconButton.vue'
+import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.vue'
+import type { SelectOption } from '../../components/ui/CustomSelect.vue'
 
 type InvoiceFormItem = {
   id?: number
@@ -27,17 +36,18 @@ const dialog = useDialog()
 const customers = ref<Customer[]>([])
 const projects = ref<Project[]>([])
 const currentInvoice = ref<Invoice | null>(null)
-const itemRows = ref<InvoiceFormItem[]>([{ description: '', quantity: 1, unit: '', unit_price: 0 }])
+const itemRows = ref<InvoiceFormItem[]>([{ description: '', quantity: 1, unit: 'h', unit_price: 0 }])
 const loading = ref(false)
 const saving = ref(false)
-const step = ref(1)
-const paymentTermDays = ref<14 | 30>(30)
+const showCustomerModal = ref(false)
+
+const paymentTermDays = ref<14 | 30 | 60>(30)
 
 const form = ref({
-  customer_id: 0,
+  customer_id: null as number | null,
   date: new Date().toISOString().split('T')[0],
   notes: '',
-  project_id: '',
+  project_id: '' as string,
   currency: 'CHF',
 })
 
@@ -51,18 +61,30 @@ const invoiceId = computed(() => {
 const isEditMode = computed(() => invoiceId.value !== null)
 const isReadOnly = computed(() => currentInvoice.value?.status === 'paid')
 
-const stepLabels = ['Basisdaten', 'Positionen', 'Prüfung']
-
-const stepOneValid = computed(() => !!form.value.customer_id && !!form.value.date)
-const stepTwoValid = computed(
-  () =>
-    itemRows.value.length > 0 &&
-    itemRows.value.every(
-      (item) =>
-        item.description.trim().length > 0 && Number(item.quantity) > 0 && Number(item.unit_price) >= 0
-    )
+const customerOptions = computed<SelectOption[]>(() =>
+  customers.value.map((c) => ({ value: c.id, label: c.name }))
 )
-const canSave = computed(() => stepOneValid.value && stepTwoValid.value && !isReadOnly.value)
+
+const projectOptions = computed<SelectOption[]>(() => [
+  { value: '', label: 'Kein Projekt' },
+  ...projects.value
+    .filter((p) => !p.is_archived || p.id === form.value.project_id)
+    .map((p) => ({ value: p.id, label: p.name })),
+])
+
+const paymentTermOptions: SelectOption[] = [
+  { value: 14, label: '14 Tage' },
+  { value: 30, label: '30 Tage' },
+  { value: 60, label: '60 Tage' },
+]
+
+const unitOptions: SelectOption[] = [
+  { value: 'h', label: 'h' },
+  { value: 'Stk', label: 'Stk' },
+  { value: 'Pausch.', label: 'Pausch.' },
+  { value: 'Tag', label: 'Tag' },
+  { value: 'km', label: 'km' },
+]
 
 const addDaysToIso = (isoDate: string, days: number): string => {
   const [year, month, day] = isoDate.split('-').map(Number)
@@ -72,6 +94,12 @@ const addDaysToIso = (isoDate: string, days: number): string => {
   const mm = String(date.getMonth() + 1).padStart(2, '0')
   const dd = String(date.getDate()).padStart(2, '0')
   return `${yyyy}-${mm}-${dd}`
+}
+
+const formatDateDisplay = (iso: string) => {
+  if (!iso) return '—'
+  const [y, m, d] = iso.split('-')
+  return `${d}.${m}.${y}`
 }
 
 const calculatedDueDate = computed(() => {
@@ -86,48 +114,44 @@ const liveTotal = computed(() =>
   )
 )
 
+const canSave = computed(
+  () =>
+    !!form.value.customer_id &&
+    !!form.value.date &&
+    itemRows.value.length > 0 &&
+    itemRows.value.every(
+      (item) =>
+        item.description.trim().length > 0 &&
+        Number(item.quantity) > 0 &&
+        Number(item.unit_price) >= 0
+    ) &&
+    !isReadOnly.value
+)
+
 const addItem = () => {
-  itemRows.value.push({ description: '', quantity: 1, unit: '', unit_price: 0 })
+  itemRows.value.push({ description: '', quantity: 1, unit: 'h', unit_price: 0 })
 }
 
 const removeItem = (index: number) => {
   if (itemRows.value.length === 1) {
-    itemRows.value[0] = { description: '', quantity: 1, unit: '', unit_price: 0 }
+    itemRows.value[0] = { description: '', quantity: 1, unit: 'h', unit_price: 0 }
     return
   }
   itemRows.value.splice(index, 1)
 }
-
-const goBackToList = async () => {
-  await router.push('/invoices')
-}
-
-const goToStep = (target: number) => {
-  if (target <= 1) {
-    step.value = 1
-    return
-  }
-  if (target === 2 && stepOneValid.value) {
-    step.value = 2
-    return
-  }
-  if (target === 3 && stepOneValid.value && stepTwoValid.value) {
-    step.value = 3
-  }
-}
-
-const nextStep = () => goToStep(step.value + 1)
-const prevStep = () => goToStep(step.value - 1)
 
 const loadDependencies = async () => {
   customers.value = await window.api.customers.list()
   projects.value = await window.api.settings.getActiveProjects()
 }
 
-const inferPaymentTermDays = (invoiceDate: string, dueDate: string | null): 14 | 30 => {
+const inferPaymentTermDays = (invoiceDate: string, dueDate: string | null): 14 | 30 | 60 => {
   if (!dueDate) return 30
   const plus14 = addDaysToIso(invoiceDate, 14)
-  return plus14 === dueDate ? 14 : 30
+  const plus60 = addDaysToIso(invoiceDate, 60)
+  if (plus14 === dueDate) return 14
+  if (plus60 === dueDate) return 60
+  return 30
 }
 
 const loadInvoice = async () => {
@@ -135,7 +159,7 @@ const loadInvoice = async () => {
   const invoice = await window.api.invoices.get(invoiceId.value)
   if (!invoice) {
     showError('Rechnung wurde nicht gefunden.')
-    await goBackToList()
+    await router.push('/invoices')
     return
   }
 
@@ -156,10 +180,10 @@ const loadInvoice = async () => {
           id: item.id,
           description: item.description,
           quantity: item.quantity,
-          unit: item.unit || '',
+          unit: item.unit || 'h',
           unit_price: item.unit_price,
         }))
-      : [{ description: '', quantity: 1, unit: '', unit_price: 0 }]
+      : [{ description: '', quantity: 1, unit: 'h', unit_price: 0 }]
 }
 
 const syncInvoiceItems = async (invoiceIdValue: number, nextItems: InvoiceFormItem[]) => {
@@ -201,7 +225,7 @@ const saveInvoice = async () => {
 
     if (currentInvoice.value?.id) {
       const updated = await window.api.invoices.update(currentInvoice.value.id, {
-        customer_id: form.value.customer_id,
+        customer_id: form.value.customer_id!,
         date: form.value.date,
         due_date: calculatedDueDate.value || null,
         notes: form.value.notes || null,
@@ -212,7 +236,7 @@ const saveInvoice = async () => {
     } else {
       const created = await window.api.invoices.create({
         number: '',
-        customer_id: form.value.customer_id,
+        customer_id: form.value.customer_id!,
         date: form.value.date,
         due_date: calculatedDueDate.value || null,
         status: 'draft',
@@ -257,22 +281,27 @@ const deleteInvoice = async () => {
 
   await window.api.invoices.softDelete(invoice.id)
   showSuccess('Rechnung gelöscht.')
-  await goBackToList()
+  await router.push('/invoices')
+}
+
+const onCustomerCreated = (newCustomer: Customer) => {
+  customers.value = [...customers.value, newCustomer]
+  form.value.customer_id = newCustomer.id
+  showCustomerModal.value = false
 }
 
 onMounted(async () => {
   loading.value = true
   try {
     await loadDependencies()
-    if (customers.value.length > 0 && !isEditMode.value) {
-      form.value.customer_id = customers.value[0].id
-    }
     if (isEditMode.value) {
       await loadInvoice()
+    } else if (customers.value.length > 0) {
+      form.value.customer_id = customers.value[0].id
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    showError(`Rechnungsdaten konnten nicht geladen werden: ${message}`)
+    showError(`Daten konnten nicht geladen werden: ${message}`)
   } finally {
     loading.value = false
   }
@@ -280,232 +309,264 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 pb-20 max-w-6xl mx-auto space-y-6">
-    <div class="flex items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-text-primary">
-          {{ isEditMode ? 'Rechnung bearbeiten' : 'Neue Rechnung' }}
-        </h1>
-        <p class="text-sm text-text-secondary mt-1">
-          {{ isEditMode ? 'Schrittweise bearbeiten und speichern.' : 'Rechnung in 3 Schritten erstellen.' }}
-        </p>
-      </div>
-      <Button variant="secondary" @click="goBackToList">
-        <List class="w-4 h-4" aria-hidden="true" />
-        Zur Liste
-      </Button>
-    </div>
-
-    <div class="bg-bg-surface border border-border-subtle rounded-lg p-4 flex flex-wrap gap-2">
-      <button
-        v-for="(label, index) in stepLabels"
-        :key="label"
-        type="button"
-        class="px-3 py-2 text-sm rounded-md border transition-colors"
-        :class="[
-          step === index + 1
-            ? 'bg-accent text-white border-accent'
-            : 'bg-bg text-text-secondary border-border hover:bg-bg-hover hover:text-text-primary',
-        ]"
-        @click="goToStep(index + 1)"
+  <div class="h-full flex flex-col overflow-y-auto">
+    <div class="p-6 max-w-6xl mx-auto w-full space-y-6 pb-20">
+      <!-- Header -->
+      <PageHeader
+        :title="isEditMode ? 'Rechnung bearbeiten' : 'Neue Rechnung'"
+        :show-back="true"
+        back-label="Rechnungen"
+        @back="router.push('/invoices')"
       >
-        {{ index + 1 }}. {{ label }}
-      </button>
+        <template #actions>
+          <Button
+            v-if="isEditMode && currentInvoice?.id && !isReadOnly"
+            variant="ghost"
+            size="sm"
+            @click="deleteInvoice"
+            class="text-danger hover:bg-danger-bg"
+          >
+            <PhTrash :size="15" class="mr-1" />
+            Löschen
+          </Button>
+          <Button variant="primary" :loading="saving" :disabled="!canSave" @click="saveInvoice">
+            <PhFloppyDisk :size="15" class="mr-1" />
+            {{ isEditMode ? 'Speichern' : 'Entwurf erstellen' }}
+          </Button>
+        </template>
+      </PageHeader>
+
+      <!-- Read-only banner -->
+      <div
+        v-if="isReadOnly"
+        class="rounded-lg border border-warning bg-warning-bg px-4 py-3 text-sm text-warning"
+      >
+        Diese Rechnung ist bereits bezahlt und kann nicht mehr bearbeitet werden.
+      </div>
+
+      <!-- Loading skeleton -->
+      <div v-if="loading" class="space-y-4">
+        <div class="h-48 rounded-lg bg-bg-hover animate-pulse" />
+        <div class="h-64 rounded-lg bg-bg-hover animate-pulse" />
+      </div>
+
+      <template v-else>
+        <!-- Two-column layout -->
+        <div class="grid grid-cols-1 xl:grid-cols-[1fr_1.3fr] gap-6">
+
+          <!-- Left: General info -->
+          <section class="bg-bg-surface border border-border-subtle rounded-lg p-5 space-y-4">
+            <h2 class="text-sm font-semibold text-text-muted uppercase tracking-wide">Allgemein</h2>
+
+            <!-- Customer -->
+            <InputField label="Kunde *">
+              <div class="space-y-1.5">
+                <CustomSelect
+                  v-model="form.customer_id"
+                  :options="customerOptions"
+                  placeholder="Kunde auswählen…"
+                  :searchable="customerOptions.length > 5"
+                  :disabled="isReadOnly"
+                  add-label="Neuer Kunde erstellen"
+                  @add="showCustomerModal = true"
+                />
+                <p v-if="customerOptions.length === 0" class="text-xs text-text-muted">
+                  Noch keine Kunden angelegt.
+                  <button
+                    type="button"
+                    class="text-accent hover:underline"
+                    @click="showCustomerModal = true"
+                  >
+                    Ersten Kunden erstellen
+                  </button>
+                </p>
+              </div>
+            </InputField>
+
+            <!-- Date + Payment terms -->
+            <div class="grid grid-cols-2 gap-3">
+              <InputField label="Datum *">
+                <CustomDatePicker v-model="form.date" :disabled="isReadOnly" />
+              </InputField>
+
+              <InputField label="Zahlungsziel">
+                <CustomSelect
+                  v-model="paymentTermDays"
+                  :options="paymentTermOptions"
+                  :disabled="isReadOnly"
+                />
+              </InputField>
+            </div>
+
+            <!-- Due date display -->
+            <div
+              v-if="calculatedDueDate"
+              class="flex items-center justify-between rounded-md bg-bg px-3 py-2 border border-border-subtle"
+            >
+              <span class="text-xs text-text-muted">Fällig am</span>
+              <span class="text-sm font-medium text-text-primary tabular-nums">
+                {{ formatDateDisplay(calculatedDueDate) }}
+              </span>
+            </div>
+
+            <!-- Project -->
+            <InputField label="Projekt">
+              <CustomSelect
+                v-model="form.project_id"
+                :options="projectOptions"
+                :disabled="isReadOnly"
+              />
+            </InputField>
+
+            <!-- Notes -->
+            <InputField label="Notizen">
+              <Textarea
+                v-model="form.notes"
+                :disabled="isReadOnly"
+                rows="3"
+                placeholder="Zusatzinformationen zur Rechnung…"
+              />
+            </InputField>
+          </section>
+
+          <!-- Right: Items + Summary -->
+          <div class="space-y-4">
+            <!-- Items section -->
+            <section class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden">
+              <div class="px-5 py-3 border-b border-border-subtle flex items-center justify-between">
+                <h2 class="text-sm font-semibold text-text-muted uppercase tracking-wide">Positionen</h2>
+                <Button v-if="!isReadOnly" variant="ghost" size="sm" @click="addItem">
+                  <PhPlus :size="14" class="mr-1" />
+                  Position
+                </Button>
+              </div>
+
+              <!-- Items table -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-bg-hover">
+                    <tr>
+                      <th class="py-2.5 px-3 text-left text-xs font-medium text-text-secondary">
+                        Beschreibung
+                      </th>
+                      <th class="py-2.5 px-3 text-right text-xs font-medium text-text-secondary w-20">
+                        Menge
+                      </th>
+                      <th class="py-2.5 px-3 text-left text-xs font-medium text-text-secondary w-24">
+                        Einheit
+                      </th>
+                      <th class="py-2.5 px-3 text-right text-xs font-medium text-text-secondary w-28">
+                        Preis
+                      </th>
+                      <th class="py-2.5 px-3 text-right text-xs font-medium text-text-secondary w-28">
+                        Total
+                      </th>
+                      <th class="py-2.5 px-3 w-8" />
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border-subtle">
+                    <tr v-for="(item, index) in itemRows" :key="item.id || `row-${index}`">
+                      <td class="py-2 px-3">
+                        <Input
+                          v-model="item.description"
+                          :disabled="isReadOnly"
+                          placeholder="Leistungsbeschreibung"
+                          class="w-full"
+                        />
+                      </td>
+                      <td class="py-2 px-3">
+                        <Input
+                          v-model="item.quantity"
+                          :disabled="isReadOnly"
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          class="w-full text-right"
+                        />
+                      </td>
+                      <td class="py-2 px-3">
+                        <CustomSelect
+                          v-model="item.unit"
+                          :options="unitOptions"
+                          :disabled="isReadOnly"
+                          placeholder="h"
+                        />
+                      </td>
+                      <td class="py-2 px-3">
+                        <Input
+                          v-model="item.unit_price"
+                          :disabled="isReadOnly"
+                          type="number"
+                          min="0"
+                          step="0.05"
+                          class="w-full text-right"
+                        />
+                      </td>
+                      <td class="py-2 px-3 text-right text-text-secondary tabular-nums whitespace-nowrap">
+                        {{ (Number(item.quantity || 0) * Number(item.unit_price || 0)).toFixed(2) }}
+                      </td>
+                      <td class="py-2 px-3">
+                        <IconButton
+                          v-if="!isReadOnly"
+                          :icon="PhTrash"
+                          label="Position entfernen"
+                          variant="danger"
+                          @click="removeItem(index)"
+                        />
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Add row -->
+              <div v-if="!isReadOnly" class="px-3 py-2 border-t border-border-subtle">
+                <button
+                  type="button"
+                  @click="addItem"
+                  class="flex items-center gap-1.5 text-sm text-accent hover:text-accent-hover transition-colors"
+                >
+                  <PhPlus :size="14" />
+                  Position hinzufügen
+                </button>
+              </div>
+            </section>
+
+            <!-- Summary -->
+            <section class="bg-bg-surface border border-border-subtle rounded-lg p-5">
+              <h2 class="text-sm font-semibold text-text-muted uppercase tracking-wide mb-4">
+                Zusammenfassung
+              </h2>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-sm">
+                  <span class="text-text-secondary">Positionen</span>
+                  <span class="text-text-primary tabular-nums">{{ itemRows.length }}</span>
+                </div>
+                <div class="flex items-center justify-between border-t border-border-subtle pt-2">
+                  <span class="text-base font-semibold text-text-primary">Total {{ form.currency }}</span>
+                  <span class="text-xl font-bold text-text-primary tabular-nums">
+                    {{ liveTotal.toFixed(2) }}
+                  </span>
+                </div>
+                <div
+                  v-if="calculatedDueDate"
+                  class="flex items-center justify-between text-sm text-text-secondary pt-1"
+                >
+                  <span>Fällig am</span>
+                  <span class="tabular-nums">{{ formatDateDisplay(calculatedDueDate) }}</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </template>
     </div>
 
-    <div v-if="loading" class="h-64 rounded-lg bg-bg-hover animate-pulse" />
-
-    <template v-else>
-      <div v-show="step === 1" class="bg-bg-surface border border-border-subtle rounded-lg p-6 space-y-5">
-        <h2 class="text-base font-semibold text-text-primary">Basisdaten</h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField label="Kunde">
-            <Select v-model="form.customer_id" :disabled="isReadOnly">
-              <option v-for="customer in customers" :key="customer.id" :value="customer.id">
-                {{ customer.name }}
-              </option>
-            </Select>
-          </InputField>
-
-          <InputField label="Projekt (optional)">
-            <Select v-model="form.project_id" :disabled="isReadOnly">
-              <option value="">Kein Projekt</option>
-              <option
-                v-for="project in projects.filter((p) => !p.is_archived || p.id === form.project_id)"
-                :key="project.id"
-                :value="project.id"
-              >
-                {{ project.name }}
-              </option>
-            </Select>
-          </InputField>
-
-          <InputField label="Rechnungsdatum">
-            <Input v-model="form.date" type="date" class="w-full" :disabled="isReadOnly" />
-          </InputField>
-
-          <InputField label="Fälligkeit">
-            <Select v-model="paymentTermDays" :disabled="isReadOnly">
-              <option :value="14">14 Tage</option>
-              <option :value="30">30 Tage</option>
-            </Select>
-          </InputField>
-        </div>
-
-        <div class="rounded-md border border-border-subtle bg-bg px-4 py-3">
-          <p class="text-xs uppercase tracking-wide text-text-muted">Automatisch berechnet</p>
-          <p class="text-sm font-medium text-text-primary mt-1">Fällig am {{ calculatedDueDate || '—' }}</p>
-        </div>
-
-        <InputField label="Notizen">
-          <Textarea v-model="form.notes" :disabled="isReadOnly" rows="4" placeholder="Zusatzinformationen" />
-        </InputField>
-      </div>
-
-      <div v-show="step === 2" class="bg-bg-surface border border-border-subtle rounded-lg p-6 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-semibold text-text-primary">Positionen</h2>
-          <Button v-if="!isReadOnly" variant="secondary" size="sm" @click="addItem">
-            <Plus class="w-4 h-4" aria-hidden="true" />
-            Position hinzufügen
-          </Button>
-        </div>
-
-        <div class="rounded-md border border-border overflow-hidden">
-          <table class="w-full text-sm">
-            <thead class="bg-bg-hover">
-              <tr>
-                <th class="py-2 px-3 text-left font-medium text-text-secondary">Beschreibung</th>
-                <th class="py-2 px-3 text-right font-medium text-text-secondary w-24">Menge</th>
-                <th class="py-2 px-3 text-left font-medium text-text-secondary w-24">Einheit</th>
-                <th class="py-2 px-3 text-right font-medium text-text-secondary w-32">Einzelpreis</th>
-                <th class="py-2 px-3 text-right font-medium text-text-secondary w-32">Total</th>
-                <th class="py-2 px-3 w-10" />
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-border-subtle">
-              <tr v-for="(item, index) in itemRows" :key="item.id || `row-${index}`">
-                <td class="py-2 px-3">
-                  <Input v-model="item.description" :disabled="isReadOnly" placeholder="Leistung" class="w-full" />
-                </td>
-                <td class="py-2 px-3">
-                  <Input
-                    v-model="item.quantity"
-                    :disabled="isReadOnly"
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    class="w-full text-right"
-                  />
-                </td>
-                <td class="py-2 px-3">
-                  <Input v-model="item.unit" :disabled="isReadOnly" placeholder="h" class="w-full" />
-                </td>
-                <td class="py-2 px-3">
-                  <Input
-                    v-model="item.unit_price"
-                    :disabled="isReadOnly"
-                    type="number"
-                    min="0"
-                    step="0.05"
-                    class="w-full text-right"
-                  />
-                </td>
-                <td class="py-2 px-3 text-right text-text-secondary tabular-nums">
-                  {{ (Number(item.quantity || 0) * Number(item.unit_price || 0)).toFixed(2) }} CHF
-                </td>
-                <td class="py-2 px-3">
-                  <button
-                    v-if="!isReadOnly"
-                    class="p-1 rounded text-text-muted hover:text-danger hover:bg-danger-bg transition-colors duration-100"
-                    @click="removeItem(index)"
-                    :aria-label="`Position ${index + 1} entfernen`"
-                  >
-                    <Trash2 class="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div v-show="step === 3" class="bg-bg-surface border border-border-subtle rounded-lg p-6 space-y-5">
-        <h2 class="text-base font-semibold text-text-primary">Prüfung</h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-          <div class="rounded-md border border-border-subtle p-4 bg-bg">
-            <p class="text-text-muted">Kunde</p>
-            <p class="text-text-primary font-medium">
-              {{ customers.find((c) => c.id === Number(form.customer_id))?.name || '—' }}
-            </p>
-          </div>
-          <div class="rounded-md border border-border-subtle p-4 bg-bg">
-            <p class="text-text-muted">Rechnungsdatum</p>
-            <p class="text-text-primary font-medium">{{ form.date || '—' }}</p>
-          </div>
-          <div class="rounded-md border border-border-subtle p-4 bg-bg">
-            <p class="text-text-muted">Fälligkeit</p>
-            <p class="text-text-primary font-medium">{{ calculatedDueDate || '—' }}</p>
-          </div>
-          <div class="rounded-md border border-border-subtle p-4 bg-bg">
-            <p class="text-text-muted">Positionen</p>
-            <p class="text-text-primary font-medium">{{ itemRows.length }}</p>
-          </div>
-        </div>
-
-        <div class="rounded-md border border-border-subtle p-4 bg-bg flex items-center justify-between">
-          <span class="text-sm text-text-secondary">Gesamttotal</span>
-          <span class="text-xl font-semibold text-text-primary tabular-nums">{{ liveTotal.toFixed(2) }} CHF</span>
-        </div>
-
-        <p v-if="isReadOnly" class="text-sm text-warning">
-          Diese Rechnung ist bereits bezahlt und kann nicht mehr bearbeitet werden.
-        </p>
-      </div>
-
-      <div class="flex items-center justify-between gap-3 pt-2">
-        <div>
-          <Button
-            v-if="isEditMode && currentInvoice?.id"
-            variant="danger"
-            :disabled="isReadOnly"
-            @click="deleteInvoice"
-          >
-            <Trash2 class="w-4 h-4" aria-hidden="true" />
-            Rechnung löschen
-          </Button>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <Button variant="ghost" :disabled="step === 1" @click="prevStep">
-            <ChevronLeft class="w-4 h-4" aria-hidden="true" />
-            Zurück
-          </Button>
-
-          <Button
-            v-if="step < 3"
-            variant="secondary"
-            :disabled="(step === 1 && !stepOneValid) || (step === 2 && !stepTwoValid)"
-            @click="nextStep"
-          >
-            Weiter
-            <ChevronRight class="w-4 h-4" aria-hidden="true" />
-          </Button>
-
-          <Button
-            v-else
-            variant="primary"
-            :loading="saving"
-            :disabled="!canSave"
-            @click="saveInvoice"
-          >
-            <Save class="w-4 h-4" aria-hidden="true" />
-            Rechnung speichern
-          </Button>
-        </div>
-      </div>
-    </template>
+    <!-- Customer create modal -->
+    <CustomerCreateModal
+      :open="showCustomerModal"
+      @close="showCustomerModal = false"
+      @created="onCustomerCreated"
+    />
   </div>
 </template>
