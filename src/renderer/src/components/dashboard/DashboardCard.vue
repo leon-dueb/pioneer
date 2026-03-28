@@ -59,7 +59,7 @@ const toneClasses = computed(() => {
       <span class="text-sm font-medium text-text-secondary">{{ props.title }}</span>
       <Icon v-if="props.icon" :icon="props.icon" :size="20" :class="toneClasses.icon" aria-hidden="true" />
     </div>
-    <p class="text-2xl font-semibold tabular-nums" :class="toneClasses.value">{{ props.value }}</p>
+    <p class="text-3xl font-bold tabular-nums" :class="toneClasses.value">{{ props.value }}</p>
     <p v-if="props.subtitle" class="text-sm text-text-secondary mt-1 tabular-nums">{{ props.subtitle }}</p>
     <slot />
   </div>

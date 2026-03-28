@@ -56,7 +56,7 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
             v-for="col in columns"
             :key="col.key"
             :class="[
-              'px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border',
+              'px-4 py-3 text-xs font-medium text-text-secondary border-b border-border',
               alignClass(col),
               col.headerClass,
               col.sortable ? 'cursor-pointer select-none hover:text-text-primary' : '',
@@ -102,7 +102,7 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
             <td
               v-for="col in columns"
               :key="col.key"
-              class="px-3 py-3 border-b border-border-subtle"
+              class="px-4 py-4 border-b border-border-subtle"
             >
               <div class="h-4 bg-bg-hover rounded animate-pulse" />
             </td>
@@ -131,7 +131,7 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
             v-for="col in columns"
             :key="col.key"
             :class="[
-              'px-3 py-2.5 text-text-primary',
+              'px-4 py-3.5 text-text-primary',
               alignClass(col),
               col.class,
             ]"

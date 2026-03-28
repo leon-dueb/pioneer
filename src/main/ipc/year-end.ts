@@ -74,15 +74,15 @@ export function registerYearEndHandlers(): void {
     const db = getDB()
 
     const existing = getSnapshot(year)
-    const computedReceivables = computeReceivables(year)
 
-    const bankBalance = existing?.bank_balance ?? 0
-    const receivablesEnd = existing?.receivables_end ?? computedReceivables
-    const supplierPayables = existing?.supplier_payables ?? 0
-
-    if (bankBalance === null || receivablesEnd === null || supplierPayables === null) {
-      throw new Error('Bitte alle Pflichtfelder im Jahresabschluss ausfuellen.')
+    if (!existing || existing.bank_balance == null || existing.supplier_payables == null) {
+      throw new Error('Bitte Bankguthaben und Lieferantenverbindlichkeiten vor der Finalisierung eintragen.')
     }
+
+    const computedReceivables = computeReceivables(year)
+    const bankBalance = existing.bank_balance
+    const receivablesEnd = existing.receivables_end ?? computedReceivables
+    const supplierPayables = existing.supplier_payables
 
     db.prepare(
       `

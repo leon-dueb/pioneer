@@ -5,7 +5,6 @@ import {
   PhPlus,
   PhPaperclip,
   PhWallet,
-  PhPencil,
   PhTrash,
   PhX,
 } from '@phosphor-icons/vue'
@@ -13,16 +12,19 @@ import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useFeedback } from '../composables/useFeedback'
-import type { Category, Project, Settings } from '../../../shared/types'
-import { formatCurrency, formatDate } from '../lib/formatters'
+import type { Category, PaymentStatus, Project, Settings } from '../../../shared/types'
+import { formatCurrency } from '../lib/formatters'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
-import Badge from '../components/ui/Badge.vue'
 import Button from '../components/ui/button/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
 import Modal from '../components/ui/Modal.vue'
+import SidePanel from '../components/ui/SidePanel.vue'
+import InlineSelect from '../components/ui/InlineSelect.vue'
+import TransactionDetailPanel from '../components/transactions/TransactionDetailPanel.vue'
 import PageHeader from '../components/PageHeader.vue'
 import type { Column } from '../components/ui/DataTable.vue'
+import type { InlineSelectOption } from '../components/ui/InlineSelect.vue'
 
 const router = useRouter()
 const { showError, showInfo, showSuccess } = useFeedback()
@@ -37,9 +39,49 @@ const filterAccount = ref('')
 const filterProject = ref('')
 const filterSearch = ref('')
 const filterHasReceipt = ref(false)
+const filterPaymentStatus = ref('')
 
 const isDeleteDialogOpen = ref(false)
 const expenseToDelete = ref<number | null>(null)
+
+const selectedRow = ref<Record<string, unknown> | null>(null)
+const isPanelOpen = ref(false)
+
+const openDetail = (row: Record<string, unknown>) => {
+  selectedRow.value = row
+  isPanelOpen.value = true
+}
+
+const paymentStatusOptions: InlineSelectOption[] = [
+  { value: 'paid',    label: 'Bezahlt',     variant: 'success' },
+  { value: 'to_pay',  label: 'Zu bezahlen', variant: 'warning' },
+  { value: 'overdue', label: 'Überfällig',  variant: 'danger'  },
+]
+
+async function updatePaymentStatus(id: number, val: string) {
+  await window.api.transactions.update(id, { payment_status: val as PaymentStatus })
+  await loadTransactions()
+}
+
+const categoryOptions = computed(() => [
+  { value: '', label: '—', variant: 'neutral' as const },
+  ...categories.value.map((c) => ({ value: c.name, label: c.name, variant: 'info' as const })),
+])
+
+const projectOptions = computed(() => [
+  { value: '', label: '—', variant: 'neutral' as const },
+  ...projects.value.map((p) => ({ value: p.id, label: p.name, variant: 'neutral' as const })),
+])
+
+async function updateCategory(id: number, val: string) {
+  await window.api.transactions.update(id, { category_name: val || null })
+  await loadTransactions()
+}
+
+async function updateProject(id: number, val: string) {
+  await window.api.transactions.update(id, { project_id: val || null })
+  await loadTransactions()
+}
 
 onMounted(async () => {
   const settings = await window.api.settings.get()
@@ -56,6 +98,10 @@ const filteredExpenses = computed(() =>
     if (filterAccount.value && entry.account_name !== filterAccount.value) return false
     if (filterProject.value && entry.project_id !== filterProject.value) return false
     if (filterHasReceipt.value && !entry.file_path) return false
+    if (filterPaymentStatus.value) {
+      const status = entry.payment_status ?? 'paid'
+      if (status !== filterPaymentStatus.value) return false
+    }
 
     if (filterSearch.value.trim()) {
       const search = filterSearch.value.toLowerCase()
@@ -76,13 +122,20 @@ const tableData = computed(() =>
   } as Record<string, unknown>))
 )
 
+const paidSum = computed(() =>
+  filteredExpenses.value
+    .filter((e) => e.payment_status == null || e.payment_status === 'paid')
+    .reduce((sum, e) => sum + (e.amount * e.business_use_percent) / 100, 0)
+)
+
 const hasFilters = computed(
   () =>
     !!filterCategory.value ||
     !!filterAccount.value ||
     !!filterProject.value ||
     !!filterSearch.value ||
-    filterHasReceipt.value
+    filterHasReceipt.value ||
+    !!filterPaymentStatus.value
 )
 
 const resetFilters = () => {
@@ -91,14 +144,11 @@ const resetFilters = () => {
   filterProject.value = ''
   filterSearch.value = ''
   filterHasReceipt.value = false
+  filterPaymentStatus.value = ''
 }
 
 const openCreateExpense = async () => {
   await router.push('/expenses/new')
-}
-
-const openEditExpense = async (row: Record<string, unknown>) => {
-  await router.push(`/expenses/${row.id as number}/edit`)
 }
 
 const openReceipt = async (relativePath: string) => {
@@ -130,9 +180,10 @@ const deleteExpense = async () => {
 }
 
 const columns: Column[] = [
-  { key: 'date', label: 'Datum' },
   { key: 'description', label: 'Beschreibung' },
-  { key: 'category', label: 'Kategorie / Projekt' },
+  { key: 'date', label: 'Datum' },
+  { key: 'category', label: 'Kategorie' },
+  { key: 'status', label: 'Status' },
   { key: 'amount', label: 'Betrag', align: 'right' },
   { key: 'receipt', label: 'Beleg', align: 'center' },
   { key: 'actions', label: '', align: 'right' },
@@ -140,10 +191,10 @@ const columns: Column[] = [
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-6 pb-20 max-w-6xl mx-auto space-y-5">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
     <PageHeader
       title="Ausgaben"
-      :subtitle="`Betriebliche Kosten und Belege — ${activeYear}`"
+      :subtitle="`${activeYear}`"
     >
       <template #actions>
         <Button variant="primary" class="md:min-w-[220px]" @click="openCreateExpense">
@@ -208,6 +259,18 @@ const columns: Column[] = [
         <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
       </select>
 
+      <select
+        v-model="filterPaymentStatus"
+        class="filter-select"
+        :class="filterPaymentStatus ? 'filter-select--active' : ''"
+        aria-label="Nach Zahlungsstatus filtern"
+      >
+        <option value="">Status</option>
+        <option value="to_pay">Zu bezahlen</option>
+        <option value="overdue">Überfällig</option>
+        <option value="paid">Bezahlt</option>
+      </select>
+
       <button
         @click="filterHasReceipt = !filterHasReceipt"
         class="filter-toggle"
@@ -251,17 +314,18 @@ const columns: Column[] = [
         <Button variant="secondary" @click="resetFilters">Filter zurücksetzen</Button>
       </EmptyState>
 
-      <div v-else class="overflow-auto flex-1">
+      <div v-else class="overflow-auto flex-1 flex flex-col">
         <DataTable
           :columns="columns"
           :data="tableData"
           :loading="loading"
           row-key="id"
           empty-text="Keine Ausgaben vorhanden."
+          @row-click="openDetail"
         >
           <template #cell-date="{ row }">
             <span class="text-sm text-text-secondary tabular-nums whitespace-nowrap">
-              {{ formatDate(row.date as string) }}
+              {{ row.date as string }}
             </span>
           </template>
 
@@ -277,23 +341,38 @@ const columns: Column[] = [
           </template>
 
           <template #cell-category="{ row }">
-            <div class="flex flex-wrap items-center gap-1">
-              <Badge v-if="row.category_name" variant="neutral">{{ row.category_name as string }}</Badge>
-              <Badge v-if="row._projectName" variant="info">{{ row._projectName as string }}</Badge>
-              <span v-if="!row.category_name && !row._projectName" class="text-sm text-text-muted">—</span>
+            <div class="flex flex-col gap-1" @click.stop>
+              <InlineSelect
+                :model-value="(row.category_name as string) ?? ''"
+                :options="categoryOptions"
+                @update:model-value="(v) => updateCategory(row.id as number, v)"
+              />
+              <InlineSelect
+                :model-value="(row.project_id as string) ?? ''"
+                :options="projectOptions"
+                @update:model-value="(v) => updateProject(row.id as number, v)"
+              />
             </div>
+          </template>
+
+          <template #cell-status="{ row }">
+            <InlineSelect
+              :model-value="(row.payment_status as string) ?? 'paid'"
+              :options="paymentStatusOptions"
+              @update:model-value="(v) => updatePaymentStatus(row.id as number, v)"
+            />
           </template>
 
           <template #cell-amount="{ row }">
             <div class="flex flex-col items-end">
-              <span class="text-sm font-medium tabular-nums text-danger">
-                − {{ formatCurrency(row.amount as number) }}
+              <span class="text-sm font-medium tabular-nums text-text-primary">
+                {{ formatCurrency(row.amount as number) }}
               </span>
               <span
                 v-if="(row.business_use_percent as number) < 100"
                 class="text-xs text-text-muted tabular-nums"
               >
-                Effektiv: {{ formatCurrency(row._amountEffective as number) }}
+                {{ row.business_use_percent as number }}% geschäftl.
               </span>
             </div>
           </template>
@@ -311,11 +390,6 @@ const columns: Column[] = [
           <template #cell-actions="{ row }">
             <div class="flex items-center gap-1 justify-end">
               <IconButton
-                :icon="PhPencil"
-                label="Bearbeiten"
-                @click.stop="openEditExpense(row)"
-              />
-              <IconButton
                 :icon="PhTrash"
                 label="Löschen"
                 variant="danger"
@@ -324,6 +398,18 @@ const columns: Column[] = [
             </div>
           </template>
         </DataTable>
+
+        <!-- Sum footer -->
+        <div
+          v-if="tableData.length > 0"
+          class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
+        >
+          <span class="text-text-muted text-xs">{{ filteredExpenses.length }} Ausgaben (bezahlt)</span>
+          <span class="flex items-center gap-1.5 ml-auto">
+            <span class="text-text-muted text-xs">Total</span>
+            <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidSum) }}</span>
+          </span>
+        </div>
       </div>
     </div>
 
@@ -344,6 +430,21 @@ const columns: Column[] = [
         <Button variant="danger" @click="deleteExpense">Löschen</Button>
       </template>
     </Modal>
+
+    <!-- Detail Panel -->
+    <SidePanel
+      :open="isPanelOpen"
+      title="Ausgabe"
+      @close="isPanelOpen = false"
+    >
+      <TransactionDetailPanel
+        v-if="selectedRow"
+        :transaction="selectedRow"
+        edit-route-base="expenses"
+        @close="isPanelOpen = false"
+        @deleted="loadTransactions()"
+      />
+    </SidePanel>
   </div>
 </template>
 

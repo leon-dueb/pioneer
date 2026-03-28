@@ -189,6 +189,12 @@ export async function generateInvoicePDF(input: InvoicePdfInput): Promise<Invoic
     .text(debtorCountry)
 
   doc.moveDown(1.5)
+
+  if (invoice.description) {
+    doc.fontSize(13).fillColor('#000').font('Helvetica-Bold').text(invoice.description, 48)
+    doc.font('Helvetica').moveDown(1)
+  }
+
   const tableTop = doc.y
   const descX = 48
   const qtyX = 340

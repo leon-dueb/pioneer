@@ -3,19 +3,15 @@ import { ref, onMounted, toRaw, computed } from 'vue'
 import {
   PhCheckCircle,
   PhXCircle,
-  PhCircle,
   PhFolder,
-  PhPlus,
   PhDatabase,
   PhCloudArrowUp,
   PhWarning,
   PhBuildings,
   PhKey,
-  PhBank,
   PhHardDrives,
 } from '@phosphor-icons/vue'
 import { activeYear, updateActiveYear } from '../composables/useAppState'
-import { useTheme } from '../composables/useTheme'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
 import PageHeader from '../components/PageHeader.vue'
@@ -23,12 +19,10 @@ import Button from '../components/ui/button/Button.vue'
 import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
 import Select from '../components/ui/Select.vue'
-import EditableListItem from '../components/ui/EditableListItem.vue'
 import Icon from '../components/ui/Icon.vue'
-import ThemeToggle from '../components/ui/ThemeToggle.vue'
 import type { Settings } from '../../../shared/types'
 
-type Tab = 'company' | 'accounts' | 'api' | 'app'
+type Tab = 'company' | 'api' | 'app'
 
 const activeTab = ref<Tab>('company')
 const settings = ref<Settings | null>(null)
@@ -49,7 +43,6 @@ const appHealth = ref<{
 } | null>(null)
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
-const { isDark } = useTheme()
 
 const availableYears = computed(() => {
   const current = new Date().getFullYear()
@@ -57,10 +50,9 @@ const availableYears = computed(() => {
 })
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
-  { id: 'company',  label: 'Firma',        icon: PhBuildings },
-  { id: 'accounts', label: 'Konten',        icon: PhBank },
-  { id: 'api',      label: 'API & OCR',     icon: PhKey },
-  { id: 'app',      label: 'App',           icon: PhHardDrives },
+  { id: 'company', label: 'Firma',    icon: PhBuildings },
+  { id: 'api',     label: 'API & OCR', icon: PhKey },
+  { id: 'app',     label: 'App',       icon: PhHardDrives },
 ]
 
 const getSettingsApi = () => {
@@ -132,29 +124,6 @@ const saveCompanyInfo = async () => {
   await window.api.settings.setCompany(structuredClone(toRaw(settings.value.company)))
   isSaving.value = false
   showSuccess('Firmendaten gespeichert.')
-}
-
-const addAccount = () => {
-  if (!settings.value) return
-  settings.value.accounts.push({ name: 'Neues Konto', type: 'business', is_default: false })
-  saveAccounts()
-}
-
-const removeAccount = (index: number) => {
-  if (!settings.value || settings.value.accounts[index].is_default) return
-  settings.value.accounts.splice(index, 1)
-  saveAccounts()
-}
-
-const setDefaultAccount = (index: number) => {
-  if (!settings.value) return
-  settings.value.accounts.forEach((acc, i) => { acc.is_default = i === index })
-  saveAccounts()
-}
-
-const saveAccounts = async () => {
-  if (!settings.value) return
-  await window.api.settings.setAccounts(structuredClone(toRaw(settings.value.accounts)))
 }
 
 const handleYearChange = async (year: string) => {
@@ -255,51 +224,6 @@ const resetFolder = async () => {
           </div>
         </div>
 
-        <!-- ── Konten tab ─────────────────────────────────────────────── -->
-        <div v-else-if="activeTab === 'accounts'" class="space-y-4">
-          <div class="flex items-center justify-between">
-            <p class="text-sm text-text-secondary">Definiere deine Geschäfts- und Privatkonten.</p>
-            <Button variant="secondary" size="sm" @click="addAccount">
-              <Icon :icon="PhPlus" :size="15" />
-              Konto hinzufügen
-            </Button>
-          </div>
-
-          <div class="space-y-2">
-            <EditableListItem
-              v-for="(account, index) in settings.accounts"
-              :key="index"
-              v-model="account.name"
-              placeholder="Kontoname"
-              :can-remove="!account.is_default"
-              remove-label="Konto entfernen"
-              @save="saveAccounts"
-              @remove="removeAccount(index)"
-            >
-              <template #actions>
-                <button
-                  type="button"
-                  @click="setDefaultAccount(index)"
-                  class="text-text-muted hover:text-text-primary transition-colors focus:outline-none flex-shrink-0"
-                  :aria-label="account.is_default ? 'Standard-Konto' : 'Als Standard setzen'"
-                >
-                  <Icon
-                    :icon="account.is_default ? PhCheckCircle : PhCircle"
-                    :size="18"
-                    :class="account.is_default ? 'text-success' : 'text-text-muted'"
-                  />
-                </button>
-                <Select v-model="account.type" @change="saveAccounts" class="w-40">
-                  <option value="business">Geschäftskonto</option>
-                  <option value="private">Privatkonto</option>
-                </Select>
-              </template>
-            </EditableListItem>
-          </div>
-
-          <p class="text-xs text-text-muted">Das grün markierte Konto ist als Standard vorausgewählt.</p>
-        </div>
-
         <!-- ── API & OCR tab ─────────────────────────────────────────── -->
         <div v-else-if="activeTab === 'api'" class="space-y-5">
           <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
@@ -372,18 +296,12 @@ const resetFolder = async () => {
           <!-- Active year + Theme -->
           <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
             <h3 class="text-sm font-semibold text-text-primary">Darstellung & Jahr</h3>
-            <div class="flex items-end gap-6">
-              <div class="w-40">
-                <InputField label="Aktives Buchungsjahr">
-                  <Select :model-value="String(activeYear)" @update:model-value="handleYearChange">
-                    <option v-for="year in availableYears" :key="year" :value="String(year)">{{ year }}</option>
-                  </Select>
-                </InputField>
-              </div>
-              <div class="flex items-center gap-3 pb-0.5">
-                <ThemeToggle />
-                <span class="text-sm text-text-secondary">{{ isDark ? 'Dunkel' : 'Hell' }}</span>
-              </div>
+            <div class="w-40">
+              <InputField label="Aktives Buchungsjahr">
+                <Select :model-value="String(activeYear)" @update:model-value="handleYearChange">
+                  <option v-for="year in availableYears" :key="year" :value="String(year)">{{ year }}</option>
+                </Select>
+              </InputField>
             </div>
           </div>
 

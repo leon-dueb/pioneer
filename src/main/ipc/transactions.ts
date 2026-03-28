@@ -1,7 +1,7 @@
 import { ipcMain, shell } from 'electron'
 import { getDB } from '../db'
 import { getAccountingFolder } from '../stores'
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Transaction } from '../../shared/types'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
@@ -63,10 +63,10 @@ export function registerTransactionHandlers(): void {
       const stmt = db.prepare(`
       INSERT INTO transactions (date, amount, type, business_use_percent,
         category_name, is_deductible, account_name, account_type,
-        description, notes, file_path, invoice_id, project_id, ocr_raw)
+        description, notes, file_path, invoice_id, project_id, ocr_raw, payment_status)
       VALUES (@date, @amount, @type, @business_use_percent,
         @category_name, @is_deductible, @account_name, @account_type,
-        @description, @notes, @file_path, @invoice_id, @project_id, @ocr_raw)
+        @description, @notes, @file_path, @invoice_id, @project_id, @ocr_raw, @payment_status)
     `)
       const payload = {
         date: data.date,
@@ -82,7 +82,8 @@ export function registerTransactionHandlers(): void {
         file_path: data.file_path ?? null,
         invoice_id: data.invoice_id ?? null,
         project_id: data.project_id ?? null,
-        ocr_raw: data.ocr_raw ?? null
+        ocr_raw: data.ocr_raw ?? null,
+        payment_status: data.payment_status ?? null
       }
 
       const info = stmt.run(payload)
@@ -107,7 +108,8 @@ export function registerTransactionHandlers(): void {
       'description',
       'notes',
       'file_path',
-      'ocr_raw'
+      'ocr_raw',
+      'payment_status'
     ])
     const keys = Object.keys(data).filter((k) => mutableFields.has(k))
 
@@ -149,20 +151,9 @@ export function registerTransactionHandlers(): void {
       `
       ).run(transactionId)
 
-      // Delete the associated receipt file from disk (best-effort, never blocks the delete)
-      if (existing.file_path) {
-        const accountingFolder = getAccountingFolder()
-        if (accountingFolder) {
-          try {
-            const absolutePath = path.join(accountingFolder, ...existing.file_path.split('/'))
-            if (existsSync(absolutePath)) {
-              rmSync(absolutePath, { force: true })
-            }
-          } catch (err) {
-            console.warn('Could not delete receipt file during transaction delete:', err)
-          }
-        }
-      }
+      // Receipt file is intentionally kept on disk after soft-delete.
+      // Transactions are soft-deleted (recoverable), so permanently removing
+      // the file would be unrecoverable. Files can be cleaned up manually.
 
       if (!existing.invoice_id) {
         return
@@ -256,5 +247,29 @@ export function registerTransactionHandlers(): void {
     }
 
     shell.showItemInFolder(absolutePath)
+  })
+
+  ipcMain.handle('transactions:getReceiptPreview', (_event, relativePath: string) => {
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) throw new Error('No accounting folder configured')
+
+    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    assertPathWithin(accountingFolder, absolutePath)
+    if (!existsSync(absolutePath)) {
+      throw new Error('Receipt file was not found on disk')
+    }
+
+    const ext = path.extname(absolutePath).toLowerCase()
+    const mimeMap: Record<string, string> = {
+      '.pdf': 'application/pdf',
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.gif': 'image/gif',
+      '.webp': 'image/webp',
+    }
+    const mimeType = mimeMap[ext] ?? 'application/octet-stream'
+    const base64 = readFileSync(absolutePath).toString('base64')
+    return { dataUrl: `data:${mimeType};base64,${base64}`, mimeType }
   })
 }

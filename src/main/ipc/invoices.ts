@@ -132,8 +132,8 @@ export function registerInvoiceHandlers(): void {
       }
 
       const stmt = db.prepare(`
-        INSERT INTO invoices (number, customer_id, date, due_date, status, total, currency, notes, pdf_path, project_id)
-        VALUES (@number, @customer_id, @date, @due_date, @status, @total, @currency, @notes, @pdf_path, @project_id)
+        INSERT INTO invoices (number, customer_id, date, due_date, status, total, currency, description, notes, pdf_path, project_id)
+        VALUES (@number, @customer_id, @date, @due_date, @status, @total, @currency, @description, @notes, @pdf_path, @project_id)
       `)
 
       const result = stmt.run({
@@ -144,6 +144,7 @@ export function registerInvoiceHandlers(): void {
         status: requestedStatus,
         total: payload.total ?? 0,
         currency: payload.currency || 'CHF',
+        description: payload.description ?? null,
         notes: payload.notes ?? null,
         pdf_path: payload.pdf_path ?? null,
         project_id: payload.project_id ?? null
@@ -179,6 +180,7 @@ export function registerInvoiceHandlers(): void {
       'status',
       'total',
       'currency',
+      'description',
       'notes',
       'pdf_path',
       'project_id'
@@ -366,7 +368,7 @@ export function registerInvoiceHandlers(): void {
         account_type: payment.account_type,
         invoice_id: id,
         project_id: currentInvoice.project_id ?? null,
-        description: `Rechnung ${currentInvoice.number} bezahlt`,
+        description: currentInvoice.description || `Rechnung ${currentInvoice.number}`,
         notes: payment.notes ?? null
       })
 
@@ -420,13 +422,10 @@ export function registerInvoiceHandlers(): void {
       throw new Error('Only draft or cancelled invoices can be deleted')
     }
 
-    db.prepare(
-      `
-      UPDATE invoices
-      SET deleted_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `
-    ).run(id)
+    db.transaction(() => {
+      db.prepare('UPDATE invoice_items SET deleted_at = CURRENT_TIMESTAMP WHERE invoice_id = ?').run(id)
+      db.prepare('UPDATE invoices SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?').run(id)
+    })()
   })
 }
 

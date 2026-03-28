@@ -62,7 +62,9 @@ const api = {
     saveReceiptBuffer: (base64: string, year: number, formatStr: string) =>
       ipcRenderer.invoke('transactions:saveReceiptBuffer', base64, year, formatStr),
     openReceipt: (relativePath: string) =>
-      ipcRenderer.invoke('transactions:openReceipt', relativePath)
+      ipcRenderer.invoke('transactions:openReceipt', relativePath),
+    getReceiptPreview: (relativePath: string) =>
+      ipcRenderer.invoke('transactions:getReceiptPreview', relativePath)
   },
   invoices: {
     list: (year: number) => ipcRenderer.invoke('invoices:list', year),

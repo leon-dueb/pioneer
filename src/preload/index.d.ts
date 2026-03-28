@@ -81,6 +81,7 @@ declare global {
         saveReceipt: (originalPath: string, year: number, formatStr: string) => Promise<string>
         saveReceiptBuffer: (base64: string, year: number, formatStr: string) => Promise<string>
         openReceipt: (relativePath: string) => Promise<void>
+        getReceiptPreview: (relativePath: string) => Promise<{ dataUrl: string; mimeType: string }>
       }
       invoices: {
         list: (year: number) => Promise<Invoice[]>

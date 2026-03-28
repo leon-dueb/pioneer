@@ -1,6 +1,6 @@
 {
   "name": "pioneer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Local macOS accounting app for Swiss sole proprietorships",
   "main": "./out/main/index.js",
   "author": "",
