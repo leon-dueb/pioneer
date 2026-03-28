@@ -173,7 +173,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 pb-20 max-w-4xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-4xl mx-auto space-y-6">
     <PageHeader
       title="Organisation"
       subtitle="Kategorien für Ausgaben (steuerlich relevant) und Projekte für die Auswertung."

@@ -6,15 +6,19 @@ import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
-import type { Settings, Category, Project, Transaction } from '../../../shared/types'
-import { formatCurrency, formatDate, formatTransactionType, transactionTypeColor } from '../lib/formatters'
+import type { PaymentStatus, Settings, Category, Project, Transaction } from '../../../shared/types'
+import { formatCurrency, formatTransactionType, transactionTypeColor } from '../lib/formatters'
 import TransactionDialog from '../components/transactions/TransactionDialog.vue'
+import TransactionDetailPanel from '../components/transactions/TransactionDetailPanel.vue'
+import SidePanel from '../components/ui/SidePanel.vue'
+import InlineSelect from '../components/ui/InlineSelect.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import Badge from '../components/ui/Badge.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
 import PageHeader from '../components/PageHeader.vue'
 import type { Column } from '../components/ui/DataTable.vue'
+import type { InlineSelectOption } from '../components/ui/InlineSelect.vue'
 
 const { transactions, loading, load } = useTransactions(activeYear)
 const { showSuccess, showError, showInfo } = useFeedback()
@@ -26,7 +30,7 @@ const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
 const projects = ref<Project[]>([])
 
-// Type tab filter
+// Filters
 const filterType = ref<string>('')
 // Secondary filters
 const filterCategory = ref<string>('')
@@ -38,14 +42,6 @@ const filterMonth = ref<string>('')
 
 const isDialogOpen = ref(false)
 const editingTransaction = ref<Partial<Transaction> | null>(null)
-
-const typeTabs = [
-  { value: '',                    label: 'Alle' },
-  { value: 'income',              label: 'Einnahmen',       tooltip: 'Geld, das du für deine Leistungen erhalten hast (z.B. Rechnungszahlungen).' },
-  { value: 'expense',             label: 'Ausgaben',        tooltip: 'Betriebliche Kosten (Miete, Material, Software). Steuerlich abziehbar.' },
-  { value: 'capital_expenditure', label: 'Investitionen',   tooltip: 'Anschaffungen über CHF 1\'000 (Geräte, Maschinen). Werden abgeschrieben, nicht sofort abgezogen.' },
-  { value: 'private',             label: 'Privatbuchungen', tooltip: 'Privateinlagen (eigenes Geld ins Geschäft) und Privatentnahmen. Steuerlich neutral.' },
-]
 
 const monthOptions = [
   { value: '01', label: 'Januar' },  { value: '02', label: 'Februar' },
@@ -63,10 +59,12 @@ onMounted(async () => {
   projects.value = await window.api.settings.getActiveProjects()
 
   if (route.query.create === '1') {
-    openCreateDialog()
+    const presetType = typeof route.query.type === 'string' ? route.query.type : undefined
+    openCreateDialog(presetType)
     const nextQuery = { ...route.query }
     delete nextQuery.create
     delete nextQuery.mode
+    delete nextQuery.type
     await router.replace({ path: route.path, query: nextQuery })
   }
 })
@@ -96,23 +94,15 @@ const filteredTransactions = computed(() => {
   })
 })
 
-const tabCounts = computed(() => {
-  const counts: Record<string, number> = { '': transactions.value.length }
-  for (const t of transactions.value) {
-    counts[t.type] = (counts[t.type] || 0) + 1
-    if (isPrivateType(t)) counts['private'] = (counts['private'] || 0) + 1
-  }
-  return counts
-})
-
-const filteredTotals = computed(() => {
-  let income = 0, expenses = 0, net = 0
+const paidSum = computed(() => {
+  let income = 0, expenses = 0
   for (const t of filteredTransactions.value) {
+    const isPaid = t.payment_status == null || t.payment_status === 'paid'
+    if (!isPaid) continue
     if (t.type === 'income') income += t.amount
     else if (t.type === 'expense') expenses += (t.amount * t.business_use_percent) / 100
   }
-  net = income - expenses
-  return { income, expenses, net }
+  return { income, expenses }
 })
 
 const tableData = computed(() =>
@@ -124,6 +114,7 @@ const tableData = computed(() =>
 
 const hasSecondaryFilters = computed(
   () =>
+    filterType.value ||
     filterCategory.value ||
     filterAccount.value ||
     filterProject.value ||
@@ -133,6 +124,7 @@ const hasSecondaryFilters = computed(
 )
 
 const resetSecondaryFilters = () => {
+  filterType.value = ''
   filterCategory.value = ''
   filterAccount.value = ''
   filterProject.value = ''
@@ -158,8 +150,8 @@ const sanitizeFilePart = (value: string) => {
   return cleaned || 'Beleg'
 }
 
-const openCreateDialog = () => {
-  editingTransaction.value = null
+const openCreateDialog = (presetType?: string) => {
+  editingTransaction.value = presetType ? { type: presetType as Transaction['type'] } : null
   isDialogOpen.value = true
 }
 
@@ -247,22 +239,67 @@ const openReceipt = async (relativePath: string) => {
   }
 }
 
+const selectedRow = ref<Record<string, unknown> | null>(null)
+const isPanelOpen = ref(false)
+
+const openDetail = (row: Record<string, unknown>) => {
+  selectedRow.value = row
+  isPanelOpen.value = true
+}
+
+const handlePanelEdit = (row: Record<string, unknown>) => {
+  isPanelOpen.value = false
+  openEditDialog(row)
+}
+
+const paymentStatusOptions: InlineSelectOption[] = [
+  { value: 'paid',    label: 'Bezahlt',     variant: 'success' },
+  { value: 'to_pay',  label: 'Zu bezahlen', variant: 'warning' },
+  { value: 'overdue', label: 'Überfällig',  variant: 'danger'  },
+]
+
+async function updatePaymentStatus(id: number, val: string) {
+  await window.api.transactions.update(id, { payment_status: val as PaymentStatus })
+  load()
+}
+
+const categoryOptions = computed(() => [
+  { value: '', label: '—', variant: 'neutral' as const },
+  ...categories.value.map((c) => ({ value: c.name, label: c.name, variant: 'info' as const })),
+])
+
+const projectOptions = computed(() => [
+  { value: '', label: '—', variant: 'neutral' as const },
+  ...projects.value.map((p) => ({ value: p.id, label: p.name, variant: 'neutral' as const })),
+])
+
+async function updateCategory(id: number, val: string) {
+  await window.api.transactions.update(id, { category_name: val || null })
+  load()
+}
+
+async function updateProject(id: number, val: string) {
+  await window.api.transactions.update(id, { project_id: val || null })
+  load()
+}
+
 const columns: Column[] = [
+  { key: 'description', label: 'Beschreibung' },
   { key: 'date',        label: 'Datum' },
   { key: 'type',        label: 'Typ' },
-  { key: 'category',    label: 'Kategorie / Projekt' },
+  { key: 'category',    label: 'Kategorie' },
   { key: 'account',     label: 'Konto' },
-  { key: 'description', label: 'Beschreibung' },
+  { key: 'status',      label: 'Status' },
   { key: 'amount',      label: 'Betrag', align: 'right' },
   { key: 'receipt',     label: 'Beleg', align: 'center' },
 ]
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-6 pb-20 max-w-7xl mx-auto space-y-4">
+  <div class="h-full flex flex-col p-8 max-w-7xl mx-auto space-y-6">
     <PageHeader
       title="Alle Buchungen"
-      :subtitle="`Vollständiges Journal aller Einnahmen, Ausgaben und Buchungen — ${activeYear}`"
+      :subtitle="`${activeYear}`"
     >
       <template #actions>
         <Button variant="primary" @click="openCreateDialog">
@@ -271,30 +308,6 @@ const columns: Column[] = [
         </Button>
       </template>
     </PageHeader>
-
-    <!-- Type tabs -->
-    <div class="flex items-center gap-0 border-b border-border">
-      <button
-        v-for="tab in typeTabs"
-        :key="tab.value"
-        @click="filterType = tab.value"
-        :title="tab.tooltip"
-        class="flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px whitespace-nowrap"
-        :class="
-          filterType === tab.value
-            ? 'border-accent text-accent'
-            : 'border-transparent text-text-secondary hover:text-text-primary hover:border-border'
-        "
-      >
-        {{ tab.label }}
-        <span
-          class="text-xs px-1.5 py-0.5 rounded-full font-normal tabular-nums"
-          :class="filterType === tab.value ? 'bg-accent-bg text-accent' : 'bg-bg-hover text-text-muted'"
-        >
-          {{ tab.value === '' ? transactions.length : (tabCounts[tab.value] ?? 0) }}
-        </span>
-      </button>
-    </div>
 
     <!-- Search + filters -->
     <div class="space-y-2">
@@ -323,6 +336,19 @@ const columns: Column[] = [
 
       <!-- Compact secondary filters -->
       <div class="flex items-center gap-2 flex-wrap">
+        <select
+          v-model="filterType"
+          class="filter-select"
+          :class="filterType ? 'filter-select--active' : ''"
+          aria-label="Nach Typ filtern"
+        >
+          <option value="">Typ</option>
+          <option value="income">Einnahmen</option>
+          <option value="expense">Ausgaben</option>
+          <option value="capital_expenditure">Investitionen</option>
+          <option value="private">Privatbuchungen</option>
+        </select>
+
         <select
           v-model="filterMonth"
           class="filter-select"
@@ -385,31 +411,6 @@ const columns: Column[] = [
       </div>
     </div>
 
-    <!-- Filtered totals summary -->
-    <div
-      v-if="!loading && filteredTransactions.length > 0 && (filteredTotals.income > 0 || filteredTotals.expenses > 0)"
-      class="flex items-center gap-4 px-4 py-2.5 rounded-lg bg-bg-surface border border-border-subtle text-sm"
-    >
-      <span class="text-text-muted text-xs font-medium">Auswahl</span>
-      <span v-if="filteredTotals.income > 0" class="flex items-center gap-1.5">
-        <span class="text-text-muted text-xs">Einnahmen</span>
-        <span class="font-semibold tabular-nums text-success">{{ formatCurrency(filteredTotals.income) }}</span>
-      </span>
-      <span v-if="filteredTotals.expenses > 0" class="flex items-center gap-1.5">
-        <span class="text-text-muted text-xs">Ausgaben</span>
-        <span class="font-semibold tabular-nums text-danger">{{ formatCurrency(filteredTotals.expenses) }}</span>
-      </span>
-      <span v-if="filteredTotals.income > 0 && filteredTotals.expenses > 0" class="flex items-center gap-1.5 ml-auto">
-        <span class="text-text-muted text-xs">Netto</span>
-        <span
-          class="font-semibold tabular-nums"
-          :class="filteredTotals.net >= 0 ? 'text-success' : 'text-danger'"
-        >
-          {{ formatCurrency(filteredTotals.net) }}
-        </span>
-      </span>
-    </div>
-
     <!-- Table container -->
     <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col">
       <!-- Empty: no transactions at all -->
@@ -432,24 +433,24 @@ const columns: Column[] = [
         title="Keine Treffer"
         description="Für die gewählten Filter gibt es keine Buchungen."
       >
-        <Button variant="secondary" @click="filterType = ''; resetSecondaryFilters()">
+        <Button variant="secondary" @click="resetSecondaryFilters()">
           Alle Filter zurücksetzen
         </Button>
       </EmptyState>
 
       <!-- Table -->
-      <div v-else class="overflow-auto flex-1">
+      <div v-else class="overflow-auto flex-1 flex flex-col">
         <DataTable
           :columns="columns"
           :data="tableData"
           :loading="loading"
           row-key="id"
           empty-text="Keine Buchungen vorhanden."
-          @row-click="openEditDialog"
+          @row-click="openDetail"
         >
           <template #cell-date="{ row }">
             <span class="text-sm text-text-secondary tabular-nums whitespace-nowrap">
-              {{ formatDate(row.date as string) }}
+              {{ row.date as string }}
             </span>
           </template>
 
@@ -460,14 +461,17 @@ const columns: Column[] = [
           </template>
 
           <template #cell-category="{ row }">
-            <div class="flex flex-col gap-1">
-              <span v-if="row.category_name" class="text-sm text-text-primary truncate max-w-[150px]">
-                {{ row.category_name as string }}
-              </span>
-              <span v-else class="text-sm text-text-muted">—</span>
-              <Badge v-if="row._projectName" variant="info">
-                {{ row._projectName as string }}
-              </Badge>
+            <div class="flex flex-col gap-1" @click.stop>
+              <InlineSelect
+                :model-value="(row.category_name as string) ?? ''"
+                :options="categoryOptions"
+                @update:model-value="(v) => updateCategory(row.id as number, v)"
+              />
+              <InlineSelect
+                :model-value="(row.project_id as string) ?? ''"
+                :options="projectOptions"
+                @update:model-value="(v) => updateProject(row.id as number, v)"
+              />
             </div>
           </template>
 
@@ -496,28 +500,27 @@ const columns: Column[] = [
             </div>
           </template>
 
+          <template #cell-status="{ row }">
+            <InlineSelect
+              v-if="['expense','capital_expenditure'].includes(row.type as string)"
+              :model-value="(row.payment_status as string) ?? 'paid'"
+              :options="paymentStatusOptions"
+              @update:model-value="(v) => updatePaymentStatus(row.id as number, v)"
+            />
+            <span v-else class="text-text-muted">—</span>
+          </template>
+
           <template #cell-amount="{ row }">
             <div class="flex flex-col items-end">
-              <span
-                class="text-sm font-medium tabular-nums"
-                :class="
-                  row.type === 'income'
-                    ? 'text-success'
-                    : row.type === 'expense'
-                      ? 'text-danger'
-                      : 'text-text-primary'
-                "
-              >
-                <span v-if="row.type === 'income'" class="mr-0.5">+</span>
-                <span v-else-if="row.type === 'expense'" class="mr-0.5">−</span>
+              <span class="text-sm font-medium tabular-nums text-text-primary">
                 {{ formatCurrency(row.amount as number) }}
               </span>
               <span
                 v-if="(row.business_use_percent as number) < 100 && row.type === 'expense'"
-                class="text-xs text-warning cursor-help mt-0.5"
+                class="text-xs text-text-muted tabular-nums mt-0.5"
                 :title="getMissingAmountTooltip(row as unknown as Transaction)"
               >
-                {{ row.business_use_percent as number }}% geschäftlich
+                {{ row.business_use_percent as number }}% geschäftl.
               </span>
             </div>
           </template>
@@ -535,6 +538,22 @@ const columns: Column[] = [
             <span v-else class="text-text-muted">—</span>
           </template>
         </DataTable>
+
+        <!-- Sum footer -->
+        <div
+          v-if="tableData.length > 0"
+          class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
+        >
+          <span class="text-text-muted text-xs">{{ filteredTransactions.length }} Buchungen (bezahlt)</span>
+          <span v-if="paidSum.income > 0" class="flex items-center gap-1.5 ml-auto">
+            <span class="text-text-muted text-xs">Einnahmen</span>
+            <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidSum.income) }}</span>
+          </span>
+          <span v-if="paidSum.expenses > 0" class="flex items-center gap-1.5" :class="paidSum.income === 0 ? 'ml-auto' : ''">
+            <span class="text-text-muted text-xs">Ausgaben</span>
+            <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidSum.expenses) }}</span>
+          </span>
+        </div>
       </div>
     </div>
 
@@ -549,6 +568,21 @@ const columns: Column[] = [
       @close="isDialogOpen = false"
       @save="handleSaveTransaction"
     />
+
+    <!-- Detail Panel -->
+    <SidePanel
+      :open="isPanelOpen"
+      title="Buchung"
+      @close="isPanelOpen = false"
+    >
+      <TransactionDetailPanel
+        v-if="selectedRow"
+        :transaction="selectedRow"
+        @close="isPanelOpen = false"
+        @edit="handlePanelEdit"
+        @deleted="load()"
+      />
+    </SidePanel>
   </div>
 </template>
 

@@ -13,6 +13,8 @@ export type AccountType = 'business' | 'private'
 
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'cancelled'
 
+export type PaymentStatus = 'paid' | 'to_pay' | 'overdue'
+
 export type AssetStatus = 'active' | 'sold' | 'disposed'
 
 // ─── Database Entities ───────────────────────────────────────────
@@ -33,6 +35,7 @@ export interface Transaction {
   notes: string | null
   file_path: string | null
   ocr_raw: string | null
+  payment_status: PaymentStatus | null
   created_at: string
   deleted_at: string | null
 }
@@ -62,6 +65,7 @@ export interface Invoice {
   status: InvoiceStatus
   total: number
   currency: string
+  description: string | null
   notes: string | null
   pdf_path: string | null
   project_id: string | null

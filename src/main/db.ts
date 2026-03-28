@@ -1,21 +1,42 @@
 import Database from 'better-sqlite3'
 import path from 'node:path'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync, rmSync } from 'node:fs'
 
 let db: Database.Database | null = null
 
 /**
  * Initialize the SQLite database at {accountingFolder}/.app/accounting.db
- * Sets WAL mode and foreign keys, then runs migrations.
+ * Attempts WAL mode for performance; falls back to DELETE journaling for
+ * cloud-synced or network filesystems (e.g. Synology Drive) that don't
+ * support SQLite file locking.
  */
 export function initDB(accountingFolder: string): void {
   const appDir = path.join(accountingFolder, '.app')
   mkdirSync(appDir, { recursive: true })
 
   const dbPath = path.join(appDir, 'accounting.db')
+
+  // Remove stale WAL/SHM files before opening. On sync-on-demand cloud storage
+  // (e.g. Synology Drive), these show up as undownloadable stubs that cause
+  // SQLite to fail with "disk I/O error" when attempting WAL mode.
+  // They are ephemeral coordination files — deleting them is always safe.
+  for (const ext of ['-shm', '-wal']) {
+    const stale = dbPath + ext
+    if (existsSync(stale)) {
+      try { rmSync(stale) } catch { /* best-effort */ }
+    }
+  }
+
   db = new Database(dbPath)
 
-  db.pragma('journal_mode = WAL')
+  try {
+    db.pragma('journal_mode = WAL')
+  } catch {
+    // WAL mode fails on cloud-synced/network filesystems because they don't
+    // support the file locking primitives SQLite requires. DELETE journaling
+    // uses a single .db file and works reliably on any filesystem.
+    db.pragma('journal_mode = DELETE')
+  }
   db.pragma('foreign_keys = ON')
 
   migrate(db)
@@ -61,6 +82,31 @@ function migrate(db: Database.Database): void {
       CREATE INDEX IF NOT EXISTS idx_assets_status_deleted ON assets(status, deleted_at);
     `)
     db.pragma('user_version = 3')
+  }
+
+  if (version < 4) {
+    db.exec(`
+      ALTER TABLE transactions ADD COLUMN payment_status TEXT
+        CHECK(payment_status IN ('paid', 'to_pay', 'overdue'));
+    `)
+    db.pragma('user_version = 4')
+  }
+
+  if (version < 5) {
+    db.exec(`
+      UPDATE transactions
+        SET account_name = 'Geschäftskonto'
+        WHERE account_type = 'business' AND deleted_at IS NULL;
+      UPDATE transactions
+        SET account_name = 'Privatkonto'
+        WHERE account_type = 'private' AND deleted_at IS NULL;
+    `)
+    db.pragma('user_version = 5')
+  }
+
+  if (version < 6) {
+    db.exec(`ALTER TABLE invoices ADD COLUMN description TEXT`)
+    db.pragma('user_version = 6')
   }
 }
 

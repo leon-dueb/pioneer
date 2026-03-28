@@ -4,7 +4,6 @@ import Button from '../ui/button/Button.vue'
 import Input from '../ui/input/Input.vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
-import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
 import type { Account, Invoice } from '../../../../shared/types'
 
@@ -29,31 +28,32 @@ const defaultBusinessAccount =
   props.accounts.find((account) => account.type === 'business') ||
   props.accounts[0]
 
+const accountType = ref<'business' | 'private'>('business')
+
 const form = ref({
   date: new Date().toISOString().split('T')[0],
   amount: props.invoice.total,
-  account_name: defaultBusinessAccount?.name || '',
   notes: '',
 })
 
-const selectedAccount = computed(() =>
-  props.accounts.find((account) => account.name === form.value.account_name)
-)
+const resolvedAccount = computed(() => {
+  if (accountType.value === 'private') {
+    return { name: 'Privatkonto', type: 'private' as const }
+  }
+  return defaultBusinessAccount || { name: 'Geschäftskonto', type: 'business' as const }
+})
 
 const isValid = computed(
-  () =>
-    !!form.value.date &&
-    !!form.value.account_name &&
-    Number(form.value.amount) >= props.invoice.total
+  () => !!form.value.date && Number(form.value.amount) >= props.invoice.total
 )
 
 const save = () => {
-  if (!isValid.value || !selectedAccount.value) return
+  if (!isValid.value) return
   emit('save', {
     date: form.value.date,
     amount: Number(form.value.amount),
-    account_name: form.value.account_name,
-    account_type: selectedAccount.value.type,
+    account_name: resolvedAccount.value.name,
+    account_type: resolvedAccount.value.type,
     notes: form.value.notes || null,
   })
 }
@@ -84,11 +84,20 @@ const save = () => {
         </div>
 
         <InputField label="Konto">
-          <Select v-model="form.account_name">
-            <option v-for="account in accounts" :key="account.name" :value="account.name">
-              {{ account.name }} ({{ account.type === 'business' ? 'Geschäftlich' : 'Privat' }})
-            </option>
-          </Select>
+          <div class="flex rounded-lg border border-border overflow-hidden h-9">
+            <button
+              type="button"
+              class="flex-1 text-sm font-medium transition-colors"
+              :class="accountType === 'business' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+              @click="accountType = 'business'"
+            >Geschäft</button>
+            <button
+              type="button"
+              class="flex-1 text-sm font-medium transition-colors border-l border-border"
+              :class="accountType === 'private' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+              @click="accountType = 'private'"
+            >Privat</button>
+          </div>
         </InputField>
 
         <InputField label="Notiz (optional)">

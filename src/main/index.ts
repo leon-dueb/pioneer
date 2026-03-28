@@ -3,7 +3,7 @@ import { join } from 'path'
 import { existsSync, statSync } from 'node:fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { getAccountingFolder, setAccountingFolder, initStores, getSettingsStore } from './stores'
+import { getAccountingFolder, setAccountingFolder, resetAccountingFolder, initStores, getSettingsStore } from './stores'
 import { initDB, closeDB } from './db'
 import { registerSettingsHandlers } from './ipc/settings'
 import { registerCustomersHandlers } from './ipc/customers'
@@ -97,6 +97,10 @@ function createWindow(): BrowserWindow {
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
+    ...(process.platform === 'darwin' ? {
+      titleBarStyle: 'hiddenInset' as const,
+      trafficLightPosition: { x: 14, y: 14 },
+    } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
@@ -153,6 +157,42 @@ function isExistingDirectory(folderPath: string): boolean {
     return existsSync(folderPath) && statSync(folderPath).isDirectory()
   } catch {
     return false
+  }
+}
+
+async function handleBootstrapError(error: unknown): Promise<void> {
+  const message = error instanceof Error ? error.message : String(error)
+  const result = await dialog.showMessageBox({
+    type: 'error',
+    title: 'Pioneer konnte nicht gestartet werden',
+    message: 'Beim Starten ist ein Fehler aufgetreten.',
+    detail: `Fehler: ${message}\n\nMögliche Ursachen:\n• Der Buchhaltungsordner ist nicht erreichbar\n• Die Datenbankdatei ist gesperrt (Cloud-Sync aktiv?)\n• Unzureichende Dateiberechtigungen`,
+    buttons: ['Anderen Ordner wählen', 'App-Daten zurücksetzen', 'Beenden'],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true
+  })
+
+  if (result.response === 0) {
+    resetAccountingFolder()
+    closeDB()
+    try {
+      await bootstrap()
+    } catch (err) {
+      await handleBootstrapError(err)
+    }
+  } else if (result.response === 1) {
+    resetAccountingFolder()
+    closeDB()
+    await dialog.showMessageBox({
+      type: 'info',
+      title: 'Zurückgesetzt',
+      message: 'Der gespeicherte Ordnerpfad wurde gelöscht. Pioneer wird jetzt beendet und beim nächsten Start neu eingerichtet.',
+      buttons: ['OK']
+    })
+    app.quit()
+  } else {
+    app.quit()
   }
 }
 
@@ -265,11 +305,11 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  bootstrap()
+  bootstrap().catch(handleBootstrapError)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      bootstrap()
+      bootstrap().catch(handleBootstrapError)
     }
   })
 })

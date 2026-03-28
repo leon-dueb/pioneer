@@ -11,6 +11,7 @@ import {
   PhProhibit,
   PhTrash,
   PhMagnifyingGlass,
+  PhX,
 } from '@phosphor-icons/vue'
 import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
@@ -18,19 +19,18 @@ import { useInvoices } from '../composables/useInvoices'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
 import type { Account, Customer, Invoice, Project } from '../../../shared/types'
-import {
-  formatCurrency,
-  formatDate,
-  invoiceStatusLabel,
-  invoiceStatusVariant,
-} from '../lib/formatters'
+import { formatCurrency } from '../lib/formatters'
 import DataTable from '../components/ui/DataTable.vue'
 import Badge from '../components/ui/Badge.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
 import PageHeader from '../components/PageHeader.vue'
 import IconButton from '../components/ui/IconButton.vue'
+import SidePanel from '../components/ui/SidePanel.vue'
+import InlineSelect from '../components/ui/InlineSelect.vue'
+import InvoiceDetailPanel from '../components/invoices/InvoiceDetailPanel.vue'
 import type { Column } from '../components/ui/DataTable.vue'
+import type { InlineSelectOption } from '../components/ui/InlineSelect.vue'
 
 const { invoices, loading, load } = useInvoices(activeYear)
 const { showSuccess, showError, showInfo } = useFeedback()
@@ -91,26 +91,7 @@ const filteredInvoices = computed(() => {
   })
 })
 
-const tabCounts = computed(() => {
-  const today = new Date().toISOString().split('T')[0]
-  let open = 0, overdue = 0, paid = 0, draft = 0
-  for (const inv of invoices.value) {
-    const s = inv.status === 'sent' && inv.due_date && inv.due_date < today ? 'overdue' : inv.status
-    if (s === 'sent' || s === 'overdue') open++
-    if (s === 'overdue') overdue++
-    if (s === 'paid') paid++
-    if (s === 'draft') draft++
-  }
-  return { all: invoices.value.length, open, overdue, paid, draft }
-})
-
-const tabs = computed(() => [
-  { value: 'all',     label: 'Alle',       count: tabCounts.value.all },
-  { value: 'open',    label: 'Offen',      count: tabCounts.value.open },
-  { value: 'overdue', label: 'Überfällig', count: tabCounts.value.overdue },
-  { value: 'paid',    label: 'Bezahlt',    count: tabCounts.value.paid },
-  { value: 'draft',   label: 'Entwurf',   count: tabCounts.value.draft },
-])
+const hasFilters = computed(() => activeFilter.value !== 'all' || searchQuery.value !== '')
 
 const tableData = computed(() =>
   filteredInvoices.value.map((invoice) => ({
@@ -119,6 +100,12 @@ const tableData = computed(() =>
     _projectName: invoice.project_id ? projectMap.value.get(invoice.project_id)?.name || null : null,
     _effectiveStatus: getEffectiveStatus(invoice),
   } as Record<string, unknown>))
+)
+
+const paidSum = computed(() =>
+  filteredInvoices.value
+    .filter((inv) => inv.status === 'paid')
+    .reduce((sum, inv) => sum + inv.total, 0)
 )
 
 const loadDependencies = async () => {
@@ -214,6 +201,49 @@ const undoPayment = async (invoice: Invoice) => {
   showInfo(`Zahlung für ${invoice.number} wurde rückgängig gemacht.`)
 }
 
+const selectedRow = ref<Record<string, unknown> | null>(null)
+const isPanelOpen = ref(false)
+
+const openDetail = (row: Record<string, unknown>) => {
+  selectedRow.value = row
+  isPanelOpen.value = true
+}
+
+const allStatusOptions: Record<string, InlineSelectOption> = {
+  draft:     { value: 'draft',     label: 'Entwurf',   variant: 'neutral' },
+  sent:      { value: 'sent',      label: 'Offen',     variant: 'warning' },
+  overdue:   { value: 'overdue',   label: 'Überfällig',variant: 'danger'  },
+  paid:      { value: 'paid',      label: 'Bezahlt',   variant: 'success' },
+  cancelled: { value: 'cancelled', label: 'Storniert', variant: 'neutral' },
+}
+
+function statusOptionsFor(effectiveStatus: string): InlineSelectOption[] {
+  const nextMap: Record<string, string[]> = {
+    draft:     ['sent', 'cancelled'],
+    sent:      ['paid', 'cancelled'],
+    overdue:   ['paid', 'cancelled'],
+    paid:      [],
+    cancelled: [],
+  }
+  const current = allStatusOptions[effectiveStatus] ?? allStatusOptions['draft']
+  const next = (nextMap[effectiveStatus] ?? []).map((s) => allStatusOptions[s]).filter(Boolean)
+  return [current, ...next]
+}
+
+async function handleStatusSelect(row: Record<string, unknown>, newStatus: string) {
+  const invoice = row as unknown as Invoice
+  const effectiveStatus = row._effectiveStatus as string
+  if (newStatus === effectiveStatus) return
+
+  if (newStatus === 'paid') {
+    await markPaidQuick(invoice)
+  } else if (newStatus === 'sent') {
+    await markSent(invoice)
+  } else if (newStatus === 'cancelled') {
+    await cancelInvoice(invoice)
+  }
+}
+
 const columns: Column[] = [
   { key: 'number',   label: 'Nummer' },
   { key: 'customer', label: 'Kunde' },
@@ -226,10 +256,10 @@ const columns: Column[] = [
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-6 pb-20 max-w-7xl mx-auto space-y-5">
+  <div class="h-full flex flex-col p-8 max-w-7xl mx-auto space-y-6">
     <PageHeader
       title="Rechnungen"
-      :subtitle="`Ausgangsrechnungen an Kunden — ${activeYear}`"
+      :subtitle="`${activeYear}`"
     >
       <template #actions>
         <Button variant="primary" @click="router.push('/invoices/new')">
@@ -239,44 +269,51 @@ const columns: Column[] = [
       </template>
     </PageHeader>
 
-    <!-- Filter tabs + Search -->
-    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-      <!-- Tabs -->
-      <div class="flex items-center border-b border-border -mb-px">
-        <button
-          v-for="tab in tabs"
-          :key="tab.value"
-          @click="activeFilter = tab.value"
-          class="flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap"
-          :class="
-            activeFilter === tab.value
-              ? 'border-accent text-accent'
-              : 'border-transparent text-text-secondary hover:text-text-primary hover:border-border-strong'
-          "
-        >
-          {{ tab.label }}
-          <span
-            v-if="tab.count > 0"
-            class="text-xs px-1.5 py-0.5 rounded-full font-normal"
-            :class="activeFilter === tab.value ? 'bg-accent-bg text-accent' : 'bg-bg-hover text-text-muted'"
-          >
-            {{ tab.count }}
-          </span>
-        </button>
-      </div>
-
+    <!-- Search + filters -->
+    <div class="space-y-2">
       <!-- Search -->
-      <div class="relative sm:ml-auto sm:w-64">
+      <div class="relative">
         <PhMagnifyingGlass
-          :size="14"
+          :size="15"
           class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
         />
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="Suche…"
-          class="h-9 w-full rounded-lg pl-9 pr-3 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent placeholder:text-text-muted"
+          placeholder="Rechnungen suchen — Kunde oder Nummer…"
+          class="h-9 w-full rounded-lg pl-9 pr-9 text-sm bg-bg-surface border border-border focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent placeholder:text-text-muted transition-colors text-text-primary"
         />
+        <button
+          v-if="searchQuery"
+          @click="searchQuery = ''"
+          class="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors"
+        >
+          <PhX :size="14" />
+        </button>
+      </div>
+
+      <!-- Filter chips -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <select
+          v-model="activeFilter"
+          class="filter-select"
+          :class="activeFilter !== 'all' ? 'filter-select--active' : ''"
+        >
+          <option value="all">Status</option>
+          <option value="open">Offen</option>
+          <option value="overdue">Überfällig</option>
+          <option value="paid">Bezahlt</option>
+          <option value="draft">Entwurf</option>
+        </select>
+
+        <button
+          v-if="hasFilters"
+          @click="activeFilter = 'all'; searchQuery = ''"
+          class="flex items-center gap-1 h-8 px-2.5 text-sm rounded-lg text-text-muted hover:text-text-primary transition-colors"
+        >
+          <PhX :size="13" />
+          Zurücksetzen
+        </button>
       </div>
     </div>
 
@@ -301,18 +338,23 @@ const columns: Column[] = [
         <p class="text-sm text-text-muted">Keine Rechnungen für diesen Filter.</p>
       </div>
 
-      <div v-else class="overflow-auto flex-1">
+      <div v-else class="overflow-auto flex-1 flex flex-col">
         <DataTable
           :columns="columns"
           :data="tableData"
           :loading="loading"
           row-key="id"
-          @row-click="openEditPage"
+          @row-click="openDetail"
         >
           <template #cell-number="{ row }">
-            <span class="text-sm font-medium text-text-primary tabular-nums">
-              {{ row.number as string }}
-            </span>
+            <div class="flex flex-col gap-0.5">
+              <span class="text-sm font-medium text-text-primary tabular-nums">
+                {{ row.number as string }}
+              </span>
+              <span v-if="row.description" class="text-xs text-text-muted truncate max-w-[160px]">
+                {{ row.description as string }}
+              </span>
+            </div>
           </template>
 
           <template #cell-customer="{ row }">
@@ -323,14 +365,17 @@ const columns: Column[] = [
           </template>
 
           <template #cell-status="{ row }">
-            <Badge :variant="invoiceStatusVariant[row._effectiveStatus as string] || 'neutral'">
-              {{ invoiceStatusLabel[row._effectiveStatus as string] || (row._effectiveStatus as string) }}
-            </Badge>
+            <InlineSelect
+              :model-value="(row._effectiveStatus as string)"
+              :options="statusOptionsFor(row._effectiveStatus as string)"
+              :disabled="['paid','cancelled'].includes(row._effectiveStatus as string)"
+              @update:model-value="(v) => handleStatusSelect(row, v)"
+            />
           </template>
 
           <template #cell-date="{ row }">
             <span class="text-sm text-text-secondary tabular-nums">
-              {{ formatDate(row.date as string) }}
+              {{ (row.date as string) || '—' }}
             </span>
           </template>
 
@@ -343,7 +388,7 @@ const columns: Column[] = [
                   : 'text-text-secondary'
               "
             >
-              {{ formatDate(row.due_date as string | null | undefined) }}
+              {{ (row.due_date as string) || '—' }}
             </span>
           </template>
 
@@ -410,8 +455,63 @@ const columns: Column[] = [
             </div>
           </template>
         </DataTable>
+
+        <!-- Sum footer -->
+        <div
+          v-if="tableData.length > 0"
+          class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
+        >
+          <span class="text-text-muted text-xs">{{ filteredInvoices.length }} Rechnungen</span>
+          <span v-if="paidSum > 0" class="flex items-center gap-1.5 ml-auto">
+            <span class="text-text-muted text-xs">Bezahlt</span>
+            <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidSum) }}</span>
+          </span>
+          <span v-else class="flex items-center gap-1.5 ml-auto">
+            <span class="tabular-nums text-text-primary font-medium">{{ formatCurrency(filteredInvoices.reduce((s, i) => s + i.total, 0)) }}</span>
+          </span>
+        </div>
       </div>
     </div>
 
+    <!-- Detail Panel -->
+    <SidePanel
+      :open="isPanelOpen"
+      title="Rechnung"
+      @close="isPanelOpen = false"
+    >
+      <InvoiceDetailPanel
+        v-if="selectedRow"
+        :invoice="selectedRow"
+        @close="isPanelOpen = false"
+      />
+    </SidePanel>
   </div>
 </template>
+
+<style scoped>
+.filter-select {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  font-size: 0.8125rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b6b6b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right 6px center;
+  background-repeat: no-repeat;
+  background-size: 14px;
+  transition: border-color 0.1s, color 0.1s, background-color 0.1s;
+  outline: none;
+}
+.filter-select:hover { border-color: var(--border-strong, var(--border)); color: var(--text-primary); }
+.filter-select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.filter-select--active {
+  border-color: var(--accent);
+  background-color: var(--accent-bg);
+  color: var(--accent);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%235271ff' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+}
+</style>

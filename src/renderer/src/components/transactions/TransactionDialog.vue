@@ -56,6 +56,18 @@ const selectedFile = ref<File | null>(null)
 const isOCRScanning = ref(false)
 const ocrError = ref<string | null>(null)
 const ocrInfo = ref<string | null>(null)
+
+const setAccount = (type: 'business' | 'private') => {
+  if (type === 'business') {
+    const biz = props.accounts.find((a) => a.type === 'business' && a.is_default)
+      || props.accounts.find((a) => a.type === 'business')
+    form.value.account_name = biz?.name || 'Geschäftskonto'
+    form.value.account_type = 'business'
+  } else {
+    form.value.account_name = 'Privatkonto'
+    form.value.account_type = 'private'
+  }
+}
 const ocrSuggestion = ref<{
   date: string | null
   amount: number | null
@@ -70,7 +82,6 @@ const ocrSuggestion = ref<{
   rawResponse: string
 } | null>(null)
 const filePreviewUrl = ref<string | null>(null)
-const pdfPreviewExpanded = ref(false)
 const receiptNumberPreview = ref<number | null>(null)
 
 const currentTypeMeta = computed(
@@ -101,6 +112,7 @@ watch(
         description: '',
         notes: '',
         file_path: null,
+        payment_status: 'to_pay',
       }
     }
     selectedFile.value = null
@@ -118,7 +130,6 @@ watch(selectedFile, async (file) => {
     filePreviewUrl.value = null
   }
   if (file) {
-    pdfPreviewExpanded.value = false
     filePreviewUrl.value = URL.createObjectURL(file)
     receiptNumberPreview.value = await window.api.transactions.getNextReceiptNumber(props.activeYear)
     // No auto-OCR — user clicks "Analysieren" manually
@@ -146,6 +157,10 @@ const setType = (type: string) => {
     form.value.category_name = null
     form.value.is_deductible = 1
   }
+  // Private types always use the business account
+  if (type === 'private_einlage' || type === 'private_entnahme') {
+    setAccount('business')
+  }
 }
 
 const canSave = computed(() => {
@@ -163,7 +178,6 @@ const canSave = computed(() => {
 const previewMime = computed(() => selectedFile.value?.type || '')
 const isPdfPreview = computed(() => previewMime.value === 'application/pdf')
 const isImagePreview = computed(() => previewMime.value.startsWith('image/'))
-const pdfPreviewSrc = computed(() => (filePreviewUrl.value ? `${filePreviewUrl.value}#zoom=page-width` : null))
 
 const sanitizeFilePart = (value: string) => {
   const cleaned = value
@@ -328,8 +342,12 @@ watch(
   }
 )
 
-const openPreviewWindow = () => {
-  if (filePreviewUrl.value) window.open(filePreviewUrl.value, '_blank')
+const openReceiptInFinder = async () => {
+  if (form.value.file_path) {
+    await window.api.transactions.openReceipt(form.value.file_path)
+  } else if (filePreviewUrl.value) {
+    window.open(filePreviewUrl.value, '_blank')
+  }
 }
 
 const save = async () => {
@@ -350,6 +368,9 @@ const save = async () => {
   if (!isIncomeOrExpense.value) {
     params.category_name = null
     params.is_deductible = 1
+  }
+  if (form.value.type !== 'expense' && form.value.type !== 'capital_expenditure') {
+    params.payment_status = null
   }
 
   if (params.project_id === '') {
@@ -432,12 +453,40 @@ const save = async () => {
             </Select>
           </InputField>
 
-          <InputField label="Bankkonto">
-            <Select v-model="form.account_name">
-              <option v-for="acc in props.accounts" :key="acc.name" :value="acc.name">
-                {{ acc.name }} ({{ acc.type === 'business' ? 'Geschäftlich' : 'Privat' }})
-              </option>
-            </Select>
+          <InputField label="Status">
+            <div class="flex rounded-lg border border-border overflow-hidden h-9">
+              <button
+                v-for="opt in [{ value: 'to_pay', label: 'Zu bezahlen' }, { value: 'paid', label: 'Bezahlt' }, { value: 'overdue', label: 'Überfällig' }]"
+                :key="opt.value"
+                type="button"
+                class="flex-1 text-sm font-medium transition-colors"
+                :class="form.payment_status === opt.value
+                  ? opt.value === 'paid' ? 'bg-success text-white'
+                    : opt.value === 'to_pay' ? 'bg-warning text-white'
+                    : 'bg-danger text-white'
+                  : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+                @click="form.payment_status = opt.value as any"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </InputField>
+
+          <InputField label="Konto">
+            <div class="flex rounded-lg border border-border overflow-hidden h-9">
+              <button
+                type="button"
+                class="flex-1 text-sm font-medium transition-colors"
+                :class="form.account_type === 'business' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+                @click="setAccount('business')"
+              >Geschäft</button>
+              <button
+                type="button"
+                class="flex-1 text-sm font-medium transition-colors border-l border-border"
+                :class="form.account_type === 'private' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+                @click="setAccount('private')"
+              >Privat</button>
+            </div>
           </InputField>
 
           <InputField label="Projekt (optional)">
@@ -514,33 +563,32 @@ const save = async () => {
 
           <!-- File preview -->
           <div
-            v-if="selectedFile && filePreviewUrl"
+            v-if="(selectedFile && filePreviewUrl) || form.file_path"
             class="rounded-md border border-border-subtle bg-bg-elevated p-3 space-y-2"
           >
             <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-text-secondary">{{ selectedFile.name }}</span>
-              <div class="flex items-center gap-2">
-                <Button type="button" variant="ghost" size="sm" @click="pdfPreviewExpanded = !pdfPreviewExpanded">
-                  {{ pdfPreviewExpanded ? 'Kleiner' : 'Größer' }}
-                </Button>
-                <Button type="button" variant="ghost" size="sm" @click="openPreviewWindow">
-                  Neues Fenster
-                </Button>
-              </div>
+              <span class="text-xs font-medium text-text-secondary truncate max-w-[180px]">
+                {{ selectedFile?.name || form.file_path?.split('/').pop() }}
+              </span>
+              <Button type="button" variant="ghost" size="sm" @click="openReceiptInFinder">
+                Öffnen
+              </Button>
             </div>
             <iframe
-              v-if="isPdfPreview"
-              :src="pdfPreviewSrc || filePreviewUrl"
-              class="w-full rounded border border-border-subtle bg-white transition-all"
-              :class="pdfPreviewExpanded ? 'h-[65vh]' : 'h-[35vh]'"
+              v-if="isPdfPreview && filePreviewUrl"
+              :src="`${filePreviewUrl}#toolbar=0&zoom=page-width`"
+              class="w-full h-[55vh] rounded border border-border-subtle bg-white"
               title="PDF Vorschau"
             />
             <img
-              v-else-if="isImagePreview"
+              v-else-if="isImagePreview && filePreviewUrl"
               :src="filePreviewUrl"
               alt="Beleg Vorschau"
-              class="w-full max-h-48 object-contain rounded border border-border-subtle bg-white"
+              class="w-full max-h-[55vh] object-contain rounded border border-border-subtle bg-white"
             />
+            <p v-else-if="!filePreviewUrl" class="text-xs text-text-muted py-2 text-center">
+              Gespeicherter Beleg — klicke «Öffnen» zum Anzeigen.
+            </p>
             <p v-else class="text-xs text-text-muted">
               Keine Inline-Vorschau für diesen Dateityp verfügbar.
             </p>
@@ -632,12 +680,21 @@ const save = async () => {
             </Select>
           </InputField>
 
-          <InputField label="Bankkonto">
-            <Select v-model="form.account_name">
-              <option v-for="acc in props.accounts" :key="acc.name" :value="acc.name">
-                {{ acc.name }} ({{ acc.type === 'business' ? 'Geschäftlich' : 'Privat' }})
-              </option>
-            </Select>
+          <InputField label="Konto">
+            <div class="flex rounded-lg border border-border overflow-hidden h-9">
+              <button
+                type="button"
+                class="flex-1 text-sm font-medium transition-colors"
+                :class="form.account_type === 'business' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+                @click="setAccount('business')"
+              >Geschäft</button>
+              <button
+                type="button"
+                class="flex-1 text-sm font-medium transition-colors border-l border-border"
+                :class="form.account_type === 'private' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+                @click="setAccount('private')"
+              >Privat</button>
+            </div>
           </InputField>
 
           <InputField label="Projekt (optional)">
@@ -681,12 +738,21 @@ const save = async () => {
           </InputField>
         </div>
 
-        <InputField label="Bankkonto">
-          <Select v-model="form.account_name">
-            <option v-for="acc in props.accounts" :key="acc.name" :value="acc.name">
-              {{ acc.name }} ({{ acc.type === 'business' ? 'Geschäftlich' : 'Privat' }})
-            </option>
-          </Select>
+        <InputField label="Konto">
+          <div class="flex rounded-lg border border-border overflow-hidden h-9">
+            <button
+              type="button"
+              class="flex-1 text-sm font-medium transition-colors"
+              :class="form.account_type === 'business' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+              @click="setAccount('business')"
+            >Geschäft</button>
+            <button
+              type="button"
+              class="flex-1 text-sm font-medium transition-colors border-l border-border"
+              :class="form.account_type === 'private' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+              @click="setAccount('private')"
+            >Privat</button>
+          </div>
         </InputField>
 
         <InputField label="Beschreibung">
@@ -718,18 +784,13 @@ const save = async () => {
           </InputField>
         </div>
 
-        <InputField
-          :label="form.type === 'private_einlage' ? 'Geschäftskonto (Einzahlung)' : 'Geschäftskonto (Entnahme)'"
-          :hint="form.type === 'private_einlage'
-            ? 'Dein eigenes Geld fliesst auf dieses Geschäftskonto ein.'
-            : 'Das Geld wird von diesem Geschäftskonto entnommen und geht zu dir privat.'"
+        <div
+          class="rounded-md border border-border-subtle bg-bg px-3.5 py-3 text-sm text-text-secondary leading-relaxed"
         >
-          <Select v-model="form.account_name">
-            <option v-for="acc in props.accounts" :key="acc.name" :value="acc.name">
-              {{ acc.name }} ({{ acc.type === 'business' ? 'Geschäftlich' : 'Privat' }})
-            </option>
-          </Select>
-        </InputField>
+          {{ form.type === 'private_einlage'
+            ? 'Dein eigenes Geld fliesst auf das Geschäftskonto ein.'
+            : 'Das Geld wird vom Geschäftskonto entnommen und geht zu dir privat.' }}
+        </div>
 
         <InputField label="Notizen (optional)">
           <Textarea v-model="form.notes" rows="3" placeholder="Zweck oder Anmerkung…" />

@@ -12,14 +12,18 @@ import {
   PhCalendar,
   PhList,
   PhCaretRight,
+  PhFilePdf,
 } from '@phosphor-icons/vue'
 import { ref, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { activeYear, updateActiveYear } from '../composables/useAppState'
+import { pendingDropFile } from '../composables/usePendingFile'
 import ThemeToggle from './ui/ThemeToggle.vue'
 
 const route = useRoute()
+const router = useRouter()
 const isCollapsed = ref(localStorage.getItem('sidebar-collapsed') === 'true')
+const isDragOver = ref(false)
 const showYearPicker = ref(false)
 
 const toggle = () => {
@@ -43,15 +47,46 @@ const isRouteActive = (path: string) => {
   return route.path === path || route.path.startsWith(`${path}/`)
 }
 
-const navItems = [
-  { name: 'Übersicht',       path: '/dashboard',      icon: PhSquaresFour },
-  { name: 'Rechnungen',      path: '/invoices',       icon: PhReceipt },
-  { name: 'Ausgaben',        path: '/expenses',       icon: PhArrowFatLineDown },
-  { name: 'Alle Buchungen',  path: '/transactions',   icon: PhArrowsLeftRight },
-  { name: 'Anlagen',         path: '/assets',         icon: PhPackage },
-  { name: 'Kunden',          path: '/customers',      icon: PhUsers },
-  { name: 'Organisation',    path: '/organisation',   icon: PhTag },
-  { name: 'Jahresabschluss', path: '/year-end',       icon: PhChartBar },
+function onDropZoneDragOver(e: DragEvent) {
+  e.preventDefault()
+  isDragOver.value = true
+}
+
+function onDropZoneDragLeave() {
+  isDragOver.value = false
+}
+
+function onDropZoneDrop(e: DragEvent) {
+  e.preventDefault()
+  isDragOver.value = false
+  const file = e.dataTransfer?.files?.[0]
+  if (!file) return
+  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return
+  pendingDropFile.value = file
+  router.push('/expenses/new')
+}
+
+const navGroups = [
+  {
+    items: [
+      { name: 'Übersicht',      path: '/dashboard',    icon: PhSquaresFour },
+      { name: 'Alle Buchungen', path: '/transactions', icon: PhArrowsLeftRight },
+      { name: 'Ausgaben',       path: '/expenses',     icon: PhArrowFatLineDown },
+      { name: 'Rechnungen',     path: '/invoices',     icon: PhReceipt },
+    ],
+  },
+  {
+    items: [
+      { name: 'Anlagen', path: '/assets',    icon: PhPackage },
+      { name: 'Kunden',  path: '/customers', icon: PhUsers },
+    ],
+  },
+  {
+    items: [
+      { name: 'Organisation',    path: '/organisation', icon: PhTag },
+      { name: 'Jahresabschluss', path: '/year-end',     icon: PhChartBar },
+    ],
+  },
 ]
 </script>
 
@@ -62,42 +97,76 @@ const navItems = [
       isCollapsed ? 'w-12' : 'w-52',
     ]"
   >
-    <!-- Header -->
+    <!-- Header / drag region -->
     <div
-      class="flex items-center h-12 border-b border-border shrink-0"
-      :class="isCollapsed ? 'justify-center px-2' : 'justify-between px-3'"
+      class="border-b border-border shrink-0 select-none flex items-end pt-9 pb-2 min-h-[56px]"
+      :class="isCollapsed ? 'justify-center px-2' : 'justify-start px-3'"
+      style="-webkit-app-region: drag"
     >
-      <span v-if="!isCollapsed" class="text-sm font-semibold text-text-primary tracking-tight select-none">
-        Pioneer
-      </span>
       <button
         @click="toggle"
         class="p-1.5 rounded-md hover:bg-bg-hover text-text-muted hover:text-text-primary transition-colors"
         :title="isCollapsed ? 'Navigation öffnen' : 'Navigation schließen'"
+        style="-webkit-app-region: no-drag"
       >
         <PhList :size="16" />
       </button>
     </div>
 
     <!-- Navigation -->
-    <nav class="flex-1 p-2 space-y-0.5 overflow-y-auto overflow-x-hidden" aria-label="Hauptnavigation">
-      <router-link
-        v-for="item in navItems"
-        :key="item.path"
-        :to="item.path"
-        :title="isCollapsed ? item.name : undefined"
-        :aria-current="isRouteActive(item.path) ? 'page' : undefined"
-        class="flex items-center gap-2.5 px-2 py-2 rounded-md text-sm transition-colors hover:bg-bg-hover hover:text-text-primary min-w-0"
-        :class="
-          isRouteActive(item.path)
-            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium'
-            : 'text-text-secondary'
-        "
-      >
-        <component :is="item.icon" :size="17" class="shrink-0" />
-        <span v-if="!isCollapsed" class="truncate">{{ item.name }}</span>
-      </router-link>
+    <nav class="flex-1 p-2 overflow-y-auto overflow-x-hidden" aria-label="Hauptnavigation">
+      <template v-for="(group, gi) in navGroups" :key="gi">
+        <div
+          v-if="gi > 0"
+          class="my-1 border-t border-border-subtle"
+        />
+        <div class="space-y-0.5">
+          <router-link
+            v-for="item in group.items"
+            :key="item.path"
+            :to="item.path"
+            :title="isCollapsed ? item.name : undefined"
+            :aria-current="isRouteActive(item.path) ? 'page' : undefined"
+            class="flex items-center gap-2.5 px-2 py-2 rounded-md text-sm transition-colors hover:bg-bg-hover hover:text-text-primary min-w-0"
+            :class="
+              isRouteActive(item.path)
+                ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium'
+                : 'text-text-secondary'
+            "
+          >
+            <component :is="item.icon" :size="17" class="shrink-0" />
+            <span v-if="!isCollapsed" class="truncate">{{ item.name }}</span>
+          </router-link>
+        </div>
+      </template>
     </nav>
+
+    <!-- PDF drop zone -->
+    <div class="px-2 pb-1 shrink-0">
+      <div
+        @dragover="onDropZoneDragOver"
+        @dragleave="onDropZoneDragLeave"
+        @drop="onDropZoneDrop"
+        class="rounded-lg border border-dashed transition-colors cursor-default"
+        :class="isDragOver
+          ? 'border-accent bg-accent-bg'
+          : 'border-border-subtle hover:border-border'"
+        :title="isCollapsed ? 'PDF ablegen → Neue Ausgabe' : undefined"
+      >
+        <div
+          v-if="!isCollapsed"
+          class="flex flex-col items-center gap-1 py-3 px-2 text-center pointer-events-none"
+        >
+          <PhFilePdf :size="18" class="text-text-muted" :class="isDragOver ? 'text-accent' : ''" />
+          <span class="text-xs text-text-muted leading-tight" :class="isDragOver ? 'text-accent' : ''">
+            PDF ablegen
+          </span>
+        </div>
+        <div v-else class="flex items-center justify-center py-2 pointer-events-none">
+          <PhFilePdf :size="16" class="text-text-muted" :class="isDragOver ? 'text-accent' : ''" />
+        </div>
+      </div>
+    </div>
 
     <!-- Footer -->
     <div class="p-2 border-t border-border space-y-0.5 shrink-0">

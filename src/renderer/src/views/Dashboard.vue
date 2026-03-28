@@ -4,7 +4,6 @@ import {
   PhArrowCircleDown,
   PhArrowCircleUp,
   PhFilePdf,
-  PhHandCoins,
   PhPlus,
   PhReceipt,
   PhWarningCircle,
@@ -64,8 +63,6 @@ const expensesYtdEffective = computed(() =>
     }, 0)
 )
 
-const netProfitYtd = computed(() => incomeYtd.value - expensesYtdEffective.value)
-
 const openInvoices = computed(() =>
   invoices.value.filter((invoice) => invoice.status === 'sent')
 )
@@ -100,7 +97,6 @@ const tableData = computed(() =>
 )
 
 const isLoading = computed(() => transactionsLoading.value || invoicesLoading.value)
-const netProfitTone = computed(() => (netProfitYtd.value >= 0 ? 'income' : 'expense'))
 
 const openInvoiceCreate = async () => {
   await router.push({ path: '/invoices/new' })
@@ -108,6 +104,10 @@ const openInvoiceCreate = async () => {
 
 const openExpenseCapture = async () => {
   await router.push({ path: '/expenses/new' })
+}
+
+const openIncomeCapture = async () => {
+  await router.push({ path: '/transactions', query: { create: '1', type: 'income' } })
 }
 
 const columns: Column[] = [
@@ -122,7 +122,7 @@ const columns: Column[] = [
   <div class="p-8 pb-20 max-w-5xl mx-auto space-y-8">
     <PageHeader
       title="Übersicht"
-      :subtitle="`Kennzahlen und Schnellstart — ${activeYear}`"
+      :subtitle="`${activeYear}`"
     />
 
     <!-- Quick Actions -->
@@ -135,10 +135,14 @@ const columns: Column[] = [
           Rechnung erstellt? Eintragen. Ausgabe gehabt? Belegen.
         </p>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <Button variant="primary" class="h-11 w-full justify-center" @click="openInvoiceCreate">
           <Icon :icon="PhPlus" :size="16" aria-hidden="true" />
           Neue Rechnung
+        </Button>
+        <Button variant="secondary" class="h-11 w-full justify-center" @click="openIncomeCapture">
+          <Icon :icon="PhArrowCircleUp" :size="16" aria-hidden="true" />
+          Einnahme buchen
         </Button>
         <Button variant="secondary" class="h-11 w-full justify-center" @click="openExpenseCapture">
           <Icon :icon="PhFilePdf" :size="16" aria-hidden="true" />
@@ -148,13 +152,13 @@ const columns: Column[] = [
     </div>
 
     <!-- Loading skeleton -->
-    <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-      <div v-for="n in 4" :key="n" class="h-28 animate-pulse rounded-lg bg-bg-hover" />
+    <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div v-for="n in 3" :key="n" class="h-28 animate-pulse rounded-lg bg-bg-hover" />
     </div>
 
     <div v-else class="space-y-8">
       <!-- KPI Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <DashboardCard
           title="Einnahmen YTD"
           :value="formatCurrency(incomeYtd)"
@@ -167,13 +171,6 @@ const columns: Column[] = [
           :value="formatCurrency(expensesYtdEffective)"
           tone="expense"
           :icon="PhArrowCircleDown"
-        />
-
-        <DashboardCard
-          title="Netto-Gewinn YTD"
-          :value="formatCurrency(netProfitYtd)"
-          :tone="netProfitTone"
-          :icon="PhHandCoins"
         />
 
         <DashboardCard

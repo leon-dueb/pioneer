@@ -13,6 +13,7 @@ import {
 import { useRoute, useRouter } from 'vue-router'
 import type { Category, Project, Settings } from '../../../../shared/types'
 import { activeYear } from '../../composables/useAppState'
+import { pendingDropFile } from '../../composables/usePendingFile'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
 import InputField from '../../components/ui/InputField.vue'
@@ -434,7 +435,13 @@ onMounted(async () => {
   loading.value = true
   try {
     await loadDependencies()
-    if (isEditMode.value) await loadExpense()
+    if (isEditMode.value) {
+      await loadExpense()
+    } else if (pendingDropFile.value) {
+      selectedFile.value = pendingDropFile.value
+      pendingDropFile.value = null
+      await runOCR(true)
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     showError(`Ausgabe konnte nicht geladen werden: ${message}`)
@@ -737,14 +744,16 @@ onMounted(async () => {
             <iframe
               v-if="isPdfPreview"
               :src="pdfPreviewSrc || filePreviewUrl"
-              class="w-full h-72 rounded-lg border border-border-subtle bg-white"
+              class="w-full rounded-lg border border-border-subtle bg-white border-0"
+              style="aspect-ratio: 210/297"
               title="PDF Vorschau"
             />
             <img
               v-else-if="isImagePreview"
               :src="filePreviewUrl"
               alt="Beleg Vorschau"
-              class="w-full max-h-56 object-contain rounded-lg border border-border-subtle bg-white"
+              class="w-full object-contain rounded-lg border border-border-subtle bg-white"
+              style="aspect-ratio: 210/297"
             />
           </div>
         </section>

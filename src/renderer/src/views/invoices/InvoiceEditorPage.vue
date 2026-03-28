@@ -46,6 +46,7 @@ const paymentTermDays = ref<14 | 30 | 60>(30)
 const form = ref({
   customer_id: null as number | null,
   date: new Date().toISOString().split('T')[0],
+  description: '',
   notes: '',
   project_id: '' as string,
   currency: 'CHF',
@@ -168,6 +169,7 @@ const loadInvoice = async () => {
   form.value = {
     customer_id: invoice.customer_id,
     date: invoice.date,
+    description: invoice.description || '',
     notes: invoice.notes || '',
     project_id: invoice.project_id || '',
     currency: invoice.currency || 'CHF',
@@ -228,6 +230,7 @@ const saveInvoice = async () => {
         customer_id: form.value.customer_id!,
         date: form.value.date,
         due_date: calculatedDueDate.value || null,
+        description: form.value.description || null,
         notes: form.value.notes || null,
         project_id: form.value.project_id || null,
         currency: form.value.currency,
@@ -242,6 +245,7 @@ const saveInvoice = async () => {
         status: 'draft',
         total: 0,
         currency: form.value.currency,
+        description: form.value.description || null,
         notes: form.value.notes || null,
         pdf_path: null,
         project_id: form.value.project_id || null,
@@ -381,6 +385,15 @@ onMounted(async () => {
                   </button>
                 </p>
               </div>
+            </InputField>
+
+            <!-- Description / Title -->
+            <InputField label="Titel / Beschreibung">
+              <Input
+                v-model="form.description"
+                :disabled="isReadOnly"
+                placeholder="z.B. Webentwicklung März 2025"
+              />
             </InputField>
 
             <!-- Date + Payment terms -->

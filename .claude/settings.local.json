@@ -6,7 +6,11 @@
       "Bash(node -e \"const icons = require\\(''@phosphor-icons/vue''\\); console.log\\(Object.keys\\(icons\\).filter\\(k => k.includes\\(''Circle''\\)\\).slice\\(0,15\\).join\\('', ''\\)\\)\")",
       "Bash(node -e \"const icons = require\\(''@phosphor-icons/vue''\\); console.log\\(Object.keys\\(icons\\).filter\\(k => /PhX|PhCheck|PhMinus/.test\\(k\\)\\).slice\\(0,15\\).join\\('', ''\\)\\)\")",
       "Bash(npm install:*)",
-      "Bash(node scripts/build-icon.mjs)"
+      "Bash(node scripts/build-icon.mjs)",
+      "Bash(head -5 grep -n \"class=.*flex\\\\|class=.*p-\\\\|class=.*space\" '/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/src/renderer/src/views/Organisation.vue')",
+      "Bash(sed -i '' 's/class=\"\"h-full flex flex-col p-6 pb-20 max-w-5xl mx-auto space-y-5\"\"/class=\"\"h-full flex flex-col p-8 max-w-5xl mx-auto space-y-6\"\"/' \"/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/src/renderer/src/views/Customers.vue\")",
+      "Bash(sed -i '' 's/class=\"\"h-full flex flex-col p-6 pb-20 max-w-7xl mx-auto space-y-5\"\"/class=\"\"h-full flex flex-col p-8 max-w-7xl mx-auto space-y-6\"\"/' \"/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/src/renderer/src/views/Assets.vue\")",
+      "Bash(sed -i '' 's/class=\"\"h-full flex flex-col p-8 pb-20 max-w-4xl mx-auto space-y-6\"\"/class=\"\"h-full flex flex-col p-8 max-w-4xl mx-auto space-y-6\"\"/' \"/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/src/renderer/src/views/Organisation.vue\")"
     ]
   }
 }
