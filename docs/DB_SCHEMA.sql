@@ -115,6 +115,24 @@ CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);
 CREATE INDEX IF NOT EXISTS idx_transactions_invoice ON transactions(invoice_id);
 
 ---------------------------------------------------------------------
+-- TIME ENTRIES
+---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS time_entries (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  date              DATE NOT NULL,
+  project_id        TEXT,
+  minutes           INTEGER NOT NULL CHECK(minutes > 0),
+  note              TEXT,
+  billed_invoice_id INTEGER REFERENCES invoices(id),
+  created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted_at        TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_time_entries_date ON time_entries(date);
+CREATE INDEX IF NOT EXISTS idx_time_entries_project ON time_entries(project_id);
+CREATE INDEX IF NOT EXISTS idx_time_entries_billed_invoice ON time_entries(billed_invoice_id);
+
+---------------------------------------------------------------------
 -- ASSETS
 ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS assets (

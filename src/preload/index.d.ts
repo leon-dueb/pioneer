@@ -9,7 +9,13 @@ import type {
   Settings,
   Category,
   Project,
-  OCRScanResult
+  OCRScanResult,
+  TimeEntry,
+  TimeEntryCreateInput,
+  TimeEntryUpdateInput,
+  InvoiceTemplateCreateInput,
+  InvoiceTemplateFileV1,
+  InvoiceTemplateListItem
 } from '../shared/types'
 
 declare global {
@@ -145,6 +151,36 @@ declare global {
       exports: {
         yearEndPdf: (year: number) => Promise<{ file_path: string }>
         excel: (year: number) => Promise<{ file_path: string }>
+        timeTrackingCsv: (year: number) => Promise<{ file_path: string }>
+      }
+      timeTracking: {
+        list: (year: number) => Promise<TimeEntry[]>
+        get: (id: number) => Promise<TimeEntry | null>
+        create: (data: TimeEntryCreateInput) => Promise<TimeEntry>
+        update: (id: number, data: TimeEntryUpdateInput) => Promise<TimeEntry>
+        softDelete: (id: number) => Promise<void>
+        buildInvoiceDraft: (entryIds: number[]) => Promise<{
+          project_id: string
+          totalMinutes: number
+          totalAmount: number
+          sourceEntryIds: number[]
+          items: InvoiceTemplateFileV1['lineItems']
+        }>
+        markBilled: (entryIds: number[], invoiceId: number) => Promise<void>
+      }
+      invoiceTemplates: {
+        list: () => Promise<InvoiceTemplateListItem[]>
+        get: (fileName: string) => Promise<InvoiceTemplateListItem>
+        create: (payload: InvoiceTemplateCreateInput) => Promise<{
+          fileName: string
+          template: InvoiceTemplateFileV1
+        }>
+        update: (fileName: string, payload: InvoiceTemplateCreateInput) => Promise<{
+          fileName: string
+          template: InvoiceTemplateFileV1
+        }>
+        delete: (fileName: string) => Promise<void>
+        apply: (fileName: string) => Promise<InvoiceTemplateFileV1 & { fileName: string }>
       }
       ocr: {
         scanReceipt: (filePath: string, categoryOptions?: string[]) => Promise<OCRScanResult>

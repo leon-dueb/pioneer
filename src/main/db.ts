@@ -1,8 +1,49 @@
 import Database from 'better-sqlite3'
 import path from 'node:path'
-import { mkdirSync, existsSync, rmSync } from 'node:fs'
+import { mkdirSync, existsSync, rmSync, copyFileSync, statSync } from 'node:fs'
 
 let db: Database.Database | null = null
+const LATEST_SCHEMA_VERSION = 7
+
+function createPreMigrationBackup(dbPath: string, currentVersion: number): void {
+  if (currentVersion >= LATEST_SCHEMA_VERSION) {
+    return
+  }
+
+  if (!existsSync(dbPath)) {
+    return
+  }
+
+  let shouldBackup = false
+  try {
+    shouldBackup = statSync(dbPath).size > 0
+  } catch {
+    shouldBackup = false
+  }
+
+  if (!shouldBackup) {
+    return
+  }
+
+  const backupsDir = path.join(path.dirname(dbPath), 'backups')
+  mkdirSync(backupsDir, { recursive: true })
+
+  const now = new Date()
+  const stamp = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0')
+  ].join('-')
+  const time = [
+    String(now.getHours()).padStart(2, '0'),
+    String(now.getMinutes()).padStart(2, '0'),
+    String(now.getSeconds()).padStart(2, '0')
+  ].join('')
+
+  const backupName = `${stamp}_${time}_pre_migration_v${currentVersion}.db`
+  const backupPath = path.join(backupsDir, backupName)
+  copyFileSync(dbPath, backupPath)
+}
 
 /**
  * Initialize the SQLite database at {accountingFolder}/.app/accounting.db
@@ -38,6 +79,9 @@ export function initDB(accountingFolder: string): void {
     db.pragma('journal_mode = DELETE')
   }
   db.pragma('foreign_keys = ON')
+
+  const currentVersion = db.pragma('user_version', { simple: true }) as number
+  createPreMigrationBackup(dbPath, currentVersion)
 
   migrate(db)
 }
@@ -107,6 +151,26 @@ function migrate(db: Database.Database): void {
   if (version < 6) {
     db.exec(`ALTER TABLE invoices ADD COLUMN description TEXT`)
     db.pragma('user_version = 6')
+  }
+
+  if (version < 7) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS time_entries (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        date              DATE NOT NULL,
+        project_id        TEXT,
+        minutes           INTEGER NOT NULL CHECK(minutes > 0),
+        note              TEXT,
+        billed_invoice_id INTEGER REFERENCES invoices(id),
+        created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        deleted_at        TIMESTAMP
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_time_entries_date ON time_entries(date);
+      CREATE INDEX IF NOT EXISTS idx_time_entries_project ON time_entries(project_id);
+      CREATE INDEX IF NOT EXISTS idx_time_entries_billed_invoice ON time_entries(billed_invoice_id);
+    `)
+    db.pragma('user_version = 7')
   }
 }
 

@@ -6,7 +6,7 @@ import {
   PhFloppyDisk,
 } from '@phosphor-icons/vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { Customer, Invoice, InvoiceItem, Project } from '../../../../shared/types'
+import type { Customer, Invoice, InvoiceItem, InvoiceTemplateListItem, Project } from '../../../../shared/types'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import InputField from '../../components/ui/InputField.vue'
@@ -35,11 +35,14 @@ const dialog = useDialog()
 
 const customers = ref<Customer[]>([])
 const projects = ref<Project[]>([])
+const invoiceTemplates = ref<InvoiceTemplateListItem[]>([])
 const currentInvoice = ref<Invoice | null>(null)
 const itemRows = ref<InvoiceFormItem[]>([{ description: '', quantity: 1, unit: 'h', unit_price: 0 }])
 const loading = ref(false)
 const saving = ref(false)
 const showCustomerModal = ref(false)
+const selectedTemplateFile = ref<string>('')
+const sourceTimeEntryIds = ref<number[]>([])
 
 const paymentTermDays = ref<14 | 30 | 60>(30)
 
@@ -71,6 +74,13 @@ const projectOptions = computed<SelectOption[]>(() => [
   ...projects.value
     .filter((p) => !p.is_archived || p.id === form.value.project_id)
     .map((p) => ({ value: p.id, label: p.name })),
+])
+
+const templateOptions = computed<SelectOption[]>(() => [
+  { value: '', label: 'Keine Vorlage' },
+  ...invoiceTemplates.value
+    .filter((entry) => entry.valid && entry.template)
+    .map((entry) => ({ value: entry.fileName, label: entry.template?.name || entry.fileName })),
 ])
 
 const paymentTermOptions: SelectOption[] = [
@@ -144,6 +154,77 @@ const removeItem = (index: number) => {
 const loadDependencies = async () => {
   customers.value = await window.api.customers.list()
   projects.value = await window.api.settings.getActiveProjects()
+  invoiceTemplates.value = await window.api.invoiceTemplates.list()
+}
+
+const applyTemplate = async () => {
+  if (!selectedTemplateFile.value) return
+
+  const template = await window.api.invoiceTemplates.apply(selectedTemplateFile.value)
+
+  if (template.defaults.title) form.value.description = template.defaults.title
+  if (template.defaults.notes) form.value.notes = template.defaults.notes
+  if (template.defaults.project_id) form.value.project_id = template.defaults.project_id
+  if (template.defaults.customer_id) form.value.customer_id = template.defaults.customer_id
+  if (template.defaults.currency) form.value.currency = template.defaults.currency
+  if (template.defaults.paymentTermDays) {
+    const days = Number(template.defaults.paymentTermDays)
+    if (days === 14 || days === 30 || days === 60) {
+      paymentTermDays.value = days
+    }
+  }
+
+  itemRows.value =
+    template.lineItems.length > 0
+      ? template.lineItems.map((item) => ({
+          description: item.description,
+          quantity: item.quantity,
+          unit: item.unit || 'h',
+          unit_price: item.unit_price,
+        }))
+      : [{ description: '', quantity: 1, unit: 'h', unit_price: 0 }]
+}
+
+const applyTimeDraftFromRoute = async () => {
+  if (isEditMode.value) return
+
+  const draftKey = typeof route.query.timeDraft === 'string' ? route.query.timeDraft : ''
+  if (!draftKey) return
+
+  const raw = sessionStorage.getItem(draftKey)
+  if (!raw) return
+
+  try {
+    const parsed = JSON.parse(raw) as {
+      sourceEntryIds?: number[]
+      project_id?: string
+      items?: Array<{ description: string; quantity: number; unit: string | null; unit_price: number }>
+    }
+
+    sourceTimeEntryIds.value = Array.isArray(parsed.sourceEntryIds)
+      ? parsed.sourceEntryIds.filter((id) => Number.isInteger(id) && id > 0)
+      : []
+
+    if (parsed.project_id) {
+      form.value.project_id = parsed.project_id
+    }
+
+    if (Array.isArray(parsed.items) && parsed.items.length > 0) {
+      itemRows.value = parsed.items.map((item) => ({
+        description: item.description,
+        quantity: Number(item.quantity),
+        unit: item.unit || 'h',
+        unit_price: Number(item.unit_price),
+      }))
+    }
+
+    sessionStorage.removeItem(draftKey)
+    const nextQuery = { ...route.query }
+    delete nextQuery.timeDraft
+    await router.replace({ path: route.path, query: nextQuery })
+  } catch {
+    sessionStorage.removeItem(draftKey)
+  }
 }
 
 const inferPaymentTermDays = (invoiceDate: string, dueDate: string | null): 14 | 30 | 60 => {
@@ -220,6 +301,7 @@ const saveInvoice = async () => {
   if (!canSave.value) return
 
   const cleanItems = itemRows.value.filter((item) => item.description.trim().length > 0)
+  const isNewInvoice = !currentInvoice.value?.id
 
   saving.value = true
   try {
@@ -255,6 +337,11 @@ const saveInvoice = async () => {
     }
 
     await syncInvoiceItems(savedId, cleanItems)
+
+    if (isNewInvoice && sourceTimeEntryIds.value.length > 0) {
+      await window.api.timeTracking.markBilled(sourceTimeEntryIds.value, savedId)
+    }
+
     showSuccess('Rechnung gespeichert.')
     await router.push('/invoices')
   } catch (error) {
@@ -300,8 +387,11 @@ onMounted(async () => {
     await loadDependencies()
     if (isEditMode.value) {
       await loadInvoice()
-    } else if (customers.value.length > 0) {
-      form.value.customer_id = customers.value[0].id
+    } else {
+      if (customers.value.length > 0) {
+        form.value.customer_id = customers.value[0].id
+      }
+      await applyTimeDraftFromRoute()
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
@@ -361,6 +451,28 @@ onMounted(async () => {
           <!-- Left: General info -->
           <section class="bg-bg-surface border border-border-subtle rounded-lg p-5 space-y-4">
             <h2 class="text-sm font-semibold text-text-muted uppercase tracking-wide">Allgemein</h2>
+
+            <!-- Customer -->
+            <InputField v-if="!isEditMode" label="Vorlage">
+              <div class="flex gap-2 items-center">
+                <div class="flex-1">
+                  <CustomSelect
+                    v-model="selectedTemplateFile"
+                    :options="templateOptions"
+                    placeholder="Vorlage auswählen…"
+                    :disabled="isReadOnly"
+                  />
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  :disabled="!selectedTemplateFile || isReadOnly"
+                  @click="applyTemplate"
+                >
+                  Anwenden
+                </Button>
+              </div>
+            </InputField>
 
             <!-- Customer -->
             <InputField label="Kunde *">

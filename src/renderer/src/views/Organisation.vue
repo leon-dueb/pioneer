@@ -95,7 +95,7 @@ const toggleDeductible = async (index: number) => {
 const projects = ref<Project[]>([])
 const showNewProjectModal = ref(false)
 const editingProjectId = ref<string | null>(null)
-const projectForm = ref({ name: '' })
+const projectForm = ref({ name: '', hourly_rate: 0 })
 const savingProject = ref(false)
 const projectToArchive = ref<string | null>(null)
 const showArchiveConfirm = ref(false)
@@ -114,13 +114,13 @@ const saveProjects = async () => {
 
 const openNewProject = () => {
   editingProjectId.value = null
-  projectForm.value = { name: '' }
+  projectForm.value = { name: '', hourly_rate: 0 }
   showNewProjectModal.value = true
 }
 
 const openEditProject = (project: Project) => {
   editingProjectId.value = project.id
-  projectForm.value = { name: project.name }
+  projectForm.value = { name: project.name, hourly_rate: project.hourly_rate ?? 0 }
   showNewProjectModal.value = true
 }
 
@@ -130,11 +130,15 @@ const saveProject = async () => {
   try {
     if (editingProjectId.value) {
       const proj = projects.value.find((p) => p.id === editingProjectId.value)
-      if (proj) proj.name = projectForm.value.name.trim()
+      if (proj) {
+        proj.name = projectForm.value.name.trim()
+        proj.hourly_rate = Number(projectForm.value.hourly_rate || 0)
+      }
     } else {
       projects.value.push({
         id: crypto.randomUUID(),
         name: projectForm.value.name.trim(),
+        hourly_rate: Number(projectForm.value.hourly_rate || 0),
         is_archived: false,
       })
     }
@@ -275,6 +279,7 @@ onMounted(async () => {
           <thead>
             <tr>
               <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Projektname</th>
+              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Stundensatz</th>
               <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Aktionen</th>
             </tr>
           </thead>
@@ -285,6 +290,7 @@ onMounted(async () => {
               class="border-b border-border-subtle last:border-0 hover:bg-bg-hover transition-colors"
             >
               <td class="px-4 py-3 font-medium text-text-primary">{{ project.name }}</td>
+              <td class="px-4 py-3 text-right text-text-secondary tabular-nums">{{ Number(project.hourly_rate || 0).toFixed(2) }}</td>
               <td class="px-4 py-3 text-right">
                 <div class="inline-flex items-center gap-1">
                   <IconButton :icon="PhPencil" label="Projekt bearbeiten" @click="openEditProject(project)" />
@@ -293,7 +299,7 @@ onMounted(async () => {
               </td>
             </tr>
             <tr v-if="activeProjects.length === 0">
-              <td colspan="2" class="px-4 py-10 text-center text-text-muted text-sm">
+              <td colspan="3" class="px-4 py-10 text-center text-text-muted text-sm">
                 Noch keine Projekte vorhanden.
               </td>
             </tr>
@@ -347,6 +353,9 @@ onMounted(async () => {
       <template #body>
         <InputField label="Projektname *">
           <Input v-model="projectForm.name" placeholder="z.B. Website Redesign" autofocus />
+        </InputField>
+        <InputField label="Stundensatz (CHF)">
+          <Input v-model.number="projectForm.hourly_rate" type="number" min="0" step="0.05" placeholder="z.B. 120" />
         </InputField>
       </template>
       <template #footer>

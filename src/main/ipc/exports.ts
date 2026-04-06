@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import * as XLSX from 'xlsx'
 import { getDB } from '../db'
-import { getAccountingFolder } from '../stores'
+import { getAccountingFolder, getProjectsStore } from '../stores'
 import type {
   Asset,
   Customer,
@@ -135,6 +135,37 @@ function getCustomers(): Customer[] {
     `
     )
     .all() as Customer[]
+}
+
+function getTimeEntries(year: number): Array<{
+  id: number
+  date: string
+  project_id: string | null
+  minutes: number
+  note: string | null
+  billed_invoice_id: number | null
+  created_at: string
+}> {
+  const db = getDB()
+  return db
+    .prepare(
+      `
+      SELECT id, date, project_id, minutes, note, billed_invoice_id, created_at
+      FROM time_entries
+      WHERE date >= ? AND date < ?
+        AND deleted_at IS NULL
+      ORDER BY date ASC, id ASC
+    `
+    )
+    .all(`${year}-01-01`, `${year + 1}-01-01`) as Array<{
+    id: number
+    date: string
+    project_id: string | null
+    minutes: number
+    note: string | null
+    billed_invoice_id: number | null
+    created_at: string
+  }>
 }
 
 async function renderPdfToFile(html: string, outputPath: string): Promise<void> {
@@ -691,6 +722,81 @@ export function registerExportHandlers(): void {
     const relativePath = path.posix.join(String(year), fileName)
 
     XLSX.writeFile(workbook, absolutePath)
+
+    return {
+      file_path: relativePath
+    }
+  })
+
+  ipcMain.handle('exports:timeTrackingCsv', (_event, year: number) => {
+    assertYear(year)
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) {
+      throw new Error('No accounting folder configured')
+    }
+
+    const rows = getTimeEntries(year)
+    const projects = getProjectsStore().store.projects
+    const projectById = new Map(projects.map((project) => [project.id, project]))
+
+    const header = [
+      'id',
+      'date',
+      'project_id',
+      'project_name',
+      'hourly_rate',
+      'minutes',
+      'hours_rounded_15m',
+      'amount_rounded_15m',
+      'note',
+      'billed_invoice_id',
+      'created_at'
+    ]
+
+    const lines = [header.join(',')]
+
+    for (const row of rows) {
+      const project = row.project_id ? projectById.get(row.project_id) : undefined
+      const hourlyRate =
+        typeof project?.hourly_rate === 'number' && Number.isFinite(project.hourly_rate)
+          ? project.hourly_rate
+          : 0
+      const hoursRounded = Math.ceil(row.minutes / 15) / 4
+      const amountRounded = hoursRounded * hourlyRate
+
+      const cells = [
+        String(row.id),
+        row.date,
+        row.project_id ?? '',
+        project?.name ?? '',
+        String(hourlyRate),
+        String(row.minutes),
+        String(hoursRounded),
+        String(amountRounded),
+        row.note ?? '',
+        row.billed_invoice_id == null ? '' : String(row.billed_invoice_id),
+        row.created_at
+      ]
+
+      const escaped = cells.map((cell) => {
+        const text = String(cell)
+        if (!text.includes(',') && !text.includes('"') && !text.includes('\n')) {
+          return text
+        }
+        return `"${text.replaceAll('"', '""')}"`
+      })
+
+      lines.push(escaped.join(','))
+    }
+
+    const stamp = new Date().toISOString().slice(0, 10)
+    const fileName = `Zeiterfassung_${year}_${stamp}.csv`
+    const yearDir = path.join(accountingFolder, String(year))
+    mkdirSync(yearDir, { recursive: true })
+
+    const absolutePath = path.join(yearDir, fileName)
+    const relativePath = path.posix.join(String(year), fileName)
+    writeFileSync(absolutePath, `${lines.join('\n')}\n`, 'utf-8')
 
     return {
       file_path: relativePath

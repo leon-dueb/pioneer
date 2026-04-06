@@ -10,7 +10,12 @@ import type {
   YearEndSnapshot,
   Category,
   Project,
-  OCRScanResult
+  OCRScanResult,
+  TimeEntry,
+  TimeEntryCreateInput,
+  TimeEntryUpdateInput,
+  InvoiceTemplateCreateInput,
+  InvoiceTemplateListItem
 } from '../shared/types'
 
 // Custom APIs for renderer
@@ -126,7 +131,32 @@ const api = {
   },
   exports: {
     yearEndPdf: (year: number) => ipcRenderer.invoke('exports:yearEndPdf', year),
-    excel: (year: number) => ipcRenderer.invoke('exports:excel', year)
+    excel: (year: number) => ipcRenderer.invoke('exports:excel', year),
+    timeTrackingCsv: (year: number) => ipcRenderer.invoke('exports:timeTrackingCsv', year)
+  },
+  timeTracking: {
+    list: (year: number): Promise<TimeEntry[]> => ipcRenderer.invoke('timeTracking:list', year),
+    get: (id: number): Promise<TimeEntry | null> => ipcRenderer.invoke('timeTracking:get', id),
+    create: (data: TimeEntryCreateInput): Promise<TimeEntry> =>
+      ipcRenderer.invoke('timeTracking:create', data),
+    update: (id: number, data: TimeEntryUpdateInput): Promise<TimeEntry> =>
+      ipcRenderer.invoke('timeTracking:update', id, data),
+    softDelete: (id: number): Promise<void> => ipcRenderer.invoke('timeTracking:softDelete', id),
+    buildInvoiceDraft: (entryIds: number[]) =>
+      ipcRenderer.invoke('timeTracking:buildInvoiceDraft', entryIds),
+    markBilled: (entryIds: number[], invoiceId: number): Promise<void> =>
+      ipcRenderer.invoke('timeTracking:markBilled', entryIds, invoiceId)
+  },
+  invoiceTemplates: {
+    list: (): Promise<InvoiceTemplateListItem[]> => ipcRenderer.invoke('invoiceTemplates:list'),
+    get: (fileName: string): Promise<InvoiceTemplateListItem> =>
+      ipcRenderer.invoke('invoiceTemplates:get', fileName),
+    create: (payload: InvoiceTemplateCreateInput) =>
+      ipcRenderer.invoke('invoiceTemplates:create', payload),
+    update: (fileName: string, payload: InvoiceTemplateCreateInput) =>
+      ipcRenderer.invoke('invoiceTemplates:update', fileName, payload),
+    delete: (fileName: string): Promise<void> => ipcRenderer.invoke('invoiceTemplates:delete', fileName),
+    apply: (fileName: string) => ipcRenderer.invoke('invoiceTemplates:apply', fileName)
   },
   ocr: {
     scanReceipt: (filePath: string, categoryOptions?: string[]): Promise<OCRScanResult> =>

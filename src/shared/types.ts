@@ -173,5 +173,72 @@ export interface Category {
 export interface Project {
   id: string
   name: string
+  hourly_rate?: number
   is_archived?: boolean
+}
+
+export interface TimeEntry {
+  id: number
+  date: string
+  project_id: string | null
+  minutes: number
+  note: string | null
+  billed_invoice_id: number | null
+  created_at: string
+  deleted_at: string | null
+}
+
+export interface TimeEntryCreateInput {
+  date: string
+  project_id: string | null
+  minutes: number
+  note: string | null
+}
+
+export interface TimeEntryUpdateInput {
+  date?: string
+  project_id?: string | null
+  minutes?: number
+  note?: string | null
+  billed_invoice_id?: number | null
+}
+
+export interface InvoiceTemplateItemInput {
+  description: string
+  quantity: number
+  unit: string | null
+  unit_price: number
+}
+
+export interface InvoiceTemplateFileV1 {
+  schemaVersion: 1
+  kind: 'invoice-template'
+  name: string
+  description: string | null
+  defaults: {
+    title: string | null
+    notes: string | null
+    paymentTermDays: number
+    currency: string
+    project_id: string | null
+    customer_id: number | null
+  }
+  lineItems: InvoiceTemplateItemInput[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface InvoiceTemplateCreateInput {
+  name: string
+  description: string | null
+  defaults: InvoiceTemplateFileV1['defaults']
+  lineItems: InvoiceTemplateItemInput[]
+}
+
+export interface InvoiceTemplateListItem {
+  fileName: string
+  absolutePath: string
+  valid: boolean
+  error: string | null
+  template: InvoiceTemplateFileV1 | null
 }

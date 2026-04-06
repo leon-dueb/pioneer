@@ -22,6 +22,7 @@ const { showError, showSuccess } = useFeedback()
 
 const form = ref({
   name: '',
+  hourly_rate: 0,
   is_archived: false
 })
 const editingId = ref<string | null>(null)
@@ -51,7 +52,7 @@ const archivedCount = computed(() => projects.value.filter((p) => p.is_archived)
 
 const openCreateDialog = () => {
   editingId.value = null
-  form.value = { name: '', is_archived: false }
+  form.value = { name: '', hourly_rate: 0, is_archived: false }
   isDialogOpen.value = true
 }
 
@@ -59,6 +60,7 @@ const openEditDialog = (project: Project) => {
   editingId.value = project.id
   form.value = {
     name: project.name,
+    hourly_rate: project.hourly_rate ?? 0,
     is_archived: project.is_archived ?? false
   }
   isDialogOpen.value = true
@@ -72,12 +74,13 @@ const saveProject = async () => {
   isSaving.value = true
   try {
     const allProjects = projects.value.map((p) =>
-      p.id === editingId.value ? { ...p, name: form.value.name } : p
+      p.id === editingId.value ? { ...p, name: form.value.name, hourly_rate: Number(form.value.hourly_rate || 0) } : p
     )
     if (!editingId.value) {
       allProjects.push({
         id: crypto.randomUUID(),
         name: form.value.name,
+        hourly_rate: Number(form.value.hourly_rate || 0),
         is_archived: false
       })
     }
@@ -167,6 +170,7 @@ const deleteProject = async () => {
           <thead class="sticky top-0 bg-bg-surface z-10">
             <tr>
               <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Projektname</th>
+              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Stundensatz</th>
               <th class="px-4 py-2.5 text-center text-xs font-medium text-text-secondary border-b border-border">Status</th>
               <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Aktionen</th>
             </tr>
@@ -174,7 +178,7 @@ const deleteProject = async () => {
           <tbody>
             <template v-if="isLoading">
               <tr v-for="i in 6" :key="`skeleton-${i}`" class="border-b border-border-subtle">
-                <td v-for="col in 3" :key="`skeleton-${i}-${col}`" class="px-4 py-3">
+                <td v-for="col in 4" :key="`skeleton-${i}-${col}`" class="px-4 py-3">
                   <div class="h-4 bg-bg-hover rounded animate-pulse" />
                 </td>
               </tr>
@@ -186,6 +190,7 @@ const deleteProject = async () => {
               class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100"
             >
               <td class="px-4 py-3 font-medium text-text-primary">{{ project.name }}</td>
+              <td class="px-4 py-3 text-right text-text-secondary tabular-nums">{{ Number(project.hourly_rate || 0).toFixed(2) }}</td>
               <td class="px-4 py-3 text-center">
                 <span class="inline-flex items-center px-2 py-1 rounded-full bg-success-bg text-success text-xs font-medium">
                   Aktiv
@@ -199,7 +204,7 @@ const deleteProject = async () => {
               </td>
             </tr>
             <tr v-if="!isLoading && filteredProjects.length === 0 && projects.length > 0">
-              <td colspan="3" class="px-4 py-12 text-center text-text-muted text-sm">
+              <td colspan="4" class="px-4 py-12 text-center text-text-muted text-sm">
                 Keine Projekte für die aktuelle Suche gefunden.
               </td>
             </tr>
@@ -223,6 +228,10 @@ const deleteProject = async () => {
 
           <InputField label="Projektname" required>
             <Input v-model="form.name" placeholder="z.B. Website Redesign, Marketing Q1" autofocus />
+          </InputField>
+
+          <InputField label="Stundensatz (CHF)">
+            <Input v-model.number="form.hourly_rate" type="number" min="0" step="0.05" placeholder="z.B. 120" />
           </InputField>
         </div>
       </template>
