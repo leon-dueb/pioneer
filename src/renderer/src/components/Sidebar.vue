@@ -13,6 +13,8 @@ import {
   PhList,
   PhCaretRight,
   PhFilePdf,
+  PhClock,
+  PhFileText,
 } from '@phosphor-icons/vue'
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -71,6 +73,7 @@ const navGroups = [
     items: [
       { name: 'Übersicht',      path: '/dashboard',    icon: PhSquaresFour },
       { name: 'Alle Buchungen', path: '/transactions', icon: PhArrowsLeftRight },
+      { name: 'Zeiterfassung',  path: '/time-tracking', icon: PhClock },
       { name: 'Ausgaben',       path: '/expenses',     icon: PhArrowFatLineDown },
       { name: 'Rechnungen',     path: '/invoices',     icon: PhReceipt },
     ],
@@ -84,6 +87,7 @@ const navGroups = [
   {
     items: [
       { name: 'Organisation',    path: '/organisation', icon: PhTag },
+      { name: 'Vorlagen',        path: '/invoice-templates', icon: PhFileText },
       { name: 'Jahresabschluss', path: '/year-end',     icon: PhChartBar },
     ],
   },

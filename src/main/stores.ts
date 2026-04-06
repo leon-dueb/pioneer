@@ -63,7 +63,9 @@ const DEFAULT_CATEGORIES: Category[] = [
  */
 export function initStores(accountingFolder: string): void {
   const appDir = path.join(accountingFolder, '.app')
+  const templatesDir = path.join(appDir, 'templates')
   mkdirSync(appDir, { recursive: true })
+  mkdirSync(templatesDir, { recursive: true })
 
   settingsStore = new Store<Settings>({
     name: 'settings',

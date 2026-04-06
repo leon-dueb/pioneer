@@ -14,6 +14,8 @@ import { registerAssetHandlers } from './ipc/assets'
 import { registerOCRHandlers } from './ipc/ocr'
 import { registerYearEndHandlers } from './ipc/year-end'
 import { registerExportHandlers } from './ipc/exports'
+import { registerTimeTrackingHandlers } from './ipc/time-tracking'
+import { registerInvoiceTemplateHandlers } from './ipc/invoice-templates'
 import { createBackupWithRetention, runFilesystemSyncCheck } from './lib/startup-maintenance'
 
 // Must be set before app.whenReady() so macOS uses it as the menu bar app name
@@ -280,6 +282,8 @@ async function bootstrap(): Promise<void> {
     registerYearEndHandlers()
     registerOCRHandlers()
     registerExportHandlers()
+    registerTimeTrackingHandlers()
+    registerInvoiceTemplateHandlers()
   }
 
   // Create the main window
