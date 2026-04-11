@@ -20,7 +20,7 @@ const classes = computed(() => {
   <span
     :class="[
       'inline-flex items-center gap-1 rounded',
-      'px-2 py-0.5 text-xs font-medium leading-none',
+      'px-2.5 py-1 text-xs font-medium leading-none',
       classes,
     ]"
   >

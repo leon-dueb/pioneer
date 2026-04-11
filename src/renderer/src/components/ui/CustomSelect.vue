@@ -90,7 +90,7 @@ watch(open, (val) => {
       type="button"
       @click="open ? closeDropdown() : openDropdown()"
       :disabled="disabled"
-      class="inline-flex items-center gap-2 w-full px-3 py-2 bg-[var(--input-bg)] border rounded-lg text-sm text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      class="inline-flex h-10 items-center gap-2 w-full px-3 py-2 bg-[var(--input-bg)] border rounded-lg text-sm text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       :class="[
         disabled
           ? 'opacity-50 cursor-not-allowed border-[var(--input-border)]'

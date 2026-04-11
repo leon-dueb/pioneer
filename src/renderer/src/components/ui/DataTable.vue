@@ -131,7 +131,7 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
             v-for="col in columns"
             :key="col.key"
             :class="[
-              'px-4 py-3.5 text-text-primary',
+              'px-4 py-4 text-text-primary',
               alignClass(col),
               col.class,
             ]"

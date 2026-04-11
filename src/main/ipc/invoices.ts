@@ -12,7 +12,7 @@ import type {
 import type { Customer } from '../../shared/types'
 import { generateInvoicePDF } from '../lib/qr-invoice'
 import { getAccountingFolder, getSettingsStore } from '../stores'
-import { assertPathWithin } from '../lib/path-safety'
+import { assertPathWithin, assertSafeRelativePath } from '../lib/path-safety'
 import { assertYear, assertPositiveAmount } from '../lib/validation'
 import { recalculateInvoiceTotal } from '../lib/invoice-utils'
 
@@ -242,18 +242,25 @@ export function registerInvoiceHandlers(): void {
   })
 
   ipcMain.handle('invoices:openPdf', (_event, relativePath: string) => {
-    const accountingFolder = getAccountingFolder()
-    if (!accountingFolder) {
-      throw new Error('No accounting folder configured')
-    }
+    try {
+      const accountingFolder = getAccountingFolder()
+      if (!accountingFolder) {
+        throw new Error('No accounting folder configured')
+      }
 
-    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
-    assertPathWithin(accountingFolder, absolutePath)
-    if (!existsSync(absolutePath)) {
-      throw new Error('Invoice PDF file was not found on disk')
-    }
+      assertSafeRelativePath(relativePath)
+      const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+      assertPathWithin(accountingFolder, absolutePath)
+      if (!existsSync(absolutePath)) {
+        throw new Error('Invoice PDF file was not found on disk')
+      }
 
-    shell.showItemInFolder(absolutePath)
+      shell.showItemInFolder(absolutePath)
+      return { success: true }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      return { error: message }
+    }
   })
 
   ipcMain.handle('invoices:getPdfPreview', async (_event, id: number) => {
@@ -273,16 +280,22 @@ export function registerInvoiceHandlers(): void {
       throw new Error('No accounting folder configured')
     }
 
-    const absolutePath = path.join(accountingFolder, ...invoice.pdf_path.split('/'))
-    assertPathWithin(accountingFolder, absolutePath)
-    if (!existsSync(absolutePath)) {
-      throw new Error('Invoice PDF file was not found on disk')
-    }
+    try {
+      assertSafeRelativePath(invoice.pdf_path)
+      const absolutePath = path.join(accountingFolder, ...invoice.pdf_path.split('/'))
+      assertPathWithin(accountingFolder, absolutePath)
+      if (!existsSync(absolutePath)) {
+        throw new Error('Invoice PDF file was not found on disk')
+      }
 
-    const base64 = readFileSync(absolutePath).toString('base64')
-    return {
-      pdf_path: invoice.pdf_path,
-      dataUrl: `data:application/pdf;base64,${base64}`
+      const base64 = readFileSync(absolutePath).toString('base64')
+      return {
+        pdf_path: invoice.pdf_path,
+        dataUrl: `data:application/pdf;base64,${base64}`
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      return { error: message }
     }
   })
 
@@ -305,6 +318,10 @@ export function registerInvoiceHandlers(): void {
 
       recalculateInvoiceTotal(id)
       const currentInvoice = getInvoiceOrThrow(id)
+
+      if (payment.amount <= 0) {
+        throw new Error('Betrag muss positiv sein')
+      }
 
       if (payment.amount < currentInvoice.total) {
         throw new Error('Payment amount must be greater than or equal to invoice total')

@@ -106,7 +106,7 @@ watch(open, (val) => {
   <div class="relative w-full" ref="containerRef">
     <!-- Input trigger -->
     <div
-      class="flex items-center gap-2 w-full px-3 py-2 bg-[var(--input-bg)] border rounded-lg text-sm transition-colors"
+      class="flex h-10 items-center gap-2 w-full px-3 py-2 bg-[var(--input-bg)] border rounded-lg text-sm transition-colors"
       :class="[
         disabled
           ? 'opacity-50 cursor-not-allowed border-[var(--input-border)]'

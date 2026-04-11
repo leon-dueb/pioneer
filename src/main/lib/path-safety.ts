@@ -22,3 +22,17 @@ export function assertSafeFilename(name: string): void {
     throw new Error(`Unsafe filename: "${name}"`)
   }
 }
+
+/**
+ * Asserts that a relative, posix-style DB path is safe to join into accountingFolder.
+ */
+export function assertSafeRelativePath(relativePath: string): void {
+  if (
+    !relativePath ||
+    relativePath.includes('..') ||
+    relativePath.startsWith('/') ||
+    relativePath.startsWith('\\')
+  ) {
+    throw new Error('Invalid path')
+  }
+}

@@ -175,6 +175,15 @@
 }
 
 /* ─── Typography utilities ───────────────────────────────────── */
+html {
+  font-size: 14px;
+}
+
+body {
+  line-height: 1.6;
+  font-family: var(--font-sans);
+}
+
 .currency {
   font-variant-numeric: tabular-nums;
   text-align: right;

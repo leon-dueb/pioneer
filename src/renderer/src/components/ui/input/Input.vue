@@ -16,7 +16,7 @@ const emit = defineEmits<{
     :value="modelValue"
     @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
     :class="[
-      'flex h-9 w-full rounded-md px-3 py-2 text-sm',
+      'flex h-10 w-full rounded-md px-3 py-2 text-sm',
       'bg-[var(--input-bg)] text-text-primary',
       'border transition-colors duration-100',
       error

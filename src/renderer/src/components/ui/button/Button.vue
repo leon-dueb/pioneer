@@ -32,14 +32,14 @@ const variantClasses = computed(() => {
 
 const sizeClasses = computed(() => {
   if (props.iconOnly || props.size === 'icon') {
-    return 'h-9 w-9 p-0'
+    return 'h-10 w-10 p-0'
   }
   switch (props.size) {
-    case 'sm':      return 'h-7 px-3 text-xs rounded-md'
+    case 'sm':      return 'h-8 px-3 text-xs rounded-md'
     case 'lg':      return 'h-11 px-6 text-base rounded-lg'
     case 'md':
     case 'default':
-    default:        return 'h-9 px-4 text-sm rounded-md'
+    default:        return 'h-10 px-4 text-sm rounded-md'
   }
 })
 </script>

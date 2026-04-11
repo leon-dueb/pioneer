@@ -10,6 +10,7 @@ import type { Account, Invoice } from '../../../../shared/types'
 const props = defineProps<{
   invoice: Invoice
   accounts: Account[]
+  saving?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -44,7 +45,7 @@ const resolvedAccount = computed(() => {
 })
 
 const isValid = computed(
-  () => !!form.value.date && Number(form.value.amount) >= props.invoice.total
+  () => !!form.value.date && Number(form.value.amount) > 0 && Number(form.value.amount) >= props.invoice.total
 )
 
 const save = () => {
@@ -63,15 +64,18 @@ const save = () => {
   <Modal
     :open="true"
     title="Rechnung als bezahlt markieren"
-    size="sm"
+    size="md"
     @close="emit('close')"
   >
     <template #body>
-      <div class="space-y-4">
-        <p class="text-sm text-text-secondary">
-          Zahlung für
+      <div class="space-y-5">
+        <div class="rounded-lg border border-border-subtle bg-bg-surface px-4 py-3 text-sm text-text-secondary">
           <span class="font-medium text-text-primary">{{ invoice.number }}</span>
-        </p>
+          <span class="mx-1">·</span>
+          <span>{{ (invoice as any).customer_name || 'Kunde' }}</span>
+          <span class="mx-1">·</span>
+          <span class="font-medium text-text-primary">CHF {{ invoice.total.toFixed(2) }}</span>
+        </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="Zahlungsdatum">
@@ -84,19 +88,19 @@ const save = () => {
         </div>
 
         <InputField label="Konto">
-          <div class="flex rounded-lg border border-border overflow-hidden h-9">
+          <div class="flex rounded-lg border border-border overflow-hidden h-10 bg-bg-surface p-0.5 gap-1">
             <button
               type="button"
-              class="flex-1 text-sm font-medium transition-colors"
-              :class="accountType === 'business' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+              class="flex-1 rounded-md text-sm font-medium transition-colors"
+              :class="accountType === 'business' ? 'bg-accent text-white' : 'border border-border-subtle text-text-secondary hover:text-text-primary'"
               @click="accountType = 'business'"
-            >Geschäft</button>
+            >Geschäftskonto</button>
             <button
               type="button"
-              class="flex-1 text-sm font-medium transition-colors border-l border-border"
-              :class="accountType === 'private' ? 'bg-accent text-white' : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
+              class="flex-1 rounded-md text-sm font-medium transition-colors"
+              :class="accountType === 'private' ? 'bg-accent text-white' : 'border border-border-subtle text-text-secondary hover:text-text-primary'"
               @click="accountType = 'private'"
-            >Privat</button>
+            >Privatkonto</button>
           </div>
         </InputField>
 
@@ -107,10 +111,12 @@ const save = () => {
     </template>
 
     <template #footer>
-      <Button variant="ghost" @click="emit('close')" type="button">Abbrechen</Button>
-      <Button variant="primary" @click="save" :disabled="!isValid">
+      <div class="w-full space-y-2">
+        <Button variant="ghost" @click="emit('close')" type="button" class="w-full">Abbrechen</Button>
+        <Button variant="primary" @click="save" :disabled="!isValid || saving" :loading="saving" class="w-full">
         Als bezahlt markieren
-      </Button>
+        </Button>
+      </div>
     </template>
   </Modal>
 </template>

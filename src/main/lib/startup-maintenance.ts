@@ -2,6 +2,7 @@ import { BrowserWindow, dialog } from 'electron'
 import { existsSync, mkdirSync, readdirSync, rmSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
 import { getDB } from '../db'
+import { assertSafeRelativePath } from './path-safety'
 
 type BackupCandidate = {
   fileName: string
@@ -15,7 +16,7 @@ function toPosixRelative(...parts: string[]): string {
 }
 
 function parseBackupDate(fileName: string): Date | null {
-  const match = fileName.match(/^(\d{4})-(\d{2})-(\d{2})_accounting\.db$/)
+  const match = fileName.match(/^(\d{4})-(\d{2})-(\d{2})(?:_(\d+))?_accounting\.db$/)
   if (!match) {
     return null
   }
@@ -23,7 +24,10 @@ function parseBackupDate(fileName: string): Date | null {
   const year = Number.parseInt(match[1], 10)
   const month = Number.parseInt(match[2], 10)
   const day = Number.parseInt(match[3], 10)
-  const date = new Date(Date.UTC(year, month - 1, day))
+  const timestamp = match[4] ? Number.parseInt(match[4], 10) : null
+  const date = Number.isFinite(timestamp)
+    ? new Date(timestamp as number)
+    : new Date(Date.UTC(year, month - 1, day))
 
   if (Number.isNaN(date.getTime())) {
     return null
@@ -115,7 +119,7 @@ export async function createBackupWithRetention(accountingFolder: string): Promi
   const backupsDir = path.join(appDir, 'backups')
   mkdirSync(backupsDir, { recursive: true })
 
-  const fileName = `${getDateStamp()}_accounting.db`
+  const fileName = `${getDateStamp()}_${Date.now()}_accounting.db`
   const backupPath = path.join(backupsDir, fileName)
 
   if (existsSync(backupPath)) {
@@ -195,6 +199,7 @@ export async function runFilesystemSyncCheck(
   const linkedReceipts = new Set<string>()
   for (const row of transactionPaths) {
     const relativePath = row.file_path.replaceAll('\\\\', '/')
+    assertSafeRelativePath(relativePath)
     linkedReceipts.add(relativePath)
 
     const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
@@ -206,6 +211,7 @@ export async function runFilesystemSyncCheck(
   const linkedInvoices = new Set<string>()
   for (const row of invoicePaths) {
     const relativePath = row.pdf_path.replaceAll('\\\\', '/')
+    assertSafeRelativePath(relativePath)
     linkedInvoices.add(relativePath)
 
     const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
@@ -290,18 +296,36 @@ export async function runFilesystemSyncCheck(
     if (response === 0) {
       const allOrphans = [...orphanReceipts, ...orphanInvoices]
       let deleted = 0
+      let failed = 0
       for (const relativePath of allOrphans) {
         try {
+          assertSafeRelativePath(relativePath)
           const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
           if (existsSync(absolutePath)) {
             unlinkSync(absolutePath)
             deleted++
           }
         } catch (err) {
+          failed++
           console.warn('Could not delete orphan file:', relativePath, err)
         }
       }
-      console.log(`Startup cleanup: deleted ${deleted} orphan file(s).`)
+      const failureDetail =
+        failed > 0
+          ? `\n\n${failed} Datei${failed !== 1 ? 'en konnten' : ' konnte'} nicht geloescht werden.`
+          : ''
+
+      await dialog.showMessageBox(mainWindow, {
+        type: failed > 0 ? 'warning' : 'info',
+        title: failed > 0 ? 'Bereinigung teilweise abgeschlossen' : 'Bereinigung abgeschlossen',
+        message: `${deleted} Datei${deleted !== 1 ? 'en' : ''} wurden geloescht.`,
+        detail: `Verwaiste Dateien wurden bereinigt.${failureDetail}`,
+        buttons: ['OK'],
+        defaultId: 0,
+        noLink: true
+      })
+
+      console.log(`Startup cleanup: deleted ${deleted} orphan file(s), failed ${failed}.`)
     }
     return
   }
