@@ -22,7 +22,7 @@ const maxWidth = computed(() => {
     case 'sm': return 'max-w-[480px]'
     case 'lg': return 'max-w-[800px]'
     case 'xl': return 'max-w-[960px]'
-    default:   return 'max-w-[640px]'
+    default:   return 'max-w-[720px]'
   }
 })
 
@@ -153,7 +153,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Body -->
-            <div class="flex-1 overflow-y-auto px-6 py-5">
+            <div class="flex-1 overflow-y-auto px-6 py-6">
               <slot name="body">
                 <slot />
               </slot>

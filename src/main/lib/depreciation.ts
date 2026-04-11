@@ -48,6 +48,21 @@ export function calculateDepreciation(asset: Asset, year: number): AssetDeprecia
     }
   }
 
+  if (asset.status === 'sold' && soldYear === year) {
+    const yearsBeforeSale = Math.max(0, soldYear - purchaseYear)
+    const priorTotal = Math.min(annualDepreciation * yearsBeforeSale, depreciableBase)
+    const remainingBase = Math.max(0, depreciableBase - priorTotal)
+    const thisYear = Math.min(annualDepreciation / 2, remainingBase)
+
+    return {
+      depreciableBase: round2(depreciableBase),
+      annualDepreciation: round2(annualDepreciation),
+      priorTotal: round2(priorTotal),
+      thisYear: round2(thisYear),
+      bookValue: round2(Math.max(0, remainingBase - thisYear))
+    }
+  }
+
   const yearsElapsed = year - purchaseYear + 1
   const priorTotal = Math.min(annualDepreciation * (yearsElapsed - 1), depreciableBase)
   const thisYear = Math.min(annualDepreciation, Math.max(0, depreciableBase - priorTotal))

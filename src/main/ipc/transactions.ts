@@ -4,7 +4,7 @@ import { getAccountingFolder } from '../stores'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Transaction } from '../../shared/types'
-import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
+import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '../lib/path-safety'
 import { assertYear, assertPositiveAmount, assertBUP } from '../lib/validation'
 
 function nextReceiptNumber(year: number): number {
@@ -237,39 +237,52 @@ export function registerTransactionHandlers(): void {
   )
 
   ipcMain.handle('transactions:openReceipt', (_event, relativePath: string) => {
-    const accountingFolder = getAccountingFolder()
-    if (!accountingFolder) throw new Error('No accounting folder configured')
+    try {
+      const accountingFolder = getAccountingFolder()
+      if (!accountingFolder) throw new Error('No accounting folder configured')
 
-    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
-    assertPathWithin(accountingFolder, absolutePath)
-    if (!existsSync(absolutePath)) {
-      throw new Error('Receipt file was not found on disk')
+      assertSafeRelativePath(relativePath)
+      const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+      assertPathWithin(accountingFolder, absolutePath)
+      if (!existsSync(absolutePath)) {
+        throw new Error('Receipt file was not found on disk')
+      }
+
+      shell.showItemInFolder(absolutePath)
+      return { success: true }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      return { error: message }
     }
-
-    shell.showItemInFolder(absolutePath)
   })
 
   ipcMain.handle('transactions:getReceiptPreview', (_event, relativePath: string) => {
-    const accountingFolder = getAccountingFolder()
-    if (!accountingFolder) throw new Error('No accounting folder configured')
+    try {
+      const accountingFolder = getAccountingFolder()
+      if (!accountingFolder) throw new Error('No accounting folder configured')
 
-    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
-    assertPathWithin(accountingFolder, absolutePath)
-    if (!existsSync(absolutePath)) {
-      throw new Error('Receipt file was not found on disk')
-    }
+      assertSafeRelativePath(relativePath)
+      const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+      assertPathWithin(accountingFolder, absolutePath)
+      if (!existsSync(absolutePath)) {
+        throw new Error('Receipt file was not found on disk')
+      }
 
-    const ext = path.extname(absolutePath).toLowerCase()
-    const mimeMap: Record<string, string> = {
-      '.pdf': 'application/pdf',
-      '.png': 'image/png',
-      '.jpg': 'image/jpeg',
-      '.jpeg': 'image/jpeg',
-      '.gif': 'image/gif',
-      '.webp': 'image/webp',
+      const ext = path.extname(absolutePath).toLowerCase()
+      const mimeMap: Record<string, string> = {
+        '.pdf': 'application/pdf',
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.gif': 'image/gif',
+        '.webp': 'image/webp',
+      }
+      const mimeType = mimeMap[ext] ?? 'application/octet-stream'
+      const base64 = readFileSync(absolutePath).toString('base64')
+      return { dataUrl: `data:${mimeType};base64,${base64}`, mimeType }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      return { error: message }
     }
-    const mimeType = mimeMap[ext] ?? 'application/octet-stream'
-    const base64 = readFileSync(absolutePath).toString('base64')
-    return { dataUrl: `data:${mimeType};base64,${base64}`, mimeType }
   })
 }

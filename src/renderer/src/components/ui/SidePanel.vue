@@ -25,12 +25,12 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
     <Transition name="slide-panel">
       <div
         v-if="open"
-        class="fixed top-0 right-0 bottom-0 w-[520px] bg-bg-elevated border-l border-border z-40 flex flex-col overflow-hidden"
+        class="fixed top-0 right-0 bottom-0 w-[560px] bg-bg-elevated border-l border-border z-40 flex flex-col overflow-hidden"
         style="box-shadow: -4px 0 24px rgba(0,0,0,0.07)"
       >
         <!-- Header -->
         <div class="flex items-center justify-between h-14 px-6 border-b border-border shrink-0">
-          <span class="text-sm font-semibold text-text-primary">{{ title }}</span>
+          <span class="text-lg font-semibold text-text-primary">{{ title }}</span>
           <button
             type="button"
             class="p-1.5 rounded-md hover:bg-bg-hover text-text-muted hover:text-text-primary transition-colors"
