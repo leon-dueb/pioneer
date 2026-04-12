@@ -19,8 +19,8 @@ const classes = computed(() => {
 <template>
   <span
     :class="[
-      'inline-flex items-center gap-1 rounded',
-      'px-2.5 py-1 text-xs font-medium leading-none',
+      'inline-flex items-center gap-1 ui-card rounded-lg',
+      'px-2.5 py-1 text-xs font-semibold leading-none',
       classes,
     ]"
   >

@@ -32,14 +32,14 @@ const variantClasses = computed(() => {
 
 const sizeClasses = computed(() => {
   if (props.iconOnly || props.size === 'icon') {
-    return 'h-10 w-10 p-0'
+    return 'h-11 w-11 p-0 rounded-lg'
   }
   switch (props.size) {
-    case 'sm':      return 'h-8 px-3 text-xs rounded-md'
-    case 'lg':      return 'h-11 px-6 text-base rounded-lg'
+    case 'sm':      return 'h-9 px-3.5 text-sm rounded-md'
+    case 'lg':      return 'h-12 px-6 text-base rounded-lg'
     case 'md':
     case 'default':
-    default:        return 'h-10 px-4 text-sm rounded-md'
+    default:        return 'h-11 px-5 text-sm rounded-md'
   }
 })
 </script>
@@ -50,7 +50,7 @@ const sizeClasses = computed(() => {
     :aria-disabled="disabled || loading"
     :aria-busy="loading"
     :class="[
-      'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium',
+      'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold',
       'transition-colors duration-100',
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
       'disabled:pointer-events-none disabled:opacity-50',

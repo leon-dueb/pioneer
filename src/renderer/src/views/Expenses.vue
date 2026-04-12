@@ -197,6 +197,9 @@ const columns: Column[] = [
       :subtitle="`${activeYear}`"
     >
       <template #actions>
+        <Button variant="secondary" @click="router.push({ path: '/buchung/ausgabe/neu', query: { source: 'expenses' } })">
+          Buchung erfassen
+        </Button>
         <Button variant="primary" class="md:min-w-[220px]" @click="openCreateExpense">
           <PhPlus :size="16" aria-hidden="true" />
           Neue Ausgabe

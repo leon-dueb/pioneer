@@ -98,7 +98,7 @@ const navGroups = [
   <aside
     :class="[
       'flex flex-col h-full bg-bg-sidebar border-r border-border text-text-secondary transition-all duration-200 ease-in-out shrink-0',
-      isCollapsed ? 'w-12' : 'w-52',
+      isCollapsed ? 'w-14' : 'w-56',
     ]"
   >
     <!-- Header / drag region -->
@@ -131,10 +131,10 @@ const navGroups = [
             :to="item.path"
             :title="isCollapsed ? item.name : undefined"
             :aria-current="isRouteActive(item.path) ? 'page' : undefined"
-            class="flex h-9 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm transition-colors hover:bg-bg-hover hover:text-text-primary min-w-0"
+            class="ui-noselect flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm transition-colors hover:bg-bg-hover hover:text-text-primary min-w-0"
             :class="
               isRouteActive(item.path)
-                ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium border-l-accent'
+                ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-semibold border-l-accent'
                 : 'text-text-secondary border-l-transparent'
             "
           >
@@ -179,10 +179,10 @@ const navGroups = [
         to="/settings"
         :title="isCollapsed ? 'Einstellungen' : undefined"
         :aria-current="route.path === '/settings' ? 'page' : undefined"
-        class="flex h-9 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm transition-colors hover:bg-bg-hover hover:text-text-primary"
+        class="ui-noselect flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm transition-colors hover:bg-bg-hover hover:text-text-primary"
         :class="
           route.path === '/settings'
-            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-medium border-l-accent'
+            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-semibold border-l-accent'
             : 'text-text-secondary border-l-transparent'
         "
       >
@@ -195,7 +195,7 @@ const navGroups = [
         <button
           @click="showYearPicker = !showYearPicker"
           :title="isCollapsed ? `Jahr: ${activeYear}` : undefined"
-          class="w-full flex h-9 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm hover:bg-bg-hover text-text-secondary hover:text-text-primary transition-colors border-l-transparent"
+          class="ui-noselect w-full flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm hover:bg-bg-hover text-text-secondary hover:text-text-primary transition-colors border-l-transparent"
         >
           <PhCalendar :size="17" class="shrink-0" />
           <span v-if="!isCollapsed" class="flex-1 text-left tabular-nums">{{ activeYear }}</span>

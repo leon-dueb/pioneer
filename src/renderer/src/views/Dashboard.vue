@@ -119,7 +119,7 @@ const columns: Column[] = [
 </script>
 
 <template>
-  <div class="p-8 pb-20 max-w-5xl mx-auto space-y-8">
+  <div class="p-8 pb-20 max-w-6xl mx-auto space-y-8">
     <PageHeader
       title="Übersicht"
       :subtitle="`${activeYear}`"

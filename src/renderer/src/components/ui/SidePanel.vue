@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, computed } from 'vue'
 import { PhX } from '@phosphor-icons/vue'
 
 const props = defineProps<{
   open: boolean
   title?: string
+  size?: 'md' | 'lg' | 'xl'
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
 }>()
+
+const panelWidth = computed(() => {
+  switch (props.size) {
+    case 'lg': return 'w-[640px]'
+    case 'xl': return 'w-[720px]'
+    case 'md':
+    default:   return 'w-[580px]'
+  }
+})
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && props.open) emit('close')
@@ -25,22 +35,26 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
     <Transition name="slide-panel">
       <div
         v-if="open"
-        class="fixed top-0 right-0 bottom-0 w-[560px] bg-bg-elevated border-l border-border z-40 flex flex-col overflow-hidden"
-        style="box-shadow: -4px 0 24px rgba(0,0,0,0.07)"
+        :class="[
+          'fixed top-0 right-0 bottom-0 bg-bg-elevated border-l border-border-subtle ui-card z-40 flex flex-col overflow-hidden',
+          'shadow-lg',
+          panelWidth
+        ]"
       >
         <!-- Header -->
-        <div class="flex items-center justify-between h-14 px-6 border-b border-border shrink-0">
-          <span class="text-lg font-semibold text-text-primary">{{ title }}</span>
+        <div class="flex items-center justify-between h-14 px-6 border-b border-border-subtle shrink-0">
+          <span class="ui-section-title text-text-primary">{{ title }}</span>
           <button
             type="button"
-            class="p-1.5 rounded-md hover:bg-bg-hover text-text-muted hover:text-text-primary transition-colors"
+            class="h-10 w-10 flex items-center justify-center rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label="Panel schliessen"
             @click="emit('close')"
           >
-            <PhX :size="16" />
+            <PhX :size="16" aria-hidden="true" />
           </button>
         </div>
         <!-- Body -->
-        <div class="flex-1 overflow-y-auto">
+        <div class="flex-1 overflow-y-auto px-6 py-6">
           <slot />
         </div>
       </div>

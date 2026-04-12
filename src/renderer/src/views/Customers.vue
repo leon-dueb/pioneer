@@ -123,7 +123,7 @@ const deleteCustomer = async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-5xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
     <PageHeader
       title="Kunden"
       subtitle="Kontakte für die Rechnungsstellung — Name, Adresse und Kontaktdaten."
@@ -148,7 +148,7 @@ const deleteCustomer = async () => {
     </div>
 
     <!-- Table -->
-    <div class="flex-1 bg-bg-surface border border-border rounded-lg overflow-hidden">
+    <div class="flex-1 bg-bg-surface border border-border-subtle ui-card rounded-lg overflow-hidden">
       <!-- Empty state -->
       <EmptyState
         v-if="!isLoading && customers.length === 0"
@@ -166,12 +166,12 @@ const deleteCustomer = async () => {
         <table class="w-full text-sm border-collapse">
           <thead class="sticky top-0 bg-bg-surface z-10">
             <tr>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Name / Firma</th>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Email</th>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Telefon</th>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Ort</th>
-              <th class="px-4 py-2.5 text-center text-xs font-medium text-text-secondary border-b border-border">Rechnungen</th>
-              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Aktionen</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Name / Firma</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Email</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Telefon</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Ort</th>
+              <th class="px-4 py-2.5 text-center text-xs font-medium text-text-secondary border-b border-border-subtle">Rechnungen</th>
+              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle">Aktionen</th>
             </tr>
           </thead>
           <tbody>
