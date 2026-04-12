@@ -47,6 +47,12 @@ const paymentStatusLabel: Record<string, string> = {
 const paymentStatusVariant: Record<string, 'success' | 'warning' | 'danger'> = {
   paid: 'success', to_pay: 'warning', overdue: 'danger',
 }
+const transactionTypeStyleMap: Record<string, { labelClass: string; colorClass: string }> = {
+  income: { labelClass: 'text-success', colorClass: 'text-success' },
+  expense: { labelClass: 'text-danger', colorClass: 'text-danger' },
+  capital_expenditure: { labelClass: 'text-warning', colorClass: 'text-warning' },
+  transfer: { labelClass: 'text-info', colorClass: 'text-info' },
+}
 
 function openEdit() {
   const base = props.editRouteBase ?? 'transactions'

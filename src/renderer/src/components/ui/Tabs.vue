@@ -45,7 +45,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
   <div
     role="tablist"
     aria-orientation="horizontal"
-    class="flex border-b border-border gap-0"
+    class="flex items-center gap-1.5 rounded-xl border border-border bg-bg-surface p-1.5"
   >
     <button
       v-for="(tab, index) in tabs"
@@ -56,23 +56,17 @@ function onKeydown(e: KeyboardEvent, index: number) {
       :tabindex="modelValue === tab.id ? 0 : -1"
       :disabled="tab.disabled"
       :class="[
-        'relative px-4 py-2.5 text-sm font-medium transition-colors duration-100',
+        'relative rounded-lg px-4 py-2.5 text-sm font-semibold transition-all duration-100',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset',
         'disabled:opacity-40 disabled:cursor-not-allowed',
         modelValue === tab.id
-          ? 'text-text-primary'
-          : 'text-text-secondary hover:text-text-primary',
+          ? 'bg-bg-elevated text-text-primary shadow-sm'
+          : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
       ]"
       @click="select(tab)"
       @keydown="onKeydown($event, index)"
     >
       {{ tab.label }}
-      <!-- Active underline indicator -->
-      <span
-        v-if="modelValue === tab.id"
-        class="absolute bottom-0 left-0 right-0 h-0.5 bg-accent rounded-t"
-        aria-hidden="true"
-      />
     </button>
   </div>
 </template>

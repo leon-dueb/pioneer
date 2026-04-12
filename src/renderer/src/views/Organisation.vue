@@ -7,6 +7,7 @@ import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
 import Modal from '../components/ui/Modal.vue'
 import PageHeader from '../components/PageHeader.vue'
+import Tabs from '../components/ui/Tabs.vue'
 import { useFeedback } from '../composables/useFeedback'
 import type { Category, Project } from '../../../shared/types'
 
@@ -177,32 +178,21 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-4xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
     <PageHeader
       title="Organisation"
       subtitle="Kategorien für Ausgaben (steuerlich relevant) und Projekte für die Auswertung."
     />
 
     <!-- Tabs -->
-    <div class="flex items-center border-b border-border">
-      <button
-        v-for="tab in [{ id: 'categories', label: 'Kategorien', icon: PhTag }, { id: 'projects', label: 'Projekte', icon: PhFolderOpen }]"
-        :key="tab.id"
-        @click="activeTab = tab.id as 'categories' | 'projects'"
-        class="flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
-        :class="
-          activeTab === tab.id
-            ? 'border-accent text-accent'
-            : 'border-transparent text-text-secondary hover:text-text-primary'
-        "
-      >
-        <component :is="tab.icon" :size="15" />
-        {{ tab.label }}
-        <span class="text-xs bg-bg-hover px-1.5 py-0.5 rounded-full text-text-muted">
-          {{ tab.id === 'categories' ? activeCategories.length : activeProjects.length }}
-        </span>
-      </button>
-    </div>
+    <Tabs
+      :model-value="activeTab"
+      :tabs="[
+        { id: 'categories', label: 'Kategorien' },
+        { id: 'projects', label: 'Projekte' }
+      ]"
+      @update:model-value="activeTab = $event as 'categories' | 'projects'"
+    />
 
     <!-- Categories tab -->
     <div v-if="activeTab === 'categories'" class="flex-1 flex flex-col space-y-4">
@@ -216,13 +206,13 @@ onMounted(async () => {
         </Button>
       </div>
 
-      <div class="bg-bg-surface border border-border rounded-lg overflow-hidden">
+      <div class="bg-bg-surface border border-border-subtle ui-card rounded-lg overflow-hidden">
         <table class="w-full text-sm border-collapse">
           <thead>
             <tr>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Name</th>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Steuer</th>
-              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Aktionen</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Name</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Steuer</th>
+              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle">Aktionen</th>
             </tr>
           </thead>
           <tbody>
@@ -274,13 +264,13 @@ onMounted(async () => {
         </Button>
       </div>
 
-      <div class="bg-bg-surface border border-border rounded-lg overflow-hidden">
+      <div class="bg-bg-surface border border-border-subtle ui-card rounded-lg overflow-hidden">
         <table class="w-full text-sm border-collapse">
           <thead>
             <tr>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Projektname</th>
-              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Stundensatz</th>
-              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Aktionen</th>
+              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Projektname</th>
+              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle">Stundensatz</th>
+              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle">Aktionen</th>
             </tr>
           </thead>
           <tbody>

@@ -197,7 +197,7 @@ watch(
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-7xl mx-auto space-y-6 overflow-y-auto">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6 overflow-y-auto">
     <PageHeader title="Rechnungsvorlagen" subtitle="Bausteine für wiederkehrende Rechnungen mit Kunde, Standardtexten und Positionen.">
       <template #actions>
         <Button variant="primary" @click="openCreate">

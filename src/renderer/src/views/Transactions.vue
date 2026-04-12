@@ -59,13 +59,20 @@ onMounted(async () => {
   projects.value = await window.api.settings.getActiveProjects()
 
   if (route.query.create === '1') {
-    const presetType = typeof route.query.type === 'string' ? route.query.type : undefined
-    openCreateDialog(presetType)
-    const nextQuery = { ...route.query }
-    delete nextQuery.create
-    delete nextQuery.mode
-    delete nextQuery.type
-    await router.replace({ path: route.path, query: nextQuery })
+    const type = typeof route.query.type === 'string' ? route.query.type : undefined
+    const routeByType: Record<string, string> = {
+      income: '/buchung/rechnung/neu',
+      expense: '/buchung/ausgabe/neu',
+      private: '/buchung/privat/neu',
+      private_einlage: '/buchung/privat/neu',
+      private_entnahme: '/buchung/privat/neu',
+    }
+    await router.replace({
+      path: type ? (routeByType[type] || '/buchung/neu') : '/buchung/neu',
+      query: {
+        source: 'transactions',
+      },
+    })
   }
 })
 
@@ -150,9 +157,8 @@ const sanitizeFilePart = (value: string) => {
   return cleaned || 'Beleg'
 }
 
-const openCreateDialog = (presetType?: string) => {
-  editingTransaction.value = presetType ? { type: presetType as Transaction['type'] } : null
-  isDialogOpen.value = true
+const openCreatePage = async () => {
+  await router.push({ path: '/buchung/neu', query: { source: 'transactions' } })
 }
 
 const openEditDialog = (row: Record<string, unknown>) => {
@@ -296,13 +302,13 @@ const columns: Column[] = [
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-7xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
     <PageHeader
       title="Alle Buchungen"
       :subtitle="`${activeYear}`"
     >
       <template #actions>
-        <Button variant="primary" @click="openCreateDialog">
+        <Button variant="primary" @click="openCreatePage">
           <PhPlus :size="16" aria-hidden="true" />
           Buchung erfassen
         </Button>

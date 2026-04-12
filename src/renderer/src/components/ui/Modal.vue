@@ -19,10 +19,10 @@ const titleId = `modal-title-${Math.random().toString(36).slice(2)}`
 
 const maxWidth = computed(() => {
   switch (props.size) {
-    case 'sm': return 'max-w-[480px]'
-    case 'lg': return 'max-w-[800px]'
-    case 'xl': return 'max-w-[960px]'
-    default:   return 'max-w-[720px]'
+    case 'sm': return 'max-w-[540px]'
+    case 'lg': return 'max-w-[980px]'
+    case 'xl': return 'max-w-[1200px]'
+    default:   return 'max-w-[760px]'
   }
 })
 
@@ -109,7 +109,7 @@ onUnmounted(() => {
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="fixed inset-0 z-50 flex items-center justify-center p-5"
         style="background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);"
         @click.self="props.closeOnBackdrop === false ? null : emit('close')"
       >
@@ -128,13 +128,13 @@ onUnmounted(() => {
             aria-modal="true"
             :aria-labelledby="title ? titleId : undefined"
             :class="[
-              'relative w-full bg-bg-elevated rounded-xl shadow-xl',
+              'relative w-full bg-bg-elevated ui-card shadow-xl',
               'flex flex-col max-h-[90vh]',
               maxWidth,
             ]"
           >
             <!-- Header -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-border-subtle shrink-0">
               <h2
                 v-if="title"
                 :id="titleId"
@@ -153,7 +153,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Body -->
-            <div class="flex-1 overflow-y-auto px-6 py-6">
+            <div class="flex-1 overflow-y-auto px-6 py-6 sm:px-7">
               <slot name="body">
                 <slot />
               </slot>
@@ -162,7 +162,7 @@ onUnmounted(() => {
             <!-- Footer -->
             <div
               v-if="$slots.footer"
-              class="flex items-center justify-end gap-3 px-6 py-4 border-t border-border shrink-0"
+              class="flex items-center justify-end gap-3 px-6 py-4 border-t border-border-subtle shrink-0"
             >
               <slot name="footer" />
             </div>

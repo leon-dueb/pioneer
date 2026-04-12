@@ -8,11 +8,11 @@ defineProps<{
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
+  <div class="flex flex-col gap-2.5">
     <slot name="label">
       <label
         v-if="label"
-        :class="['text-sm font-medium leading-none', error ? 'text-danger' : 'text-text-primary']"
+        :class="['ui-label text-sm leading-none', error ? 'text-danger' : 'text-text-primary']"
       >
         {{ label }}
         <span v-if="required" class="text-danger ml-0.5" aria-hidden="true">*</span>

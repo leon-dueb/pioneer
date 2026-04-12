@@ -65,7 +65,7 @@ function openEdit() {
     <!-- Header -->
     <div>
       <div class="flex items-center gap-3 mb-2">
-        <span class="text-2xl font-bold text-text-primary">{{ invoice.number as string }}</span>
+        <span class="ui-section-title text-text-primary">{{ invoice.number as string }}</span>
         <Badge :variant="(invoiceStatusVariant[displayStatus(invoice)] ?? 'neutral') as any">
           {{ invoiceStatusLabel[displayStatus(invoice)] ?? displayStatus(invoice) }}
         </Badge>
@@ -81,11 +81,11 @@ function openEdit() {
     <!-- Dates -->
     <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
       <div>
-        <div class="text-xs font-medium text-text-muted uppercase tracking-wide mb-1">Datum</div>
+        <div class="ui-label text-xs text-text-muted uppercase tracking-wide mb-1.5">Datum</div>
         <div class="text-text-primary">{{ formatDate(invoice.date as string) }}</div>
       </div>
       <div v-if="invoice.due_date">
-        <div class="text-xs font-medium text-text-muted uppercase tracking-wide mb-1">Fällig am</div>
+        <div class="ui-label text-xs text-text-muted uppercase tracking-wide mb-1.5">Fällig am</div>
         <div :class="isOverdue(invoice) ? 'text-danger font-medium' : 'text-text-primary'">
           {{ formatDate(invoice.due_date as string) }}
         </div>
@@ -94,7 +94,7 @@ function openEdit() {
 
     <!-- Items -->
     <div>
-      <div class="text-xs font-medium text-text-muted uppercase tracking-wide mb-3">Positionen</div>
+      <div class="ui-label text-xs text-text-muted uppercase tracking-wide mb-3">Positionen</div>
       <div v-if="loadingItems" class="space-y-2">
         <div v-for="i in 3" :key="i" class="h-4 bg-bg-hover rounded animate-pulse" />
       </div>
@@ -133,7 +133,7 @@ function openEdit() {
     </div>
 
     <!-- Notes -->
-    <div v-if="invoice.notes" class="text-sm text-text-secondary leading-relaxed p-3 bg-bg-surface rounded-lg border border-border-subtle">
+    <div v-if="invoice.notes" class="text-sm text-text-secondary leading-relaxed p-3.5 bg-bg-surface ui-card rounded-lg border border-border-subtle">
       {{ invoice.notes as string }}
     </div>
 

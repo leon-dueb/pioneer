@@ -120,7 +120,7 @@ const deleteProject = async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 pb-20 max-w-5xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 pb-20 max-w-6xl mx-auto space-y-6">
     <PageHeader
       title="Projekte"
       subtitle="Gruppiere Ausgaben und Rechnungen nach Projekten für eine bessere Übersicht."

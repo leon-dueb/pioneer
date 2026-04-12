@@ -256,12 +256,15 @@ const columns: Column[] = [
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-7xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
     <PageHeader
       title="Rechnungen"
       :subtitle="`${activeYear}`"
     >
       <template #actions>
+        <Button variant="secondary" @click="router.push({ path: '/buchung/rechnung/neu', query: { source: 'invoices' } })">
+          Buchung erfassen
+        </Button>
         <Button variant="primary" @click="router.push('/invoices/new')">
           <PhPlus :size="15" class="mr-1" />
           Neue Rechnung
