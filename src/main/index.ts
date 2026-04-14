@@ -26,8 +26,7 @@ function setupMenu(): void {
   app.setAboutPanelOptions({
     applicationName: 'Pioneer',
     applicationVersion: app.getVersion(),
-    copyright: `© ${new Date().getFullYear()} Leon Dübendorfer`,
-    credits: 'Buchhaltung für Schweizer Einzelunternehmer'
+    copyright: `© ${new Date().getFullYear()} Leon Dübendorfer`
   })
 
   const template: Electron.MenuItemConstructorOptions[] = [
