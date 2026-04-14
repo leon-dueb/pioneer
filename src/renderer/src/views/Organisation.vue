@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, toRaw } from 'vue'
-import { PhPlus, PhFolderOpen, PhTag, PhPencil, PhTrash } from '@phosphor-icons/vue'
+import { PhPlus, PhPencil, PhTrash } from '@phosphor-icons/vue'
 import Button from '../components/ui/button/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
 import Input from '../components/ui/input/Input.vue'

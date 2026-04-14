@@ -10,7 +10,12 @@
       "Bash(head -5 grep -n \"class=.*flex\\\\|class=.*p-\\\\|class=.*space\" '/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/src/renderer/src/views/Organisation.vue')",
       "Bash(sed -i '' 's/class=\"\"h-full flex flex-col p-6 pb-20 max-w-5xl mx-auto space-y-5\"\"/class=\"\"h-full flex flex-col p-8 max-w-5xl mx-auto space-y-6\"\"/' \"/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/src/renderer/src/views/Customers.vue\")",
       "Bash(sed -i '' 's/class=\"\"h-full flex flex-col p-6 pb-20 max-w-7xl mx-auto space-y-5\"\"/class=\"\"h-full flex flex-col p-8 max-w-7xl mx-auto space-y-6\"\"/' \"/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/src/renderer/src/views/Assets.vue\")",
-      "Bash(sed -i '' 's/class=\"\"h-full flex flex-col p-8 pb-20 max-w-4xl mx-auto space-y-6\"\"/class=\"\"h-full flex flex-col p-8 max-w-4xl mx-auto space-y-6\"\"/' \"/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/src/renderer/src/views/Organisation.vue\")"
+      "Bash(sed -i '' 's/class=\"\"h-full flex flex-col p-8 pb-20 max-w-4xl mx-auto space-y-6\"\"/class=\"\"h-full flex flex-col p-8 max-w-4xl mx-auto space-y-6\"\"/' \"/Users/leon/Library/CloudStorage/SynologyDrive-Sync/300 - Projects/CreativeWork/Projects/26-03-29_DEV_Pioneer-Buchhaltung/Development/pioneer/src/renderer/src/views/Organisation.vue\")",
+      "Bash(jobs)",
+      "Bash(pkill -f \"electron-vite dev\")",
+      "Bash(pkill -f \"electron.*pioneer\")",
+      "Bash(kill %1)",
+      "Bash(wait)"
     ]
   }
 }

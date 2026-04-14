@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, toRaw, computed } from 'vue'
+import { ref, onMounted, toRaw, computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   PhCheckCircle,
   PhXCircle,
@@ -14,15 +15,18 @@ import {
 import { activeYear, updateActiveYear } from '../composables/useAppState'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
+import { useUpdater } from '../composables/useUpdater'
 import PageHeader from '../components/PageHeader.vue'
 import Button from '../components/ui/button/Button.vue'
 import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
 import Select from '../components/ui/Select.vue'
 import Icon from '../components/ui/Icon.vue'
-import type { Settings } from '../../../shared/types'
+import type { AppUpdateState, Settings } from '../../../shared/types'
 
-type Tab = 'company' | 'api' | 'app'
+type Tab = 'company' | 'api' | 'app' | 'updates'
+
+const route = useRoute()
 
 const activeTab = ref<Tab>('company')
 const settings = ref<Settings | null>(null)
@@ -41,6 +45,7 @@ const appHealth = ref<{
   lastBackupDate?: string | null
   backupCount?: number
 } | null>(null)
+const { state: updaterState, isChecking, isInstalling, checkForUpdates, installUpdate } = useUpdater()
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
 
@@ -50,10 +55,58 @@ const availableYears = computed(() => {
 })
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
-  { id: 'company', label: 'Firma',    icon: PhBuildings },
-  { id: 'api',     label: 'API & OCR', icon: PhKey },
-  { id: 'app',     label: 'App',       icon: PhHardDrives },
+  { id: 'company', label: 'Firma', icon: PhBuildings },
+  { id: 'api', label: 'API & OCR', icon: PhKey },
+  { id: 'app', label: 'App', icon: PhHardDrives },
+  { id: 'updates', label: 'Updates', icon: PhCloudArrowUp }
 ]
+
+const isTab = (value: unknown): value is Tab =>
+  value === 'company' || value === 'api' || value === 'app' || value === 'updates'
+
+const updaterStatus = computed(() => {
+  if (!updaterState.value) {
+    return { label: 'Lädt...', className: 'bg-bg-hover text-text-muted border-border' }
+  }
+
+  const statusMap: Record<AppUpdateState['status'], { label: string; className: string }> = {
+    disabled: { label: 'Deaktiviert', className: 'bg-bg-hover text-text-muted border-border' },
+    idle: { label: 'Bereit', className: 'bg-bg-hover text-text-muted border-border' },
+    checking: { label: 'Suche läuft', className: 'bg-accent/10 text-accent border-accent/20' },
+    available: { label: 'Verfügbar', className: 'bg-warning-bg text-warning border-warning/30' },
+    downloading: { label: 'Wird geladen', className: 'bg-accent/10 text-accent border-accent/20' },
+    downloaded: { label: 'Bereit zum Neustart', className: 'bg-success-bg text-success border-success/30' },
+    installing: { label: 'Wird installiert', className: 'bg-accent/10 text-accent border-accent/20' },
+    'not-available': { label: 'Aktuell', className: 'bg-success-bg text-success border-success/30' },
+    error: { label: 'Fehler', className: 'bg-danger-bg text-danger border-danger/30' }
+  }
+
+  return statusMap[updaterState.value.status]
+})
+
+const progressPercent = computed(() => updaterState.value?.progress?.percent ?? 0)
+
+const formatTimestamp = (value: string | null): string => {
+  if (!value) {
+    return 'Noch nie'
+  }
+
+  return new Intl.DateTimeFormat('de-CH', {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }).format(new Date(value))
+}
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    const normalized = Array.isArray(tab) ? tab[0] : tab
+    if (isTab(normalized)) {
+      activeTab.value = normalized
+    }
+  },
+  { immediate: true }
+)
 
 const getSettingsApi = () => {
   if (!window.api?.settings) throw new Error('Bridge API nicht verfügbar.')
@@ -144,6 +197,14 @@ const resetFolder = async () => {
   } catch (error) {
     showError(`Ordnerwechsel fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
   }
+}
+
+const refreshUpdates = async () => {
+  await checkForUpdates()
+}
+
+const restartAndInstallUpdate = async () => {
+  await installUpdate()
 }
 </script>
 
@@ -253,6 +314,112 @@ const resetFolder = async () => {
             </div>
 
             <p v-if="geminiStatusMessage" class="text-xs text-text-secondary">{{ geminiStatusMessage }}</p>
+          </div>
+        </div>
+
+        <!-- ── Updates tab ──────────────────────────────────────────── -->
+        <div v-else-if="activeTab === 'updates'" class="space-y-5">
+          <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h3 class="text-sm font-semibold text-text-primary">App-Version</h3>
+                <p class="text-xs text-text-secondary mt-0.5">
+                  Updates laden im Hintergrund und werden beim nächsten Neustart installiert.
+                </p>
+              </div>
+
+              <span
+                class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border"
+                :class="updaterStatus.className"
+              >
+                <Icon :icon="PhCheckCircle" :size="12" />
+                {{ updaterStatus.label }}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div class="rounded-lg border border-border bg-bg p-3">
+                <p class="text-xs text-text-secondary mb-1">Aktuelle Version</p>
+                <p class="font-semibold text-text-primary">
+                  {{ updaterState?.currentVersion || '—' }}
+                </p>
+              </div>
+              <div class="rounded-lg border border-border bg-bg p-3">
+                <p class="text-xs text-text-secondary mb-1">Letzte Prüfung</p>
+                <p class="font-semibold text-text-primary">
+                  {{ formatTimestamp(updaterState?.lastCheckedAt ?? null) }}
+                </p>
+              </div>
+              <div class="rounded-lg border border-border bg-bg p-3">
+                <p class="text-xs text-text-secondary mb-1">Neueste Version</p>
+                <p class="font-semibold text-text-primary">
+                  {{ updaterState?.latestVersion || '—' }}
+                </p>
+              </div>
+              <div class="rounded-lg border border-border bg-bg p-3">
+                <p class="text-xs text-text-secondary mb-1">Release-Name</p>
+                <p class="font-semibold text-text-primary">
+                  {{ updaterState?.releaseName || '—' }}
+                </p>
+              </div>
+            </div>
+
+            <div v-if="updaterState?.status === 'downloading' && updaterState.progress" class="space-y-2">
+              <div class="flex items-center justify-between text-xs text-text-secondary">
+                <span>Lädt im Hintergrund herunter</span>
+                <span>{{ Math.round(progressPercent) }}%</span>
+              </div>
+              <div class="h-2 rounded-full bg-bg-hover overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-accent transition-all"
+                  :style="{ width: `${Math.max(4, progressPercent)}%` }"
+                />
+              </div>
+            </div>
+
+            <div
+              v-if="updaterState?.status === 'downloaded'"
+              class="rounded-lg border border-success/30 bg-success-bg p-4"
+            >
+              <p class="text-sm font-semibold text-success">Update bereit</p>
+              <p class="text-xs text-success/80 mt-1">
+                Die neue Version wurde geladen. Du kannst jetzt neu starten und installieren.
+              </p>
+            </div>
+
+            <div
+              v-if="updaterState?.error"
+              class="rounded-lg border border-danger/30 bg-danger-bg p-4"
+            >
+              <p class="text-sm font-semibold text-danger">Update-Fehler</p>
+              <p class="text-xs text-danger/80 mt-1 break-all">{{ updaterState.error }}</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+              <Button
+                variant="primary"
+                size="sm"
+                :disabled="isChecking || isInstalling"
+                :loading="isChecking"
+                @click="refreshUpdates"
+              >
+                Jetzt prüfen
+              </Button>
+              <Button
+                v-if="updaterState?.status === 'downloaded'"
+                variant="secondary"
+                size="sm"
+                :disabled="isInstalling"
+                :loading="isInstalling"
+                @click="restartAndInstallUpdate"
+              >
+                Neu starten und installieren
+              </Button>
+            </div>
+
+            <p class="text-xs text-text-muted">
+              Status: {{ updaterState?.status || '—' }}
+            </p>
           </div>
         </div>
 
