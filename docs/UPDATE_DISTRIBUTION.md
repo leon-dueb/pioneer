@@ -27,9 +27,8 @@ Pioneer uses Electron in-app updates so users do not replace the `.app` bundle m
 ## Required Secrets
 
 - `GH_TOKEN`: token with write access to the public artifacts repository.
-- `CSC_LINK`: code-signing certificate for app signing.
-- `CSC_KEY_PASSWORD`: certificate password.
-- `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`: macOS notarization credentials.
+
+The current release workflow builds unsigned binaries. Code signing and notarization can be added later if needed.
 
 ## Operational Rules
 
