@@ -18,20 +18,19 @@ The public repository stores only release binaries and update metadata.
 
 ## Required Secrets in the Private Repo
 
-Set these secrets in the private source repository:
+Set this secret in the private source repository:
 
-- `GH_TOKEN`
-- `CSC_LINK`
+- `GH_TOKEN`: GitHub token with write access to the `pioneer-updates` repository.
+
+## Optional Signing Secrets (For Production)
+
+To add code signing and notarization later:
+
+- `CSC_LINK` (or `CSC_LINK_MAC` / `CSC_LINK_WIN`)
 - `CSC_KEY_PASSWORD`
-- `APPLE_ID`
-- `APPLE_APP_SPECIFIC_PASSWORD`
-- `APPLE_TEAM_ID`
+- `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` (macOS only)
 
-## Recommended Secret Handling
-
-- `GH_TOKEN` should have write access to the public artifacts repository.
-- Keep the Apple credentials limited to release automation.
-- Rotate signing credentials if the CI runner or token is replaced.
+Currently, the workflow is configured for unsigned builds. Users will see "unverified publisher" warnings on first run. Signing can be added once you obtain the required certificates and credentials.
 
 ## Release Workflow
 

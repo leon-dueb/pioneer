@@ -8,8 +8,8 @@ This runbook covers the production update flow for Pioneer using a private sourc
 
 - App version has been bumped.
 - GitHub release target exists: `l3on-du38/pioneer-updates`.
-- Signing and notarization secrets are configured in GitHub Actions.
-- The machine or CI runner can sign both macOS and Windows artifacts.
+- `GH_TOKEN` secret is configured in GitHub Actions.
+- The workflow is set for unsigned builds (users will see "unverified publisher" warning on first run).
 
 ## Release Steps
 
@@ -37,9 +37,4 @@ This runbook covers the production update flow for Pioneer using a private sourc
 
 ## Secrets
 
-- `GH_TOKEN`
-- `CSC_LINK`
-- `CSC_KEY_PASSWORD`
-- `APPLE_ID`
-- `APPLE_APP_SPECIFIC_PASSWORD`
-- `APPLE_TEAM_ID`
+- `GH_TOKEN` (only required secret)
