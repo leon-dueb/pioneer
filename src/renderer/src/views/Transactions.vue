@@ -426,7 +426,7 @@ const columns: Column[] = [
         title="Noch keine Buchungen"
         :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
       >
-        <Button variant="primary" @click="openCreateDialog">
+        <Button variant="primary" @click="openCreatePage">
           <PhPlus :size="16" aria-hidden="true" />
           Erste Buchung erfassen
         </Button>

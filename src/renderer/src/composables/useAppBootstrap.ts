@@ -16,6 +16,23 @@ const reason = ref<InitFailureReason | null>(null)
 const errorMessage = ref<string | null>(null)
 const busy = ref(false)
 
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timeoutHandle: ReturnType<typeof setTimeout> | undefined
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    timeoutHandle = setTimeout(() => {
+      reject(new Error(`${label} Timeout nach ${timeoutMs}ms`))
+    }, timeoutMs)
+  })
+
+  try {
+    return await Promise.race([promise, timeoutPromise])
+  } finally {
+    if (timeoutHandle) {
+      clearTimeout(timeoutHandle)
+    }
+  }
+}
+
 function hasSettingsBridge(): boolean {
   const bridge = (window as Window & { api?: Window['api'] }).api
   return Boolean(
@@ -52,7 +69,7 @@ async function initializeInternal(): Promise<void> {
       return
     }
 
-    const status = await window.api.settings.checkInitialized()
+    const status = await withTimeout(window.api.settings.checkInitialized(), 10000, 'checkInitialized')
 
     if (!status.ready) {
       reason.value = status.reason
@@ -66,11 +83,14 @@ async function initializeInternal(): Promise<void> {
     folderPath.value = status.folder
     state.value = 'initializing'
 
-    await initAppState()
-    await runYearChangeoverCheck()
-
+    await withTimeout(initAppState(), 10000, 'initAppState')
     state.value = 'ready'
     errorMessage.value = null
+
+    // Do not block first render on optional yearly follow-up dialogs.
+    void runYearChangeoverCheck().catch((error) => {
+      console.warn('Year changeover check failed:', error)
+    })
   } catch (error) {
     state.value = 'error'
     errorMessage.value = error instanceof Error ? error.message : String(error)

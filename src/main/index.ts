@@ -1,7 +1,6 @@
 import { app, shell, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'path'
 import { existsSync, statSync } from 'node:fs'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { getAccountingFolder, setAccountingFolder, resetAccountingFolder, initStores, getSettingsStore } from './stores'
 import { initDB, closeDB } from './db'
@@ -124,7 +123,7 @@ function createWindow(): BrowserWindow {
   })
 
   // HMR for renderer based on electron-vite cli.
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+  if (process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
@@ -304,7 +303,12 @@ async function bootstrap(): Promise<void> {
 // ─── App Lifecycle ───────────────────────────────────────────────
 
 app.whenReady().then(() => {
-  electronApp.setAppUserModelId('com.pioneer')
+  // Lazy-load electron-toolkit after app is ready to avoid early access to electron.app
+  const { electronApp, optimizer } = require('@electron-toolkit/utils')
+
+  if (process.platform === 'win32') {
+    electronApp.setAppUserModelId('com.pioneer')
+  }
   setupMenu()
 
   app.on('browser-window-created', (_, window) => {

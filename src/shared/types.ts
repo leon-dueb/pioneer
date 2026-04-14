@@ -17,6 +17,17 @@ export type PaymentStatus = 'paid' | 'to_pay' | 'overdue'
 
 export type AssetStatus = 'active' | 'sold' | 'disposed'
 
+export type UpdateStatus =
+  | 'disabled'
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'installing'
+  | 'not-available'
+  | 'error'
+
 // ─── Database Entities ───────────────────────────────────────────
 
 export interface Transaction {
@@ -130,6 +141,26 @@ export interface OCRScanResult {
   amount_confidence: number | null
   vendor_confidence: number | null
   rawResponse: string
+}
+
+export interface UpdateProgress {
+  percent: number
+  transferred: number
+  total: number
+  bytesPerSecond: number
+}
+
+export interface AppUpdateState {
+  enabled: boolean
+  status: UpdateStatus
+  currentVersion: string
+  latestVersion: string | null
+  lastCheckedAt: string | null
+  progress: UpdateProgress | null
+  error: string | null
+  releaseNotes: string | null
+  releaseName: string | null
+  releaseDate: string | null
 }
 
 // ─── Store Types ─────────────────────────────────────────────────

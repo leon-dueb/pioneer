@@ -15,7 +15,8 @@ import type {
   TimeEntryCreateInput,
   TimeEntryUpdateInput,
   InvoiceTemplateCreateInput,
-  InvoiceTemplateListItem
+  InvoiceTemplateListItem,
+  AppUpdateState
 } from '../shared/types'
 
 // Custom APIs for renderer
@@ -167,6 +168,19 @@ const api = {
       categoryOptions?: string[]
     }): Promise<OCRScanResult> =>
       ipcRenderer.invoke('ocr:scanReceiptBuffer', payload)
+  },
+  updater: {
+    getState: (): Promise<AppUpdateState> => ipcRenderer.invoke('updater:getState'),
+    checkForUpdates: (): Promise<AppUpdateState> => ipcRenderer.invoke('updater:checkForUpdates'),
+    installUpdate: (): Promise<{ started: boolean; reason?: string }> =>
+      ipcRenderer.invoke('updater:installUpdate'),
+    onStateChanged: (callback: (state: AppUpdateState) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, state: AppUpdateState) => callback(state)
+      ipcRenderer.on('updater:state', listener)
+      return () => {
+        ipcRenderer.removeListener('updater:state', listener)
+      }
+    }
   }
 }
 

@@ -15,7 +15,8 @@ import type {
   TimeEntryUpdateInput,
   InvoiceTemplateCreateInput,
   InvoiceTemplateFileV1,
-  InvoiceTemplateListItem
+  InvoiceTemplateListItem,
+  AppUpdateState
 } from '../shared/types'
 
 declare global {
@@ -189,6 +190,12 @@ declare global {
           mimeType: string
           categoryOptions?: string[]
         }) => Promise<OCRScanResult>
+      }
+      updater: {
+        getState: () => Promise<AppUpdateState>
+        checkForUpdates: () => Promise<AppUpdateState>
+        installUpdate: () => Promise<{ started: boolean; reason?: string }>
+        onStateChanged: (callback: (state: AppUpdateState) => void) => () => void
       }
     }
   }
