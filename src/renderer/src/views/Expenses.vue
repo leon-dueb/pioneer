@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import {
   PhMagnifyingGlass,
-  PhPlus,
+  PhFilePlus,
   PhPaperclip,
   PhWallet,
   PhTrash,
@@ -192,17 +192,14 @@ const columns: Column[] = [
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-4">
     <PageHeader
       title="Ausgaben"
       :subtitle="`${activeYear}`"
     >
       <template #actions>
-        <Button variant="secondary" @click="router.push({ path: '/buchung/ausgabe/neu', query: { source: 'expenses' } })">
-          Buchung erfassen
-        </Button>
         <Button variant="primary" class="md:min-w-[220px]" @click="openCreateExpense">
-          <PhPlus :size="16" aria-hidden="true" />
+          <PhFilePlus :size="16" aria-hidden="true" />
           Neue Ausgabe
         </Button>
       </template>

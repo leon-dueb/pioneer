@@ -42,6 +42,7 @@ export function ensureYearFolders(year: number): void {
 let settingsStore: Store<Settings> | null = null
 let categoriesStore: Store<{ categories: Category[] }> | null = null
 let projectsStore: Store<{ projects: Project[] }> | null = null
+let initializedStoresFolder: string | null = null
 
 const DEFAULT_CATEGORIES: Category[] = [
   { name: 'Software', is_deductible: true, is_archived: false },
@@ -62,6 +63,10 @@ const DEFAULT_CATEGORIES: Category[] = [
  * Must be called after bootstrapStore provides the folder path.
  */
 export function initStores(accountingFolder: string): void {
+  if (initializedStoresFolder === accountingFolder && settingsStore && categoriesStore && projectsStore) {
+    return
+  }
+
   const appDir = path.join(accountingFolder, '.app')
   const templatesDir = path.join(appDir, 'templates')
   mkdirSync(appDir, { recursive: true })
@@ -127,6 +132,12 @@ export function initStores(accountingFolder: string): void {
       { name: 'Privatkonto',    type: 'private',  is_default: false },
     ])
   }
+
+  initializedStoresFolder = accountingFolder
+}
+
+export function getInitializedStoresFolder(): string | null {
+  return initializedStoresFolder
 }
 
 // ─── Store Getters ───────────────────────────────────────────────

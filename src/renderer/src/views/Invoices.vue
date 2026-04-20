@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, onBeforeUnmount } from 'vue'
 import {
-  PhPlus,
+  PhFilePlus,
   PhReceipt,
   PhFolderOpen,
   PhPencil,
@@ -276,24 +276,21 @@ const columns: Column[] = [
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-4">
     <PageHeader
       title="Rechnungen"
       :subtitle="`${activeYear}`"
     >
       <template #actions>
-        <Button variant="secondary" @click="router.push({ path: '/buchung/rechnung/neu', query: { source: 'invoices' } })">
-          Buchung erfassen
-        </Button>
         <Button variant="primary" @click="router.push('/invoices/new')">
-          <PhPlus :size="15" class="mr-1" />
+          <PhFilePlus :size="15" class="mr-1" />
           Neue Rechnung
         </Button>
       </template>
     </PageHeader>
 
     <!-- Search + filters -->
-    <div class="space-y-2">
+    <div class="space-y-4">
       <!-- Search -->
       <div class="relative">
         <PhMagnifyingGlass
@@ -349,7 +346,7 @@ const columns: Column[] = [
         :description="`Für ${activeYear} wurden noch keine Rechnungen erfasst.`"
       >
         <Button variant="primary" @click="router.push('/invoices/new')">
-          <PhPlus :size="15" class="mr-1" />
+          <PhFilePlus :size="15" class="mr-1" />
           Rechnung erstellen
         </Button>
       </EmptyState>

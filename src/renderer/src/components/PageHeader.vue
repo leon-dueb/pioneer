@@ -26,14 +26,14 @@ const emit = defineEmits<{
 
 <template>
   <header
-    class="flex flex-col gap-4 border-b border-border-subtle pb-5 md:flex-row md:items-start md:justify-between"
+    class="app-drag flex flex-col gap-4 border-b border-border-subtle pb-5 md:flex-row md:items-start md:justify-between"
   >
     <div class="flex items-start gap-3">
       <Button
         v-if="props.showBack"
         variant="secondary"
         size="sm"
-        class="mt-0.5"
+        class="app-no-drag mt-0.5"
         @click="emit('back')"
       >
         <Icon :icon="PhArrowLeft" :size="16" aria-hidden="true" />
@@ -49,8 +49,18 @@ const emit = defineEmits<{
       </div>
     </div>
 
-    <div class="flex items-center gap-2 md:justify-end">
+    <div class="app-no-drag flex items-center gap-2 md:justify-end">
       <slot name="actions" />
     </div>
   </header>
 </template>
+
+<style scoped>
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
+</style>

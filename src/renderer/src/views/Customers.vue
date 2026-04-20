@@ -123,7 +123,7 @@ const deleteCustomer = async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-4">
     <PageHeader
       title="Kunden"
       subtitle="Kontakte für die Rechnungsstellung — Name, Adresse und Kontaktdaten."

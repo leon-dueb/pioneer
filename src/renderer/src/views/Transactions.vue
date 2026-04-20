@@ -303,7 +303,7 @@ const columns: Column[] = [
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-4">
     <PageHeader
       title="Alle Buchungen"
       :subtitle="`${activeYear}`"
@@ -317,7 +317,7 @@ const columns: Column[] = [
     </PageHeader>
 
     <!-- Search + filters -->
-    <div class="space-y-2">
+    <div class="space-y-4">
       <!-- Search -->
       <div class="relative">
         <PhMagnifyingGlass

@@ -22,6 +22,7 @@ import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
 import Select from '../components/ui/Select.vue'
 import Icon from '../components/ui/Icon.vue'
+import ThemeToggle from '../components/ui/ThemeToggle.vue'
 import type { AppUpdateState, Settings } from '../../../shared/types'
 
 type Tab = 'company' | 'api' | 'app' | 'updates'
@@ -463,12 +464,19 @@ const restartAndInstallUpdate = async () => {
           <!-- Active year + Theme -->
           <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
             <h3 class="text-sm font-semibold text-text-primary">Darstellung & Jahr</h3>
-            <div class="w-40">
-              <InputField label="Aktives Buchungsjahr">
-                <Select :model-value="String(activeYear)" @update:model-value="handleYearChange">
-                  <option v-for="year in availableYears" :key="year" :value="String(year)">{{ year }}</option>
-                </Select>
-              </InputField>
+            <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div class="w-40">
+                <InputField label="Aktives Buchungsjahr">
+                  <Select :model-value="String(activeYear)" @update:model-value="handleYearChange">
+                    <option v-for="year in availableYears" :key="year" :value="String(year)">{{ year }}</option>
+                  </Select>
+                </InputField>
+              </div>
+
+              <div class="flex items-center gap-3 rounded-lg border border-border bg-bg p-2.5">
+                <span class="text-xs font-medium text-text-secondary">Hell / Dunkel</span>
+                <ThemeToggle />
+              </div>
             </div>
           </div>
 

@@ -1,6 +1,7 @@
 import { ipcMain, dialog, BrowserWindow, app } from 'electron'
 import type { OpenDialogOptions } from 'electron'
-import { accessSync, constants, readdirSync, existsSync } from 'node:fs'
+import { accessSync, constants, existsSync } from 'node:fs'
+import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import {
   getSettingsStore,
@@ -220,8 +221,8 @@ export function registerSettingsHandlers(): void {
     const previousFolder = getAccountingFolder()
 
     try {
-      // Ensure no stale path remains if any part of re-init fails.
-      resetAccountingFolder()
+      accessSync(newFolder, constants.R_OK | constants.W_OK)
+
       closeDB()
       setAccountingFolder(newFolder)
       initStores(newFolder)
@@ -240,6 +241,8 @@ export function registerSettingsHandlers(): void {
         } catch (restoreError) {
           console.error('Failed to restore previous accounting folder after reset failure:', restoreError)
         }
+      } else {
+        resetAccountingFolder()
       }
 
       return {
@@ -250,7 +253,7 @@ export function registerSettingsHandlers(): void {
     }
   })
 
-  ipcMain.handle('settings:getAppHealth', () => {
+  ipcMain.handle('settings:getAppHealth', async () => {
     const folder = getAccountingFolder()
     const dbConnected = (() => {
       try {
@@ -267,8 +270,8 @@ export function registerSettingsHandlers(): void {
     if (folder) {
       const backupsDir = path.join(folder, '.app', 'backups')
       if (existsSync(backupsDir)) {
-        const files = readdirSync(backupsDir)
-          .filter((f) => /^\d{4}-\d{2}-\d{2}_accounting\.db$/.test(f))
+        const files = (await readdir(backupsDir))
+          .filter((f) => /^\d{4}-\d{2}-\d{2}(?:_\d+)?_accounting\.db$/.test(f))
           .sort()
           .reverse()
         backupCount = files.length
