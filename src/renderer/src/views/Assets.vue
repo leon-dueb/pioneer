@@ -127,9 +127,9 @@ const handleEditAsset = (asset: Asset) => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6">
+  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-4">
     <PageHeader
-      title="Anlagen"
+      title="Abschreibungen"
       subtitle="Langlebige Wirtschaftsgüter über CHF 1'000, die über mehrere Jahre abgeschrieben werden."
     >
       <template #actions>

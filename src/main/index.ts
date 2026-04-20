@@ -293,11 +293,11 @@ async function bootstrap(): Promise<void> {
 
   // Startup file consistency check runs in background after UI is visible.
   mainWindow.webContents.once('did-finish-load', () => {
-    setTimeout(() => {
-      runFilesystemSyncCheck(accountingFolder, mainWindow).catch((error) => {
+    setImmediate(() => {
+      void runFilesystemSyncCheck(accountingFolder, mainWindow).catch((error) => {
         console.warn('Filesystem sync check failed:', error)
       })
-    }, 0)
+    })
   })
 }
 

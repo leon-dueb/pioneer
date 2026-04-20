@@ -1,5 +1,6 @@
 import { BrowserWindow, dialog } from 'electron'
 import { existsSync, mkdirSync, readdirSync, rmSync, unlinkSync } from 'node:fs'
+import { access, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { getDB } from '../db'
 import { getSettingsStore } from '../stores'
@@ -156,14 +157,23 @@ function getMaintenanceYears(): string[] {
   return [String(currentYear), String(currentYear - 1)]
 }
 
-function collectFilesFromYears(
+async function pathExists(absolutePath: string): Promise<boolean> {
+  try {
+    await access(absolutePath)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function collectFilesFromYearsAsync(
   accountingFolder: string,
   folderAliases: string[],
   scopedYears: Set<string>
-): Set<string> {
+): Promise<Set<string>> {
   const linkedFiles = new Set<string>()
 
-  const children = readdirSync(accountingFolder, { withFileTypes: true })
+  const children = await readdir(accountingFolder, { withFileTypes: true })
   const yearFolders = children.filter(
     (entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name) && scopedYears.has(entry.name)
   )
@@ -171,11 +181,11 @@ function collectFilesFromYears(
   for (const yearFolder of yearFolders) {
     for (const alias of folderAliases) {
       const dirPath = path.join(accountingFolder, yearFolder.name, alias)
-      if (!existsSync(dirPath)) {
+      if (!(await pathExists(dirPath))) {
         continue
       }
 
-      const files = readdirSync(dirPath, { withFileTypes: true }).filter((entry) => entry.isFile())
+      const files = (await readdir(dirPath, { withFileTypes: true })).filter((entry) => entry.isFile())
       for (const file of files) {
         linkedFiles.add(toPosixRelative(yearFolder.name, alias, file.name))
       }
@@ -230,7 +240,7 @@ export async function runFilesystemSyncCheck(
     linkedReceipts.add(relativePath)
 
     const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
-    if (!existsSync(absolutePath)) {
+    if (!(await pathExists(absolutePath))) {
       missingReceipts.push(relativePath)
     }
   }
@@ -242,13 +252,21 @@ export async function runFilesystemSyncCheck(
     linkedInvoices.add(relativePath)
 
     const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
-    if (!existsSync(absolutePath)) {
+    if (!(await pathExists(absolutePath))) {
       missingInvoices.push(relativePath)
     }
   }
 
-  const receiptFilesOnDisk = collectFilesFromYears(accountingFolder, ['REC', 'Receipts'], scopedYearSet)
-  const invoiceFilesOnDisk = collectFilesFromYears(accountingFolder, ['INV', 'Invoices'], scopedYearSet)
+  const receiptFilesOnDisk = await collectFilesFromYearsAsync(
+    accountingFolder,
+    ['REC', 'Receipts'],
+    scopedYearSet
+  )
+  const invoiceFilesOnDisk = await collectFilesFromYearsAsync(
+    accountingFolder,
+    ['INV', 'Invoices'],
+    scopedYearSet
+  )
 
   const orphanReceipts = Array.from(receiptFilesOnDisk).filter(
     (entry) => !linkedReceipts.has(entry)
