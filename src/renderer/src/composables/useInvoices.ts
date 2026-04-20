@@ -6,6 +6,8 @@ export function useInvoices(year: Ref<number>): {
   loading: Ref<boolean>
   error: Ref<string | null>
   load: () => Promise<void>
+  upsertLocal: (invoice: Invoice) => void
+  removeLocal: (id: number) => void
 } {
   const invoices = ref<Invoice[]>([])
   const loading = ref(false)
@@ -23,11 +25,25 @@ export function useInvoices(year: Ref<number>): {
     }
   }
 
+  function upsertLocal(invoice: Invoice): void {
+    const index = invoices.value.findIndex((entry) => entry.id === invoice.id)
+    if (index >= 0) {
+      invoices.value[index] = invoice
+      return
+    }
+
+    invoices.value = [invoice, ...invoices.value]
+  }
+
+  function removeLocal(id: number): void {
+    invoices.value = invoices.value.filter((entry) => entry.id !== id)
+  }
+
   watch(year, () => {
     load()
   })
 
   load()
 
-  return { invoices, loading, error, load }
+  return { invoices, loading, error, load, upsertLocal, removeLocal }
 }

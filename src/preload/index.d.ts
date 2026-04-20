@@ -16,7 +16,9 @@ import type {
   InvoiceTemplateCreateInput,
   InvoiceTemplateFileV1,
   InvoiceTemplateListItem,
-  AppUpdateState
+  AppUpdateState,
+  YearListQuery,
+  YearListResult
 } from '../shared/types'
 
 declare global {
@@ -79,6 +81,7 @@ declare global {
       }
       transactions: {
         list: (year: number) => Promise<Transaction[]>
+        listPaged: (query: YearListQuery) => Promise<YearListResult<Transaction>>
         create: (
           data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>
         ) => Promise<Transaction>
@@ -92,6 +95,7 @@ declare global {
       }
       invoices: {
         list: (year: number) => Promise<Invoice[]>
+        listPaged: (query: YearListQuery) => Promise<YearListResult<Invoice>>
         get: (id: number) => Promise<Invoice | null>
         create: (data: Omit<Invoice, 'id' | 'created_at' | 'deleted_at'>) => Promise<Invoice>
         update: (id: number, data: Partial<Invoice>) => Promise<Invoice>

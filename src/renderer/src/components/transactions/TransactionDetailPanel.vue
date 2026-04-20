@@ -20,7 +20,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'close'): void
-  (e: 'deleted'): void
+  (e: 'deleted', id: number): void
   (e: 'edit', row: Record<string, unknown>): void
 }>()
 
@@ -112,9 +112,10 @@ async function deleteTransaction() {
     return
   }
   try {
-    await window.api.transactions.softDelete(props.transaction.id as number)
+    const id = props.transaction.id as number
+    await window.api.transactions.softDelete(id)
     showSuccess('Buchung gelöscht.')
-    emit('deleted')
+    emit('deleted', id)
     emit('close')
   } catch (e) {
     showError('Fehler beim Löschen.')

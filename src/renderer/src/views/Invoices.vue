@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch, onBeforeUnmount } from 'vue'
 import {
   PhPlus,
   PhReceipt,
@@ -32,7 +32,7 @@ import InvoiceDetailPanel from '../components/invoices/InvoiceDetailPanel.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 import type { InlineSelectOption } from '../components/ui/InlineSelect.vue'
 
-const { invoices, loading, load } = useInvoices(activeYear)
+const { invoices, loading, upsertLocal, removeLocal } = useInvoices(activeYear)
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
 const router = useRouter()
@@ -43,6 +43,28 @@ const projects = ref<Project[]>([])
 
 const activeFilter = ref<string>('all')
 const searchQuery = ref('')
+const debouncedSearchQuery = ref('')
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(searchQuery, (value) => {
+  if (searchDebounceTimer) {
+    clearTimeout(searchDebounceTimer)
+  }
+
+  searchDebounceTimer = setTimeout(() => {
+    debouncedSearchQuery.value = value.trim().toLowerCase()
+    searchDebounceTimer = null
+  }, 140)
+}, { immediate: true })
+
+onBeforeUnmount(() => {
+  if (searchDebounceTimer) {
+    clearTimeout(searchDebounceTimer)
+    searchDebounceTimer = null
+  }
+})
+
+const todayIso = new Date().toISOString().split('T')[0]
 
 const customerMap = computed(() => {
   const map = new Map<number, Customer>()
@@ -57,16 +79,14 @@ const projectMap = computed(() => {
 })
 
 const getEffectiveStatus = (invoice: Invoice) => {
-  const today = new Date().toISOString().split('T')[0]
-  if (invoice.status === 'sent' && invoice.due_date && invoice.due_date < today) return 'overdue'
+  if (invoice.status === 'sent' && invoice.due_date && invoice.due_date < todayIso) return 'overdue'
   return invoice.status
 }
 
 const filteredInvoices = computed(() => {
-  const today = new Date().toISOString().split('T')[0]
   return invoices.value.filter((invoice) => {
     const effectiveStatus =
-      invoice.status === 'sent' && invoice.due_date && invoice.due_date < today
+      invoice.status === 'sent' && invoice.due_date && invoice.due_date < todayIso
         ? 'overdue'
         : invoice.status
 
@@ -80,8 +100,8 @@ const filteredInvoices = computed(() => {
       if (effectiveStatus !== 'draft') return false
     }
 
-    if (!searchQuery.value) return true
-    const query = searchQuery.value.toLowerCase()
+    if (!debouncedSearchQuery.value) return true
+    const query = debouncedSearchQuery.value
     const customerName = customerMap.value.get(invoice.customer_id)?.name.toLowerCase() || ''
     return (
       customerName.includes(query) ||
@@ -131,13 +151,13 @@ const handleDeleteInvoice = async (id: number) => {
   })
   if (!ok) return
   await window.api.invoices.softDelete(id)
-  await load()
+  removeLocal(id)
 }
 
 const markSent = async (invoice: Invoice) => {
   try {
-    await window.api.invoices.markSent(invoice.id)
-    await load()
+    const updatedInvoice = await window.api.invoices.markSent(invoice.id)
+    upsertLocal(updatedInvoice)
     showSuccess(`Rechnung ${invoice.number} wurde versendet.`)
   } catch (error) {
     showError(`Senden fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
@@ -148,8 +168,8 @@ const openPdf = async (invoice: Invoice) => {
   try {
     // Always regenerate so edits are reflected immediately
     const generated = await window.api.invoices.generatePdf(invoice.id)
+    upsertLocal({ ...invoice, pdf_path: generated.pdf_path })
     await window.api.invoices.openPdf(generated.pdf_path)
-    await load()
   } catch (error) {
     showError(`PDF konnte nicht geöffnet werden: ${error instanceof Error ? error.message : String(error)}`)
   }
@@ -164,8 +184,8 @@ const cancelInvoice = async (invoice: Invoice) => {
     variant: 'danger',
   })
   if (!ok) return
-  await window.api.invoices.cancel(invoice.id)
-  await load()
+  const updatedInvoice = await window.api.invoices.cancel(invoice.id)
+  upsertLocal(updatedInvoice)
   showInfo(`Rechnung ${invoice.number} wurde storniert.`)
 }
 
@@ -176,14 +196,14 @@ const markPaidQuick = async (invoice: Invoice) => {
     return
   }
   const today = new Date().toISOString().split('T')[0]
-  await window.api.invoices.markPaid(invoice.id, {
+  const result = await window.api.invoices.markPaid(invoice.id, {
     date: today,
     amount: invoice.total,
     account_name: defaultAccount.name,
     account_type: defaultAccount.type,
     notes: 'Schnellaktion',
   })
-  await load()
+  upsertLocal(result.invoice)
   showSuccess(`Rechnung ${invoice.number} als bezahlt markiert.`)
 }
 
@@ -196,8 +216,8 @@ const undoPayment = async (invoice: Invoice) => {
     variant: 'danger',
   })
   if (!ok) return
-  await window.api.invoices.undoPayment(invoice.id)
-  await load()
+  const updatedInvoice = await window.api.invoices.undoPayment(invoice.id)
+  upsertLocal(updatedInvoice)
   showInfo(`Zahlung für ${invoice.number} wurde rückgängig gemacht.`)
 }
 

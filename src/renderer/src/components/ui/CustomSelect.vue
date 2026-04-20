@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import { PhCaretDown, PhCheck, PhPlus, PhMagnifyingGlass } from '@phosphor-icons/vue'
 
 export interface SelectOption {
@@ -80,6 +80,10 @@ watch(open, (val) => {
   } else {
     document.removeEventListener('mousedown', handleClickOutside)
   }
+})
+
+onUnmounted(() => {
+  document.removeEventListener('mousedown', handleClickOutside)
 })
 </script>
 

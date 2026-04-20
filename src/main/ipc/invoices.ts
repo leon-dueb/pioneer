@@ -7,7 +7,9 @@ import type {
   Invoice,
   InvoiceItem,
   InvoiceStatus,
-  Transaction
+  Transaction,
+  YearListQuery,
+  YearListResult
 } from '../../shared/types'
 import type { Customer } from '../../shared/types'
 import { generateInvoicePDF } from '../lib/qr-invoice'
@@ -91,6 +93,15 @@ function getInvoiceOrThrow(id: number): Invoice {
   return invoice
 }
 
+function normalizePagination(input: YearListQuery): { year: number; limit: number; offset: number } {
+  assertYear(input.year)
+  const rawLimit = Number.isFinite(input.limit) ? Number(input.limit) : 100
+  const rawOffset = Number.isFinite(input.offset) ? Number(input.offset) : 0
+  const limit = Math.min(Math.max(Math.trunc(rawLimit), 1), 500)
+  const offset = Math.max(Math.trunc(rawOffset), 0)
+  return { year: input.year, limit, offset }
+}
+
 export function registerInvoiceHandlers(): void {
   ipcMain.handle('invoices:list', (_event, year: number) => {
     assertYear(year)
@@ -113,6 +124,42 @@ export function registerInvoiceHandlers(): void {
     return db.prepare('SELECT * FROM invoices WHERE id = ? AND deleted_at IS NULL').get(id) as
       | Invoice
       | undefined
+  })
+
+  ipcMain.handle('invoices:listPaged', (_event, query: YearListQuery): YearListResult<Invoice> => {
+    const { year, limit, offset } = normalizePagination(query)
+    const db = getDB()
+
+    const totalRow = db
+      .prepare(
+        `
+        SELECT COUNT(*) as total
+        FROM invoices
+        WHERE date >= ? AND date < ?
+          AND deleted_at IS NULL
+      `
+      )
+      .get(`${year}-01-01`, `${year + 1}-01-01`) as { total: number }
+
+    const items = db
+      .prepare(
+        `
+        SELECT *
+        FROM invoices
+        WHERE date >= ? AND date < ?
+          AND deleted_at IS NULL
+        ORDER BY date DESC, number DESC
+        LIMIT ? OFFSET ?
+      `
+      )
+      .all(`${year}-01-01`, `${year + 1}-01-01`, limit, offset) as Invoice[]
+
+    return {
+      items,
+      total: totalRow.total,
+      limit,
+      offset
+    }
   })
 
   ipcMain.handle('invoices:create', (_event, data: InvoiceCreateInput) => {
@@ -323,8 +370,8 @@ export function registerInvoiceHandlers(): void {
         throw new Error('Betrag muss positiv sein')
       }
 
-      if (payment.amount < currentInvoice.total) {
-        throw new Error('Payment amount must be greater than or equal to invoice total')
+      if (Math.abs(payment.amount - currentInvoice.total) > 0.01) {
+        throw new Error('Zahlungsbetrag muss exakt dem Rechnungsbetrag entsprechen')
       }
 
       const existingPayments = db

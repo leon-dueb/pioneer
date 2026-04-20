@@ -217,6 +217,8 @@ export function registerSettingsHandlers(): void {
 
     const newFolder = result.filePaths[0]
 
+    const previousFolder = getAccountingFolder()
+
     try {
       // Ensure no stale path remains if any part of re-init fails.
       resetAccountingFolder()
@@ -230,6 +232,16 @@ export function registerSettingsHandlers(): void {
         folder: newFolder
       }
     } catch (error) {
+      if (previousFolder) {
+        try {
+          setAccountingFolder(previousFolder)
+          initStores(previousFolder)
+          initDB(previousFolder)
+        } catch (restoreError) {
+          console.error('Failed to restore previous accounting folder after reset failure:', restoreError)
+        }
+      }
+
       return {
         changed: false,
         canceled: false,

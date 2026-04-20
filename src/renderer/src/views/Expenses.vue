@@ -28,7 +28,7 @@ import type { InlineSelectOption } from '../components/ui/InlineSelect.vue'
 
 const router = useRouter()
 const { showError, showInfo, showSuccess } = useFeedback()
-const { transactions, loading, load: loadTransactions } = useTransactions(activeYear)
+const { transactions, loading, upsertLocal, removeLocal } = useTransactions(activeYear)
 
 const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
@@ -59,8 +59,8 @@ const paymentStatusOptions: InlineSelectOption[] = [
 ]
 
 async function updatePaymentStatus(id: number, val: string) {
-  await window.api.transactions.update(id, { payment_status: val as PaymentStatus })
-  await loadTransactions()
+  const updated = await window.api.transactions.update(id, { payment_status: val as PaymentStatus })
+  upsertLocal(updated)
 }
 
 const categoryOptions = computed(() => [
@@ -74,13 +74,13 @@ const projectOptions = computed(() => [
 ])
 
 async function updateCategory(id: number, val: string) {
-  await window.api.transactions.update(id, { category_name: val || null })
-  await loadTransactions()
+  const updated = await window.api.transactions.update(id, { category_name: val || null })
+  upsertLocal(updated)
 }
 
 async function updateProject(id: number, val: string) {
-  await window.api.transactions.update(id, { project_id: val || null })
-  await loadTransactions()
+  const updated = await window.api.transactions.update(id, { project_id: val || null })
+  upsertLocal(updated)
 }
 
 onMounted(async () => {
@@ -169,11 +169,12 @@ const confirmDelete = (id: number) => {
 const deleteExpense = async () => {
   if (!expenseToDelete.value) return
   try {
-    await window.api.transactions.softDelete(expenseToDelete.value)
+    const id = expenseToDelete.value
+    await window.api.transactions.softDelete(id)
+    removeLocal(id)
     isDeleteDialogOpen.value = false
     expenseToDelete.value = null
     showSuccess('Ausgabe wurde gelöscht.')
-    await loadTransactions()
   } catch (error) {
     showError('Fehler beim Löschen: ' + (error instanceof Error ? error.message : String(error)))
   }
@@ -445,7 +446,7 @@ const columns: Column[] = [
         :transaction="selectedRow"
         edit-route-base="expenses"
         @close="isPanelOpen = false"
-        @deleted="loadTransactions()"
+        @deleted="removeLocal($event)"
       />
     </SidePanel>
   </div>

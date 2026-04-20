@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { PhCalendar, PhCaretLeft, PhCaretRight, PhX } from '@phosphor-icons/vue'
 
 const props = withDefaults(
@@ -99,6 +99,10 @@ const handleClickOutside = (e: MouseEvent) => {
 watch(open, (val) => {
   if (val) document.addEventListener('mousedown', handleClickOutside)
   else document.removeEventListener('mousedown', handleClickOutside)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('mousedown', handleClickOutside)
 })
 </script>
 
