@@ -3,9 +3,18 @@ import { getDB } from '../db'
 import { getAccountingFolder } from '../stores'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import type { Transaction } from '../../shared/types'
+import type { Transaction, YearListQuery, YearListResult } from '../../shared/types'
 import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '../lib/path-safety'
 import { assertYear, assertPositiveAmount, assertBUP } from '../lib/validation'
+
+function normalizePagination(input: YearListQuery): { year: number; limit: number; offset: number } {
+  assertYear(input.year)
+  const rawLimit = Number.isFinite(input.limit) ? Number(input.limit) : 100
+  const rawOffset = Number.isFinite(input.offset) ? Number(input.offset) : 0
+  const limit = Math.min(Math.max(Math.trunc(rawLimit), 1), 500)
+  const offset = Math.max(Math.trunc(rawOffset), 0)
+  return { year: input.year, limit, offset }
+}
 
 function nextReceiptNumber(year: number): number {
   const db = getDB()
@@ -52,6 +61,44 @@ export function registerTransactionHandlers(): void {
     `
       )
       .all(`${year}-01-01`, `${year + 1}-01-01`)
+  })
+
+  ipcMain.handle('transactions:listPaged', (_event, query: YearListQuery): YearListResult<Transaction> => {
+    const { year, limit, offset } = normalizePagination(query)
+    const db = getDB()
+
+    const totalRow = db
+      .prepare(
+        `
+        SELECT COUNT(*) as total
+        FROM transactions
+        WHERE date >= ? AND date < ?
+          AND deleted_at IS NULL
+      `
+      )
+      .get(`${year}-01-01`, `${year + 1}-01-01`) as { total: number }
+
+    const items = db
+      .prepare(
+        `
+      SELECT
+        *,
+        ROUND(amount * business_use_percent / 100.0, 2) as amount_effective
+      FROM transactions
+      WHERE date >= ? AND date < ?
+        AND deleted_at IS NULL
+      ORDER BY date DESC
+      LIMIT ? OFFSET ?
+    `
+      )
+      .all(`${year}-01-01`, `${year + 1}-01-01`, limit, offset) as Transaction[]
+
+    return {
+      items,
+      total: totalRow.total,
+      limit,
+      offset
+    }
   })
 
   ipcMain.handle(
@@ -208,6 +255,9 @@ export function registerTransactionHandlers(): void {
 
       const newPath = path.join(receiptsDir, formatStr)
       assertPathWithin(accountingFolder, newPath)
+      if (existsSync(newPath)) {
+        throw new Error('Belegdatei existiert bereits. Bitte Dateiname oder Belegnummer prüfen.')
+      }
       copyFileSync(originalPath, newPath)
 
       // Always return posix path for db storage (year/REC/filename)
@@ -229,6 +279,9 @@ export function registerTransactionHandlers(): void {
 
       const newPath = path.join(receiptsDir, formatStr)
       assertPathWithin(accountingFolder, newPath)
+      if (existsSync(newPath)) {
+        throw new Error('Belegdatei existiert bereits. Bitte Dateiname oder Belegnummer prüfen.')
+      }
       const data = Buffer.from(base64, 'base64')
       writeFileSync(newPath, data)
 

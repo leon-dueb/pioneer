@@ -3,7 +3,7 @@ import path from 'node:path'
 import { mkdirSync, existsSync, rmSync, copyFileSync, statSync } from 'node:fs'
 
 let db: Database.Database | null = null
-const LATEST_SCHEMA_VERSION = 7
+const LATEST_SCHEMA_VERSION = 8
 
 function createPreMigrationBackup(dbPath: string, currentVersion: number): void {
   if (currentVersion >= LATEST_SCHEMA_VERSION) {
@@ -172,6 +172,17 @@ function migrate(db: Database.Database): void {
     `)
     db.pragma('user_version = 7')
   }
+
+  if (version < 8) {
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_transactions_date_deleted ON transactions(date, deleted_at);
+      CREATE INDEX IF NOT EXISTS idx_transactions_invoice_deleted ON transactions(invoice_id, deleted_at);
+      CREATE INDEX IF NOT EXISTS idx_invoices_date_deleted ON invoices(date, deleted_at);
+      CREATE INDEX IF NOT EXISTS idx_invoices_status_deleted ON invoices(status, deleted_at);
+      CREATE INDEX IF NOT EXISTS idx_time_entries_date_deleted ON time_entries(date, deleted_at);
+    `)
+    db.pragma('user_version = 8')
+  }
 }
 
 // ─── Schema v1 (embedded from docs/DB_SCHEMA.sql) ───────────────
@@ -217,6 +228,8 @@ CREATE TABLE IF NOT EXISTS invoices (
 
 CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices(status);
 CREATE INDEX IF NOT EXISTS idx_invoices_customer ON invoices(customer_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_date_deleted ON invoices(date, deleted_at);
+CREATE INDEX IF NOT EXISTS idx_invoices_status_deleted ON invoices(status, deleted_at);
 
 ---------------------------------------------------------------------
 -- INVOICE ITEMS
@@ -263,6 +276,8 @@ CREATE TABLE IF NOT EXISTS transactions (
 
 CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);
 CREATE INDEX IF NOT EXISTS idx_transactions_invoice ON transactions(invoice_id);
+CREATE INDEX IF NOT EXISTS idx_transactions_date_deleted ON transactions(date, deleted_at);
+CREATE INDEX IF NOT EXISTS idx_transactions_invoice_deleted ON transactions(invoice_id, deleted_at);
 
 ---------------------------------------------------------------------
 -- ASSETS
@@ -294,4 +309,6 @@ CREATE TABLE IF NOT EXISTS year_end_snapshots (
   finalized_at        TIMESTAMP,
   notes               TEXT
 );
+
+CREATE INDEX IF NOT EXISTS idx_time_entries_date_deleted ON time_entries(date, deleted_at);
 `

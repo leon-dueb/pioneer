@@ -6,6 +6,8 @@ type UseTransactionsResult = {
   loading: Ref<boolean>
   error: Ref<string | null>
   load: () => Promise<void>
+  upsertLocal: (transaction: Transaction) => void
+  removeLocal: (id: number) => void
 }
 
 export function useTransactions(year: Ref<number>): UseTransactionsResult {
@@ -25,6 +27,20 @@ export function useTransactions(year: Ref<number>): UseTransactionsResult {
     }
   }
 
+  function upsertLocal(transaction: Transaction): void {
+    const index = transactions.value.findIndex((entry) => entry.id === transaction.id)
+    if (index >= 0) {
+      transactions.value[index] = transaction
+      return
+    }
+
+    transactions.value = [transaction, ...transactions.value]
+  }
+
+  function removeLocal(id: number): void {
+    transactions.value = transactions.value.filter((entry) => entry.id !== id)
+  }
+
   // Reload when year changes
   watch(year, () => {
     load()
@@ -33,5 +49,5 @@ export function useTransactions(year: Ref<number>): UseTransactionsResult {
   // Load initially
   load()
 
-  return { transactions, loading, error, load }
+  return { transactions, loading, error, load, upsertLocal, removeLocal }
 }

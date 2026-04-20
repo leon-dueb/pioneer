@@ -16,7 +16,9 @@ import type {
   TimeEntryUpdateInput,
   InvoiceTemplateCreateInput,
   InvoiceTemplateListItem,
-  AppUpdateState
+  AppUpdateState,
+  YearListQuery,
+  YearListResult
 } from '../shared/types'
 
 // Custom APIs for renderer
@@ -56,6 +58,8 @@ const api = {
   },
   transactions: {
     list: (year: number) => ipcRenderer.invoke('transactions:list', year),
+    listPaged: (query: YearListQuery): Promise<YearListResult<Transaction>> =>
+      ipcRenderer.invoke('transactions:listPaged', query),
     create: (data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>) =>
       ipcRenderer.invoke('transactions:create', data),
     update: (id: number, data: Partial<Transaction>) =>
@@ -74,6 +78,8 @@ const api = {
   },
   invoices: {
     list: (year: number) => ipcRenderer.invoke('invoices:list', year),
+    listPaged: (query: YearListQuery): Promise<YearListResult<Invoice>> =>
+      ipcRenderer.invoke('invoices:listPaged', query),
     get: (id: number) => ipcRenderer.invoke('invoices:get', id),
     create: (data: Omit<Invoice, 'id' | 'created_at' | 'deleted_at'>) =>
       ipcRenderer.invoke('invoices:create', data),

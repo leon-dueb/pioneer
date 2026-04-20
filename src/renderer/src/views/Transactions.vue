@@ -20,7 +20,7 @@ import PageHeader from '../components/PageHeader.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 import type { InlineSelectOption } from '../components/ui/InlineSelect.vue'
 
-const { transactions, loading, load } = useTransactions(activeYear)
+const { transactions, loading, upsertLocal, removeLocal } = useTransactions(activeYear)
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
 const route = useRoute()
@@ -178,8 +178,8 @@ const handleSaveTransaction = async (params: any) => {
     if (!shouldDelete) return
 
     await window.api.transactions.softDelete(params.id)
+    removeLocal(params.id)
     isDialogOpen.value = false
-    load()
     showInfo('Buchung wurde gelöscht.')
     return
   }
@@ -223,13 +223,14 @@ const handleSaveTransaction = async (params: any) => {
   }
 
   if (params.id) {
-    await window.api.transactions.update(params.id, params)
+    const updated = await window.api.transactions.update(params.id, params)
+    upsertLocal(updated)
   } else {
-    await window.api.transactions.create(params)
+    const created = await window.api.transactions.create(params)
+    upsertLocal(created)
   }
 
   isDialogOpen.value = false
-  load()
   if (!filePathToSave) {
     showSuccess('Buchung gespeichert.')
   }
@@ -265,8 +266,8 @@ const paymentStatusOptions: InlineSelectOption[] = [
 ]
 
 async function updatePaymentStatus(id: number, val: string) {
-  await window.api.transactions.update(id, { payment_status: val as PaymentStatus })
-  load()
+  const updated = await window.api.transactions.update(id, { payment_status: val as PaymentStatus })
+  upsertLocal(updated)
 }
 
 const categoryOptions = computed(() => [
@@ -280,13 +281,13 @@ const projectOptions = computed(() => [
 ])
 
 async function updateCategory(id: number, val: string) {
-  await window.api.transactions.update(id, { category_name: val || null })
-  load()
+  const updated = await window.api.transactions.update(id, { category_name: val || null })
+  upsertLocal(updated)
 }
 
 async function updateProject(id: number, val: string) {
-  await window.api.transactions.update(id, { project_id: val || null })
-  load()
+  const updated = await window.api.transactions.update(id, { project_id: val || null })
+  upsertLocal(updated)
 }
 
 const columns: Column[] = [
@@ -586,7 +587,7 @@ const columns: Column[] = [
         :transaction="selectedRow"
         @close="isPanelOpen = false"
         @edit="handlePanelEdit"
-        @deleted="load()"
+        @deleted="removeLocal($event)"
       />
     </SidePanel>
   </div>

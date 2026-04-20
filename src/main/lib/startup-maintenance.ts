@@ -2,6 +2,7 @@ import { BrowserWindow, dialog } from 'electron'
 import { existsSync, mkdirSync, readdirSync, rmSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
 import { getDB } from '../db'
+import { getSettingsStore } from '../stores'
 import { assertSafeRelativePath } from './path-safety'
 
 type BackupCandidate = {
@@ -140,11 +141,32 @@ export async function createBackupWithRetention(accountingFolder: string): Promi
   return backupPath
 }
 
-function collectFilesFromYears(accountingFolder: string, folderAliases: string[]): Set<string> {
+function getMaintenanceYears(): string[] {
+  try {
+    const settings = getSettingsStore()
+    const activeYear = settings.get('app.active_year')
+    if (typeof activeYear === 'number' && Number.isFinite(activeYear)) {
+      return [String(activeYear), String(activeYear - 1)]
+    }
+  } catch {
+    // Fallback below.
+  }
+
+  const currentYear = new Date().getFullYear()
+  return [String(currentYear), String(currentYear - 1)]
+}
+
+function collectFilesFromYears(
+  accountingFolder: string,
+  folderAliases: string[],
+  scopedYears: Set<string>
+): Set<string> {
   const linkedFiles = new Set<string>()
 
   const children = readdirSync(accountingFolder, { withFileTypes: true })
-  const yearFolders = children.filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
+  const yearFolders = children.filter(
+    (entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name) && scopedYears.has(entry.name)
+  )
 
   for (const yearFolder of yearFolders) {
     for (const alias of folderAliases) {
@@ -168,30 +190,35 @@ export async function runFilesystemSyncCheck(
   mainWindow: BrowserWindow
 ): Promise<void> {
   const db = getDB()
+  const scopedYears = getMaintenanceYears()
+  const scopedYearSet = new Set(scopedYears)
+  const scopedPatterns = scopedYears.map((year) => `${year}/%`)
 
-  const transactionPaths = db
-    .prepare(
-      `
+  const transactionsQuery = `
       SELECT file_path
       FROM transactions
       WHERE file_path IS NOT NULL
         AND file_path != ''
         AND deleted_at IS NULL
+        AND (${scopedPatterns.map(() => 'file_path LIKE ?').join(' OR ')})
     `
-    )
-    .all() as Array<{ file_path: string }>
 
-  const invoicePaths = db
-    .prepare(
-      `
+  const transactionPaths = db
+    .prepare(transactionsQuery)
+    .all(...scopedPatterns) as Array<{ file_path: string }>
+
+  const invoicesQuery = `
       SELECT pdf_path
       FROM invoices
       WHERE pdf_path IS NOT NULL
         AND pdf_path != ''
         AND deleted_at IS NULL
+        AND (${scopedPatterns.map(() => 'pdf_path LIKE ?').join(' OR ')})
     `
-    )
-    .all() as Array<{ pdf_path: string }>
+
+  const invoicePaths = db
+    .prepare(invoicesQuery)
+    .all(...scopedPatterns) as Array<{ pdf_path: string }>
 
   const missingReceipts: string[] = []
   const missingInvoices: string[] = []
@@ -220,8 +247,8 @@ export async function runFilesystemSyncCheck(
     }
   }
 
-  const receiptFilesOnDisk = collectFilesFromYears(accountingFolder, ['REC', 'Receipts'])
-  const invoiceFilesOnDisk = collectFilesFromYears(accountingFolder, ['INV', 'Invoices'])
+  const receiptFilesOnDisk = collectFilesFromYears(accountingFolder, ['REC', 'Receipts'], scopedYearSet)
+  const invoiceFilesOnDisk = collectFilesFromYears(accountingFolder, ['INV', 'Invoices'], scopedYearSet)
 
   const orphanReceipts = Array.from(receiptFilesOnDisk).filter(
     (entry) => !linkedReceipts.has(entry)

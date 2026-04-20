@@ -8,7 +8,13 @@ export function useUpdater() {
   let removeListener: (() => void) | null = null
 
   const ensureInitialized = async () => {
-    state.value = await window.api.updater.getState()
+    try {
+      state.value = await window.api.updater.getState()
+    } catch (error) {
+      console.warn('Updater initialization failed:', error)
+      state.value = null
+      return
+    }
 
     if (!removeListener) {
       removeListener = window.api.updater.onStateChanged((nextState) => {

@@ -163,6 +163,19 @@ export interface AppUpdateState {
   releaseDate: string | null
 }
 
+export interface YearListQuery {
+  year: number
+  limit?: number
+  offset?: number
+}
+
+export interface YearListResult<T> {
+  items: T[]
+  total: number
+  limit: number
+  offset: number
+}
+
 // ─── Store Types ─────────────────────────────────────────────────
 
 export interface BootstrapConfig {
