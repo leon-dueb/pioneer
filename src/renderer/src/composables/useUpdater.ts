@@ -1,13 +1,19 @@
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, type Ref } from 'vue'
 import type { AppUpdateState } from '../../../shared/types'
 
-export function useUpdater() {
+export function useUpdater(): {
+  state: Ref<AppUpdateState | null>
+  isChecking: Ref<boolean>
+  isInstalling: Ref<boolean>
+  checkForUpdates: () => Promise<void>
+  installUpdate: () => Promise<void>
+} {
   const state = ref<AppUpdateState | null>(null)
   const isChecking = ref(false)
   const isInstalling = ref(false)
   let removeListener: (() => void) | null = null
 
-  const ensureInitialized = async () => {
+  const ensureInitialized = async (): Promise<void> => {
     try {
       state.value = await window.api.updater.getState()
     } catch (error) {
@@ -17,13 +23,13 @@ export function useUpdater() {
     }
 
     if (!removeListener) {
-      removeListener = window.api.updater.onStateChanged((nextState) => {
+      removeListener = window.api.updater.onStateChanged((nextState): void => {
         state.value = nextState
       })
     }
   }
 
-  const checkForUpdates = async () => {
+  const checkForUpdates = async (): Promise<void> => {
     isChecking.value = true
     try {
       state.value = await window.api.updater.checkForUpdates()
@@ -32,7 +38,7 @@ export function useUpdater() {
     }
   }
 
-  const installUpdate = async () => {
+  const installUpdate = async (): Promise<void> => {
     isInstalling.value = true
     try {
       await window.api.updater.installUpdate()

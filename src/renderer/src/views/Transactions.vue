@@ -1,38 +1,39 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { PhPlus, PhPaperclip, PhReceipt, PhMagnifyingGlass, PhX } from '@phosphor-icons/vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { PhPlus, PhPaperclip, PhReceipt, PhTrash } from '@phosphor-icons/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
+import { useTransactionStatusQuickEdit } from '../composables/useTransactionStatusQuickEdit'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
-import type { PaymentStatus, Settings, Category, Project, Transaction } from '../../../shared/types'
-import { formatCurrency, formatTransactionType, transactionTypeColor } from '../lib/formatters'
+import { useMinWidth } from '../composables/useMinWidth'
+import type { Settings, Category, Project, Transaction } from '../../../shared/types'
+import { formatCurrency } from '../lib/formatters'
 import TransactionDialog from '../components/transactions/TransactionDialog.vue'
 import TransactionDetailPanel from '../components/transactions/TransactionDetailPanel.vue'
-import SidePanel from '../components/ui/SidePanel.vue'
-import InlineSelect from '../components/ui/InlineSelect.vue'
+import BookingRowItem from '../components/transactions/BookingRowItem.vue'
 import DataTable from '../components/ui/DataTable.vue'
-import Badge from '../components/ui/Badge.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
+import IconButton from '../components/ui/IconButton.vue'
 import PageHeader from '../components/PageHeader.vue'
+import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
+import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
 import type { Column } from '../components/ui/DataTable.vue'
-import type { InlineSelectOption } from '../components/ui/InlineSelect.vue'
 
 const { transactions, loading, upsertLocal, removeLocal } = useTransactions(activeYear)
-const { showSuccess, showError, showInfo } = useFeedback()
+const { showInfo, showSuccess } = useFeedback()
 const dialog = useDialog()
 const route = useRoute()
 const router = useRouter()
+const isWideDetail = useMinWidth(1440)
 
 const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
 const projects = ref<Project[]>([])
 
-// Filters
 const filterType = ref<string>('')
-// Secondary filters
 const filterCategory = ref<string>('')
 const filterAccount = ref<string>('')
 const filterProject = ref<string>('')
@@ -44,12 +45,18 @@ const isDialogOpen = ref(false)
 const editingTransaction = ref<Partial<Transaction> | null>(null)
 
 const monthOptions = [
-  { value: '01', label: 'Januar' },  { value: '02', label: 'Februar' },
-  { value: '03', label: 'März' },    { value: '04', label: 'April' },
-  { value: '05', label: 'Mai' },     { value: '06', label: 'Juni' },
-  { value: '07', label: 'Juli' },    { value: '08', label: 'August' },
-  { value: '09', label: 'September' }, { value: '10', label: 'Oktober' },
-  { value: '11', label: 'November' }, { value: '12', label: 'Dezember' },
+  { value: '01', label: 'Januar' },
+  { value: '02', label: 'Februar' },
+  { value: '03', label: 'Maerz' },
+  { value: '04', label: 'April' },
+  { value: '05', label: 'Mai' },
+  { value: '06', label: 'Juni' },
+  { value: '07', label: 'Juli' },
+  { value: '08', label: 'August' },
+  { value: '09', label: 'September' },
+  { value: '10', label: 'Oktober' },
+  { value: '11', label: 'November' },
+  { value: '12', label: 'Dezember' },
 ]
 
 onMounted(async () => {
@@ -101,15 +108,24 @@ const filteredTransactions = computed(() => {
   })
 })
 
-const paidSum = computed(() => {
-  let income = 0, expenses = 0
+const paidMetrics = computed(() => {
+  let paidCount = 0
+  let income = 0
+  let expenses = 0
+
   for (const t of filteredTransactions.value) {
     const isPaid = t.payment_status == null || t.payment_status === 'paid'
     if (!isPaid) continue
-    if (t.type === 'income') income += t.amount
-    else if (t.type === 'expense') expenses += (t.amount * t.business_use_percent) / 100
+
+    paidCount += 1
+    if (t.type === 'income') {
+      income += t.amount
+    } else if (t.type === 'expense' || t.type === 'capital_expenditure') {
+      expenses += t.amount
+    }
   }
-  return { income, expenses }
+
+  return { paidCount, income, expenses }
 })
 
 const tableData = computed(() =>
@@ -121,13 +137,13 @@ const tableData = computed(() =>
 
 const hasSecondaryFilters = computed(
   () =>
-    filterType.value ||
-    filterCategory.value ||
-    filterAccount.value ||
-    filterProject.value ||
-    filterSearch.value ||
+    !!filterType.value ||
+    !!filterCategory.value ||
+    !!filterAccount.value ||
+    !!filterProject.value ||
+    !!filterSearch.value ||
     filterHasReceipt.value ||
-    filterMonth.value
+    !!filterMonth.value
 )
 
 const resetSecondaryFilters = () => {
@@ -138,15 +154,6 @@ const resetSecondaryFilters = () => {
   filterSearch.value = ''
   filterHasReceipt.value = false
   filterMonth.value = ''
-}
-
-const amountEffective = (t: Transaction) => t.amount * (t.business_use_percent / 100)
-
-const getMissingAmountTooltip = (t: Transaction) => {
-  if (t.business_use_percent < 100 && t.type === 'expense') {
-    return `Privatanteil: ${100 - t.business_use_percent}%, Effektiv fürs Geschäft: ${formatCurrency(amountEffective(t))}`
-  }
-  return ''
 }
 
 const sanitizeFilePart = (value: string) => {
@@ -169,9 +176,9 @@ const openEditDialog = (row: Record<string, unknown>) => {
 const handleSaveTransaction = async (params: any) => {
   if (params.action === 'delete' && params.id) {
     const shouldDelete = await dialog.confirm({
-      title: 'Buchung löschen',
-      message: 'Bist du sicher, dass du diese Buchung löschen möchtest?',
-      confirmText: 'Löschen',
+      title: 'Buchung loeschen',
+      message: 'Bist du sicher, dass du diese Buchung loeschen moechtest?',
+      confirmText: 'Loeschen',
       cancelText: 'Abbrechen',
       variant: 'danger',
     })
@@ -180,42 +187,25 @@ const handleSaveTransaction = async (params: any) => {
     await window.api.transactions.softDelete(params.id)
     removeLocal(params.id)
     isDialogOpen.value = false
-    showInfo('Buchung wurde gelöscht.')
+    showInfo('Buchung wurde geloescht.')
     return
   }
 
   const filePathToSave = params._filePathToSave as string | null | undefined
-  const fileNameToSave = params._fileNameToSave as string | undefined
   const fileBase64ToSave = params._fileBase64ToSave as string | undefined
   delete params._filePathToSave
   delete params._fileNameToSave
   delete params._fileBase64ToSave
 
   if (filePathToSave || fileBase64ToSave) {
-    const extSource = filePathToSave || fileNameToSave || 'receipt.bin'
-    const extPart = extSource.split('.').pop() || 'bin'
-    const ext = extPart.toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
     const safeDesc = sanitizeFilePart(params.description || 'Beleg')
     const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
     const seq = String(nextNumber).padStart(3, '0')
-    const formatStr = `REC-${activeYear.value}-${seq}_${safeDesc}.${ext}`
+    const formatStr = `REC-${activeYear.value}-${seq}_${safeDesc}.{ext}`
 
-    let relativePath: string
-
-    if (filePathToSave) {
-      relativePath = await window.api.transactions.saveReceipt(
-        filePathToSave,
-        activeYear.value,
-        formatStr
-      )
-    } else if (fileBase64ToSave) {
-      relativePath = await window.api.transactions.saveReceiptBuffer(
-        fileBase64ToSave,
-        activeYear.value,
-        formatStr
-      )
-    } else {
-      throw new Error('Beleg konnte nicht gespeichert werden.')
+    const relativePath = await window.api.transactions.pickAndSaveReceipt(activeYear.value, formatStr)
+    if (!relativePath) {
+      throw new Error('Belegauswahl abgebrochen.')
     }
 
     params.file_path = relativePath
@@ -236,78 +226,66 @@ const handleSaveTransaction = async (params: any) => {
   }
 }
 
-const openReceipt = async (relativePath: string) => {
-  try {
-    await window.api.transactions.openReceipt(relativePath)
-    showInfo(`Beleg geöffnet: ${relativePath}`)
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    showError(`Beleg konnte nicht geöffnet werden: ${message}`)
-  }
-}
-
 const selectedRow = ref<Record<string, unknown> | null>(null)
 const isPanelOpen = ref(false)
 
 const openDetail = (row: Record<string, unknown>) => {
   selectedRow.value = row
-  isPanelOpen.value = true
+  if (!isWideDetail.value) {
+    isPanelOpen.value = true
+  }
 }
 
-const handlePanelEdit = (row: Record<string, unknown>) => {
-  isPanelOpen.value = false
-  openEditDialog(row)
+watch([tableData, isWideDetail], ([rows, wide]) => {
+  if (rows.length === 0) {
+    selectedRow.value = null
+    isPanelOpen.value = false
+    return
+  }
+
+  const selectedId = selectedRow.value?.id as number | undefined
+  const stillExists = typeof selectedId === 'number' && rows.some((row) => row.id === selectedId)
+
+  if (!stillExists) {
+    selectedRow.value = rows[0]
+  }
+
+  if (wide) {
+    isPanelOpen.value = false
+  }
+}, { immediate: true })
+
+const handlePanelUpdated = (row: Record<string, unknown>) => {
+  upsertLocal(row as unknown as Transaction)
 }
 
-const paymentStatusOptions: InlineSelectOption[] = [
-  { value: 'paid',    label: 'Bezahlt',     variant: 'success' },
-  { value: 'to_pay',  label: 'Zu bezahlen', variant: 'warning' },
-  { value: 'overdue', label: 'Überfällig',  variant: 'danger'  },
-]
+const handleHeaderDelete = async () => {
+  if (!selectedRow.value) return
+  const id = selectedRow.value.id as number
+  if (!id) return
 
-async function updatePaymentStatus(id: number, val: string) {
-  const updated = await window.api.transactions.update(id, { payment_status: val as PaymentStatus })
-  upsertLocal(updated)
+  const shouldDelete = await dialog.confirm({
+    title: 'Buchung loeschen',
+    message: 'Bist du sicher, dass du diese Buchung loeschen moechtest?',
+    confirmText: 'Loeschen',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+
+  if (!shouldDelete) return
+
+  await window.api.transactions.softDelete(id)
+  removeLocal(id)
+  showInfo('Buchung wurde geloescht.')
 }
 
-const categoryOptions = computed(() => [
-  { value: '', label: '—', variant: 'neutral' as const },
-  ...categories.value.map((c) => ({ value: c.name, label: c.name, variant: 'info' as const })),
-])
-
-const projectOptions = computed(() => [
-  { value: '', label: '—', variant: 'neutral' as const },
-  ...projects.value.map((p) => ({ value: p.id, label: p.name, variant: 'neutral' as const })),
-])
-
-async function updateCategory(id: number, val: string) {
-  const updated = await window.api.transactions.update(id, { category_name: val || null })
-  upsertLocal(updated)
-}
-
-async function updateProject(id: number, val: string) {
-  const updated = await window.api.transactions.update(id, { project_id: val || null })
-  upsertLocal(updated)
-}
-
-const columns: Column[] = [
-  { key: 'description', label: 'Beschreibung' },
-  { key: 'date',        label: 'Datum' },
-  { key: 'type',        label: 'Typ' },
-  { key: 'category',    label: 'Kategorie' },
-  { key: 'account',     label: 'Konto' },
-  { key: 'status',      label: 'Status' },
-  { key: 'amount',      label: 'Betrag', align: 'right' },
-  { key: 'receipt',     label: 'Beleg', align: 'center' },
-]
+const columns: Column[] = [{ key: 'item', label: 'Buchung' }]
+const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsertLocal)
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-4">
-    <PageHeader
-      title="Alle Buchungen"
-      :subtitle="`${activeYear}`"
-    >
+  <div class="h-full w-full flex flex-col p-8 space-y-4">
+    <PageHeader title="Alle Buchungen" :subtitle="`${activeYear}`">
       <template #actions>
         <Button variant="primary" @click="openCreatePage">
           <PhPlus :size="16" aria-hidden="true" />
@@ -316,33 +294,14 @@ const columns: Column[] = [
       </template>
     </PageHeader>
 
-    <!-- Search + filters -->
-    <div class="space-y-4">
-      <!-- Search -->
-      <div class="relative">
-        <PhMagnifyingGlass
-          :size="15"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
-          aria-hidden="true"
-        />
-        <input
-          v-model="filterSearch"
-          type="text"
-          placeholder="Buchungen suchen — Beschreibung oder Notizen…"
-          class="h-9 w-full rounded-lg pl-9 pr-9 text-sm bg-bg-surface border border-border focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent placeholder:text-text-muted transition-colors text-text-primary"
-        />
-        <button
-          v-if="filterSearch"
-          @click="filterSearch = ''"
-          class="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors"
-          aria-label="Suche löschen"
-        >
-          <PhX :size="14" />
-        </button>
-      </div>
-
-      <!-- Compact secondary filters -->
-      <div class="flex items-center gap-2 flex-wrap">
+    <SearchFilterBar
+      v-model="filterSearch"
+      placeholder="Suche"
+      :has-active-filters="hasSecondaryFilters"
+      :default-collapsed="true"
+      @reset="resetSecondaryFilters"
+    >
+      <template #filters>
         <select
           v-model="filterType"
           class="filter-select"
@@ -405,166 +364,124 @@ const columns: Column[] = [
           <PhPaperclip :size="13" aria-hidden="true" />
           Mit Beleg
         </button>
+      </template>
+    </SearchFilterBar>
 
-        <button
-          v-if="hasSecondaryFilters"
-          @click="resetSecondaryFilters"
-          class="flex items-center gap-1 h-8 px-2.5 text-sm rounded-lg text-text-muted hover:text-text-primary transition-colors"
-          aria-label="Alle Filter zurücksetzen"
-        >
-          <PhX :size="13" aria-hidden="true" />
-          Zurücksetzen
-        </button>
-      </div>
-    </div>
+    <ResponsiveListDetail
+      :is-wide="isWideDetail"
+      :panel-open="isPanelOpen"
+      panel-title="Buchung"
+      desktop-title="Buchungsdetails"
+      :has-selection="!!selectedRow"
+      empty-text="Waehle eine Buchung aus, um die Details zu sehen."
+      @close-panel="isPanelOpen = false"
+    >
+      <template #desktop-head>
+        {{ (selectedRow?.description as string) || 'Buchungsdetails' }}
+      </template>
 
-    <!-- Table container -->
-    <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col">
-      <!-- Empty: no transactions at all -->
-      <EmptyState
-        v-if="!loading && transactions.length === 0"
-        :icon="PhReceipt"
-        title="Noch keine Buchungen"
-        :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
-      >
-        <Button variant="primary" @click="openCreatePage">
-          <PhPlus :size="16" aria-hidden="true" />
-          Erste Buchung erfassen
-        </Button>
-      </EmptyState>
+      <template #desktop-head-actions>
+        <IconButton
+          v-if="selectedRow"
+          :icon="PhTrash"
+          label="Loeschen"
+          variant="danger"
+          @click="handleHeaderDelete"
+        />
+      </template>
 
-      <!-- Empty: filters have no results -->
-      <EmptyState
-        v-else-if="!loading && filteredTransactions.length === 0"
-        :icon="PhMagnifyingGlass"
-        title="Keine Treffer"
-        description="Für die gewählten Filter gibt es keine Buchungen."
-      >
-        <Button variant="secondary" @click="resetSecondaryFilters()">
-          Alle Filter zurücksetzen
-        </Button>
-      </EmptyState>
+      <template #list>
+        <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0">
+          <EmptyState
+            v-if="!loading && transactions.length === 0"
+            :icon="PhReceipt"
+            title="Noch keine Buchungen"
+            :description="`Fuer ${activeYear} wurden noch keine Buchungen erfasst.`"
+          >
+            <Button variant="primary" @click="openCreatePage">
+              <PhPlus :size="16" aria-hidden="true" />
+              Erste Buchung erfassen
+            </Button>
+          </EmptyState>
 
-      <!-- Table -->
-      <div v-else class="overflow-auto flex-1 flex flex-col">
-        <DataTable
-          :columns="columns"
-          :data="tableData"
-          :loading="loading"
-          row-key="id"
-          empty-text="Keine Buchungen vorhanden."
-          @row-click="openDetail"
-        >
-          <template #cell-date="{ row }">
-            <span class="text-sm text-text-secondary tabular-nums whitespace-nowrap">
-              {{ row.date as string }}
-            </span>
-          </template>
+          <EmptyState
+            v-else-if="!loading && filteredTransactions.length === 0"
+            :icon="PhReceipt"
+            title="Keine Treffer"
+            description="Fuer die gewaehlten Filter gibt es keine Buchungen."
+          >
+            <Button variant="secondary" @click="resetSecondaryFilters">
+              Alle Filter zuruecksetzen
+            </Button>
+          </EmptyState>
 
-          <template #cell-type="{ row }">
-            <Badge :variant="transactionTypeColor[row.type as string]">
-              {{ formatTransactionType(row.type as string) }}
-            </Badge>
-          </template>
-
-          <template #cell-category="{ row }">
-            <div class="flex flex-col gap-1" @click.stop>
-              <InlineSelect
-                :model-value="(row.category_name as string) ?? ''"
-                :options="categoryOptions"
-                @update:model-value="(v) => updateCategory(row.id as number, v)"
-              />
-              <InlineSelect
-                :model-value="(row.project_id as string) ?? ''"
-                :options="projectOptions"
-                @update:model-value="(v) => updateProject(row.id as number, v)"
-              />
-            </div>
-          </template>
-
-          <template #cell-account="{ row }">
-            <div class="flex items-center gap-2">
-              <span class="text-sm text-text-primary">{{ (row.account_name as string) || '—' }}</span>
-              <Badge v-if="row.account_type === 'private'" variant="neutral">Privat</Badge>
-            </div>
-          </template>
-
-          <template #cell-description="{ row }">
-            <div class="flex flex-col">
-              <span
-                class="text-sm text-text-primary font-medium truncate max-w-[200px]"
-                :title="(row.description as string) || ''"
-              >
-                {{ (row.description as string) || '—' }}
-              </span>
-              <span
-                v-if="row.notes"
-                class="text-xs text-text-muted truncate max-w-[200px]"
-                :title="row.notes as string"
-              >
-                {{ row.notes as string }}
-              </span>
-            </div>
-          </template>
-
-          <template #cell-status="{ row }">
-            <InlineSelect
-              v-if="['expense','capital_expenditure'].includes(row.type as string)"
-              :model-value="(row.payment_status as string) ?? 'paid'"
-              :options="paymentStatusOptions"
-              @update:model-value="(v) => updatePaymentStatus(row.id as number, v)"
-            />
-            <span v-else class="text-text-muted">—</span>
-          </template>
-
-          <template #cell-amount="{ row }">
-            <div class="flex flex-col items-end">
-              <span class="text-sm font-medium tabular-nums text-text-primary">
-                {{ formatCurrency(row.amount as number) }}
-              </span>
-              <span
-                v-if="(row.business_use_percent as number) < 100 && row.type === 'expense'"
-                class="text-xs text-text-muted tabular-nums mt-0.5"
-                :title="getMissingAmountTooltip(row as unknown as Transaction)"
-              >
-                {{ row.business_use_percent as number }}% geschäftl.
-              </span>
-            </div>
-          </template>
-
-          <template #cell-receipt="{ row }">
-            <button
-              v-if="row.file_path"
-              class="p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              title="Beleg öffnen"
-              @click.stop="openReceipt(row.file_path as string)"
-              :aria-label="`Beleg öffnen: ${row.file_path as string}`"
+          <div v-else class="overflow-auto flex-1 flex flex-col">
+            <DataTable
+              :columns="columns"
+              :data="tableData"
+              :loading="loading"
+              row-key="id"
+              empty-text="Keine Buchungen vorhanden."
+              @row-click="openDetail"
             >
-              <PhPaperclip :size="16" aria-hidden="true" />
-            </button>
-            <span v-else class="text-text-muted">—</span>
-          </template>
-        </DataTable>
+              <template #cell-item="{ row }">
+                <BookingRowItem
+                  :row="row as Record<string, unknown>"
+                  :status-editable="true"
+                  :status-loading="isStatusSaving(row.id as number)"
+                  @status-change="updateRowStatus(row as Record<string, unknown>, $event)"
+                />
+              </template>
+            </DataTable>
 
-        <!-- Sum footer -->
-        <div
-          v-if="tableData.length > 0"
-          class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
-        >
-          <span class="text-text-muted text-xs">{{ filteredTransactions.length }} Buchungen (bezahlt)</span>
-          <span v-if="paidSum.income > 0" class="flex items-center gap-1.5 ml-auto">
-            <span class="text-text-muted text-xs">Einnahmen</span>
-            <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidSum.income) }}</span>
-          </span>
-          <span v-if="paidSum.expenses > 0" class="flex items-center gap-1.5" :class="paidSum.income === 0 ? 'ml-auto' : ''">
-            <span class="text-text-muted text-xs">Ausgaben</span>
-            <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidSum.expenses) }}</span>
-          </span>
+            <div
+              v-if="tableData.length > 0"
+              class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
+            >
+              <span class="text-text-muted text-xs">{{ paidMetrics.paidCount }} Buchungen (bezahlt)</span>
+              <span v-if="paidMetrics.income > 0" class="flex items-center gap-1.5 ml-auto">
+                <span class="text-text-muted text-xs">Einnahmen</span>
+                <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidMetrics.income) }}</span>
+              </span>
+              <span
+                v-if="paidMetrics.expenses > 0"
+                class="flex items-center gap-1.5"
+                :class="paidMetrics.income === 0 ? 'ml-auto' : ''"
+              >
+                <span class="text-text-muted text-xs">Ausgaben</span>
+                <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidMetrics.expenses) }}</span>
+              </span>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      </template>
 
-    <!-- Dialog -->
+      <template #desktop-detail>
+        <TransactionDetailPanel
+          v-if="selectedRow"
+          :transaction="selectedRow"
+          :categories="categories"
+          :projects="projects"
+          @edit="openEditDialog"
+          @deleted="removeLocal($event)"
+          @updated="handlePanelUpdated"
+        />
+      </template>
+
+      <template #mobile-detail>
+        <TransactionDetailPanel
+          v-if="selectedRow"
+          :transaction="selectedRow"
+          :categories="categories"
+          :projects="projects"
+          @close="isPanelOpen = false"
+          @edit="openEditDialog"
+          @deleted="removeLocal($event)"
+          @updated="handlePanelUpdated"
+        />
+      </template>
+    </ResponsiveListDetail>
+
     <TransactionDialog
       v-if="isDialogOpen"
       :transaction="editingTransaction"
@@ -575,84 +492,5 @@ const columns: Column[] = [
       @close="isDialogOpen = false"
       @save="handleSaveTransaction"
     />
-
-    <!-- Detail Panel -->
-    <SidePanel
-      :open="isPanelOpen"
-      title="Buchung"
-      @close="isPanelOpen = false"
-    >
-      <TransactionDetailPanel
-        v-if="selectedRow"
-        :transaction="selectedRow"
-        @close="isPanelOpen = false"
-        @edit="handlePanelEdit"
-        @deleted="removeLocal($event)"
-      />
-    </SidePanel>
   </div>
 </template>
-
-<style scoped>
-.filter-select {
-  height: 32px;
-  padding: 0 28px 0 10px;
-  font-size: 0.8125rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border);
-  background-color: var(--bg-surface);
-  color: var(--text-secondary);
-  cursor: pointer;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b6b6b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-  background-position: right 6px center;
-  background-repeat: no-repeat;
-  background-size: 14px;
-  transition: border-color 0.1s, color 0.1s, background-color 0.1s;
-  outline: none;
-}
-
-.filter-select:hover {
-  border-color: var(--border-strong, var(--border));
-  color: var(--text-primary);
-}
-
-.filter-select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.filter-select--active {
-  border-color: var(--accent);
-  background-color: var(--accent-bg);
-  color: var(--accent);
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%235271ff' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-}
-
-.filter-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 12px;
-  font-size: 0.8125rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border);
-  background-color: var(--bg-surface);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: border-color 0.1s, color 0.1s, background-color 0.1s;
-  white-space: nowrap;
-}
-
-.filter-toggle:hover {
-  border-color: var(--border-strong, var(--border));
-  color: var(--text-primary);
-}
-
-.filter-toggle--active {
-  border-color: var(--accent);
-  background-color: var(--accent-bg);
-  color: var(--accent);
-}
-</style>

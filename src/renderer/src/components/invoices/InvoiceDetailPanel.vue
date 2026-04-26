@@ -1,150 +1,207 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { PhFilePdf } from '@phosphor-icons/vue'
-import Badge from '../ui/Badge.vue'
-import Button from '../ui/button/Button.vue'
+import EntityDetailBase from '../ui/EntityDetailBase.vue'
+import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
+import InvoiceDetailAddon from './InvoiceDetailAddon.vue'
+import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
+import InvoiceStatusInlineSelect from './InvoiceStatusInlineSelect.vue'
 import { formatCurrency, formatDate, invoiceStatusLabel, invoiceStatusVariant } from '../../lib/formatters'
+import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
-import type { InvoiceItem } from '../../../../shared/types'
+import type { AccountType, Project } from '../../../../shared/types'
 
 const props = defineProps<{
   invoice: Record<string, unknown> | null
+  projects?: Project[]
+  paymentAccountName?: string | null
+  paymentAccountType?: AccountType | null
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
+  (e: 'deleted', id: number): void
+  (e: 'updated', row: Record<string, unknown>): void
 }>()
 
 const router = useRouter()
-const { showError } = useFeedback()
+const dialog = useDialog()
+const { showError, showSuccess } = useFeedback()
 
-const items = ref<InvoiceItem[]>([])
-const loadingItems = ref(false)
+const previewDataUrl = ref<string | null>(null)
+const previewLoading = ref(false)
+const generatedPdfPath = ref<string | null>(null)
+const projectSaving = ref(false)
 
-watch(() => props.invoice, async (inv) => {
-  if (!inv) { items.value = []; return }
-  loadingItems.value = true
+const title = computed(() => {
+  if (!props.invoice) return ''
+  const description = (props.invoice.description as string | null) || ''
+  if (description.trim()) return description
+  return (props.invoice.number as string) || `Invoice #${props.invoice.id as number}`
+})
+
+const hasInvoice = computed(() => !!props.invoice?.id)
+
+const isOverdue = computed(() => {
+  if (!props.invoice) return false
+  const dueDate = props.invoice.due_date as string | null
+  if (props.invoice.status !== 'sent' || !dueDate) return false
+  return new Date(dueDate) < new Date()
+})
+
+const statusKey = computed(() => {
+  if (!props.invoice) return 'draft'
+  return isOverdue.value ? 'overdue' : (props.invoice.status as string)
+})
+
+const projectOptions = computed<InlineSelectOption[]>(() => [
+  { value: '__none__', label: 'Kein Projekt', variant: 'neutral' },
+  ...(props.projects ?? []).map((entry) => ({ value: entry.id, label: entry.name, variant: 'neutral' as const })),
+])
+
+const selectedProject = computed(() => (props.invoice?.project_id as string | null) ?? '__none__')
+
+const canOpenPdf = computed(() => hasInvoice.value)
+
+async function openPdfAttachment() {
+  if (!props.invoice?.id) return
   try {
-    items.value = await window.api.invoiceItems.list(inv.id as number)
+    const invoiceId = props.invoice.id as number
+    const explicitPdfPath = props.invoice.pdf_path as string | null
+    if (explicitPdfPath) {
+      await window.api.invoices.openPdf(explicitPdfPath)
+      return
+    }
+
+    let relativePath = generatedPdfPath.value
+    if (!relativePath) {
+      const generated = await window.api.invoices.generatePdf(invoiceId)
+      relativePath = generated.pdf_path
+      generatedPdfPath.value = relativePath
+    }
+
+    await window.api.invoices.openPdf(relativePath)
   } catch {
-    items.value = []
-  } finally {
-    loadingItems.value = false
-  }
-}, { immediate: true })
-
-const isOverdue = (inv: Record<string, unknown>) => {
-  const dueDate = inv.due_date as string | null
-  return inv.status === 'sent' && dueDate && new Date(dueDate) < new Date()
-}
-
-function displayStatus(inv: Record<string, unknown>) {
-  if (isOverdue(inv)) return 'overdue'
-  return inv.status as string
-}
-
-async function openPdf() {
-  if (!props.invoice?.pdf_path) return
-  try {
-    await window.api.invoices.openPdf(props.invoice.pdf_path as string)
-  } catch {
-    showError('PDF konnte nicht geöffnet werden.')
+    showError('PDF could not be opened.')
   }
 }
 
 function openEdit() {
-  router.push(`/invoices/${props.invoice?.id as number}/edit`)
+  if (!props.invoice?.id) return
+  router.push(`/invoices/${props.invoice.id as number}/edit`)
   emit('close')
 }
+
+async function deleteInvoice() {
+  if (!props.invoice?.id) return
+
+  const shouldDelete = await dialog.confirm({
+    title: 'Delete invoice',
+    message: 'Do you really want to delete this invoice?',
+    confirmText: 'Delete',
+    cancelText: 'Cancel',
+    variant: 'danger',
+  })
+
+  if (!shouldDelete) return
+
+  try {
+    const invoiceId = props.invoice.id as number
+    await window.api.invoices.softDelete(invoiceId)
+    showSuccess('Invoice deleted.')
+    emit('deleted', invoiceId)
+    emit('close')
+  } catch {
+    showError('Delete failed.')
+  }
+}
+
+async function updateProject(value: string) {
+  if (!props.invoice?.id || projectSaving.value) return
+
+  projectSaving.value = true
+  try {
+    const updated = await window.api.invoices.update(props.invoice.id as number, {
+      project_id: value === '__none__' ? null : value,
+    })
+    emit('updated', updated as unknown as Record<string, unknown>)
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'Projekt konnte nicht gespeichert werden.')
+  } finally {
+    projectSaving.value = false
+  }
+}
+
+watch(
+  () => props.invoice?.id,
+  async (invoiceId) => {
+    previewDataUrl.value = null
+    generatedPdfPath.value = null
+
+    if (!invoiceId) return
+
+    previewLoading.value = true
+    try {
+      const preview = await window.api.invoices.getPdfPreview(invoiceId as number)
+      generatedPdfPath.value = preview.pdf_path
+      previewDataUrl.value = preview.dataUrl
+    } catch {
+      // Preview may not exist until first generation.
+    } finally {
+      previewLoading.value = false
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
-  <div v-if="invoice" class="p-6 space-y-6">
-
-    <!-- Header -->
-    <div>
-      <div class="flex items-center gap-3 mb-2">
-        <span class="ui-section-title text-text-primary">{{ invoice.number as string }}</span>
-        <Badge :variant="(invoiceStatusVariant[displayStatus(invoice)] ?? 'neutral') as any">
-          {{ invoiceStatusLabel[displayStatus(invoice)] ?? displayStatus(invoice) }}
-        </Badge>
+  <EntityDetailBase
+    v-if="invoice"
+    :title="title"
+    :amount-label="formatCurrency(invoice.total as number)"
+    :date-label="formatDate(invoice.date as string)"
+    :status-label="invoiceStatusLabel[statusKey] ?? statusKey"
+    :status-variant="invoiceStatusVariant[statusKey] ?? 'neutral'"
+    direction="in"
+    :category-tag="null"
+    :project-tag="(invoice._projectName as string | null)"
+    :account-type="null"
+    :attachment-disabled="!canOpenPdf"
+    @open-attachment="openPdfAttachment"
+    @edit="openEdit"
+    @delete="deleteInvoice"
+  >
+    <template #meta>
+      <div class="flex flex-wrap items-center gap-2">
+        <InvoiceStatusInlineSelect
+          :invoice="invoice"
+          :payment-account-name="paymentAccountName"
+          :payment-account-type="paymentAccountType"
+          align="end"
+          @updated="emit('updated', $event)"
+        />
+        <InlineSelect
+          :model-value="selectedProject"
+          :options="projectOptions"
+          align="end"
+          :disabled="projectSaving"
+          @update:model-value="updateProject"
+        />
       </div>
-      <div class="text-sm text-text-secondary">
-        {{ invoice._customerName as string ?? `Kunde #${invoice.customer_id}` }}
-        <span v-if="invoice._projectName" class="ml-2">
-          · <span class="text-text-muted">{{ invoice._projectName as string }}</span>
-        </span>
-      </div>
-    </div>
+    </template>
 
-    <!-- Dates -->
-    <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-      <div>
-        <div class="ui-label text-xs text-text-muted uppercase tracking-wide mb-1.5">Datum</div>
-        <div class="text-text-primary">{{ formatDate(invoice.date as string) }}</div>
-      </div>
-      <div v-if="invoice.due_date">
-        <div class="ui-label text-xs text-text-muted uppercase tracking-wide mb-1.5">Fällig am</div>
-        <div :class="isOverdue(invoice) ? 'text-danger font-medium' : 'text-text-primary'">
-          {{ formatDate(invoice.due_date as string) }}
-        </div>
-      </div>
-    </div>
+    <template #addon>
+      <InvoiceDetailAddon :invoice="invoice" />
+    </template>
 
-    <!-- Items -->
-    <div>
-      <div class="ui-label text-xs text-text-muted uppercase tracking-wide mb-3">Positionen</div>
-      <div v-if="loadingItems" class="space-y-2">
-        <div v-for="i in 3" :key="i" class="h-4 bg-bg-hover rounded animate-pulse" />
-      </div>
-      <table v-else class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-border-subtle">
-            <th class="text-left py-1.5 pr-3 text-xs font-medium text-text-muted font-normal">Beschreibung</th>
-            <th class="text-right py-1.5 px-3 text-xs font-medium text-text-muted font-normal whitespace-nowrap">Menge</th>
-            <th class="text-right py-1.5 pl-3 text-xs font-medium text-text-muted font-normal whitespace-nowrap">Preis</th>
-            <th class="text-right py-1.5 pl-3 text-xs font-medium text-text-muted font-normal whitespace-nowrap">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in items" :key="item.id" class="border-b border-border-subtle last:border-0">
-            <td class="py-2.5 pr-3 text-text-primary">{{ item.description }}</td>
-            <td class="py-2.5 px-3 text-right text-text-secondary tabular-nums whitespace-nowrap">
-              {{ item.quantity }}<span v-if="item.unit" class="ml-1 text-text-muted">{{ item.unit }}</span>
-            </td>
-            <td class="py-2.5 pl-3 text-right text-text-secondary tabular-nums whitespace-nowrap">
-              {{ formatCurrency(item.unit_price) }}
-            </td>
-            <td class="py-2.5 pl-3 text-right font-medium tabular-nums whitespace-nowrap">
-              {{ formatCurrency(item.quantity * item.unit_price) }}
-            </td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="3" class="pt-3 pr-3 text-sm font-semibold text-text-secondary text-right">Total</td>
-            <td class="pt-3 pl-3 text-right text-base font-bold text-text-primary tabular-nums whitespace-nowrap">
-              {{ formatCurrency(invoice.total as number) }}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-
-    <!-- Notes -->
-    <div v-if="invoice.notes" class="text-sm text-text-secondary leading-relaxed p-3.5 bg-bg-surface ui-card rounded-lg border border-border-subtle">
-      {{ invoice.notes as string }}
-    </div>
-
-    <!-- Footer actions -->
-    <div class="flex items-center gap-2 pt-2 border-t border-border-subtle">
-      <Button variant="secondary" class="flex-1" @click="openEdit">Bearbeiten</Button>
-      <Button v-if="invoice.pdf_path" variant="ghost" @click="openPdf">
-        <PhFilePdf :size="16" />
-        PDF
-      </Button>
-    </div>
-
-  </div>
+    <template #pdf>
+      <DetailPdfPreview
+        :loading="previewLoading"
+        :data-url="previewDataUrl"
+        :can-open="canOpenPdf"
+        @open="openPdfAttachment"
+      />
+    </template>
+  </EntityDetailBase>
 </template>

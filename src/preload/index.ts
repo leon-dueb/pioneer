@@ -67,10 +67,8 @@ const api = {
     softDelete: (id: number) => ipcRenderer.invoke('transactions:softDelete', id),
     getNextReceiptNumber: (year: number) =>
       ipcRenderer.invoke('transactions:getNextReceiptNumber', year),
-    saveReceipt: (originalPath: string, year: number, formatStr: string) =>
-      ipcRenderer.invoke('transactions:saveReceipt', originalPath, year, formatStr),
-    saveReceiptBuffer: (base64: string, year: number, formatStr: string) =>
-      ipcRenderer.invoke('transactions:saveReceiptBuffer', base64, year, formatStr),
+    pickAndSaveReceipt: (year: number, formatStr: string) =>
+      ipcRenderer.invoke('transactions:pickAndSaveReceipt', year, formatStr),
     openReceipt: (relativePath: string) =>
       ipcRenderer.invoke('transactions:openReceipt', relativePath),
     getReceiptPreview: (relativePath: string) =>
@@ -181,7 +179,7 @@ const api = {
     installUpdate: (): Promise<{ started: boolean; reason?: string }> =>
       ipcRenderer.invoke('updater:installUpdate'),
     onStateChanged: (callback: (state: AppUpdateState) => void): (() => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, state: AppUpdateState) => callback(state)
+      const listener = (_event: Electron.IpcRendererEvent, state: AppUpdateState): void => callback(state)
       ipcRenderer.on('updater:state', listener)
       return () => {
         ipcRenderer.removeListener('updater:state', listener)

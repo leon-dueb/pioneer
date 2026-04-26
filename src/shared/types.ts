@@ -13,7 +13,7 @@ export type AccountType = 'business' | 'private'
 
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'cancelled'
 
-export type PaymentStatus = 'paid' | 'to_pay' | 'overdue'
+export type PaymentStatus = 'paid' | 'open' | 'to_pay' | 'overdue'
 
 export type AssetStatus = 'active' | 'sold' | 'disposed'
 

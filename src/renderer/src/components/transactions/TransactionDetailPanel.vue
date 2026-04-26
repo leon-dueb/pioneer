@@ -1,231 +1,351 @@
 <script setup lang="ts">
-import { computed, ref, watch, onUnmounted } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import {
-  PhPaperclip,
-  PhArrowCircleUp,
-  PhArrowCircleDown,
-  PhArrowsLeftRight,
-} from '@phosphor-icons/vue'
+import EntityDetailBase from '../ui/EntityDetailBase.vue'
+import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
+import InvoiceDetailAddon from '../invoices/InvoiceDetailAddon.vue'
+import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
 import Badge from '../ui/Badge.vue'
-import Button from '../ui/button/Button.vue'
-import { formatCurrency, formatDate, transactionTypeLabel, transactionTypeColor } from '../../lib/formatters'
+import { formatCurrency, formatDate } from '../../lib/formatters'
+import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
+import type { Category, Invoice, PaymentStatus, Project, Transaction } from '../../../../shared/types'
 
 const props = defineProps<{
   transaction: Record<string, unknown>
-  // Which edit route prefix: 'expenses' or 'transactions'
   editRouteBase?: 'expenses' | 'transactions'
+  categories?: Category[]
+  projects?: Project[]
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'deleted', id: number): void
   (e: 'edit', row: Record<string, unknown>): void
+  (e: 'updated', row: Record<string, unknown>): void
 }>()
 
 const router = useRouter()
+const dialog = useDialog()
 const { showSuccess, showError } = useFeedback()
 
-const type = computed(() => props.transaction.type as string)
-const amount = computed(() => props.transaction.amount as number)
-const isIncome = computed(() => type.value === 'income')
-const isExpense = computed(() => ['expense', 'capital_expenditure'].includes(type.value))
-const businessUse = computed(() => props.transaction.business_use_percent as number)
-const effectiveAmount = computed(() => (amount.value * businessUse.value) / 100)
+const linkedInvoice = ref<Invoice | null>(null)
+const linkedInvoicePdfPath = ref<string | null>(null)
+const previewDataUrl = ref<string | null>(null)
+const previewLoading = ref(false)
+const pendingFields = ref<Record<string, boolean>>({})
+const localTransaction = ref<Transaction>(props.transaction as unknown as Transaction)
+const amountDraft = ref(String(Number(localTransaction.value.amount ?? 0)))
 
-const typeIcon = computed(() => {
-  if (isIncome.value) return PhArrowCircleUp
-  if (isExpense.value) return PhArrowCircleDown
-  if (type.value === 'capital_expenditure') return PhArrowCircleDown
-  return PhArrowsLeftRight
+const type = computed(() => localTransaction.value.type as string)
+const amount = computed(() => Number(localTransaction.value.amount ?? 0))
+const dateLabel = computed(() => formatDate(localTransaction.value.date as string))
+const hasAttachment = computed(() => !!localTransaction.value.file_path || !!localTransaction.value.invoice_id)
+const canInlineEdit = computed(() => true)
+
+const title = computed(() => {
+  const description = (localTransaction.value.description as string | null) || ''
+  if (description.trim()) return description
+  if (linkedInvoice.value?.description) return linkedInvoice.value.description
+  if (linkedInvoice.value?.number) return linkedInvoice.value.number
+  return 'Transaction'
 })
 
-const paymentStatusLabel: Record<string, string> = {
-  paid: 'Bezahlt', to_pay: 'Zu bezahlen', overdue: 'Überfällig',
+const direction = computed<'in' | 'out' | 'neutral'>(() => {
+  if (type.value === 'income') return 'in'
+  if (type.value === 'expense' || type.value === 'capital_expenditure') return 'out'
+  return 'neutral'
+})
+
+const statusKey = computed(() => {
+  const raw = localTransaction.value.payment_status as string | null
+  return raw || 'paid'
+})
+
+const statusLabel = computed(() => {
+  if (type.value === 'income') return 'Einnahme'
+  if (type.value === 'private_einlage' || type.value === 'private_entnahme') return 'Privat'
+  if (statusKey.value === 'to_pay') return 'Zu bezahlen'
+  if (statusKey.value === 'overdue') return 'Ueberfaellig'
+  if (statusKey.value === 'open') return 'Offen'
+  return 'Bezahlt'
+})
+
+const statusVariant = computed<'success' | 'warning' | 'danger' | 'neutral'>(() => {
+  if (type.value === 'income') return 'success'
+  if (type.value === 'private_einlage' || type.value === 'private_entnahme') return 'neutral'
+  if (statusKey.value === 'to_pay') return 'warning'
+  if (statusKey.value === 'overdue') return 'danger'
+  if (statusKey.value === 'open') return 'neutral'
+  return 'success'
+})
+
+const projectTag = computed(
+  () =>
+    ((localTransaction.value as Record<string, unknown>)._projectName as string | null) ||
+    (localTransaction.value.project_id as string | null) ||
+    null
+)
+
+const statusOptions = computed<InlineSelectOption[]>(() => [
+  { value: 'paid', label: 'Bezahlt', variant: 'success' },
+  { value: 'open', label: 'Offen', variant: 'neutral' },
+  { value: 'to_pay', label: 'Zu bezahlen', variant: 'warning' },
+  { value: 'overdue', label: 'Ueberfaellig', variant: 'danger' },
+])
+
+const categoryOptions = computed<InlineSelectOption[]>(() => [
+  { value: '__none__', label: 'Keine Kategorie', variant: 'neutral' },
+  ...(props.categories ?? []).map((entry) => ({ value: entry.name, label: entry.name, variant: 'neutral' as const })),
+])
+
+const projectOptions = computed<InlineSelectOption[]>(() => [
+  { value: '__none__', label: 'Kein Projekt', variant: 'neutral' },
+  ...(props.projects ?? []).map((entry) => ({ value: entry.id, label: entry.name, variant: 'neutral' as const })),
+])
+
+const selectedCategory = computed(() => localTransaction.value.category_name ?? '__none__')
+const selectedProject = computed(() => localTransaction.value.project_id ?? '__none__')
+
+function setPending(field: string, pending: boolean) {
+  pendingFields.value = {
+    ...pendingFields.value,
+    [field]: pending,
+  }
 }
-const paymentStatusVariant: Record<string, 'success' | 'warning' | 'danger'> = {
-  paid: 'success', to_pay: 'warning', overdue: 'danger',
+
+function isPending(field: string) {
+  return !!pendingFields.value[field]
 }
+
+async function patchTransaction(patch: Partial<Transaction>, field: string, successMessage?: string) {
+  const id = Number(localTransaction.value.id)
+  if (!id) return
+
+  setPending(field, true)
+  try {
+    const updated = await window.api.transactions.update(id, patch)
+    localTransaction.value = updated
+    amountDraft.value = String(Number(updated.amount ?? 0))
+    emit('updated', updated as unknown as Record<string, unknown>)
+    if (successMessage) showSuccess(successMessage)
+  } catch {
+    showError('Speichern fehlgeschlagen.')
+  } finally {
+    setPending(field, false)
+  }
+}
+
+async function saveAmount() {
+  const nextAmount = Number(amountDraft.value)
+  if (!Number.isFinite(nextAmount) || nextAmount <= 0) {
+    showError('Bitte einen gueltigen Betrag > 0 eingeben.')
+    return
+  }
+  if (Math.abs(nextAmount - Number(localTransaction.value.amount ?? 0)) < 0.0001) {
+    return
+  }
+  await patchTransaction({ amount: nextAmount }, 'amount', 'Betrag aktualisiert.')
+}
+
+async function updateStatus(value: string) {
+  await patchTransaction({ payment_status: value as PaymentStatus }, 'payment_status')
+}
+
+async function updateCategory(value: string) {
+  await patchTransaction({ category_name: value === '__none__' ? null : value }, 'category_name')
+}
+
+async function updateProject(value: string) {
+  await patchTransaction({ project_id: value === '__none__' ? null : value }, 'project_id')
+}
+
 function openEdit() {
   const base = props.editRouteBase ?? 'transactions'
   if (base === 'expenses') {
-    router.push(`/expenses/${props.transaction.id as number}/edit`)
+    router.push(`/expenses/${localTransaction.value.id as number}/edit`)
     emit('close')
-  } else {
-    emit('edit', props.transaction)
-    emit('close')
+    return
   }
+  emit('edit', localTransaction.value as unknown as Record<string, unknown>)
 }
 
-async function openReceipt() {
+async function openAttachment() {
   try {
-    await window.api.transactions.openReceipt(props.transaction.file_path as string)
-  } catch (e) {
-    showError('Beleg konnte nicht geöffnet werden.')
+    if (localTransaction.value.file_path) {
+      await window.api.transactions.openReceipt(localTransaction.value.file_path as string)
+      return
+    }
+
+    const invoiceId = localTransaction.value.invoice_id as number | null
+    if (!invoiceId) return
+
+    let relativePath = linkedInvoicePdfPath.value
+    if (!relativePath) {
+      const generated = await window.api.invoices.generatePdf(invoiceId)
+      relativePath = generated.pdf_path
+      linkedInvoicePdfPath.value = generated.pdf_path
+    }
+
+    await window.api.invoices.openPdf(relativePath)
+  } catch {
+    showError('Attachment could not be opened.')
   }
 }
 
-const previewDataUrl = ref<string | null>(null)
-const previewBlobUrl = ref<string | null>(null)
-const previewLoading = ref(false)
+async function deleteTransaction() {
+  const id = localTransaction.value.id as number
+  if (!id) return
+
+  const shouldDelete = await dialog.confirm({
+    title: 'Delete transaction',
+    message: 'Do you really want to delete this transaction?',
+    confirmText: 'Delete',
+    cancelText: 'Cancel',
+    variant: 'danger',
+  })
+
+  if (!shouldDelete) return
+
+  try {
+    await window.api.transactions.softDelete(id)
+    showSuccess('Transaction deleted.')
+    emit('deleted', id)
+    emit('close')
+  } catch {
+    showError('Delete failed.')
+  }
+}
 
 watch(
-  () => props.transaction.file_path,
-  async (filePath) => {
+  () => props.transaction,
+  (nextValue) => {
+    localTransaction.value = nextValue as unknown as Transaction
+    amountDraft.value = String(Number(localTransaction.value.amount ?? 0))
+  },
+  { immediate: true }
+)
+
+watch(
+  () => [props.transaction.file_path, props.transaction.invoice_id],
+  async ([filePath, invoiceId]) => {
+    linkedInvoice.value = null
+    linkedInvoicePdfPath.value = null
     previewDataUrl.value = null
-    if (!filePath) return
+
+    if (!filePath && !invoiceId) return
+
     previewLoading.value = true
     try {
-      const result = await window.api.transactions.getReceiptPreview(filePath as string)
-      previewDataUrl.value = result.dataUrl
+      if (filePath) {
+        const result = await window.api.transactions.getReceiptPreview(filePath as string)
+        previewDataUrl.value = result.dataUrl
+        return
+      }
+
+      const numericInvoiceId = Number(invoiceId)
+      if (!Number.isNaN(numericInvoiceId) && numericInvoiceId > 0) {
+        linkedInvoice.value = await window.api.invoices.get(numericInvoiceId)
+        try {
+          const pdfPreview = await window.api.invoices.getPdfPreview(numericInvoiceId)
+          linkedInvoicePdfPath.value = pdfPreview.pdf_path
+          previewDataUrl.value = pdfPreview.dataUrl
+        } catch {
+          // Missing PDF is okay; open action can generate one on demand.
+        }
+      }
     } catch {
-      // preview unavailable — silent
+      // Silent fallback to empty preview.
     } finally {
       previewLoading.value = false
     }
   },
   { immediate: true }
 )
-
-watch(previewDataUrl, (dataUrl) => {
-  if (previewBlobUrl.value) {
-    URL.revokeObjectURL(previewBlobUrl.value)
-    previewBlobUrl.value = null
-  }
-  if (dataUrl?.startsWith('data:application/pdf')) {
-    const bytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0))
-    previewBlobUrl.value = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-  }
-})
-
-onUnmounted(() => {
-  if (previewBlobUrl.value) URL.revokeObjectURL(previewBlobUrl.value)
-})
-
-let confirmingDelete = false
-async function deleteTransaction() {
-  if (!confirmingDelete) {
-    confirmingDelete = true
-    setTimeout(() => { confirmingDelete = false }, 3000)
-    showError('Nochmals klicken zum Bestätigen')
-    return
-  }
-  try {
-    const id = props.transaction.id as number
-    await window.api.transactions.softDelete(id)
-    showSuccess('Buchung gelöscht.')
-    emit('deleted', id)
-    emit('close')
-  } catch (e) {
-    showError('Fehler beim Löschen.')
-  }
-}
 </script>
 
 <template>
-  <div class="p-6 space-y-6">
-
-    <!-- Amount + Type header -->
-    <div class="flex items-start justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2 mb-1">
-          <component :is="typeIcon" :size="20" class="text-text-muted" />
-          <span class="text-3xl font-bold tabular-nums text-text-primary">
-            {{ formatCurrency(amount) }}
-          </span>
-        </div>
-        <div class="flex items-center gap-2 mt-2">
-          <Badge :variant="transactionTypeColor[type] ?? 'neutral'">
-            {{ transactionTypeLabel[type] ?? type }}
-          </Badge>
-          <span class="text-sm text-text-muted">{{ formatDate(transaction.date as string) }}</span>
-        </div>
+  <EntityDetailBase
+    :title="title"
+    :amount-label="formatCurrency(amount)"
+    :date-label="dateLabel"
+    :status-label="statusLabel"
+    :status-variant="statusVariant"
+    :direction="direction"
+    :category-tag="(localTransaction.category_name as string | null)"
+    :project-tag="projectTag"
+    :account-type="(localTransaction.account_type as 'business' | 'private' | null)"
+    :attachment-disabled="!hasAttachment"
+    @open-attachment="openAttachment"
+    @edit="openEdit"
+    @delete="deleteTransaction"
+  >
+    <template #amount>
+      <div class="flex items-center gap-2">
+        <input
+          v-if="canInlineEdit"
+          v-model="amountDraft"
+          type="number"
+          min="0.01"
+          step="0.01"
+          class="h-11 w-44 rounded-md border border-border-subtle bg-bg-elevated px-3 text-2xl font-bold tabular-nums text-text-primary"
+          :disabled="isPending('amount')"
+          @blur="saveAmount"
+          @keydown.enter.prevent="saveAmount"
+        >
+        <span v-else class="text-3xl font-bold tabular-nums text-text-primary leading-tight">{{ formatCurrency(amount) }}</span>
       </div>
-      <div v-if="transaction.payment_status && isExpense" class="shrink-0">
-        <Badge :variant="paymentStatusVariant[(transaction.payment_status as string)] ?? 'neutral'">
-          {{ paymentStatusLabel[transaction.payment_status as string] ?? '—' }}
+    </template>
+
+    <template #meta>
+      <div class="flex flex-wrap items-center gap-2">
+        <InlineSelect
+          v-if="canInlineEdit"
+          :model-value="statusKey"
+          :options="statusOptions"
+          align="end"
+          :disabled="isPending('payment_status')"
+          @update:model-value="updateStatus"
+        />
+        <Badge v-else :variant="statusVariant">{{ statusLabel }}</Badge>
+
+        <InlineSelect
+          v-if="canInlineEdit"
+          :model-value="selectedCategory"
+          :options="categoryOptions"
+          align="end"
+          :disabled="isPending('category_name')"
+          @update:model-value="updateCategory"
+        />
+        <Badge v-else-if="localTransaction.category_name" variant="neutral">{{ localTransaction.category_name }}</Badge>
+
+        <InlineSelect
+          v-if="canInlineEdit"
+          :model-value="selectedProject"
+          :options="projectOptions"
+          align="end"
+          :disabled="isPending('project_id')"
+          @update:model-value="updateProject"
+        />
+        <Badge v-else-if="projectTag" variant="neutral">{{ projectTag }}</Badge>
+
+        <Badge v-if="localTransaction.account_type" variant="neutral">
+          {{ localTransaction.account_type === 'private' ? 'Privat bezahlt' : 'Geschaeftlich bezahlt' }}
         </Badge>
       </div>
-    </div>
+    </template>
 
-    <!-- Description + Notes -->
-    <div v-if="transaction.description || transaction.notes" class="space-y-1">
-      <p v-if="transaction.description" class="text-sm font-medium text-text-primary">
-        {{ transaction.description as string }}
-      </p>
-      <p v-if="transaction.notes" class="text-sm text-text-secondary leading-relaxed">
-        {{ transaction.notes as string }}
-      </p>
-    </div>
+    <template #addon>
+      <InvoiceDetailAddon v-if="linkedInvoice" :invoice="linkedInvoice as unknown as Record<string, unknown>" />
+    </template>
 
-    <!-- Details grid -->
-    <div class="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-      <div v-if="transaction.category_name">
-        <div class="text-xs font-medium text-text-muted uppercase tracking-wide mb-1">Kategorie</div>
-        <div class="text-text-primary">{{ transaction.category_name as string }}</div>
-      </div>
-      <div v-if="transaction.account_name">
-        <div class="text-xs font-medium text-text-muted uppercase tracking-wide mb-1">Konto</div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-text-primary">{{ transaction.account_name as string }}</span>
-          <Badge v-if="transaction.account_type === 'private'" variant="neutral" class="text-xs">Privat</Badge>
-        </div>
-      </div>
-      <div v-if="transaction._projectName || transaction.project_id">
-        <div class="text-xs font-medium text-text-muted uppercase tracking-wide mb-1">Projekt</div>
-        <div class="text-text-primary">{{ (transaction._projectName as string) || (transaction.project_id as string) }}</div>
-      </div>
-      <div v-if="businessUse < 100">
-        <div class="text-xs font-medium text-text-muted uppercase tracking-wide mb-1">Geschäftsanteil</div>
-        <div class="text-text-primary">
-          {{ businessUse }}% — effektiv {{ formatCurrency(effectiveAmount) }}
-        </div>
-      </div>
-    </div>
-
-    <!-- Receipt -->
-    <div v-if="transaction.file_path" class="flex items-center gap-3 p-3 bg-bg-surface rounded-lg border border-border-subtle">
-      <PhPaperclip :size="16" class="text-text-muted shrink-0" />
-      <span class="text-sm text-text-secondary flex-1 truncate">
-        {{ (transaction.file_path as string).split('/').pop() }}
-      </span>
-      <button
-        type="button"
-        class="text-xs font-medium text-accent hover:text-accent-hover transition-colors shrink-0"
-        @click="openReceipt"
-      >
-        Öffnen
-      </button>
-    </div>
-
-    <!-- Receipt preview -->
-    <div v-if="previewLoading" class="flex items-center justify-center h-24 rounded-lg border border-border-subtle bg-bg-surface">
-      <span class="text-sm text-text-muted animate-pulse">Lade Vorschau…</span>
-    </div>
-    <div v-else-if="previewDataUrl" class="rounded-lg overflow-hidden border border-border-subtle">
-      <img
-        v-if="!previewDataUrl.startsWith('data:application/pdf')"
-        :src="previewDataUrl"
-        class="w-full object-contain bg-white"
-        style="aspect-ratio: 210/297"
-        alt="Beleg-Vorschau"
+    <template #pdf>
+      <DetailPdfPreview
+        :loading="previewLoading"
+        :data-url="previewDataUrl"
+        :can-open="hasAttachment"
+        @open="openAttachment"
       />
-      <iframe
-        v-else-if="previewBlobUrl"
-        :src="previewBlobUrl"
-        class="w-full border-0"
-        style="aspect-ratio: 210/297"
-      />
-    </div>
-
-    <!-- Footer actions -->
-    <div class="flex items-center gap-2 pt-2 border-t border-border-subtle">
-      <Button variant="secondary" class="flex-1" @click="openEdit">Bearbeiten</Button>
-      <Button variant="ghost" class="text-danger hover:bg-danger-bg" @click="deleteTransaction">
-        Löschen
-      </Button>
-    </div>
-
-  </div>
+    </template>
+  </EntityDetailBase>
 </template>

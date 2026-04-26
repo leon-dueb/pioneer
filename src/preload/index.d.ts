@@ -88,8 +88,7 @@ declare global {
         update: (id: number, data: Partial<Transaction>) => Promise<Transaction>
         softDelete: (id: number) => Promise<void>
         getNextReceiptNumber: (year: number) => Promise<number>
-        saveReceipt: (originalPath: string, year: number, formatStr: string) => Promise<string>
-        saveReceiptBuffer: (base64: string, year: number, formatStr: string) => Promise<string>
+        pickAndSaveReceipt: (year: number, formatStr: string) => Promise<string | null>
         openReceipt: (relativePath: string) => Promise<void>
         getReceiptPreview: (relativePath: string) => Promise<{ dataUrl: string; mimeType: string }>
       }
