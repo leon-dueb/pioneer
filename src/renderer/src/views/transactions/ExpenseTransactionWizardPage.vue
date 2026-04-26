@@ -200,21 +200,12 @@ const sanitizeFilePart = (value: string) => {
 const persistReceiptIfNeeded = async (): Promise<string | null> => {
   if (!selectedFile.value) return null
 
-  const extSource = ((selectedFile.value as any).path as string | undefined) || selectedFile.value.name
-  const extPart = extSource.split('.').pop() || 'bin'
-  const ext = extPart.toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
   const safeDesc = sanitizeFilePart(form.value.description || 'Beleg')
   const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
   const seq = String(nextNumber).padStart(3, '0')
-  const formatStr = `REC-${activeYear.value}-${seq}_${safeDesc}.${ext}`
+  const formatStr = `REC-${activeYear.value}-${seq}_${safeDesc}.{ext}`
 
-  const pathFromElectron = (selectedFile.value as any).path as string | undefined
-  if (pathFromElectron) {
-    return await window.api.transactions.saveReceipt(pathFromElectron, activeYear.value, formatStr)
-  }
-
-  const base64 = await fileToBase64(selectedFile.value)
-  return await window.api.transactions.saveReceiptBuffer(base64, activeYear.value, formatStr)
+  return await window.api.transactions.pickAndSaveReceipt(activeYear.value, formatStr)
 }
 
 const goNext = () => {
@@ -444,6 +435,7 @@ onBeforeRouteLeave(async () => {
         <label class="space-y-1.5 block">
           <span class="text-sm text-text-secondary">Zahlungsstatus</span>
           <select v-model="form.payment_status" class="w-full h-10 rounded-lg border border-border-subtle bg-bg px-3 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-accent">
+            <option value="open">Offen</option>
             <option value="to_pay">Zu bezahlen</option>
             <option value="overdue">Überfällig</option>
             <option value="paid">Bezahlt</option>

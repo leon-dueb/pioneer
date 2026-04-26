@@ -313,21 +313,12 @@ const loadExpense = async () => {
 const persistReceiptIfNeeded = async (): Promise<string | null> => {
   if (!selectedFile.value) return form.value.file_path
 
-  const extSource = ((selectedFile.value as any).path as string | undefined) || selectedFile.value.name
-  const extPart = extSource.split('.').pop() || 'bin'
-  const ext = extPart.toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
   const safeDesc = sanitizeFilePart(form.value.description || 'Beleg')
   const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
   const seq = String(nextNumber).padStart(3, '0')
-  const formatStr = `REC-${activeYear.value}-${seq}_${safeDesc}.${ext}`
+  const formatStr = `REC-${activeYear.value}-${seq}_${safeDesc}.{ext}`
 
-  const pathFromElectron = (selectedFile.value as any).path as string | undefined
-  if (pathFromElectron) {
-    return await window.api.transactions.saveReceipt(pathFromElectron, activeYear.value, formatStr)
-  }
-
-  const base64 = await fileToBase64(selectedFile.value)
-  return await window.api.transactions.saveReceiptBuffer(base64, activeYear.value, formatStr)
+  return await window.api.transactions.pickAndSaveReceipt(activeYear.value, formatStr)
 }
 
 const saveExpense = async () => {

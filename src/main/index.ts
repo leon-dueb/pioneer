@@ -303,9 +303,9 @@ async function bootstrap(): Promise<void> {
 
 // ─── App Lifecycle ───────────────────────────────────────────────
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // Lazy-load electron-toolkit after app is ready to avoid early access to electron.app
-  const { electronApp, optimizer } = require('@electron-toolkit/utils')
+  const { electronApp, optimizer } = await import('@electron-toolkit/utils')
 
   if (process.platform === 'win32') {
     electronApp.setAppUserModelId('com.pioneer')

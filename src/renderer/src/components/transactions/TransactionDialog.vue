@@ -456,12 +456,13 @@ const save = async () => {
           <InputField label="Status">
             <div class="flex rounded-lg border border-border overflow-hidden h-9">
               <button
-                v-for="opt in [{ value: 'to_pay', label: 'Zu bezahlen' }, { value: 'paid', label: 'Bezahlt' }, { value: 'overdue', label: 'Überfällig' }]"
+                v-for="opt in [{ value: 'open', label: 'Offen' }, { value: 'to_pay', label: 'Zu bezahlen' }, { value: 'paid', label: 'Bezahlt' }, { value: 'overdue', label: 'Überfällig' }]"
                 :key="opt.value"
                 type="button"
                 class="flex-1 text-sm font-medium transition-colors"
                 :class="form.payment_status === opt.value
                   ? opt.value === 'paid' ? 'bg-success text-white'
+                    : opt.value === 'open' ? 'bg-bg-active text-text-primary'
                     : opt.value === 'to_pay' ? 'bg-warning text-white'
                     : 'bg-danger text-white'
                   : 'bg-bg-surface text-text-secondary hover:text-text-primary'"
