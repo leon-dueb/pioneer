@@ -74,7 +74,7 @@ const accountIcon = computed<Component | null>(() => {
           :variant="props.editActive ? 'primary' : 'default'"
           @click="emit('edit')"
         />
-        <IconButton :icon="PhTrash" label="Delete" variant="danger" @click="emit('delete')" />
+        <IconButton :icon="PhTrash" label="Löschen" variant="danger" @click="emit('delete')" />
       </div>
     </div>
 

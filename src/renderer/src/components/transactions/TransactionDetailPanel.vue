@@ -48,7 +48,7 @@ const title = computed(() => {
   if (description.trim()) return description
   if (linkedInvoice.value?.description) return linkedInvoice.value.description
   if (linkedInvoice.value?.number) return linkedInvoice.value.number
-  return 'Transaction'
+  return 'Buchung'
 })
 
 const direction = computed<'in' | 'out' | 'neutral'>(() => {
@@ -189,7 +189,7 @@ async function openAttachment() {
 
     await window.api.invoices.openPdf(relativePath)
   } catch {
-    showError('Attachment could not be opened.')
+    showError('Anhang konnte nicht geöffnet werden.')
   }
 }
 
@@ -198,10 +198,10 @@ async function deleteTransaction() {
   if (!id) return
 
   const shouldDelete = await dialog.confirm({
-    title: 'Delete transaction',
-    message: 'Do you really want to delete this transaction?',
-    confirmText: 'Delete',
-    cancelText: 'Cancel',
+    title: 'Buchung löschen',
+    message: 'Möchtest du diese Buchung wirklich löschen?',
+    confirmText: 'Löschen',
+    cancelText: 'Abbrechen',
     variant: 'danger',
   })
 
@@ -209,11 +209,12 @@ async function deleteTransaction() {
 
   try {
     await window.api.transactions.softDelete(id)
-    showSuccess('Transaction deleted.')
+    showSuccess('Buchung gelöscht.')
     emit('deleted', id)
     emit('close')
-  } catch {
-    showError('Delete failed.')
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Löschen fehlgeschlagen.'
+    showError(`Löschen fehlgeschlagen: ${message}`)
   }
 }
 

@@ -370,9 +370,14 @@ const deleteInvoice = async () => {
   })
   if (!shouldDelete) return
 
-  await window.api.invoices.softDelete(invoice.id)
-  showSuccess('Rechnung gelöscht.')
-  await router.push('/invoices')
+  try {
+    await window.api.invoices.softDelete(invoice.id)
+    showSuccess('Rechnung gelöscht.')
+    await router.push('/invoices')
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Löschen fehlgeschlagen.'
+    showError(`Löschen fehlgeschlagen: ${message}`)
+  }
 }
 
 const onCustomerCreated = (newCustomer: Customer) => {
