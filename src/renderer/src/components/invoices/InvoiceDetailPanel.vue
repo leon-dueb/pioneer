@@ -37,7 +37,7 @@ const title = computed(() => {
   if (!props.invoice) return ''
   const description = (props.invoice.description as string | null) || ''
   if (description.trim()) return description
-  return (props.invoice.number as string) || `Invoice #${props.invoice.id as number}`
+  return (props.invoice.number as string) || `Rechnung #${props.invoice.id as number}`
 })
 
 const hasInvoice = computed(() => !!props.invoice?.id)
@@ -82,7 +82,7 @@ async function openPdfAttachment() {
 
     await window.api.invoices.openPdf(relativePath)
   } catch {
-    showError('PDF could not be opened.')
+    showError('PDF konnte nicht geöffnet werden.')
   }
 }
 
@@ -94,12 +94,18 @@ function openEdit() {
 
 async function deleteInvoice() {
   if (!props.invoice?.id) return
+  const invoice = props.invoice
+
+  if (invoice.status !== 'draft' && invoice.status !== 'cancelled') {
+    showError('Nur Entwurf- oder stornierte Rechnungen können gelöscht werden. Bitte storniere die Rechnung zuerst.')
+    return
+  }
 
   const shouldDelete = await dialog.confirm({
-    title: 'Delete invoice',
-    message: 'Do you really want to delete this invoice?',
-    confirmText: 'Delete',
-    cancelText: 'Cancel',
+    title: 'Rechnung löschen',
+    message: `Möchtest du die Rechnung ${invoice.number || ''} wirklich löschen?`,
+    confirmText: 'Löschen',
+    cancelText: 'Abbrechen',
     variant: 'danger',
   })
 
@@ -108,11 +114,12 @@ async function deleteInvoice() {
   try {
     const invoiceId = props.invoice.id as number
     await window.api.invoices.softDelete(invoiceId)
-    showSuccess('Invoice deleted.')
+    showSuccess('Rechnung gelöscht.')
     emit('deleted', invoiceId)
     emit('close')
-  } catch {
-    showError('Delete failed.')
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Löschen fehlgeschlagen.'
+    showError(`Löschen fehlgeschlagen: ${message}`)
   }
 }
 

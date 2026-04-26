@@ -487,6 +487,7 @@ export function registerInvoiceHandlers(): void {
     }
 
     db.transaction(() => {
+      db.prepare('UPDATE time_entries SET billed_invoice_id = NULL WHERE billed_invoice_id = ?').run(id)
       db.prepare('UPDATE invoice_items SET deleted_at = CURRENT_TIMESTAMP WHERE invoice_id = ?').run(id)
       db.prepare('UPDATE invoices SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?').run(id)
     })()

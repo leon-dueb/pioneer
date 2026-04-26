@@ -108,6 +108,14 @@ export function registerInvoiceItemHandlers(): void {
     const db = getDB()
     const existing = getInvoiceItemOrThrow(id)
 
+    const invoice = db
+      .prepare('SELECT status FROM invoices WHERE id = ?')
+      .get(existing.invoice_id) as { status: string } | undefined
+
+    if (invoice?.status === 'paid') {
+      throw new Error('Items cannot be deleted from paid invoices')
+    }
+
     const deleteTx = db.transaction(() => {
       db.prepare(
         `
