@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Loader2 } from 'lucide-vue-next'
+import { PhCircleNotch } from '@phosphor-icons/vue'
 
 const props = defineProps<{
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'default' | 'destructive' | 'outline' | 'link'
@@ -39,7 +39,7 @@ const sizeClasses = computed(() => {
     case 'lg':      return 'h-12 px-6 text-base rounded-lg'
     case 'md':
     case 'default':
-    default:        return 'h-11 px-5 text-sm rounded-md'
+    default:        return 'h-10 px-5 text-sm rounded-md'
   }
 })
 </script>
@@ -59,7 +59,7 @@ const sizeClasses = computed(() => {
     ]"
     v-bind="$attrs"
   >
-    <Loader2 v-if="loading" class="w-4 h-4 animate-spin" aria-hidden="true" />
+    <PhCircleNotch v-if="loading" class="w-4 h-4 animate-spin" aria-hidden="true" />
     <slot v-if="!loading" />
     <span v-if="loading" class="sr-only">Wird geladen…</span>
   </button>

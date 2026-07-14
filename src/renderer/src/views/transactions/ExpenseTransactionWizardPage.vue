@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import type { Category, PaymentStatus, Project, Settings, Transaction } from '../../../../shared/types'
 import { activeYear } from '../../composables/useAppState'
+import { pendingDropFile } from '../../composables/usePendingFile'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
+import { formatCurrency } from '../../lib/formatters'
 import Button from '../../components/ui/button/Button.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import WizardProgressStepper from '../../components/ui/WizardProgressStepper.vue'
@@ -28,6 +30,15 @@ const projects = ref<Project[]>([])
 
 const selectedFile = ref<File | null>(null)
 const filePreviewUrl = ref<string | null>(null)
+const existingReceiptPreview = ref<{ dataUrl: string; mimeType: string } | null>(null)
+const replacingReceipt = ref(false)
+const initialSnapshot = ref('')
+
+const transactionId = computed(() => {
+  const raw = route.params.id
+  return raw ? Number(raw) : null
+})
+const isEditMode = computed(() => transactionId.value !== null)
 
 const isOCRScanning = ref(false)
 const ocrError = ref<string | null>(null)
@@ -60,6 +71,7 @@ const form = ref({
   business_use_percent: 100,
   is_deductible: 1,
   ocr_raw: null as string | null,
+  file_path: null as string | null,
 })
 
 const steps = [
@@ -74,6 +86,8 @@ const source = computed<SourceType>(() => {
   if (querySource === 'invoices') return 'invoices'
   if (querySource === 'expenses') return 'expenses'
   if (querySource === 'dashboard') return 'dashboard'
+  if (isEditMode.value) return 'expenses'
+  if (route.path.startsWith('/expenses')) return 'expenses'
   return 'transactions'
 })
 
@@ -96,13 +110,9 @@ const canContinue = computed(() => {
 })
 
 const hasUnsavedChanges = computed(() => {
-  return (
-    stepIndex.value > 0 ||
-    !!selectedFile.value ||
-    form.value.description.trim().length > 0 ||
-    Number(form.value.amount) > 0 ||
-    form.value.notes.trim().length > 0
-  )
+  if (!initialSnapshot.value) return false
+  if (selectedFile.value) return true
+  return JSON.stringify(form.value) !== initialSnapshot.value
 })
 
 const confidenceLabel = (value: number | null) => {
@@ -198,14 +208,21 @@ const sanitizeFilePart = (value: string) => {
 }
 
 const persistReceiptIfNeeded = async (): Promise<string | null> => {
-  if (!selectedFile.value) return null
+  if (!selectedFile.value) return form.value.file_path
 
   const safeDesc = sanitizeFilePart(form.value.description || 'Beleg')
   const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
   const seq = String(nextNumber).padStart(3, '0')
-  const formatStr = `REC-${activeYear.value}-${seq}_${safeDesc}.{ext}`
+  const baseName = `REC-${activeYear.value}-${seq}_${safeDesc}`
+  const ext = (selectedFile.value.name.split('.').pop() || 'bin').toLowerCase()
 
-  return await window.api.transactions.pickAndSaveReceipt(activeYear.value, formatStr)
+  // The file was already dropped into the DropZone in step 1 — persist its
+  // actual content via IPC instead of forcing a redundant native file picker.
+  const base64 = await fileToBase64(selectedFile.value)
+  return await window.api.transactions.saveReceiptBuffer(activeYear.value, baseName, {
+    base64,
+    ext,
+  })
 }
 
 const goNext = () => {
@@ -252,8 +269,13 @@ const save = async () => {
       payment_status: form.value.payment_status,
     }
 
-    await window.api.transactions.create(payload)
-    showSuccess('Ausgabenbuchung gespeichert.')
+    if (isEditMode.value && transactionId.value) {
+      await window.api.transactions.update(transactionId.value, payload)
+      showSuccess('Ausgabenbuchung aktualisiert.')
+    } else {
+      await window.api.transactions.create(payload)
+      showSuccess('Ausgabenbuchung gespeichert.')
+    }
     await router.push(backTarget.value)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
@@ -292,24 +314,85 @@ onBeforeUnmount(() => {
 })
 
 const loadDependencies = async () => {
-  loading.value = true
-  try {
-    const settings = await window.api.settings.get()
-    accounts.value = settings.accounts
-    categories.value = await window.api.settings.getActiveCategories()
-    projects.value = await window.api.settings.getActiveProjects()
+  const settings = await window.api.settings.get()
+  accounts.value = settings.accounts
+  categories.value = await window.api.settings.getActiveCategories()
+  projects.value = await window.api.settings.getActiveProjects()
 
-    const defaultAccount = accounts.value.find((item) => item.is_default) || accounts.value[0]
-    if (defaultAccount) {
-      form.value.account_name = defaultAccount.name
-      form.value.account_type = defaultAccount.type
-    }
-  } finally {
-    loading.value = false
+  const defaultAccount = accounts.value.find((item) => item.is_default) || accounts.value[0]
+  if (defaultAccount) {
+    form.value.account_name = defaultAccount.name
+    form.value.account_type = defaultAccount.type
   }
 }
 
-loadDependencies()
+const loadExistingReceiptPreview = async (relativePath: string) => {
+  try {
+    const preview = await window.api.transactions.getReceiptPreview(relativePath)
+    // The IPC handler returns { error } instead of throwing when the file is
+    // missing on disk — guard against that shape rather than only catching.
+    existingReceiptPreview.value = preview?.dataUrl ? preview : null
+  } catch {
+    existingReceiptPreview.value = null
+  }
+}
+
+const loadTransactionForEdit = async () => {
+  if (!transactionId.value) return
+  const transaction = await window.api.transactions.get(transactionId.value)
+
+  if (!transaction || transaction.type !== 'expense') {
+    showError('Ausgabenbuchung wurde nicht gefunden.')
+    await router.push('/expenses')
+    return
+  }
+
+  form.value = {
+    date: transaction.date,
+    amount: transaction.amount,
+    description: transaction.description || '',
+    category_name: transaction.category_name || '',
+    project_id: transaction.project_id || '',
+    account_name: transaction.account_name || '',
+    account_type: transaction.account_type || 'business',
+    notes: transaction.notes || '',
+    payment_status: transaction.payment_status || 'to_pay',
+    business_use_percent: transaction.business_use_percent,
+    is_deductible: transaction.is_deductible,
+    ocr_raw: transaction.ocr_raw,
+    file_path: transaction.file_path,
+  }
+
+  if (transaction.file_path) {
+    await loadExistingReceiptPreview(transaction.file_path)
+  }
+}
+
+onMounted(async () => {
+  loading.value = true
+  try {
+    await loadDependencies()
+
+    if (isEditMode.value) {
+      await loadTransactionForEdit()
+      maxReachable.value = steps.length - 1
+    } else if (pendingDropFile.value) {
+      selectedFile.value = pendingDropFile.value
+      pendingDropFile.value = null
+    }
+
+    // Wait for the account_name/category_name watchers (which derive
+    // account_type/is_deductible) to settle before snapshotting, otherwise
+    // the dirty-check would immediately see the form as "changed".
+    await nextTick()
+    initialSnapshot.value = JSON.stringify(form.value)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    showError(`Ausgabenbuchung konnte nicht geladen werden: ${message}`)
+  } finally {
+    loading.value = false
+  }
+})
 
 onBeforeRouteLeave(async () => {
   if (!hasUnsavedChanges.value || saving.value) return true
@@ -326,7 +409,7 @@ onBeforeRouteLeave(async () => {
 <template>
   <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6 overflow-y-auto">
     <PageHeader
-      title="Ausgabenbuchung"
+      :title="isEditMode ? 'Ausgabenbuchung bearbeiten' : 'Ausgabenbuchung'"
       subtitle="Beleg-gestützter 4-Schritte-Ablauf mit OCR, Zuordnung und finaler Prüfung."
     >
       <template #actions>
@@ -351,7 +434,33 @@ onBeforeRouteLeave(async () => {
       <section v-if="stepIndex === 0" class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-4">
         <h2 class="text-lg font-semibold text-text-primary">Schritt 1: Beleg & OCR</h2>
 
-        <DropZone v-model="selectedFile" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" />
+        <div
+          v-if="isEditMode && form.file_path && !selectedFile && !replacingReceipt"
+          class="rounded-lg border border-border-subtle bg-bg p-3 space-y-3"
+        >
+          <p class="text-sm text-text-secondary">
+            Aktueller Beleg: <span class="font-medium text-text-primary">{{ form.file_path.split('/').pop() }}</span>
+          </p>
+          <div v-if="existingReceiptPreview">
+            <iframe
+              v-if="existingReceiptPreview.mimeType === 'application/pdf'"
+              :src="existingReceiptPreview.dataUrl"
+              class="w-full rounded-lg border border-border-subtle bg-white"
+              style="aspect-ratio: 210/297"
+              title="Beleg Vorschau"
+            />
+            <img
+              v-else
+              :src="existingReceiptPreview.dataUrl"
+              alt="Beleg Vorschau"
+              class="w-full object-contain rounded-lg border border-border-subtle bg-white"
+              style="aspect-ratio: 210/297"
+            >
+          </div>
+          <Button variant="secondary" @click="replacingReceipt = true">Beleg ersetzen</Button>
+        </div>
+
+        <DropZone v-else v-model="selectedFile" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" />
 
         <div class="flex items-center gap-2">
           <Button variant="secondary" :disabled="!selectedFile || isOCRScanning" @click="runOCR">
@@ -458,7 +567,7 @@ onBeforeRouteLeave(async () => {
           </div>
           <div class="rounded-lg border border-border-subtle bg-bg p-3">
             <dt class="text-text-muted">Betrag</dt>
-            <dd class="mt-1 font-medium text-text-primary">CHF {{ Number(form.amount || 0).toFixed(2) }}</dd>
+            <dd class="mt-1 font-medium text-text-primary">{{ formatCurrency(Number(form.amount || 0)) }}</dd>
           </div>
           <div class="rounded-lg border border-border-subtle bg-bg p-3">
             <dt class="text-text-muted">Kategorie</dt>
@@ -490,6 +599,23 @@ onBeforeRouteLeave(async () => {
           <img
             v-else
             :src="filePreviewUrl"
+            alt="Beleg Vorschau"
+            class="w-full object-contain rounded-lg border border-border-subtle bg-white"
+            style="aspect-ratio: 210/297"
+          >
+        </div>
+        <div v-else-if="existingReceiptPreview" class="rounded-lg border border-border-subtle bg-bg p-3">
+          <p class="text-xs uppercase tracking-wide text-text-muted mb-2">Beleg Vorschau (bestehend)</p>
+          <iframe
+            v-if="existingReceiptPreview.mimeType === 'application/pdf'"
+            :src="existingReceiptPreview.dataUrl"
+            class="w-full rounded-lg border border-border-subtle bg-white"
+            style="aspect-ratio: 210/297"
+            title="Beleg Vorschau"
+          />
+          <img
+            v-else
+            :src="existingReceiptPreview.dataUrl"
             alt="Beleg Vorschau"
             class="w-full object-contain rounded-lg border border-border-subtle bg-white"
             style="aspect-ratio: 210/297"

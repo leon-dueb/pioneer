@@ -6,9 +6,15 @@ type UseThemeApi = {
   init: () => void
 }
 
-export function useTheme(): UseThemeApi {
-  const isDark = ref(localStorage.getItem('pioneer-theme') === 'dark')
+// Module-level reactive state — shared across all callers
+const storedTheme = localStorage.getItem('pioneer-theme')
+const isDark = ref(
+  storedTheme !== null
+    ? storedTheme === 'dark'
+    : window.matchMedia('(prefers-color-scheme: dark)').matches
+)
 
+export function useTheme(): UseThemeApi {
   function toggle(): void {
     isDark.value = !isDark.value
     localStorage.setItem('pioneer-theme', isDark.value ? 'dark' : 'light')

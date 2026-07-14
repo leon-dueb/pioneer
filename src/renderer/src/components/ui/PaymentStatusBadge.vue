@@ -13,7 +13,7 @@ const label = computed(() => {
 
   const status = props.paymentStatus || 'paid'
   if (status === 'to_pay') return 'Zu bezahlen'
-  if (status === 'overdue') return 'Ueberfaellig'
+  if (status === 'overdue') return 'Überfällig'
   if (status === 'open') return 'Offen'
   return 'Bezahlt'
 })

@@ -175,9 +175,14 @@ const removeGeminiKey = async () => {
 const saveCompanyInfo = async () => {
   if (!settings.value) return
   isSaving.value = true
-  await window.api.settings.setCompany(structuredClone(toRaw(settings.value.company)))
-  isSaving.value = false
-  showSuccess('Firmendaten gespeichert.')
+  try {
+    await window.api.settings.setCompany(structuredClone(toRaw(settings.value.company)))
+    showSuccess('Firmendaten gespeichert.')
+  } catch (error) {
+    showError(`Speichern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
+  } finally {
+    isSaving.value = false
+  }
 }
 
 const handleYearChange = async (year: string) => {

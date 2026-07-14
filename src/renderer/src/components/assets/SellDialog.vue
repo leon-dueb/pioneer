@@ -49,7 +49,13 @@ const handleSell = async () => {
   if (!dateSold.value) errors.value.date_sold = 'Verkaufsdatum erforderlich'
 
   const price = Number(salePrice.value)
-  if (!salePrice.value || isNaN(price) || price < 0)
+  if (
+    salePrice.value === null ||
+    salePrice.value === undefined ||
+    salePrice.value === '' ||
+    isNaN(price) ||
+    price < 0
+  )
     errors.value.sale_price = 'Verkaufspreis erforderlich (≥ 0)'
 
   if (Object.keys(errors.value).length > 0) return

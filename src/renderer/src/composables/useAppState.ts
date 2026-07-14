@@ -96,7 +96,7 @@ export async function runYearChangeoverCheck(): Promise<void> {
 
       const parsed = parseCurrencyInput(input)
       if (parsed === null) {
-        showError('Bitte eine gueltige Zahl eingeben (z.B. 12500.50).')
+        showError('Bitte eine gültige Zahl eingeben (z.B. 12500.50).')
         continue
       }
 

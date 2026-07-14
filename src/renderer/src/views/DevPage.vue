@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Receipt, Plus, Trash2, Save } from 'lucide-vue-next'
+import { PhReceipt as Receipt, PhPlus as Plus, PhTrash as Trash2, PhFloppyDisk as Save } from '@phosphor-icons/vue'
 
 // Components — updated existing
 import Button     from '../components/ui/button/Button.vue'

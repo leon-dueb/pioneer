@@ -9,6 +9,7 @@ import InputField from '../ui/InputField.vue'
 import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
 import DropZone from '../ui/DropZone.vue'
+import { PAYMENT_STATUS_OPTIONS } from '../../lib/formatters'
 
 const TYPE_META = [
   {
@@ -456,7 +457,7 @@ const save = async () => {
           <InputField label="Status">
             <div class="flex rounded-lg border border-border overflow-hidden h-9">
               <button
-                v-for="opt in [{ value: 'open', label: 'Offen' }, { value: 'to_pay', label: 'Zu bezahlen' }, { value: 'paid', label: 'Bezahlt' }, { value: 'overdue', label: 'Überfällig' }]"
+                v-for="opt in PAYMENT_STATUS_OPTIONS"
                 :key="opt.value"
                 type="button"
                 class="flex-1 text-sm font-medium transition-colors"

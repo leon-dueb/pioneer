@@ -10,19 +10,21 @@ import type {
 } from '../../../shared/types'
 import { useInvoiceTemplates } from '../composables/useInvoiceTemplates'
 import { useFeedback } from '../composables/useFeedback'
+import { useDialog } from '../composables/useDialog'
+import { formatCurrency } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
 import Modal from '../components/ui/Modal.vue'
 import PageHeader from '../components/PageHeader.vue'
 
 const { templates, loading, load } = useInvoiceTemplates()
 const { showError, showSuccess, showInfo } = useFeedback()
+const dialog = useDialog()
 
 const projects = ref<Project[]>([])
 const customers = ref<Customer[]>([])
 const selectedFile = ref<string | null>(null)
 const isModalOpen = ref(false)
 const editingFileName = ref<string | null>(null)
-const deletingFileName = ref<string | null>(null)
 
 const form = ref<InvoiceTemplateCreateInput>({
   name: '',
@@ -164,16 +166,22 @@ const saveTemplate = async (): Promise<void> => {
   }
 }
 
-const deleteTemplate = async (): Promise<void> => {
-  if (!deletingFileName.value) return
+const deleteTemplate = async (fileName: string): Promise<void> => {
+  const confirmed = await dialog.confirm({
+    title: 'Vorlage löschen',
+    message: 'Soll die Vorlage wirklich gelöscht werden?',
+    confirmText: 'Löschen',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!confirmed) return
 
   try {
-    await window.api.invoiceTemplates.delete(deletingFileName.value)
-    if (selectedFile.value === deletingFileName.value) {
+    await window.api.invoiceTemplates.delete(fileName)
+    if (selectedFile.value === fileName) {
       selectedFile.value = null
     }
     showInfo('Vorlage gelöscht.')
-    deletingFileName.value = null
     await load()
   } catch (error) {
     showError(error instanceof Error ? error.message : String(error))
@@ -181,8 +189,12 @@ const deleteTemplate = async (): Promise<void> => {
 }
 
 onMounted(async () => {
-  projects.value = await window.api.settings.getProjects()
-  customers.value = await window.api.customers.list()
+  try {
+    projects.value = await window.api.settings.getProjects()
+    customers.value = await window.api.customers.list()
+  } catch (error) {
+    showError(`Stammdaten konnten nicht geladen werden: ${error instanceof Error ? error.message : String(error)}`)
+  }
 })
 
 watch(
@@ -262,7 +274,7 @@ watch(
                 <PhPencilSimple :size="14" class="mr-1" />
                 Bearbeiten
               </Button>
-              <Button variant="ghost" size="sm" class="text-danger" @click="deletingFileName = selectedTemplate.fileName">
+              <Button variant="ghost" size="sm" class="text-danger" @click="deleteTemplate(selectedTemplate.fileName)">
                 <PhTrash :size="14" class="mr-1" />
                 Löschen
               </Button>
@@ -301,7 +313,7 @@ watch(
                     <td class="td">{{ line.description }}</td>
                     <td class="td text-right tabular-nums">{{ line.quantity }}</td>
                     <td class="td">{{ line.unit || '—' }}</td>
-                    <td class="td text-right tabular-nums">{{ line.unit_price }}</td>
+                    <td class="td text-right tabular-nums">{{ formatCurrency(line.unit_price) }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -407,16 +419,6 @@ watch(
       <template #footer>
         <Button variant="ghost" @click="isModalOpen = false">Abbrechen</Button>
         <Button variant="primary" @click="saveTemplate">Speichern</Button>
-      </template>
-    </Modal>
-
-    <Modal :open="!!deletingFileName" title="Vorlage löschen" size="sm" @close="deletingFileName = null">
-      <template #body>
-        <p class="text-sm text-text-secondary">Soll die Vorlage wirklich gelöscht werden?</p>
-      </template>
-      <template #footer>
-        <Button variant="ghost" @click="deletingFileName = null">Abbrechen</Button>
-        <Button variant="danger" @click="deleteTemplate">Löschen</Button>
       </template>
     </Modal>
   </div>

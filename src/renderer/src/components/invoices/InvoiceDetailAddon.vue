@@ -33,12 +33,12 @@ const hasMoreItems = computed(() => items.value.length > 4)
 
 const customerLabel = computed(() => {
   if (!props.invoice) return null
-  return (props.invoice._customerName as string | undefined) || `Customer #${props.invoice.customer_id as number}`
+  return (props.invoice._customerName as string | undefined) || `Kunde #${props.invoice.customer_id as number}`
 })
 
 const invoiceIdLabel = computed(() => {
   if (!props.invoice) return null
-  return `Invoice #${props.invoice.id as number}`
+  return `Rechnung #${props.invoice.id as number}`
 })
 </script>
 
@@ -46,7 +46,7 @@ const invoiceIdLabel = computed(() => {
   <section v-if="invoice" class="space-y-3">
     <div class="grid grid-cols-2 gap-2 text-xs text-text-secondary">
       <div class="rounded-md border border-border-subtle bg-bg-surface px-2.5 py-2">
-        <span class="text-text-muted">Customer</span>
+        <span class="text-text-muted">Kunde</span>
         <div class="font-medium text-text-primary truncate mt-0.5">{{ customerLabel }}</div>
       </div>
       <div class="rounded-md border border-border-subtle bg-bg-surface px-2.5 py-2">
@@ -54,7 +54,7 @@ const invoiceIdLabel = computed(() => {
         <div class="font-medium text-text-primary mt-0.5">{{ invoiceIdLabel }}</div>
       </div>
       <div class="rounded-md border border-border-subtle bg-bg-surface px-2.5 py-2">
-        <span class="text-text-muted">Due date</span>
+        <span class="text-text-muted">Fällig am</span>
         <div class="font-medium text-text-primary mt-0.5">{{ formatDate(invoice.due_date as string | null) }}</div>
       </div>
       <div class="rounded-md border border-border-subtle bg-bg-surface px-2.5 py-2">
@@ -64,7 +64,7 @@ const invoiceIdLabel = computed(() => {
     </div>
 
     <div>
-      <div class="text-xs font-semibold text-text-muted uppercase tracking-wide mb-2">Line items</div>
+      <div class="text-xs font-semibold text-text-muted uppercase tracking-wide mb-2">Positionen</div>
       <div v-if="loadingItems" class="space-y-1.5">
         <div v-for="i in 3" :key="i" class="h-6 rounded bg-bg-hover animate-pulse" />
       </div>
@@ -84,9 +84,9 @@ const invoiceIdLabel = computed(() => {
             {{ formatCurrency(item.quantity * item.unit_price) }}
           </div>
         </div>
-        <div v-if="hasMoreItems" class="text-xs text-text-muted">+{{ items.length - 4 }} more items</div>
+        <div v-if="hasMoreItems" class="text-xs text-text-muted">+{{ items.length - 4 }} weitere Positionen</div>
       </div>
-      <div v-else class="text-sm text-text-muted">No line items.</div>
+      <div v-else class="text-sm text-text-muted">Keine Positionen.</div>
     </div>
 
     <div v-if="invoice.notes" class="rounded-md border border-border-subtle bg-bg-surface p-3 text-sm text-text-secondary leading-relaxed">

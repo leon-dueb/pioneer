@@ -48,9 +48,16 @@ export const transactionTypeColor: Record<string, BadgeVariant> = {
   private_entnahme: 'neutral'
 }
 
+export const PAYMENT_STATUS_OPTIONS: { value: string; label: string; variant: BadgeVariant }[] = [
+  { value: 'open', label: 'Offen', variant: 'neutral' },
+  { value: 'to_pay', label: 'Zu bezahlen', variant: 'warning' },
+  { value: 'overdue', label: 'Überfällig', variant: 'danger' },
+  { value: 'paid', label: 'Bezahlt', variant: 'success' }
+]
+
 export const invoiceStatusLabel: Record<string, string> = {
   draft: 'Entwurf',
-  sent: 'Versendet',
+  sent: 'Offen',
   overdue: 'Überfällig',
   paid: 'Bezahlt',
   cancelled: 'Storniert'

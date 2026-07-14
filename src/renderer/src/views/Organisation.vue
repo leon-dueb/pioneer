@@ -9,9 +9,12 @@ import Modal from '../components/ui/Modal.vue'
 import PageHeader from '../components/PageHeader.vue'
 import Tabs from '../components/ui/Tabs.vue'
 import { useFeedback } from '../composables/useFeedback'
+import { useDialog } from '../composables/useDialog'
+import { formatCurrency } from '../lib/formatters'
 import type { Category, Project } from '../../../shared/types'
 
 const { showError, showSuccess } = useFeedback()
+const dialog = useDialog()
 
 // ── Tab state ───────────────────────────────────────────────────────────────
 const activeTab = ref<'categories' | 'projects'>('categories')
@@ -74,6 +77,16 @@ const saveCategory = async () => {
 }
 
 const archiveCategory = async (index: number) => {
+  const confirmed = await dialog.confirm({
+    title: 'Kategorie archivieren?',
+    message:
+      'Die Kategorie wird archiviert und steht für neue Einträge nicht mehr zur Verfügung. Bestehende Buchungen bleiben erhalten.',
+    confirmText: 'Archivieren',
+    cancelText: 'Abbrechen',
+    variant: 'default',
+  })
+  if (!confirmed) return
+
   const activeCats = activeCategories.value
   const cat = activeCats[index]
   if (cat) {
@@ -98,8 +111,6 @@ const showNewProjectModal = ref(false)
 const editingProjectId = ref<string | null>(null)
 const projectForm = ref({ name: '', hourly_rate: 0 })
 const savingProject = ref(false)
-const projectToArchive = ref<string | null>(null)
-const showArchiveConfirm = ref(false)
 
 const activeProjects = computed(() => projects.value.filter((p) => !p.is_archived))
 const archivedCount = computed(() => projects.value.filter((p) => p.is_archived).length)
@@ -153,19 +164,21 @@ const saveProject = async () => {
   }
 }
 
-const confirmArchiveProject = (id: string) => {
-  projectToArchive.value = id
-  showArchiveConfirm.value = true
-}
+const confirmArchiveProject = async (id: string) => {
+  const confirmed = await dialog.confirm({
+    title: 'Projekt archivieren?',
+    message:
+      'Das Projekt wird archiviert und steht für neue Einträge nicht mehr zur Verfügung. Bestehende Buchungen bleiben erhalten.',
+    confirmText: 'Archivieren',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!confirmed) return
 
-const archiveProject = async () => {
-  if (!projectToArchive.value) return
   try {
-    const proj = projects.value.find((p) => p.id === projectToArchive.value)
+    const proj = projects.value.find((p) => p.id === id)
     if (proj) proj.is_archived = true
     await saveProjects()
-    showArchiveConfirm.value = false
-    projectToArchive.value = null
     showSuccess('Projekt archiviert.')
   } catch {
     showError('Fehler beim Archivieren.')
@@ -173,7 +186,11 @@ const archiveProject = async () => {
 }
 
 onMounted(async () => {
-  await Promise.all([loadCategories(), loadProjects()])
+  try {
+    await Promise.all([loadCategories(), loadProjects()])
+  } catch (error) {
+    showError(`Stammdaten konnten nicht geladen werden: ${error instanceof Error ? error.message : String(error)}`)
+  }
 })
 </script>
 
@@ -280,7 +297,7 @@ onMounted(async () => {
               class="border-b border-border-subtle last:border-0 hover:bg-bg-hover transition-colors"
             >
               <td class="px-4 py-3 font-medium text-text-primary">{{ project.name }}</td>
-              <td class="px-4 py-3 text-right text-text-secondary tabular-nums">{{ Number(project.hourly_rate || 0).toFixed(2) }}</td>
+              <td class="px-4 py-3 text-right text-text-secondary tabular-nums">{{ formatCurrency(project.hourly_rate || 0) }}</td>
               <td class="px-4 py-3 text-right">
                 <div class="inline-flex items-center gap-1">
                   <IconButton :icon="PhPencil" label="Projekt bearbeiten" @click="openEditProject(project)" />
@@ -358,24 +375,6 @@ onMounted(async () => {
         >
           {{ editingProjectId ? 'Speichern' : 'Erstellen' }}
         </Button>
-      </template>
-    </Modal>
-
-    <!-- Archive project confirm -->
-    <Modal
-      :open="showArchiveConfirm"
-      title="Projekt archivieren?"
-      size="sm"
-      @close="showArchiveConfirm = false"
-    >
-      <template #body>
-        <p class="text-sm text-text-secondary leading-relaxed">
-          Das Projekt wird archiviert und steht für neue Einträge nicht mehr zur Verfügung. Bestehende Buchungen bleiben erhalten.
-        </p>
-      </template>
-      <template #footer>
-        <Button variant="ghost" @click="showArchiveConfirm = false">Abbrechen</Button>
-        <Button variant="danger" @click="archiveProject">Archivieren</Button>
       </template>
     </Modal>
   </div>

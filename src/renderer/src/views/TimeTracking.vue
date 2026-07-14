@@ -16,6 +16,7 @@ import { activeYear } from '../composables/useAppState'
 import { useDialog } from '../composables/useDialog'
 import { useFeedback } from '../composables/useFeedback'
 import { useTimeTracking } from '../composables/useTimeTracking'
+import { formatDate } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
@@ -25,7 +26,7 @@ import type { Column } from '../components/ui/DataTable.vue'
 const router = useRouter()
 const dialog = useDialog()
 const { showError, showInfo, showSuccess } = useFeedback()
-const { entries, loading, load } = useTimeTracking(activeYear)
+const { entries, loading, error: loadError, load } = useTimeTracking(activeYear)
 
 const projects = ref<Project[]>([])
 const selectedIds = ref<number[]>([])
@@ -179,7 +180,11 @@ const tableData = computed(() =>
 )
 
 onMounted(async () => {
-  projects.value = await window.api.settings.getActiveProjects()
+  try {
+    projects.value = await window.api.settings.getActiveProjects()
+  } catch (error) {
+    showError(`Stammdaten konnten nicht geladen werden: ${error instanceof Error ? error.message : String(error)}`)
+  }
 })
 </script>
 
@@ -270,8 +275,16 @@ onMounted(async () => {
     </div>
 
     <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0">
+      <div v-if="loadError" class="flex-1 flex flex-col items-center justify-center gap-3 py-16 px-6 text-center">
+        <div class="max-w-md w-full rounded-lg border border-danger/40 bg-danger-bg p-5 text-left">
+          <h2 class="text-sm font-semibold text-danger mb-1">Zeiteinträge konnten nicht geladen werden</h2>
+          <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
+          <Button variant="secondary" size="sm" @click="load">Erneut laden</Button>
+        </div>
+      </div>
+
       <EmptyState
-        v-if="!loading && entries.length === 0"
+        v-else-if="!loading && entries.length === 0"
         :icon="PhClockCounterClockwise"
         title="Keine Zeiteinträge vorhanden"
         :description="`Für ${activeYear} wurden noch keine Zeiteinträge erfasst.`"
@@ -307,7 +320,7 @@ onMounted(async () => {
                 :disabled="(row.billed_invoice_id as number | null) != null"
                 @change="toggleSelected(row.id as number)"
               />
-              <span class="text-sm text-text-secondary tabular-nums">{{ row.date as string }}</span>
+              <span class="text-sm text-text-secondary tabular-nums">{{ formatDate(row.date as string) }}</span>
             </div>
           </template>
 

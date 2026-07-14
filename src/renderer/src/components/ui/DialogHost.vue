@@ -83,7 +83,7 @@ function onClose() {
       <Button variant="ghost" @click="onCancel">
         {{ cancelText }}
       </Button>
-      <Button :variant="isDanger ? 'danger' : 'primary'" @click="onConfirm">
+      <Button :variant="isDanger ? 'danger' : 'primary'" data-autofocus @click="onConfirm">
         {{ confirmText }}
       </Button>
     </template>

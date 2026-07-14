@@ -60,6 +60,7 @@ const api = {
     list: (year: number) => ipcRenderer.invoke('transactions:list', year),
     listPaged: (query: YearListQuery): Promise<YearListResult<Transaction>> =>
       ipcRenderer.invoke('transactions:listPaged', query),
+    get: (id: number) => ipcRenderer.invoke('transactions:get', id),
     create: (data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>) =>
       ipcRenderer.invoke('transactions:create', data),
     update: (id: number, data: Partial<Transaction>) =>
@@ -67,8 +68,10 @@ const api = {
     softDelete: (id: number) => ipcRenderer.invoke('transactions:softDelete', id),
     getNextReceiptNumber: (year: number) =>
       ipcRenderer.invoke('transactions:getNextReceiptNumber', year),
-    pickAndSaveReceipt: (year: number, formatStr: string) =>
-      ipcRenderer.invoke('transactions:pickAndSaveReceipt', year, formatStr),
+    pickAndSaveReceipt: (year: number, baseName: string) =>
+      ipcRenderer.invoke('transactions:pickAndSaveReceipt', year, baseName),
+    saveReceiptBuffer: (year: number, baseName: string, payload: { base64: string; ext: string }) =>
+      ipcRenderer.invoke('transactions:saveReceiptBuffer', year, baseName, payload),
     openReceipt: (relativePath: string) =>
       ipcRenderer.invoke('transactions:openReceipt', relativePath),
     getReceiptPreview: (relativePath: string) =>

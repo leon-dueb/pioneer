@@ -7,8 +7,8 @@ import {
 } from '@phosphor-icons/vue'
 import Badge from '../ui/Badge.vue'
 import PaymentStatusBadge from '../ui/PaymentStatusBadge.vue'
-import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
-import { formatCurrency, formatDate } from '../../lib/formatters'
+import InlineSelect from '../ui/InlineSelect.vue'
+import { formatCurrency, formatDate, PAYMENT_STATUS_OPTIONS } from '../../lib/formatters'
 
 const props = defineProps<{
   row: Record<string, unknown>
@@ -20,12 +20,7 @@ const emit = defineEmits<{
   (e: 'status-change', value: string): void
 }>()
 
-const statusOptions: InlineSelectOption[] = [
-  { value: 'paid', label: 'Bezahlt', variant: 'success' },
-  { value: 'open', label: 'Offen', variant: 'neutral' },
-  { value: 'to_pay', label: 'Zu bezahlen', variant: 'warning' },
-  { value: 'overdue', label: 'Ueberfaellig', variant: 'danger' },
-]
+const statusOptions = PAYMENT_STATUS_OPTIONS
 
 const canEditStatus = () => {
   const type = (props.row.type as string) || ''

@@ -7,15 +7,14 @@ import InvoiceDetailAddon from './InvoiceDetailAddon.vue'
 import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
 import InvoiceStatusInlineSelect from './InvoiceStatusInlineSelect.vue'
 import { formatCurrency, formatDate, invoiceStatusLabel, invoiceStatusVariant } from '../../lib/formatters'
+import { getEffectiveInvoiceStatus } from '../../lib/invoice-status'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
-import type { AccountType, Project } from '../../../../shared/types'
+import type { Project } from '../../../../shared/types'
 
 const props = defineProps<{
   invoice: Record<string, unknown> | null
   projects?: Project[]
-  paymentAccountName?: string | null
-  paymentAccountType?: AccountType | null
 }>()
 
 const emit = defineEmits<{
@@ -42,16 +41,12 @@ const title = computed(() => {
 
 const hasInvoice = computed(() => !!props.invoice?.id)
 
-const isOverdue = computed(() => {
-  if (!props.invoice) return false
-  const dueDate = props.invoice.due_date as string | null
-  if (props.invoice.status !== 'sent' || !dueDate) return false
-  return new Date(dueDate) < new Date()
-})
-
 const statusKey = computed(() => {
   if (!props.invoice) return 'draft'
-  return isOverdue.value ? 'overdue' : (props.invoice.status as string)
+  return getEffectiveInvoiceStatus({
+    status: props.invoice.status as string,
+    due_date: props.invoice.due_date as string | null,
+  })
 })
 
 const projectOptions = computed<InlineSelectOption[]>(() => [
@@ -88,6 +83,10 @@ async function openPdfAttachment() {
 
 function openEdit() {
   if (!props.invoice?.id) return
+  if (props.invoice.status === 'paid') {
+    showError('Bezahlte Rechnungen sind schreibgeschützt. Zahlung zuerst rückgängig machen, um zu bearbeiten.')
+    return
+  }
   router.push(`/invoices/${props.invoice.id as number}/edit`)
   emit('close')
 }
@@ -183,8 +182,6 @@ watch(
       <div class="flex flex-wrap items-center gap-2">
         <InvoiceStatusInlineSelect
           :invoice="invoice"
-          :payment-account-name="paymentAccountName"
-          :payment-account-type="paymentAccountType"
           align="end"
           @updated="emit('updated', $event)"
         />

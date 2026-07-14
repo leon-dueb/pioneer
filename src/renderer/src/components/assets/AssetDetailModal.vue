@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Edit, Trash2, DollarSign } from 'lucide-vue-next'
+import { PhPencilSimple, PhTrash, PhCurrencyCircleDollar } from '@phosphor-icons/vue'
 import { activeYear } from '../../composables/useAppState'
 import type { Asset } from '../../../../shared/types'
 import { formatCurrency, formatDate } from '../../lib/formatters'
@@ -201,21 +201,21 @@ const statusLabel = (status: string) => {
         variant="secondary"
         @click="asset && emit('sell', asset)"
       >
-        <DollarSign class="w-4 h-4" aria-hidden="true" />
+        <PhCurrencyCircleDollar class="w-4 h-4" aria-hidden="true" />
         Verkaufen
       </Button>
       <Button
         variant="secondary"
         @click="asset && emit('edit', asset)"
       >
-        <Edit class="w-4 h-4" aria-hidden="true" />
+        <PhPencilSimple class="w-4 h-4" aria-hidden="true" />
         Bearbeiten
       </Button>
       <Button
         variant="danger"
         @click="asset && emit('delete', asset.id)"
       >
-        <Trash2 class="w-4 h-4" aria-hidden="true" />
+        <PhTrash class="w-4 h-4" aria-hidden="true" />
         Löschen
       </Button>
     </template>

@@ -30,6 +30,7 @@ const toggle = () => {
 
 const isRouteActive = (path: string) => {
   if (path === '/dashboard') return route.path === '/dashboard' || route.path === '/'
+  if (path === '/transactions') return route.path === path || route.path.startsWith(`${path}/`) || route.path.startsWith('/buchung/')
   return route.path === path || route.path.startsWith(`${path}/`)
 }
 

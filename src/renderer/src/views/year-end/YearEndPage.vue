@@ -37,20 +37,26 @@ const selectedTab = ref('income')
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
 
-const { transactions, loading: loadingTransactions, load: loadTransactions } = useTransactions(activeYear)
-const { assets, loading: loadingAssets, load: loadAssets } = useAssets()
-const { invoices, loading: loadingInvoices, load: loadInvoices } = useInvoices(activeYear)
+const {
+  transactions,
+  loading: loadingTransactions,
+  error: errorTransactions,
+  load: loadTransactions
+} = useTransactions(activeYear)
+const { assets, loading: loadingAssets, error: errorAssets, load: loadAssets } = useAssets()
+const { invoices, loading: loadingInvoices, error: errorInvoices, load: loadInvoices } = useInvoices(activeYear)
 
 const previousYearRef = ref(activeYear.value - 1)
 const {
   invoices: previousYearInvoices,
   loading: loadingPreviousYearInvoices,
-  load: loadPreviousYearInvoices
+  error: errorPreviousYearInvoices
 } = useInvoices(previousYearRef)
 
 const currentSnapshot = ref<YearEndSnapshot | null>(null)
 const previousSnapshot = ref<YearEndSnapshot | null>(null)
 const loadingSnapshots = ref(false)
+const snapshotError = ref<string | null>(null)
 const savingSnapshot = ref(false)
 const exportingPdf = ref(false)
 const exportingExcel = ref(false)
@@ -72,6 +78,14 @@ const loading = computed(
     loadingInvoices.value ||
     loadingPreviousYearInvoices.value ||
     loadingSnapshots.value
+)
+const loadError = computed(
+  () =>
+    errorTransactions.value ||
+    errorAssets.value ||
+    errorInvoices.value ||
+    errorPreviousYearInvoices.value ||
+    snapshotError.value
 )
 
 const incomeTotal = computed(() =>
@@ -251,21 +265,27 @@ function hydrateSnapshotForm(): void {
 
 async function loadSnapshots(): Promise<void> {
   loadingSnapshots.value = true
+  snapshotError.value = null
   try {
     currentSnapshot.value = await window.api.yearEnd.get(activeYear.value)
     previousSnapshot.value = await window.api.yearEnd.get(previousYearRef.value)
     hydrateSnapshotForm()
+  } catch (error) {
+    snapshotError.value = error instanceof Error ? error.message : String(error)
   } finally {
     loadingSnapshots.value = false
   }
 }
 
 async function reloadAll(): Promise<void> {
+  // previousYearInvoices is intentionally NOT reloaded here: useInvoices(previousYearRef) already
+  // watches previousYearRef internally and reloads itself whenever it changes. reloadAll() is only
+  // ever called right after previousYearRef is updated (see the activeYear watcher below), so an
+  // explicit loadPreviousYearInvoices() call here would just duplicate that fetch.
   await Promise.all([
     loadTransactions(),
     loadAssets(),
     loadInvoices(),
-    loadPreviousYearInvoices(),
     loadSnapshots()
   ])
 }
@@ -459,8 +479,15 @@ watch(computedReceivablesCurrent, (next) => {
     <!-- Tab bar -->
     <Tabs v-model="selectedTab" :tabs="tabs" />
 
+    <!-- Load error -->
+    <div v-if="loadError" class="rounded-lg border border-danger/40 bg-danger-bg p-5">
+      <h2 class="text-sm font-semibold text-danger mb-1">Jahresabschluss-Daten konnten nicht geladen werden</h2>
+      <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
+      <Button variant="secondary" size="sm" @click="reloadAll">Erneut laden</Button>
+    </div>
+
     <!-- Loading -->
-    <div v-if="loading" class="space-y-4" aria-label="Jahresabschluss wird geladen">
+    <div v-else-if="loading" class="space-y-4" aria-label="Jahresabschluss wird geladen">
       <div class="rounded-lg border border-border p-5 space-y-3">
         <div class="h-5 w-56 bg-bg-hover rounded animate-pulse" />
         <div class="h-4 w-full bg-bg-hover rounded animate-pulse" />
