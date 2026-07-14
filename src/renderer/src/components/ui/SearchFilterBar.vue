@@ -80,73 +80,11 @@ const clearSearch = () => emit('update:modelValue', '')
   </div>
 </template>
 
-<style>
-.filter-select {
-  height: 32px;
-  padding: 0 28px 0 10px;
-  font-size: 0.8125rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border);
-  background-color: var(--bg-surface);
-  color: var(--text-secondary);
-  cursor: pointer;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b6b6b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-  background-position: right 6px center;
-  background-repeat: no-repeat;
-  background-size: 14px;
-  transition: border-color 0.1s, color 0.1s, background-color 0.1s;
-  outline: none;
-}
-
-.filter-select:hover {
-  border-color: var(--border-strong, var(--border));
-  color: var(--text-primary);
-}
-
-.filter-select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-
-.filter-select--active {
-  border-color: var(--accent);
-  background-color: var(--accent-bg);
-  color: var(--accent);
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%235271ff' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-}
-
-.filter-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 12px;
-  font-size: 0.8125rem;
-  border-radius: 0.5rem;
-  border: 1px solid var(--border);
-  background-color: var(--bg-surface);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: border-color 0.1s, color 0.1s, background-color 0.1s;
-  white-space: nowrap;
-}
-
-.filter-toggle--surface {
-  border-radius: 0.5rem;
-}
-
-.filter-toggle:hover {
-  border-color: var(--border-strong, var(--border));
-  color: var(--text-primary);
-}
-
-.filter-toggle--active {
-  border-color: var(--accent);
-  background-color: var(--accent-bg);
-  color: var(--accent);
-}
-
+<style scoped>
+/* .filter-select / .filter-toggle are shared, app-wide utility classes used
+   by native <select>/<input> filter controls across several views — defined
+   in assets/main.css under @layer components, not here, so they aren't
+   scoped to (or accidentally coupled to) this one component. */
 .filters-collapse-enter-active,
 .filters-collapse-leave-active {
   transition: opacity 0.15s ease, transform 0.15s ease;
