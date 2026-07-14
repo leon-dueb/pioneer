@@ -33,8 +33,12 @@ const emit = defineEmits<{
 
 const open = ref(false)
 const searchQuery = ref('')
-const containerRef = ref<HTMLElement | null>(null)
+const triggerRef = ref<HTMLElement | null>(null)
+const popoverRef = ref<HTMLElement | null>(null)
 const searchInputRef = ref<HTMLInputElement | null>(null)
+const popoverStyle = ref<Record<string, string>>({})
+const activeIndex = ref(-1)
+const listboxId = `custom-select-${Math.random().toString(36).slice(2)}`
 
 const selectedOption = computed(
   () => props.options.find((opt) => opt.value === props.modelValue) ?? null
@@ -46,11 +50,25 @@ const filteredOptions = computed(() => {
   return props.options.filter((opt) => opt.label.toLowerCase().includes(q))
 })
 
+function positionPopover() {
+  if (!triggerRef.value) return
+  const rect = triggerRef.value.getBoundingClientRect()
+  const estWidth = rect.width
+  const estHeight = Math.min(filteredOptions.value.length, 6) * 40 + (props.searchable ? 48 : 0) + 8
+  const flipUp = rect.bottom + estHeight + 4 > window.innerHeight
+
+  popoverStyle.value = flipUp
+    ? { bottom: `${window.innerHeight - rect.top + 4}px`, left: `${rect.left}px`, width: `${estWidth}px` }
+    : { top: `${rect.bottom + 4}px`, left: `${rect.left}px`, width: `${estWidth}px` }
+}
+
 const openDropdown = () => {
   if (props.disabled) return
   open.value = true
   searchQuery.value = ''
+  activeIndex.value = filteredOptions.value.findIndex((opt) => opt.value === props.modelValue)
   nextTick(() => {
+    positionPopover()
     searchInputRef.value?.focus()
   })
 }
@@ -58,6 +76,7 @@ const openDropdown = () => {
 const closeDropdown = () => {
   open.value = false
   searchQuery.value = ''
+  triggerRef.value?.focus()
 }
 
 const selectOption = (value: string | number | null) => {
@@ -70,30 +89,92 @@ const handleAdd = () => {
   emit('add')
 }
 
-const handleClickOutside = (e: MouseEvent) => {
-  if (!containerRef.value?.contains(e.target as Node)) closeDropdown()
+function onClickOutside(e: MouseEvent) {
+  const target = e.target as Node
+  if (triggerRef.value?.contains(target)) return
+  if (popoverRef.value?.contains(target)) return
+  closeDropdown()
+}
+
+function moveActive(delta: number) {
+  const count = filteredOptions.value.length
+  if (count === 0) return
+  activeIndex.value = (activeIndex.value + delta + count) % count
+  nextTick(() => {
+    popoverRef.value
+      ?.querySelectorAll<HTMLElement>('[role="option"]')
+      [activeIndex.value]?.scrollIntoView({ block: 'nearest' })
+  })
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    e.stopPropagation()
+    closeDropdown()
+    return
+  }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    moveActive(1)
+    return
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    moveActive(-1)
+    return
+  }
+  if (e.key === 'Enter') {
+    const opt = filteredOptions.value[activeIndex.value]
+    if (opt) {
+      e.preventDefault()
+      selectOption(opt.value)
+    }
+    return
+  }
+  if (e.key === 'Home') {
+    e.preventDefault()
+    activeIndex.value = 0
+    return
+  }
+  if (e.key === 'End') {
+    e.preventDefault()
+    activeIndex.value = filteredOptions.value.length - 1
+  }
 }
 
 watch(open, (val) => {
   if (val) {
-    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('mousedown', onClickOutside)
+    document.addEventListener('keydown', onKeydown)
+    window.addEventListener('resize', positionPopover)
+    window.addEventListener('scroll', positionPopover, true)
   } else {
-    document.removeEventListener('mousedown', handleClickOutside)
+    document.removeEventListener('mousedown', onClickOutside)
+    document.removeEventListener('keydown', onKeydown)
+    window.removeEventListener('resize', positionPopover)
+    window.removeEventListener('scroll', positionPopover, true)
   }
 })
 
 onUnmounted(() => {
-  document.removeEventListener('mousedown', handleClickOutside)
+  document.removeEventListener('mousedown', onClickOutside)
+  document.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('resize', positionPopover)
+  window.removeEventListener('scroll', positionPopover, true)
 })
 </script>
 
 <template>
-  <div class="relative w-full" ref="containerRef">
+  <div class="relative w-full">
     <!-- Trigger button -->
     <button
+      ref="triggerRef"
       type="button"
       @click="open ? closeDropdown() : openDropdown()"
       :disabled="disabled"
+      aria-haspopup="listbox"
+      :aria-expanded="open"
+      :aria-controls="listboxId"
       class="inline-flex h-10 items-center gap-2 w-full px-3 py-2 bg-[var(--input-bg)] border rounded-lg text-sm text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       :class="[
         disabled
@@ -116,12 +197,16 @@ onUnmounted(() => {
     </button>
 
     <!-- Dropdown -->
-    <Transition name="dropdown">
-      <div
-        v-if="open"
-        class="absolute z-50 mt-1 w-full bg-bg-elevated border border-border rounded-lg shadow-lg overflow-hidden"
-        style="min-width: 100%"
-      >
+    <Teleport to="body">
+      <Transition name="dropdown">
+        <div
+          v-if="open"
+          :id="listboxId"
+          ref="popoverRef"
+          role="listbox"
+          class="fixed z-[var(--z-dropdown)] bg-bg-elevated border border-border rounded-lg shadow-lg overflow-hidden"
+          :style="popoverStyle"
+        >
         <!-- Search input -->
         <div v-if="searchable" class="p-2 border-b border-border">
           <div class="relative">
@@ -142,12 +227,18 @@ onUnmounted(() => {
         <!-- Options -->
         <div class="max-h-56 overflow-y-auto py-1">
           <button
-            v-for="option in filteredOptions"
+            v-for="(option, index) in filteredOptions"
             :key="String(option.value)"
             type="button"
+            role="option"
+            :aria-selected="option.value === modelValue"
             @click="selectOption(option.value)"
+            @mouseenter="activeIndex = index"
             class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left transition-colors hover:bg-bg-hover"
-            :class="option.value === modelValue ? 'bg-bg-hover' : ''"
+            :class="[
+              option.value === modelValue ? 'bg-bg-hover' : '',
+              activeIndex === index ? 'ring-1 ring-inset ring-accent' : '',
+            ]"
           >
             <PhCheck
               :size="13"
@@ -178,8 +269,9 @@ onUnmounted(() => {
             <span>{{ addLabel }}</span>
           </button>
         </div>
-      </div>
-    </Transition>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
