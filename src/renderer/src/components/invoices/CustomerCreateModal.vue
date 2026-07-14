@@ -28,8 +28,6 @@ const form = reactive({
   zip: '',
   city: '',
   country: 'CH',
-  notes: '',
-  is_active: 1,
 })
 
 const resetForm = () => {
@@ -41,7 +39,6 @@ const resetForm = () => {
   form.zip = ''
   form.city = ''
   form.country = 'CH'
-  form.notes = ''
 }
 
 const close = () => {
@@ -53,7 +50,7 @@ const save = async () => {
   if (!form.name.trim()) return
   saving.value = true
   try {
-    const created = await window.api.customers.create({ ...form })
+    const created = await window.api.customers.create({ ...form, notes: null, is_active: 1 })
     emit('created', created)
     resetForm()
   } catch (error) {

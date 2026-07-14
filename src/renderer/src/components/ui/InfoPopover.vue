@@ -48,7 +48,7 @@ const panelPositionClass = computed(() => {
         v-if="isOpen && (title || text)"
         role="tooltip"
         :class="[
-          'pointer-events-none absolute z-50 w-max rounded-lg border border-border-strong bg-bg-elevated px-3 py-2 shadow-lg',
+          'pointer-events-none absolute z-[var(--z-dropdown)] w-max rounded-lg border border-border-strong bg-bg-elevated px-3 py-2 shadow-lg',
           panelPositionClass,
           maxWidthClass,
         ]"

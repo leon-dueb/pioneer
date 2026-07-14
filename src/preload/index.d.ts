@@ -82,13 +82,19 @@ declare global {
       transactions: {
         list: (year: number) => Promise<Transaction[]>
         listPaged: (query: YearListQuery) => Promise<YearListResult<Transaction>>
+        get: (id: number) => Promise<Transaction | null>
         create: (
           data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>
         ) => Promise<Transaction>
         update: (id: number, data: Partial<Transaction>) => Promise<Transaction>
         softDelete: (id: number) => Promise<void>
         getNextReceiptNumber: (year: number) => Promise<number>
-        pickAndSaveReceipt: (year: number, formatStr: string) => Promise<string | null>
+        pickAndSaveReceipt: (year: number, baseName: string) => Promise<string | null>
+        saveReceiptBuffer: (
+          year: number,
+          baseName: string,
+          payload: { base64: string; ext: string }
+        ) => Promise<string>
         openReceipt: (relativePath: string) => Promise<void>
         getReceiptPreview: (relativePath: string) => Promise<{ dataUrl: string; mimeType: string }>
       }

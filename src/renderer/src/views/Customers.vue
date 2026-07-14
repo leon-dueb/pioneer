@@ -9,17 +9,18 @@ import Modal from '../components/ui/Modal.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { useFeedback } from '../composables/useFeedback'
+import { useDialog } from '../composables/useDialog'
 import type { Customer } from '../../../shared/types'
 
 const customers = ref<Customer[]>([])
 const invoiceCounts = ref<Record<number, number>>({})
 const searchQuery = ref('')
 const isDialogOpen = ref(false)
-const isDeleteDialogOpen = ref(false)
-const customerToDelete = ref<number | null>(null)
 const isSaving = ref(false)
 const isLoading = ref(false)
+const loadError = ref<string | null>(null)
 const { showError, showSuccess } = useFeedback()
+const dialog = useDialog()
 
 const defaultForm = {
   name: '',
@@ -39,11 +40,13 @@ const editingId = ref<number | null>(null)
 
 const loadCustomers = async () => {
   isLoading.value = true
+  loadError.value = null
   try {
     customers.value = await window.api.customers.list()
     invoiceCounts.value = await window.api.customers.getInvoiceCounts()
   } catch (error: unknown) {
     console.error('Error loading customers:', error)
+    loadError.value = error instanceof Error ? error.message : String(error)
   } finally {
     isLoading.value = false
   }
@@ -103,17 +106,19 @@ const saveCustomer = async () => {
   }
 }
 
-const confirmDelete = (id: number) => {
-  customerToDelete.value = id
-  isDeleteDialogOpen.value = true
-}
+const deleteCustomer = async (id: number) => {
+  const confirmed = await dialog.confirm({
+    title: 'Kunde löschen',
+    message:
+      'Möchtest du diesen Kunden wirklich löschen? Bestehende Rechnungen bleiben erhalten, aber der Kunde taucht nicht mehr in der Auswahl für neue Einträge auf.',
+    confirmText: 'Löschen',
+    cancelText: 'Abbrechen',
+    variant: 'danger',
+  })
+  if (!confirmed) return
 
-const deleteCustomer = async () => {
-  if (!customerToDelete.value) return
   try {
-    await window.api.customers.softDelete(customerToDelete.value)
-    isDeleteDialogOpen.value = false
-    customerToDelete.value = null
+    await window.api.customers.softDelete(id)
     showSuccess('Kunde wurde gelöscht.')
     await loadCustomers()
   } catch (error: unknown) {
@@ -149,9 +154,18 @@ const deleteCustomer = async () => {
 
     <!-- Table -->
     <div class="flex-1 bg-bg-surface border border-border-subtle ui-card rounded-lg overflow-hidden">
+      <!-- Load error -->
+      <div v-if="loadError" class="flex flex-col items-center justify-center gap-3 py-16 px-6 text-center">
+        <div class="max-w-md w-full rounded-lg border border-danger/40 bg-danger-bg p-5 text-left">
+          <h2 class="text-sm font-semibold text-danger mb-1">Kunden konnten nicht geladen werden</h2>
+          <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
+          <Button variant="secondary" size="sm" @click="loadCustomers">Erneut laden</Button>
+        </div>
+      </div>
+
       <!-- Empty state -->
       <EmptyState
-        v-if="!isLoading && customers.length === 0"
+        v-else-if="!isLoading && customers.length === 0"
         :icon="PhUsers"
         title="Keine Kunden vorhanden"
         description="Füge deinen ersten Kunden hinzu."
@@ -203,7 +217,7 @@ const deleteCustomer = async () => {
               <td class="px-4 py-3 text-right">
                 <div class="inline-flex items-center gap-1">
                   <IconButton :icon="PhPencil" label="Kunden bearbeiten" @click="openEditDialog(customer)" />
-                  <IconButton :icon="PhTrash" label="Kunden löschen" variant="danger" @click="confirmDelete(customer.id)" />
+                  <IconButton :icon="PhTrash" label="Kunden löschen" variant="danger" @click="deleteCustomer(customer.id)" />
                 </div>
               </td>
             </tr>
@@ -274,25 +288,6 @@ const deleteCustomer = async () => {
         <Button @click="saveCustomer" :disabled="!form.name || isSaving" :loading="isSaving">
           Speichern
         </Button>
-      </template>
-    </Modal>
-
-    <!-- Delete Confirmation Dialog -->
-    <Modal
-      :open="isDeleteDialogOpen"
-      title="Kunde löschen?"
-      size="sm"
-      @close="isDeleteDialogOpen = false"
-    >
-      <template #body>
-        <p class="text-sm text-text-secondary leading-relaxed">
-          Möchtest du diesen Kunden wirklich löschen? Bestehende Rechnungen bleiben erhalten, aber der
-          Kunde taucht nicht mehr in der Auswahl für neue Einträge auf.
-        </p>
-      </template>
-      <template #footer>
-        <Button variant="ghost" @click="isDeleteDialogOpen = false">Abbrechen</Button>
-        <Button variant="danger" @click="deleteCustomer">Löschen</Button>
       </template>
     </Modal>
   </div>

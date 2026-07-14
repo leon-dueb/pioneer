@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { PaymentStatus, Transaction } from '../../../shared/types'
+import { useFeedback } from './useFeedback'
 
 export function useTransactionStatusQuickEdit(
   upsertLocal: (transaction: Transaction) => void
@@ -7,6 +8,7 @@ export function useTransactionStatusQuickEdit(
   isStatusSaving: (id: number) => boolean
   updateRowStatus: (row: Record<string, unknown>, nextStatus: string) => Promise<void>
 } {
+  const { showError } = useFeedback()
   const statusSavingById = ref<Record<number, boolean>>({})
 
   const isStatusSaving = (id: number): boolean => !!statusSavingById.value[id]
@@ -28,6 +30,8 @@ export function useTransactionStatusQuickEdit(
         payment_status: nextStatus as PaymentStatus,
       })
       upsertLocal(updated)
+    } catch (error) {
+      showError(error instanceof Error ? error.message : 'Statuswechsel fehlgeschlagen.')
     } finally {
       setStatusSaving(id, false)
     }

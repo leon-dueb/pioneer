@@ -12,7 +12,7 @@ const props = withDefaults(
     hideWhenUnavailable?: boolean
   }>(),
   {
-    emptyLabel: 'No preview available.',
+    emptyLabel: 'Keine Vorschau verfügbar.',
     hideWhenUnavailable: true,
   }
 )
@@ -77,25 +77,25 @@ const zoomOut = () => {
 <template>
   <section v-if="shouldRender" class="space-y-3">
     <div class="flex items-center justify-between gap-2">
-      <h4 class="text-sm font-semibold text-text-primary">PDF preview</h4>
+      <h4 class="text-sm font-semibold text-text-primary">PDF-Vorschau</h4>
       <div class="inline-flex items-center gap-1">
         <IconButton
           :icon="PhMagnifyingGlassMinus"
-          label="Zoom out"
+          label="Verkleinern"
           size="md"
           :disabled="loading || !dataUrl"
           @click="zoomOut"
         />
         <IconButton
           :icon="PhMagnifyingGlassPlus"
-          label="Zoom in"
+          label="Vergrössern"
           size="md"
           :disabled="loading || !dataUrl"
           @click="zoomIn"
         />
         <IconButton
           :icon="PhFolderOpen"
-          label="Open file"
+          label="Datei öffnen"
           size="md"
           :disabled="!canOpen"
           @click="emit('open')"
@@ -108,7 +108,7 @@ const zoomOut = () => {
       class="rounded-lg border border-border-subtle bg-bg-surface flex items-center justify-center"
       style="aspect-ratio: 210 / 297"
     >
-      <span class="text-sm text-text-muted animate-pulse">Loading preview...</span>
+      <span class="text-sm text-text-muted animate-pulse">Vorschau wird geladen…</span>
     </div>
 
     <div
@@ -135,7 +135,7 @@ const zoomOut = () => {
           <div v-else class="w-full h-full flex items-center justify-center bg-white">
             <img
               :src="dataUrl"
-              alt="Attachment preview"
+              alt="Anhang-Vorschau"
               class="max-w-full max-h-full object-contain"
             />
           </div>

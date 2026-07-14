@@ -116,7 +116,7 @@ const dotColorClass: Record<string, string> = {
           :id="listboxId"
           ref="popoverRef"
           role="listbox"
-          class="fixed z-[200] bg-bg-elevated border border-border rounded-lg shadow-lg py-1"
+          class="fixed z-[var(--z-dropdown)] bg-bg-elevated border border-border rounded-lg shadow-lg py-1"
           :style="popoverStyle"
           @click.stop
         >

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { PhPlus, PhPaperclip, PhReceipt, PhTrash } from '@phosphor-icons/vue'
+import { PhPlus, PhPaperclip, PhReceipt } from '@phosphor-icons/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
@@ -16,14 +16,13 @@ import BookingRowItem from '../components/transactions/BookingRowItem.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
-import IconButton from '../components/ui/IconButton.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
 import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 
 const { transactions, loading, upsertLocal, removeLocal } = useTransactions(activeYear)
-const { showInfo, showSuccess } = useFeedback()
+const { showInfo, showSuccess, showError } = useFeedback()
 const dialog = useDialog()
 const route = useRoute()
 const router = useRouter()
@@ -47,7 +46,7 @@ const editingTransaction = ref<Partial<Transaction> | null>(null)
 const monthOptions = [
   { value: '01', label: 'Januar' },
   { value: '02', label: 'Februar' },
-  { value: '03', label: 'Maerz' },
+  { value: '03', label: 'März' },
   { value: '04', label: 'April' },
   { value: '05', label: 'Mai' },
   { value: '06', label: 'Juni' },
@@ -174,55 +173,80 @@ const openEditDialog = (row: Record<string, unknown>) => {
 }
 
 const handleSaveTransaction = async (params: any) => {
-  if (params.action === 'delete' && params.id) {
-    const shouldDelete = await dialog.confirm({
-      title: 'Buchung loeschen',
-      message: 'Bist du sicher, dass du diese Buchung loeschen moechtest?',
-      confirmText: 'Loeschen',
-      cancelText: 'Abbrechen',
-      variant: 'danger',
-    })
-    if (!shouldDelete) return
+  try {
+    if (params.action === 'delete' && params.id) {
+      const shouldDelete = await dialog.confirm({
+        title: 'Buchung löschen',
+        message: 'Bist du sicher, dass du diese Buchung löschen möchtest?',
+        confirmText: 'Löschen',
+        cancelText: 'Abbrechen',
+        variant: 'danger',
+      })
+      if (!shouldDelete) return
 
-    await window.api.transactions.softDelete(params.id)
-    removeLocal(params.id)
-    isDialogOpen.value = false
-    showInfo('Buchung wurde geloescht.')
-    return
-  }
-
-  const filePathToSave = params._filePathToSave as string | null | undefined
-  const fileBase64ToSave = params._fileBase64ToSave as string | undefined
-  delete params._filePathToSave
-  delete params._fileNameToSave
-  delete params._fileBase64ToSave
-
-  if (filePathToSave || fileBase64ToSave) {
-    const safeDesc = sanitizeFilePart(params.description || 'Beleg')
-    const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
-    const seq = String(nextNumber).padStart(3, '0')
-    const formatStr = `REC-${activeYear.value}-${seq}_${safeDesc}.{ext}`
-
-    const relativePath = await window.api.transactions.pickAndSaveReceipt(activeYear.value, formatStr)
-    if (!relativePath) {
-      throw new Error('Belegauswahl abgebrochen.')
+      await window.api.transactions.softDelete(params.id)
+      removeLocal(params.id)
+      isDialogOpen.value = false
+      showInfo('Buchung wurde gelöscht.')
+      return
     }
 
-    params.file_path = relativePath
-    showSuccess(`Beleg gespeichert unter ${relativePath}`)
-  }
+    const filePathToSave = params._filePathToSave as string | null | undefined
+    const fileNameToSave = params._fileNameToSave as string | undefined
+    const fileBase64ToSave = params._fileBase64ToSave as string | undefined
+    delete params._filePathToSave
+    delete params._fileNameToSave
+    delete params._fileBase64ToSave
 
-  if (params.id) {
-    const updated = await window.api.transactions.update(params.id, params)
-    upsertLocal(updated)
-  } else {
-    const created = await window.api.transactions.create(params)
-    upsertLocal(created)
-  }
+    let receiptSaved = false
 
-  isDialogOpen.value = false
-  if (!filePathToSave) {
-    showSuccess('Buchung gespeichert.')
+    if (fileBase64ToSave) {
+      // A file was already dropped into the DropZone — persist its actual
+      // content via IPC instead of forcing a redundant native file picker.
+      const safeDesc = sanitizeFilePart(params.description || 'Beleg')
+      const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
+      const seq = String(nextNumber).padStart(3, '0')
+      const baseName = `REC-${activeYear.value}-${seq}_${safeDesc}`
+      const ext = (fileNameToSave?.split('.').pop() || 'bin').toLowerCase()
+
+      const relativePath = await window.api.transactions.saveReceiptBuffer(activeYear.value, baseName, {
+        base64: fileBase64ToSave,
+        ext,
+      })
+
+      params.file_path = relativePath
+      showSuccess(`Beleg gespeichert unter ${relativePath}`)
+      receiptSaved = true
+    } else if (filePathToSave) {
+      // Fallback path: no in-memory buffer available for the dropped file
+      // (e.g. no base64 was computed), so fall back to the native picker.
+      const safeDesc = sanitizeFilePart(params.description || 'Beleg')
+      const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
+      const seq = String(nextNumber).padStart(3, '0')
+      const baseName = `REC-${activeYear.value}-${seq}_${safeDesc}`
+
+      const relativePath = await window.api.transactions.pickAndSaveReceipt(activeYear.value, baseName)
+      if (relativePath) {
+        params.file_path = relativePath
+        showSuccess(`Beleg gespeichert unter ${relativePath}`)
+        receiptSaved = true
+      }
+    }
+
+    if (params.id) {
+      const updated = await window.api.transactions.update(params.id, params)
+      upsertLocal(updated)
+    } else {
+      const created = await window.api.transactions.create(params)
+      upsertLocal(created)
+    }
+
+    isDialogOpen.value = false
+    if (!receiptSaved) {
+      showSuccess('Buchung gespeichert.')
+    }
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'Buchung konnte nicht gespeichert werden.')
   }
 }
 
@@ -244,11 +268,8 @@ watch([tableData, isWideDetail], ([rows, wide]) => {
   }
 
   const selectedId = selectedRow.value?.id as number | undefined
-  const stillExists = typeof selectedId === 'number' && rows.some((row) => row.id === selectedId)
-
-  if (!stillExists) {
-    selectedRow.value = rows[0]
-  }
+  const freshRow = rows.find((row) => row.id === selectedId)
+  selectedRow.value = freshRow ?? rows[0]
 
   if (wide) {
     isPanelOpen.value = false
@@ -257,26 +278,6 @@ watch([tableData, isWideDetail], ([rows, wide]) => {
 
 const handlePanelUpdated = (row: Record<string, unknown>) => {
   upsertLocal(row as unknown as Transaction)
-}
-
-const handleHeaderDelete = async () => {
-  if (!selectedRow.value) return
-  const id = selectedRow.value.id as number
-  if (!id) return
-
-  const shouldDelete = await dialog.confirm({
-    title: 'Buchung loeschen',
-    message: 'Bist du sicher, dass du diese Buchung loeschen moechtest?',
-    confirmText: 'Loeschen',
-    cancelText: 'Abbrechen',
-    variant: 'danger',
-  })
-
-  if (!shouldDelete) return
-
-  await window.api.transactions.softDelete(id)
-  removeLocal(id)
-  showInfo('Buchung wurde geloescht.')
 }
 
 const columns: Column[] = [{ key: 'item', label: 'Buchung' }]
@@ -373,21 +374,11 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
       panel-title="Buchung"
       desktop-title="Buchungsdetails"
       :has-selection="!!selectedRow"
-      empty-text="Waehle eine Buchung aus, um die Details zu sehen."
+      empty-text="Wähle eine Buchung aus, um die Details zu sehen."
       @close-panel="isPanelOpen = false"
     >
       <template #desktop-head>
         {{ (selectedRow?.description as string) || 'Buchungsdetails' }}
-      </template>
-
-      <template #desktop-head-actions>
-        <IconButton
-          v-if="selectedRow"
-          :icon="PhTrash"
-          label="Loeschen"
-          variant="danger"
-          @click="handleHeaderDelete"
-        />
       </template>
 
       <template #list>
@@ -396,7 +387,7 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
             v-if="!loading && transactions.length === 0"
             :icon="PhReceipt"
             title="Noch keine Buchungen"
-            :description="`Fuer ${activeYear} wurden noch keine Buchungen erfasst.`"
+            :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
           >
             <Button variant="primary" @click="openCreatePage">
               <PhPlus :size="16" aria-hidden="true" />
@@ -408,10 +399,10 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
             v-else-if="!loading && filteredTransactions.length === 0"
             :icon="PhReceipt"
             title="Keine Treffer"
-            description="Fuer die gewaehlten Filter gibt es keine Buchungen."
+            description="Für die gewählten Filter gibt es keine Buchungen."
           >
             <Button variant="secondary" @click="resetSecondaryFilters">
-              Alle Filter zuruecksetzen
+              Alle Filter zurücksetzen
             </Button>
           </EmptyState>
 

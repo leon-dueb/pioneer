@@ -16,7 +16,7 @@ import AssetDialog from '../components/assets/AssetDialog.vue'
 import AssetDetailModal from '../components/assets/AssetDetailModal.vue'
 import SellDialog from '../components/assets/SellDialog.vue'
 
-const { assets, loading, load } = useAssets()
+const { assets, loading, error: loadError, load } = useAssets()
 const dialog = useDialog()
 
 const searchQuery = ref('')
@@ -121,6 +121,7 @@ const handleDeleteAsset = async (id: number) => {
 }
 
 const handleEditAsset = (asset: Asset) => {
+  closeDetailModal()
   editingAsset.value = asset
   isAssetDialogOpen.value = true
 }
@@ -162,8 +163,17 @@ const handleEditAsset = (asset: Asset) => {
 
     <!-- Table -->
     <div class="flex-1 flex flex-col bg-bg-surface border border-border rounded-lg overflow-hidden">
+      <!-- Load error -->
+      <div v-if="loadError" class="flex-1 flex flex-col items-center justify-center gap-3 py-16 px-6 text-center">
+        <div class="max-w-md w-full rounded-lg border border-danger/40 bg-danger-bg p-5 text-left">
+          <h2 class="text-sm font-semibold text-danger mb-1">Anlagen konnten nicht geladen werden</h2>
+          <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
+          <Button variant="secondary" size="sm" @click="load">Erneut laden</Button>
+        </div>
+      </div>
+
       <!-- Loading -->
-      <div v-if="loading" class="overflow-x-auto flex-1">
+      <div v-else-if="loading" class="overflow-x-auto flex-1">
         <table class="w-full text-sm border-collapse">
           <thead class="sticky top-0 bg-bg-surface z-10">
             <tr>

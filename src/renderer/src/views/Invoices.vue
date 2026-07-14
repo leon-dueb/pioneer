@@ -5,8 +5,10 @@ import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useInvoices } from '../composables/useInvoices'
 import { useMinWidth } from '../composables/useMinWidth'
-import type { Account, Customer, Invoice, Project } from '../../../shared/types'
+import { useFeedback } from '../composables/useFeedback'
+import type { Customer, Invoice, Project } from '../../../shared/types'
 import { formatCurrency } from '../lib/formatters'
+import { getEffectiveInvoiceStatus } from '../lib/invoice-status'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
@@ -17,12 +19,12 @@ import InvoiceRowItem from '../components/invoices/InvoiceRowItem.vue'
 import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 
-const { invoices, loading, upsertLocal, removeLocal } = useInvoices(activeYear)
+const { invoices, loading, error, load, upsertLocal, removeLocal } = useInvoices(activeYear)
 const router = useRouter()
 const isWideDetail = useMinWidth(1440)
+const { showError } = useFeedback()
 
 const customers = ref<Customer[]>([])
-const accounts = ref<Account[]>([])
 const projects = ref<Project[]>([])
 
 const activeFilter = ref<string>('all')
@@ -45,10 +47,7 @@ const projectMap = computed(() => {
   return map
 })
 
-const getEffectiveStatus = (invoice: Invoice) => {
-  if (invoice.status === 'sent' && invoice.due_date && invoice.due_date < todayIso) return 'overdue'
-  return invoice.status
-}
+const getEffectiveStatus = (invoice: Invoice) => getEffectiveInvoiceStatus(invoice, todayIso)
 
 const filteredInvoices = computed(() => {
   return invoices.value.filter((invoice) => {
@@ -94,12 +93,16 @@ const paidSum = computed(() =>
 
 const loadDependencies = async () => {
   customers.value = await window.api.customers.list()
-  const settings = await window.api.settings.get()
-  accounts.value = settings.accounts
   projects.value = await window.api.settings.getActiveProjects()
 }
 
-onMounted(loadDependencies)
+onMounted(async () => {
+  try {
+    await loadDependencies()
+  } catch (e) {
+    showError(`Stammdaten konnten nicht geladen werden: ${e instanceof Error ? e.message : String(e)}`)
+  }
+})
 
 const openDetail = (row: Record<string, unknown>) => {
   selectedRow.value = row
@@ -116,11 +119,12 @@ watch([tableData, isWideDetail], ([rows, wide]) => {
   }
 
   const selectedId = selectedRow.value?.id as number | undefined
-  const stillExists = typeof selectedId === 'number' && rows.some((row) => row.id === selectedId)
+  const freshRow = typeof selectedId === 'number' ? rows.find((row) => row.id === selectedId) : undefined
 
-  if (!stillExists) {
-    selectedRow.value = rows[0]
-  }
+  // Always re-point to the fresh row object by id so mutations (e.g. status
+  // changes made from within the detail panel) are reflected immediately,
+  // instead of keeping a stale reference around.
+  selectedRow.value = freshRow ?? rows[0]
 
   if (wide) {
     isPanelOpen.value = false
@@ -131,8 +135,6 @@ const resetFilters = () => {
   activeFilter.value = 'all'
   searchQuery.value = ''
 }
-
-const defaultAccount = computed(() => accounts.value.find((entry) => entry.is_default) ?? accounts.value[0] ?? null)
 
 const handleInvoiceUpdated = (row: Record<string, unknown>) => {
   upsertLocal(row as unknown as Invoice)
@@ -167,7 +169,7 @@ const columns: Column[] = [{ key: 'item', label: 'Rechnung' }]
         >
           <option value="all">Status</option>
           <option value="open">Offen</option>
-          <option value="overdue">Ueberfaellig</option>
+          <option value="overdue">Überfällig</option>
           <option value="paid">Bezahlt</option>
           <option value="draft">Entwurf</option>
         </select>
@@ -185,8 +187,17 @@ const columns: Column[] = [{ key: 'item', label: 'Rechnung' }]
     >
       <template #list>
         <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0">
+          <div
+            v-if="error"
+            class="rounded-lg border border-danger/40 bg-danger-bg p-5 m-4"
+          >
+            <h2 class="text-sm font-semibold text-danger mb-1">Rechnungen konnten nicht geladen werden</h2>
+            <p class="text-xs text-danger/70 mb-4 break-all">{{ error }}</p>
+            <Button variant="secondary" size="sm" @click="load">Erneut versuchen</Button>
+          </div>
+
           <EmptyState
-            v-if="!loading && invoices.length === 0"
+            v-else-if="!loading && invoices.length === 0"
             :icon="PhReceipt"
             title="Keine Rechnungen vorhanden"
             :description="`Fuer ${activeYear} wurden noch keine Rechnungen erfasst.`"
@@ -219,8 +230,6 @@ const columns: Column[] = [{ key: 'item', label: 'Rechnung' }]
                 <InvoiceRowItem
                   :row="row as Record<string, unknown>"
                   :status-editable="true"
-                  :payment-account-name="defaultAccount?.name ?? null"
-                  :payment-account-type="defaultAccount?.type ?? null"
                   @updated="handleInvoiceUpdated"
                 />
               </template>
@@ -248,8 +257,6 @@ const columns: Column[] = [{ key: 'item', label: 'Rechnung' }]
           v-if="selectedRow"
           :invoice="selectedRow"
           :projects="projects"
-          :payment-account-name="defaultAccount?.name ?? null"
-          :payment-account-type="defaultAccount?.type ?? null"
           @deleted="removeLocal($event)"
           @updated="handleInvoiceUpdated"
         />
@@ -260,8 +267,6 @@ const columns: Column[] = [{ key: 'item', label: 'Rechnung' }]
           v-if="selectedRow"
           :invoice="selectedRow"
           :projects="projects"
-          :payment-account-name="defaultAccount?.name ?? null"
-          :payment-account-type="defaultAccount?.type ?? null"
           @close="isPanelOpen = false"
           @deleted="removeLocal($event)"
           @updated="handleInvoiceUpdated"

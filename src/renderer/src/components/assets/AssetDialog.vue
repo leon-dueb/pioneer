@@ -8,6 +8,7 @@ import InputField from '../ui/InputField.vue'
 import Input from '../ui/input/Input.vue'
 import Textarea from '../ui/Textarea.vue'
 import DropZone from '../ui/DropZone.vue'
+import { formatCurrency } from '../../lib/formatters'
 
 interface Props {
   open: boolean
@@ -272,7 +273,7 @@ const handleSave = async () => {
         >
           <span class="text-text-secondary">Jährliche Abschreibung (abzugsfähig)</span>
           <span class="font-semibold tabular-nums text-text-primary">
-            CHF {{ annualDepreciation.toFixed(2) }}
+            {{ formatCurrency(annualDepreciation) }}
           </span>
         </div>
 

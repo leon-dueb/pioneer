@@ -3,14 +3,11 @@ import { computed } from 'vue'
 import { PhTrayArrowDown, PhSuitcase } from '@phosphor-icons/vue'
 import Badge from '../ui/Badge.vue'
 import InvoiceStatusInlineSelect from './InvoiceStatusInlineSelect.vue'
-import type { AccountType } from '../../../../shared/types'
 import { formatCurrency, formatDate, invoiceStatusLabel, invoiceStatusVariant } from '../../lib/formatters'
 
 const props = defineProps<{
   row: Record<string, unknown>
   statusEditable?: boolean
-  paymentAccountName?: string | null
-  paymentAccountType?: AccountType | null
 }>()
 
 const emit = defineEmits<{
@@ -53,8 +50,6 @@ const effectiveStatus = computed(() => (props.row._effectiveStatus as string) ||
           <InvoiceStatusInlineSelect
             v-if="statusEditable"
             :invoice="row"
-            :payment-account-name="paymentAccountName"
-            :payment-account-type="paymentAccountType"
             align="end"
             @updated="emit('updated', $event)"
           />

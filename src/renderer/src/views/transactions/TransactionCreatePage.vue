@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { PhArrowRight, PhClockCounterClockwise } from '@phosphor-icons/vue'
+import { PhArrowRight } from '@phosphor-icons/vue'
 import Button from '../../components/ui/button/Button.vue'
 import PageHeader from '../../components/PageHeader.vue'
 
@@ -45,7 +45,7 @@ const navigateTo = async (path: string) => {
       <p class="text-xs uppercase tracking-wide text-text-muted">Buchungsauswahl</p>
       <h2 class="text-xl font-semibold text-text-primary">Was möchtest du erfassen?</h2>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <button
           type="button"
           class="text-left rounded-lg border border-border-subtle bg-bg px-4 py-4 hover:border-border transition-colors"
@@ -87,16 +87,6 @@ const navigateTo = async (path: string) => {
             <PhArrowRight :size="16" class="text-text-muted" />
           </div>
         </button>
-
-        <div class="rounded-lg border border-dashed border-border-subtle bg-bg px-4 py-4 opacity-75">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="text-sm font-semibold text-text-primary">Weitere</p>
-              <p class="text-xs text-text-secondary mt-1">Geplant für nächste Ausbaustufe</p>
-            </div>
-            <PhClockCounterClockwise :size="16" class="text-text-muted" />
-          </div>
-        </div>
       </div>
     </section>
   </div>

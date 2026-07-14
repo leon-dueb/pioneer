@@ -6,7 +6,8 @@ import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
 import InvoiceDetailAddon from '../invoices/InvoiceDetailAddon.vue'
 import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
 import Badge from '../ui/Badge.vue'
-import { formatCurrency, formatDate } from '../../lib/formatters'
+import PaymentStatusBadge from '../ui/PaymentStatusBadge.vue'
+import { formatCurrency, formatDate, PAYMENT_STATUS_OPTIONS } from '../../lib/formatters'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
 import type { Category, Invoice, PaymentStatus, Project, Transaction } from '../../../../shared/types'
@@ -42,6 +43,7 @@ const amount = computed(() => Number(localTransaction.value.amount ?? 0))
 const dateLabel = computed(() => formatDate(localTransaction.value.date as string))
 const hasAttachment = computed(() => !!localTransaction.value.file_path || !!localTransaction.value.invoice_id)
 const canInlineEdit = computed(() => true)
+const canEditStatus = computed(() => type.value === 'expense' || type.value === 'capital_expenditure')
 
 const title = computed(() => {
   const description = (localTransaction.value.description as string | null) || ''
@@ -66,7 +68,7 @@ const statusLabel = computed(() => {
   if (type.value === 'income') return 'Einnahme'
   if (type.value === 'private_einlage' || type.value === 'private_entnahme') return 'Privat'
   if (statusKey.value === 'to_pay') return 'Zu bezahlen'
-  if (statusKey.value === 'overdue') return 'Ueberfaellig'
+  if (statusKey.value === 'overdue') return 'Überfällig'
   if (statusKey.value === 'open') return 'Offen'
   return 'Bezahlt'
 })
@@ -87,12 +89,7 @@ const projectTag = computed(
     null
 )
 
-const statusOptions = computed<InlineSelectOption[]>(() => [
-  { value: 'paid', label: 'Bezahlt', variant: 'success' },
-  { value: 'open', label: 'Offen', variant: 'neutral' },
-  { value: 'to_pay', label: 'Zu bezahlen', variant: 'warning' },
-  { value: 'overdue', label: 'Ueberfaellig', variant: 'danger' },
-])
+const statusOptions = computed<InlineSelectOption[]>(() => PAYMENT_STATUS_OPTIONS)
 
 const categoryOptions = computed<InlineSelectOption[]>(() => [
   { value: '__none__', label: 'Keine Kategorie', variant: 'neutral' },
@@ -139,7 +136,7 @@ async function patchTransaction(patch: Partial<Transaction>, field: string, succ
 async function saveAmount() {
   const nextAmount = Number(amountDraft.value)
   if (!Number.isFinite(nextAmount) || nextAmount <= 0) {
-    showError('Bitte einen gueltigen Betrag > 0 eingeben.')
+    showError('Bitte einen gültigen Betrag > 0 eingeben.')
     return
   }
   if (Math.abs(nextAmount - Number(localTransaction.value.amount ?? 0)) < 0.0001) {
@@ -301,14 +298,18 @@ watch(
     <template #meta>
       <div class="flex flex-wrap items-center gap-2">
         <InlineSelect
-          v-if="canInlineEdit"
+          v-if="canEditStatus"
           :model-value="statusKey"
           :options="statusOptions"
           align="end"
           :disabled="isPending('payment_status')"
           @update:model-value="updateStatus"
         />
-        <Badge v-else :variant="statusVariant">{{ statusLabel }}</Badge>
+        <PaymentStatusBadge
+          v-else
+          :payment-status="(localTransaction.payment_status as string | null)"
+          :transaction-type="(localTransaction.type as string)"
+        />
 
         <InlineSelect
           v-if="canInlineEdit"
@@ -331,7 +332,7 @@ watch(
         <Badge v-else-if="projectTag" variant="neutral">{{ projectTag }}</Badge>
 
         <Badge v-if="localTransaction.account_type" variant="neutral">
-          {{ localTransaction.account_type === 'private' ? 'Privat bezahlt' : 'Geschaeftlich bezahlt' }}
+          {{ localTransaction.account_type === 'private' ? 'Privat bezahlt' : 'Geschäftlich bezahlt' }}
         </Badge>
       </div>
     </template>

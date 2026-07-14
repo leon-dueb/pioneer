@@ -71,6 +71,16 @@
   --text-display: 2.05rem;
   --text-page-title: 1.7rem;
   --text-section-title: 1.08rem;
+
+  /* Z-index scale: modal < dropdown < toast. Dropdowns/popovers are teleported
+     to <body> and can be triggered from WITHIN an open modal (e.g. a select
+     inside a dialog) — CSS z-index ordering ignores DOM/teleport order, so a
+     dropdown must always outrank modals to stay visible above the dialog that
+     opened it, not just above stray page-level dropdowns/tooltips. Toasts stay
+     on top of everything since they're global, unprompted notifications. */
+  --z-modal: 60;
+  --z-dropdown: 80;
+  --z-toast: 100;
 }
 
 /* ─── Dark theme tokens ──────────────────────────────────────── */
@@ -231,6 +241,8 @@ body {
   user-select: none;
 }
 
-.ui-card {
-  border-radius: var(--radius-lg);
+@layer components {
+  .ui-card {
+    border-radius: var(--radius-lg);
+  }
 }

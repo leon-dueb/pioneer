@@ -1,7 +1,7 @@
 import { dialog, ipcMain, shell } from 'electron'
 import { getDB } from '../db'
 import { getAccountingFolder } from '../stores'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Transaction, YearListQuery, YearListResult } from '../../shared/types'
 import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '../lib/path-safety'
@@ -15,6 +15,9 @@ function normalizePagination(input: YearListQuery): { year: number; limit: numbe
   const offset = Math.max(Math.trunc(rawOffset), 0)
   return { year: input.year, limit, offset }
 }
+
+const ALLOWED_RECEIPT_EXTENSIONS = new Set(['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp'])
+const MAX_RECEIPT_BYTES = 25 * 1024 * 1024
 
 function nextReceiptNumber(year: number): number {
   const db = getDB()
@@ -99,6 +102,11 @@ export function registerTransactionHandlers(): void {
       limit,
       offset
     }
+  })
+
+  ipcMain.handle('transactions:get', (_event, id: number) => {
+    const db = getDB()
+    return db.prepare('SELECT * FROM transactions WHERE id = ? AND deleted_at IS NULL').get(id) ?? null
   })
 
   ipcMain.handle(
@@ -255,9 +263,9 @@ export function registerTransactionHandlers(): void {
 
   ipcMain.handle(
     'transactions:pickAndSaveReceipt',
-    async (_event, year: number, formatStr: string) => {
+    async (_event, year: number, baseName: string) => {
       assertYear(year)
-      assertSafeFilename(formatStr)
+      assertSafeFilename(baseName)
 
       const accountingFolder = getAccountingFolder()
       if (!accountingFolder) throw new Error('No accounting folder configured')
@@ -286,18 +294,17 @@ export function registerTransactionHandlers(): void {
       if (!stats.isFile()) {
         throw new Error('Ungültige Datei.')
       }
-      const maxBytes = 25 * 1024 * 1024
-      if (stats.size > maxBytes) {
+      if (stats.size > MAX_RECEIPT_BYTES) {
         throw new Error('Datei ist zu groß für die Vorschau (max. 25 MB).')
       }
 
       const receiptsDir = path.join(accountingFolder, year.toString(), 'REC')
       mkdirSync(receiptsDir, { recursive: true })
 
-      const resolvedName = formatStr.includes('{ext}')
-        ? formatStr.replaceAll('{ext}', originalExt.replace(/^\./, ''))
-        : formatStr
-
+      // Compose the final filename from the picked file's actual extension AFTER
+      // the dialog resolves, then validate the composed result. Never validate a
+      // template string containing a literal placeholder like "{ext}".
+      const resolvedName = `${baseName}${originalExt}`
       assertSafeFilename(resolvedName)
 
       const newPath = path.join(receiptsDir, resolvedName)
@@ -306,6 +313,51 @@ export function registerTransactionHandlers(): void {
         throw new Error('Belegdatei existiert bereits. Bitte Dateiname oder Belegnummer prüfen.')
       }
       copyFileSync(originalPath, newPath)
+
+      // Always return posix path for db storage (year/REC/filename)
+      return path.posix.join(year.toString(), 'REC', resolvedName)
+    }
+  )
+
+  ipcMain.handle(
+    'transactions:saveReceiptBuffer',
+    async (
+      _event,
+      year: number,
+      baseName: string,
+      payload: { base64: string; ext: string }
+    ) => {
+      assertYear(year)
+
+      const ext = (payload.ext || '').replace(/^\./, '').toLowerCase()
+      if (!ALLOWED_RECEIPT_EXTENSIONS.has(ext)) {
+        throw new Error('Dateityp nicht unterstützt. Bitte PDF oder Bild auswählen.')
+      }
+
+      // Compose the final filename first, THEN validate it — the base name never
+      // carries a literal "{ext}" placeholder here, but validating the resolved
+      // name keeps this handler safe even if a caller passes an unsanitized ext.
+      const resolvedName = `${baseName}.${ext}`
+      assertSafeFilename(resolvedName)
+
+      const buffer = Buffer.from(payload.base64, 'base64')
+      if (buffer.byteLength > MAX_RECEIPT_BYTES) {
+        throw new Error('Datei ist zu groß (max. 25 MB).')
+      }
+
+      const accountingFolder = getAccountingFolder()
+      if (!accountingFolder) throw new Error('No accounting folder configured')
+
+      const receiptsDir = path.join(accountingFolder, year.toString(), 'REC')
+      mkdirSync(receiptsDir, { recursive: true })
+
+      const newPath = path.join(receiptsDir, resolvedName)
+      assertPathWithin(accountingFolder, newPath)
+      if (existsSync(newPath)) {
+        throw new Error('Belegdatei existiert bereits. Bitte Dateiname oder Belegnummer prüfen.')
+      }
+
+      writeFileSync(newPath, buffer)
 
       // Always return posix path for db storage (year/REC/filename)
       return path.posix.join(year.toString(), 'REC', resolvedName)

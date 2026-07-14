@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { PhFloppyDisk, PhTrash } from '@phosphor-icons/vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import type { Project } from '../../../../shared/types'
+import { activeYear } from '../../composables/useAppState'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
 import Button from '../../components/ui/button/Button.vue'
@@ -24,12 +25,22 @@ const saving = ref(false)
 const deleting = ref(false)
 const projects = ref<Project[]>([])
 
+const getDefaultDate = () => {
+  const now = new Date()
+  if (activeYear.value === now.getFullYear()) {
+    return now.toISOString().slice(0, 10)
+  }
+  return `${activeYear.value}-01-01`
+}
+
 const form = ref({
-  date: new Date().toISOString().slice(0, 10),
+  date: getDefaultDate(),
   project_id: '',
   minutes: 30,
   note: '',
 })
+
+let initialFormSnapshot = JSON.stringify(form.value)
 
 const entryId = computed(() => {
   const raw = route.params.id
@@ -39,6 +50,8 @@ const entryId = computed(() => {
 })
 
 const isEditMode = computed(() => entryId.value !== null)
+
+const hasUnsavedChanges = computed(() => JSON.stringify(form.value) !== initialFormSnapshot)
 
 const projectOptions = computed<SelectOption[]>(() => [
   { value: '', label: 'Projekt wählen' },
@@ -144,6 +157,18 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+  initialFormSnapshot = JSON.stringify(form.value)
+})
+
+onBeforeRouteLeave(async () => {
+  if (!hasUnsavedChanges.value || saving.value || deleting.value) return true
+  return await dialog.confirm({
+    title: 'Ungespeicherte Änderungen',
+    message: 'Du hast ungespeicherte Änderungen. Möchtest du die Seite wirklich verlassen?',
+    confirmText: 'Verlassen',
+    cancelText: 'Bleiben',
+    variant: 'danger',
+  })
 })
 </script>
 

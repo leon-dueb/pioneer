@@ -122,11 +122,8 @@ watch([tableData, isWideDetail], ([rows, wide]) => {
   }
 
   const selectedId = selectedRow.value?.id as number | undefined
-  const stillExists = typeof selectedId === 'number' && rows.some((row) => row.id === selectedId)
-
-  if (!stillExists) {
-    selectedRow.value = rows[0]
-  }
+  const freshRow = rows.find((row) => row.id === selectedId)
+  selectedRow.value = freshRow ?? rows[0]
 
   if (wide) {
     isPanelOpen.value = false
@@ -198,7 +195,7 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
           <option value="">Status</option>
           <option value="open">Offen</option>
           <option value="to_pay">Zu bezahlen</option>
-          <option value="overdue">Ueberfaellig</option>
+          <option value="overdue">Überfällig</option>
           <option value="paid">Bezahlt</option>
         </select>
 
@@ -220,7 +217,7 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
       panel-title="Ausgabe"
       desktop-title="Ausgabendetails"
       :has-selection="!!selectedRow"
-      empty-text="Waehle eine Ausgabe aus, um die Details zu sehen."
+      empty-text="Wähle eine Ausgabe aus, um die Details zu sehen."
       @close-panel="isPanelOpen = false"
     >
       <template #list>
@@ -229,7 +226,7 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
             v-if="!loading && expenses.length === 0"
             :icon="PhWallet"
             title="Keine Ausgaben vorhanden"
-            :description="`Fuer ${activeYear} wurden noch keine Ausgaben erfasst.`"
+            :description="`Für ${activeYear} wurden noch keine Ausgaben erfasst.`"
           >
             <Button variant="primary" @click="openCreateExpense">
               <PhFilePlus :size="16" aria-hidden="true" />
@@ -243,7 +240,7 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
             title="Keine Treffer"
             description="Die Filter liefern aktuell keine Ausgaben."
           >
-            <Button variant="secondary" @click="resetFilters">Filter zuruecksetzen</Button>
+            <Button variant="secondary" @click="resetFilters">Filter zurücksetzen</Button>
           </EmptyState>
 
           <div v-else class="overflow-auto flex-1 flex flex-col">

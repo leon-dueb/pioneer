@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
+import { formatCurrency } from '../../lib/formatters'
 import type { Settings, Transaction } from '../../../../shared/types'
 import PageHeader from '../../components/PageHeader.vue'
 import Button from '../../components/ui/button/Button.vue'
@@ -249,7 +250,7 @@ onBeforeRouteLeave(async () => {
         </div>
         <div class="rounded-lg border border-border-subtle bg-bg p-3">
           <dt class="text-text-muted">Betrag</dt>
-          <dd class="mt-1 font-medium text-text-primary">CHF {{ Number(form.amount || 0).toFixed(2) }}</dd>
+          <dd class="mt-1 font-medium text-text-primary">{{ formatCurrency(Number(form.amount || 0)) }}</dd>
         </div>
         <div class="rounded-lg border border-border-subtle bg-bg p-3">
           <dt class="text-text-muted">Konto</dt>

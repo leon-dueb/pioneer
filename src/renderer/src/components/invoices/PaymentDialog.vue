@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import Button from '../ui/button/Button.vue'
 import Input from '../ui/input/Input.vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
 import Textarea from '../ui/Textarea.vue'
-import type { Account, Invoice } from '../../../../shared/types'
+import { formatCurrency } from '../../lib/formatters'
+import type { AccountType } from '../../../../shared/types'
 
 const props = defineProps<{
-  invoice: Invoice
-  accounts: Account[]
+  invoice: Record<string, unknown>
   saving?: boolean
 }>()
 
@@ -17,42 +17,62 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'save', payload: {
     date: string
-    amount: number
     account_name: string
-    account_type: 'business' | 'private'
-    notes?: string | null
+    account_type: AccountType
+    notes: string | null
   }): void
 }>()
 
-const defaultBusinessAccount =
-  props.accounts.find((account) => account.type === 'business' && account.is_default) ||
-  props.accounts.find((account) => account.type === 'business') ||
-  props.accounts[0]
-
-const accountType = ref<'business' | 'private'>('business')
+const accounts = ref<Array<{ name: string; type: AccountType; is_default: boolean }>>([])
+const accountType = ref<AccountType>('business')
 
 const form = ref({
   date: new Date().toISOString().split('T')[0],
-  amount: props.invoice.total,
   notes: '',
 })
 
-const resolvedAccount = computed(() => {
-  if (accountType.value === 'private') {
-    return { name: 'Privatkonto', type: 'private' as const }
-  }
-  return defaultBusinessAccount || { name: 'Geschäftskonto', type: 'business' as const }
-})
-
-const isValid = computed(
-  () => !!form.value.date && Number(form.value.amount) > 0 && Number(form.value.amount) >= props.invoice.total
+const invoiceTotal = computed(() => Number(props.invoice.total ?? 0))
+const invoiceNumber = computed(() => (props.invoice.number as string) || '')
+const customerName = computed(
+  () => (props.invoice._customerName as string) || (props.invoice.customer_name as string) || 'Kunde'
 )
 
-const save = () => {
+const defaultBusinessAccount = computed(
+  () =>
+    accounts.value.find((account) => account.type === 'business' && account.is_default) ||
+    accounts.value.find((account) => account.type === 'business') ||
+    accounts.value[0]
+)
+
+const defaultPrivateAccount = computed(
+  () =>
+    accounts.value.find((account) => account.type === 'private' && account.is_default) ||
+    accounts.value.find((account) => account.type === 'private')
+)
+
+const resolvedAccount = computed(() => {
+  if (accountType.value === 'private') {
+    return defaultPrivateAccount.value || { name: 'Privatkonto', type: 'private' as const }
+  }
+  return defaultBusinessAccount.value || { name: 'Geschäftskonto', type: 'business' as const }
+})
+
+onMounted(async () => {
+  try {
+    const settings = await window.api.settings.get()
+    accounts.value = settings.accounts
+    accountType.value = defaultBusinessAccount.value ? 'business' : (accounts.value[0]?.type ?? 'business')
+  } catch {
+    // Fall back to the built-in defaults above if settings can't be loaded.
+  }
+})
+
+const isValid = computed(() => !!form.value.date)
+
+const handleConfirm = () => {
   if (!isValid.value) return
   emit('save', {
     date: form.value.date,
-    amount: Number(form.value.amount),
     account_name: resolvedAccount.value.name,
     account_type: resolvedAccount.value.type,
     notes: form.value.notes || null,
@@ -68,52 +88,64 @@ const save = () => {
     @close="emit('close')"
   >
     <template #body>
-      <div class="space-y-5">
-        <div class="rounded-lg border border-border-subtle bg-bg-surface px-4 py-3 text-sm text-text-secondary">
-          <span class="font-medium text-text-primary">{{ invoice.number }}</span>
-          <span class="mx-1">·</span>
-          <span>{{ (invoice as any).customer_name || 'Kunde' }}</span>
-          <span class="mx-1">·</span>
-          <span class="font-medium text-text-primary">CHF {{ invoice.total.toFixed(2) }}</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField label="Zahlungsdatum">
-            <Input v-model="form.date" type="date" class="w-full" data-autofocus />
-          </InputField>
-
-          <InputField label="Betrag (CHF)" :error="Number(form.amount) < invoice.total ? `Mindestens ${invoice.total.toFixed(2)} CHF` : undefined">
-            <Input v-model="form.amount" type="number" min="0" step="0.05" class="w-full" />
-          </InputField>
-        </div>
-
-        <InputField label="Konto">
-          <div class="flex rounded-lg border border-border overflow-hidden h-10 bg-bg-surface p-0.5 gap-1">
-            <button
-              type="button"
-              class="flex-1 rounded-md text-sm font-medium transition-colors"
-              :class="accountType === 'business' ? 'bg-accent text-white' : 'border border-border-subtle text-text-secondary hover:text-text-primary'"
-              @click="accountType = 'business'"
-            >Geschäftskonto</button>
-            <button
-              type="button"
-              class="flex-1 rounded-md text-sm font-medium transition-colors"
-              :class="accountType === 'private' ? 'bg-accent text-white' : 'border border-border-subtle text-text-secondary hover:text-text-primary'"
-              @click="accountType = 'private'"
-            >Privatkonto</button>
+      <form id="payment-dialog-form" @submit.prevent="handleConfirm">
+        <div class="space-y-5">
+          <div class="rounded-lg border border-border-subtle bg-bg-surface px-4 py-3 text-sm text-text-secondary">
+            <span class="font-medium text-text-primary">{{ invoiceNumber }}</span>
+            <span class="mx-1">·</span>
+            <span>{{ customerName }}</span>
+            <span class="mx-1">·</span>
+            <span class="font-medium text-text-primary">{{ formatCurrency(invoiceTotal) }}</span>
           </div>
-        </InputField>
 
-        <InputField label="Notiz (optional)">
-          <Textarea v-model="form.notes" placeholder="Interne Notiz zur Zahlung" rows="3" />
-        </InputField>
-      </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <InputField label="Zahlungsdatum">
+              <Input v-model="form.date" type="date" class="w-full" />
+            </InputField>
+
+            <InputField label="Betrag (CHF)">
+              <div class="flex h-10 w-full items-center rounded-lg border border-border-subtle bg-bg-surface px-3 text-sm font-medium text-text-primary">
+                {{ formatCurrency(invoiceTotal) }}
+              </div>
+            </InputField>
+          </div>
+
+          <InputField label="Konto">
+            <div class="flex rounded-lg border border-border overflow-hidden h-10 bg-bg-surface p-0.5 gap-1">
+              <button
+                type="button"
+                class="flex-1 rounded-md text-sm font-medium transition-colors"
+                :class="accountType === 'business' ? 'bg-accent text-white' : 'border border-border-subtle text-text-secondary hover:text-text-primary'"
+                @click="accountType = 'business'"
+              >Geschäftskonto</button>
+              <button
+                type="button"
+                class="flex-1 rounded-md text-sm font-medium transition-colors"
+                :class="accountType === 'private' ? 'bg-accent text-white' : 'border border-border-subtle text-text-secondary hover:text-text-primary'"
+                @click="accountType = 'private'"
+              >Privatkonto</button>
+            </div>
+          </InputField>
+
+          <InputField label="Notiz (optional)">
+            <Textarea v-model="form.notes" placeholder="Interne Notiz zur Zahlung" rows="3" />
+          </InputField>
+        </div>
+      </form>
     </template>
 
     <template #footer>
       <div class="w-full space-y-2">
         <Button variant="ghost" @click="emit('close')" type="button" class="w-full">Abbrechen</Button>
-        <Button variant="primary" @click="save" :disabled="!isValid || saving" :loading="saving" class="w-full">
+        <Button
+          variant="primary"
+          type="submit"
+          form="payment-dialog-form"
+          data-autofocus
+          :disabled="!isValid || saving"
+          :loading="saving"
+          class="w-full"
+        >
         Als bezahlt markieren
         </Button>
       </div>

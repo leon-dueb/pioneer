@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CheckCircle, XCircle, AlertCircle, Info, X } from 'lucide-vue-next'
+import { PhCheckCircle, PhXCircle, PhWarning, PhInfo, PhX } from '@phosphor-icons/vue'
 import type { ToastType } from '../../composables/useToast'
 
 const props = defineProps<{
@@ -15,10 +15,10 @@ const emit = defineEmits<{
 
 const config = computed(() => {
   switch (props.type) {
-    case 'success': return { icon: CheckCircle, class: 'text-success', bg: 'bg-success-bg border-success/30' }
-    case 'error':   return { icon: XCircle,     class: 'text-danger',  bg: 'bg-danger-bg border-danger/30' }
-    case 'warning': return { icon: AlertCircle, class: 'text-warning', bg: 'bg-warning-bg border-warning/30' }
-    default:        return { icon: Info,         class: 'text-info',    bg: 'bg-info-bg border-info/30' }
+    case 'success': return { icon: PhCheckCircle, class: 'text-success', bg: 'bg-success-bg border-success/30' }
+    case 'error':   return { icon: PhXCircle,     class: 'text-danger',  bg: 'bg-danger-bg border-danger/30' }
+    case 'warning': return { icon: PhWarning,     class: 'text-warning', bg: 'bg-warning-bg border-warning/30' }
+    default:        return { icon: PhInfo,        class: 'text-info',    bg: 'bg-info-bg border-info/30' }
   }
 })
 </script>
@@ -45,7 +45,7 @@ const config = computed(() => {
       class="shrink-0 text-text-muted hover:text-text-primary transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded"
       aria-label="Benachrichtigung schliessen"
     >
-      <X class="w-4 h-4" aria-hidden="true" />
+      <PhX class="w-4 h-4" aria-hidden="true" />
     </button>
   </div>
 </template>

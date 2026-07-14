@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import type { Customer, InvoiceTemplateListItem, Project } from '../../../../shared/types'
+import type { Customer, Invoice, InvoiceItem, InvoiceTemplateListItem, Project } from '../../../../shared/types'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
+import { formatCurrency, formatDate } from '../../lib/formatters'
 import PageHeader from '../../components/PageHeader.vue'
 import Button from '../../components/ui/button/Button.vue'
 import WizardProgressStepper from '../../components/ui/WizardProgressStepper.vue'
@@ -39,6 +40,8 @@ const projects = ref<Project[]>([])
 const templates = ref<InvoiceTemplateListItem[]>([])
 const selectedTemplateFile = ref('')
 const paymentTermDays = ref<14 | 30 | 60>(30)
+const currentInvoice = ref<Invoice | null>(null)
+const sourceTimeEntryIds = ref<number[]>([])
 
 const form = ref({
   customer_id: null as number | null,
@@ -50,6 +53,16 @@ const form = ref({
 })
 
 const itemRows = ref<InvoiceFormItem[]>([{ description: '', quantity: 1, unit: 'h', unit_price: 0 }])
+
+const invoiceId = computed(() => {
+  const raw = route.params.id
+  if (!raw) return null
+  const id = Number(raw)
+  return Number.isFinite(id) ? id : null
+})
+
+const isEditMode = computed(() => invoiceId.value !== null)
+const isReadOnly = computed(() => currentInvoice.value?.status === 'paid')
 
 const steps = [
   { id: 'template', label: 'Vorlage' },
@@ -63,6 +76,8 @@ const source = computed<SourceType>(() => {
   if (querySource === 'invoices') return 'invoices'
   if (querySource === 'expenses') return 'expenses'
   if (querySource === 'dashboard') return 'dashboard'
+  if (isEditMode.value) return 'invoices'
+  if (route.path.startsWith('/invoices')) return 'invoices'
   return 'transactions'
 })
 
@@ -93,16 +108,29 @@ const liveTotal = computed(() =>
   itemRows.value.reduce((sum, row) => sum + Number(row.quantity || 0) * Number(row.unit_price || 0), 0)
 )
 
-const calculatedDueDate = computed(() => {
-  if (!form.value.date) return ''
-  const [year, month, day] = form.value.date.split('-').map(Number)
+const addDaysToIso = (isoDate: string, days: number): string => {
+  const [year, month, day] = isoDate.split('-').map(Number)
   const date = new Date(year, month - 1, day)
-  date.setDate(date.getDate() + paymentTermDays.value)
+  date.setDate(date.getDate() + days)
   const yyyy = date.getFullYear()
   const mm = String(date.getMonth() + 1).padStart(2, '0')
   const dd = String(date.getDate()).padStart(2, '0')
   return `${yyyy}-${mm}-${dd}`
+}
+
+const calculatedDueDate = computed(() => {
+  if (!form.value.date) return ''
+  return addDaysToIso(form.value.date, paymentTermDays.value)
 })
+
+const inferPaymentTermDays = (invoiceDate: string, dueDate: string | null): 14 | 30 | 60 => {
+  if (!dueDate) return 30
+  const plus14 = addDaysToIso(invoiceDate, 14)
+  const plus60 = addDaysToIso(invoiceDate, 60)
+  if (plus14 === dueDate) return 14
+  if (plus60 === dueDate) return 60
+  return 30
+}
 
 const canContinue = computed(() => {
   if (stepIndex.value === 0) return true
@@ -113,7 +141,14 @@ const canContinue = computed(() => {
   return true
 })
 
+let initialSnapshot = ''
+const captureSnapshot = () =>
+  JSON.stringify({ form: form.value, items: itemRows.value, paymentTermDays: paymentTermDays.value })
+
 const hasUnsavedChanges = computed(() => {
+  if (isEditMode.value) {
+    return captureSnapshot() !== initialSnapshot
+  }
   const hasItems = itemRows.value.some((row) => row.description.trim().length > 0 || Number(row.quantity) !== 1 || Number(row.unit_price) > 0)
   return stepIndex.value > 0 || hasItems || form.value.description.trim().length > 0 || form.value.notes.trim().length > 0
 })
@@ -186,20 +221,111 @@ const goBack = () => {
   router.push(backTarget.value)
 }
 
-const syncInvoiceItems = async (invoiceId: number, rows: InvoiceFormItem[]) => {
-  for (const row of rows) {
-    await window.api.invoiceItems.create({
-      invoice_id: invoiceId,
-      description: row.description,
-      quantity: Number(row.quantity),
-      unit: row.unit || null,
-      unit_price: Number(row.unit_price),
-    })
+const applyTimeDraftFromRoute = async () => {
+  if (isEditMode.value) return
+
+  const draftKey = typeof route.query.timeDraft === 'string' ? route.query.timeDraft : ''
+  if (!draftKey) return
+
+  const raw = sessionStorage.getItem(draftKey)
+  if (!raw) return
+
+  try {
+    const parsed = JSON.parse(raw) as {
+      sourceEntryIds?: number[]
+      project_id?: string
+      items?: Array<{ description: string; quantity: number; unit: string | null; unit_price: number }>
+    }
+
+    sourceTimeEntryIds.value = Array.isArray(parsed.sourceEntryIds)
+      ? parsed.sourceEntryIds.filter((id) => Number.isInteger(id) && id > 0)
+      : []
+
+    if (parsed.project_id) {
+      form.value.project_id = parsed.project_id
+    }
+
+    if (Array.isArray(parsed.items) && parsed.items.length > 0) {
+      itemRows.value = parsed.items.map((item) => ({
+        description: item.description,
+        quantity: Number(item.quantity),
+        unit: item.unit || 'h',
+        unit_price: Number(item.unit_price),
+      }))
+    }
+
+    sessionStorage.removeItem(draftKey)
+    const nextQuery = { ...route.query }
+    delete nextQuery.timeDraft
+    await router.replace({ path: route.path, query: nextQuery })
+  } catch {
+    sessionStorage.removeItem(draftKey)
+  }
+}
+
+const loadInvoice = async () => {
+  if (!invoiceId.value) return
+  const invoice = await window.api.invoices.get(invoiceId.value)
+  if (!invoice) {
+    showError('Rechnung wurde nicht gefunden.')
+    await router.push('/invoices')
+    return
+  }
+
+  currentInvoice.value = invoice
+  paymentTermDays.value = inferPaymentTermDays(invoice.date, invoice.due_date)
+  form.value = {
+    customer_id: invoice.customer_id,
+    date: invoice.date,
+    description: invoice.description || '',
+    notes: invoice.notes || '',
+    project_id: invoice.project_id || '',
+    currency: invoice.currency || 'CHF',
+  }
+
+  const items = await window.api.invoiceItems.list(invoice.id)
+  itemRows.value =
+    items.length > 0
+      ? items.map((item: InvoiceItem) => ({
+          id: item.id,
+          description: item.description,
+          quantity: item.quantity,
+          unit: item.unit || 'h',
+          unit_price: item.unit_price,
+        }))
+      : [{ description: '', quantity: 1, unit: 'h', unit_price: 0 }]
+}
+
+const syncInvoiceItems = async (invoiceIdValue: number, nextItems: InvoiceFormItem[]) => {
+  const existing = await window.api.invoiceItems.list(invoiceIdValue)
+  const nextById = new Map<number, InvoiceFormItem>()
+
+  for (const item of nextItems) {
+    if (item.id) nextById.set(item.id, item)
+  }
+
+  for (const current of existing) {
+    if (!nextById.has(current.id)) await window.api.invoiceItems.softDelete(current.id)
+  }
+
+  for (const item of nextItems) {
+    const payload = {
+      invoice_id: invoiceIdValue,
+      description: item.description,
+      quantity: Number(item.quantity),
+      unit: item.unit || null,
+      unit_price: Number(item.unit_price),
+    }
+    if (item.id) {
+      await window.api.invoiceItems.update(item.id, payload)
+    } else {
+      await window.api.invoiceItems.create(payload)
+    }
   }
 }
 
 const save = async () => {
-  if (!canContinue.value || saving.value) return
+  if (!canContinue.value || saving.value || isReadOnly.value) return
 
   const cleanItems = itemRows.value.filter((item) => item.description.trim().length > 0)
   if (cleanItems.length === 0) {
@@ -210,23 +336,44 @@ const save = async () => {
   try {
     saving.value = true
 
-    const invoice = await window.api.invoices.create({
-      number: '',
-      customer_id: form.value.customer_id!,
-      date: form.value.date,
-      due_date: calculatedDueDate.value || null,
-      status: 'draft',
-      total: 0,
-      currency: form.value.currency,
-      description: form.value.description || null,
-      notes: form.value.notes || null,
-      pdf_path: null,
-      project_id: form.value.project_id || null,
-    })
+    if (isEditMode.value && invoiceId.value) {
+      await window.api.invoices.update(invoiceId.value, {
+        customer_id: form.value.customer_id!,
+        date: form.value.date,
+        due_date: calculatedDueDate.value || null,
+        description: form.value.description || null,
+        notes: form.value.notes || null,
+        project_id: form.value.project_id || null,
+        currency: form.value.currency,
+      })
 
-    await syncInvoiceItems(invoice.id, cleanItems)
-    showSuccess('Rechnungsbuchung gespeichert.')
-    await router.push(backTarget.value)
+      await syncInvoiceItems(invoiceId.value, cleanItems)
+      showSuccess('Rechnung gespeichert.')
+      await router.push('/invoices')
+    } else {
+      const invoice = await window.api.invoices.create({
+        number: '',
+        customer_id: form.value.customer_id!,
+        date: form.value.date,
+        due_date: calculatedDueDate.value || null,
+        status: 'draft',
+        total: 0,
+        currency: form.value.currency,
+        description: form.value.description || null,
+        notes: form.value.notes || null,
+        pdf_path: null,
+        project_id: form.value.project_id || null,
+      })
+
+      await syncInvoiceItems(invoice.id, cleanItems)
+
+      if (sourceTimeEntryIds.value.length > 0) {
+        await window.api.timeTracking.markBilled(sourceTimeEntryIds.value, invoice.id)
+      }
+
+      showSuccess('Rechnungsbuchung gespeichert.')
+      await router.push(backTarget.value)
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     showError(`Rechnungsbuchung konnte nicht gespeichert werden: ${message}`)
@@ -236,18 +383,33 @@ const save = async () => {
 }
 
 const loadDependencies = async () => {
+  customers.value = await window.api.customers.list()
+  projects.value = await window.api.settings.getActiveProjects()
+  templates.value = await window.api.invoiceTemplates.list()
+}
+
+onMounted(async () => {
   loading.value = true
   try {
-    customers.value = await window.api.customers.list()
-    projects.value = await window.api.settings.getActiveProjects()
-    templates.value = await window.api.invoiceTemplates.list()
-    if (customers.value.length > 0) form.value.customer_id = customers.value[0].id
+    await loadDependencies()
+    if (isEditMode.value) {
+      await loadInvoice()
+      if (currentInvoice.value) {
+        stepIndex.value = 1
+        maxReachable.value = steps.length - 1
+        initialSnapshot = captureSnapshot()
+      }
+    } else {
+      if (customers.value.length > 0) form.value.customer_id = customers.value[0].id
+      await applyTimeDraftFromRoute()
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    showError(`Daten konnten nicht geladen werden: ${message}`)
   } finally {
     loading.value = false
   }
-}
-
-loadDependencies()
+})
 
 onBeforeRouteLeave(async () => {
   if (!hasUnsavedChanges.value || saving.value) return true
@@ -264,13 +426,20 @@ onBeforeRouteLeave(async () => {
 <template>
   <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6 overflow-y-auto">
     <PageHeader
-      title="Rechnungsbuchung"
+      :title="isEditMode ? 'Rechnung bearbeiten' : 'Rechnungsbuchung'"
       subtitle="Vorlage, Kundendaten, Positionen und finale Prüfung in einem geführten Ablauf."
     >
       <template #actions>
         <Button variant="secondary" @click="goBack">Zurück</Button>
       </template>
     </PageHeader>
+
+    <div
+      v-if="isReadOnly"
+      class="rounded-lg border border-warning bg-warning-bg px-4 py-3 text-sm text-warning"
+    >
+      Bezahlte Rechnungen sind schreibgeschützt. Zahlung zuerst rückgängig machen, um sie zu bearbeiten.
+    </div>
 
     <section v-if="loading" class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6">
       <p class="text-sm text-text-muted">Daten werden geladen…</p>
@@ -288,6 +457,9 @@ onBeforeRouteLeave(async () => {
 
       <section v-if="stepIndex === 0" class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-4">
         <h2 class="text-lg font-semibold text-text-primary">Schritt 1: Vorlage (optional)</h2>
+        <p v-if="isEditMode" class="text-sm text-warning">
+          Achtung: Das Anwenden einer Vorlage überschreibt die bereits geladenen Rechnungsdaten und Positionen.
+        </p>
         <InputField label="Vorlage">
           <div class="flex gap-2 items-center">
             <div class="flex-1">
@@ -295,9 +467,10 @@ onBeforeRouteLeave(async () => {
                 v-model="selectedTemplateFile"
                 :options="templateOptions"
                 placeholder="Vorlage auswählen…"
+                :disabled="isReadOnly"
               />
             </div>
-            <Button variant="secondary" :disabled="!selectedTemplateFile" @click="applyTemplate">Übernehmen</Button>
+            <Button variant="secondary" :disabled="!selectedTemplateFile || isReadOnly" @click="applyTemplate">Übernehmen</Button>
           </div>
         </InputField>
         <p class="text-sm text-text-secondary">Du kannst diesen Schritt überspringen. Alle Werte bleiben später editierbar.</p>
@@ -312,17 +485,19 @@ onBeforeRouteLeave(async () => {
             :options="customerOptions"
             placeholder="Kunde auswählen…"
             :searchable="customerOptions.length > 5"
+            :disabled="isReadOnly"
           />
         </InputField>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="Datum *">
-            <CustomDatePicker v-model="form.date" />
+            <CustomDatePicker v-model="form.date" :disabled="isReadOnly" />
           </InputField>
 
           <InputField label="Zahlungsziel">
             <select
               v-model.number="paymentTermDays"
+              :disabled="isReadOnly"
               class="w-full h-10 rounded-lg border border-border-subtle bg-bg px-3 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-accent"
             >
               <option :value="14">14 Tage</option>
@@ -334,31 +509,31 @@ onBeforeRouteLeave(async () => {
 
         <div class="rounded-lg border border-border-subtle bg-bg p-3 flex items-center justify-between">
           <span class="text-sm text-text-muted">Fällig am</span>
-          <span class="text-sm font-medium text-text-primary">{{ calculatedDueDate }}</span>
+          <span class="text-sm font-medium text-text-primary">{{ formatDate(calculatedDueDate) }}</span>
         </div>
 
         <InputField label="Projekt">
-          <CustomSelect v-model="form.project_id" :options="projectOptions" />
+          <CustomSelect v-model="form.project_id" :options="projectOptions" :disabled="isReadOnly" />
         </InputField>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="Beschreibung">
-            <Input v-model="form.description" placeholder="Titel der Rechnung" class="w-full" />
+            <Input v-model="form.description" placeholder="Titel der Rechnung" class="w-full" :disabled="isReadOnly" />
           </InputField>
           <InputField label="Währung">
-            <Input v-model="form.currency" class="w-full" />
+            <Input v-model="form.currency" class="w-full" :disabled="isReadOnly" />
           </InputField>
         </div>
 
         <InputField label="Notizen">
-          <Textarea v-model="form.notes" rows="3" />
+          <Textarea v-model="form.notes" rows="3" :disabled="isReadOnly" />
         </InputField>
       </section>
 
       <section v-else-if="stepIndex === 2" class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold text-text-primary">Schritt 3: Positionen</h2>
-          <Button variant="secondary" @click="addItem">Position hinzufügen</Button>
+          <Button variant="secondary" :disabled="isReadOnly" @click="addItem">Position hinzufügen</Button>
         </div>
 
         <div class="overflow-x-auto">
@@ -374,14 +549,14 @@ onBeforeRouteLeave(async () => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(item, index) in itemRows" :key="`item-${index}`" class="border-b border-border-subtle">
-                <td class="py-2 px-2 min-w-[240px]"><Input v-model="item.description" class="w-full" /></td>
-                <td class="py-2 px-2 w-24"><Input v-model.number="item.quantity" type="number" min="0.01" step="0.01" class="w-full text-right" /></td>
-                <td class="py-2 px-2 w-24"><Input v-model="item.unit" class="w-full" /></td>
-                <td class="py-2 px-2 w-28"><Input v-model.number="item.unit_price" type="number" min="0" step="0.05" class="w-full text-right" /></td>
-                <td class="py-2 px-2 w-28 text-right tabular-nums">CHF {{ (Number(item.quantity || 0) * Number(item.unit_price || 0)).toFixed(2) }}</td>
+              <tr v-for="(item, index) in itemRows" :key="item.id || `item-${index}`" class="border-b border-border-subtle">
+                <td class="py-2 px-2 min-w-[240px]"><Input v-model="item.description" :disabled="isReadOnly" class="w-full" /></td>
+                <td class="py-2 px-2 w-24"><Input v-model.number="item.quantity" :disabled="isReadOnly" type="number" min="0.01" step="0.01" class="w-full text-right" /></td>
+                <td class="py-2 px-2 w-24"><Input v-model="item.unit" :disabled="isReadOnly" class="w-full" /></td>
+                <td class="py-2 px-2 w-28"><Input v-model.number="item.unit_price" :disabled="isReadOnly" type="number" min="0" step="0.05" class="w-full text-right" /></td>
+                <td class="py-2 px-2 w-28 text-right tabular-nums">{{ formatCurrency(Number(item.quantity || 0) * Number(item.unit_price || 0)) }}</td>
                 <td class="py-2 px-2 w-12 text-right">
-                  <button type="button" class="text-xs text-danger" @click="removeItem(index)">Entfernen</button>
+                  <button v-if="!isReadOnly" type="button" class="text-xs text-danger" @click="removeItem(index)">Entfernen</button>
                 </td>
               </tr>
             </tbody>
@@ -399,7 +574,7 @@ onBeforeRouteLeave(async () => {
           </div>
           <div class="rounded-lg border border-border-subtle bg-bg p-3">
             <dt class="text-text-muted">Datum / Fällig</dt>
-            <dd class="mt-1 font-medium text-text-primary">{{ form.date }} / {{ calculatedDueDate }}</dd>
+            <dd class="mt-1 font-medium text-text-primary">{{ formatDate(form.date) }} / {{ formatDate(calculatedDueDate) }}</dd>
           </div>
           <div class="rounded-lg border border-border-subtle bg-bg p-3">
             <dt class="text-text-muted">Positionen</dt>
@@ -407,7 +582,7 @@ onBeforeRouteLeave(async () => {
           </div>
           <div class="rounded-lg border border-border-subtle bg-bg p-3">
             <dt class="text-text-muted">Total</dt>
-            <dd class="mt-1 font-medium text-text-primary">CHF {{ liveTotal.toFixed(2) }}</dd>
+            <dd class="mt-1 font-medium text-text-primary">{{ formatCurrency(liveTotal) }}</dd>
           </div>
         </dl>
       </section>
@@ -417,7 +592,7 @@ onBeforeRouteLeave(async () => {
         <div class="flex items-center gap-2">
           <Button variant="secondary" @click="router.push(backTarget)">Abbrechen</Button>
           <Button v-if="stepIndex < steps.length - 1" :disabled="!canContinue" @click="goNext">Weiter</Button>
-          <Button v-else :disabled="saving" @click="save">{{ saving ? 'Speichert…' : 'Speichern' }}</Button>
+          <Button v-else :disabled="saving || isReadOnly" @click="save">{{ saving ? 'Speichert…' : 'Speichern' }}</Button>
         </div>
       </section>
     </template>
