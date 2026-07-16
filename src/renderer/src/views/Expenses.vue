@@ -13,6 +13,7 @@ import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
 import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
+import FilterSelect from '../components/ui/FilterSelect.vue'
 import PageHeader from '../components/PageHeader.vue'
 import TransactionDetailPanel from '../components/transactions/TransactionDetailPanel.vue'
 import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
@@ -156,40 +157,36 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
       @reset="resetFilters"
     >
       <template #filters>
-        <select
+        <FilterSelect
           v-model="filterCategory"
-          class="filter-select"
-          :class="filterCategory ? 'filter-select--active' : ''"
+          :active="!!filterCategory"
           aria-label="Nach Kategorie filtern"
         >
           <option value="">Kategorie</option>
           <option v-for="cat in categories" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
-        </select>
+        </FilterSelect>
 
-        <select
+        <FilterSelect
           v-model="filterAccount"
-          class="filter-select"
-          :class="filterAccount ? 'filter-select--active' : ''"
+          :active="!!filterAccount"
           aria-label="Nach Konto filtern"
         >
           <option value="">Konto</option>
           <option v-for="acc in accounts" :key="acc.name" :value="acc.name">{{ acc.name }}</option>
-        </select>
+        </FilterSelect>
 
-        <select
+        <FilterSelect
           v-model="filterProject"
-          class="filter-select"
-          :class="filterProject ? 'filter-select--active' : ''"
+          :active="!!filterProject"
           aria-label="Nach Projekt filtern"
         >
           <option value="">Projekt</option>
           <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
-        </select>
+        </FilterSelect>
 
-        <select
+        <FilterSelect
           v-model="filterPaymentStatus"
-          class="filter-select"
-          :class="filterPaymentStatus ? 'filter-select--active' : ''"
+          :active="!!filterPaymentStatus"
           aria-label="Nach Zahlungsstatus filtern"
         >
           <option value="">Status</option>
@@ -197,7 +194,7 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
           <option value="to_pay">Zu bezahlen</option>
           <option value="overdue">Überfällig</option>
           <option value="paid">Bezahlt</option>
-        </select>
+        </FilterSelect>
 
         <button
           @click="filterHasReceipt = !filterHasReceipt"

@@ -18,6 +18,7 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
+import FilterSelect from '../components/ui/FilterSelect.vue'
 import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 
@@ -303,58 +304,45 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
       @reset="resetSecondaryFilters"
     >
       <template #filters>
-        <select
-          v-model="filterType"
-          class="filter-select"
-          :class="filterType ? 'filter-select--active' : ''"
-          aria-label="Nach Typ filtern"
-        >
+        <FilterSelect v-model="filterType" :active="!!filterType" aria-label="Nach Typ filtern">
           <option value="">Typ</option>
           <option value="income">Einnahmen</option>
           <option value="expense">Ausgaben</option>
           <option value="capital_expenditure">Investitionen</option>
           <option value="private">Privatbuchungen</option>
-        </select>
+        </FilterSelect>
 
-        <select
-          v-model="filterMonth"
-          class="filter-select"
-          :class="filterMonth ? 'filter-select--active' : ''"
-          aria-label="Nach Monat filtern"
-        >
+        <FilterSelect v-model="filterMonth" :active="!!filterMonth" aria-label="Nach Monat filtern">
           <option value="">Monat</option>
           <option v-for="m in monthOptions" :key="m.value" :value="m.value">{{ m.label }}</option>
-        </select>
+        </FilterSelect>
 
-        <select
+        <FilterSelect
           v-model="filterCategory"
-          class="filter-select"
-          :class="filterCategory ? 'filter-select--active' : ''"
+          :active="!!filterCategory"
           aria-label="Nach Kategorie filtern"
         >
           <option value="">Kategorie</option>
           <option v-for="cat in categories" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
-        </select>
+        </FilterSelect>
 
-        <select
+        <FilterSelect
           v-model="filterAccount"
-          class="filter-select"
-          :class="filterAccount ? 'filter-select--active' : ''"
+          :active="!!filterAccount"
           aria-label="Nach Konto filtern"
         >
           <option value="">Konto</option>
           <option v-for="acc in accounts" :key="acc.name" :value="acc.name">{{ acc.name }}</option>
-        </select>
+        </FilterSelect>
 
-        <select
+        <FilterSelect
           v-model="filterProject"
-          class="filter-select"
-          :class="filterProject ? 'filter-select--active' : ''"
+          :active="!!filterProject"
           aria-label="Nach Projekt filtern"
         >
           <option value="">Projekt</option>
           <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.name }}</option>
-        </select>
+        </FilterSelect>
 
         <button
           @click="filterHasReceipt = !filterHasReceipt"
