@@ -5,6 +5,7 @@ import type {
   Invoice,
   InvoiceItem,
   Asset,
+  AssetWithDepreciation,
   YearEndSnapshot,
   Settings,
   Category,
@@ -132,8 +133,10 @@ declare global {
         softDelete: (id: number) => Promise<void>
       }
       assets: {
-        list: () => Promise<Asset[]>
-        get: (id: number) => Promise<Asset | null>
+        // Both resolve through toComputedAsset(), so the depreciation fields
+        // are always present — the renderer must not recompute them.
+        list: () => Promise<AssetWithDepreciation[]>
+        get: (id: number) => Promise<AssetWithDepreciation | null>
         create: (
           data: Omit<
             Asset,
