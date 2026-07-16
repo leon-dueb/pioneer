@@ -14,6 +14,7 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
+import FilterSelect from '../components/ui/FilterSelect.vue'
 import InvoiceDetailPanel from '../components/invoices/InvoiceDetailPanel.vue'
 import InvoiceRowItem from '../components/invoices/InvoiceRowItem.vue'
 import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
@@ -162,17 +163,13 @@ const columns: Column[] = [{ key: 'item', label: 'Rechnung' }]
       @reset="resetFilters"
     >
       <template #filters>
-        <select
-          v-model="activeFilter"
-          class="filter-select"
-          :class="activeFilter !== 'all' ? 'filter-select--active' : ''"
-        >
+        <FilterSelect v-model="activeFilter" :active="activeFilter !== 'all'" aria-label="Status">
           <option value="all">Status</option>
           <option value="open">Offen</option>
           <option value="overdue">Überfällig</option>
           <option value="paid">Bezahlt</option>
           <option value="draft">Entwurf</option>
-        </select>
+        </FilterSelect>
       </template>
     </SearchFilterBar>
 

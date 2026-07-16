@@ -10,7 +10,7 @@ import IconButton from '../components/ui/IconButton.vue'
 import Badge from '../components/ui/Badge.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Input from '../components/ui/input/Input.vue'
-import Select from '../components/ui/Select.vue'
+import CustomSelect from '../components/ui/CustomSelect.vue'
 import PageHeader from '../components/PageHeader.vue'
 import AssetDialog from '../components/assets/AssetDialog.vue'
 import AssetDetailModal from '../components/assets/AssetDetailModal.vue'
@@ -38,6 +38,28 @@ const purchaseYears = computed(() => {
   }
   return Array.from(years).sort((a, b) => b - a)
 })
+
+const statusOptions = [
+  { value: 'all', label: 'Alle Status' },
+  { value: 'active', label: 'Aktiv' },
+  { value: 'sold', label: 'Verkauft' },
+  { value: 'disposed', label: 'Ausgesondert' },
+]
+
+const yearOptions = computed(() => [
+  { value: '', label: 'Alle Jahre' },
+  ...purchaseYears.value.map((year) => ({ value: year, label: String(year) })),
+])
+
+// CustomSelect emits the widened `string | number | null`; narrow it back to the
+// refs' own types rather than loosening them and losing safety in the filters.
+const setFilterStatus = (value: string | number | null) => {
+  filterStatus.value = (value ?? 'all') as typeof filterStatus.value
+}
+
+const setFilterYear = (value: string | number | null) => {
+  filterYear.value = value ?? ''
+}
 
 const filteredAssets = computed(() =>
   assets.value.filter((asset) => {
@@ -149,16 +171,20 @@ const handleEditAsset = (asset: Asset) => {
         placeholder="Suche nach Name oder Beschreibung…"
         class="flex-1"
       />
-      <Select v-model="filterStatus" class="w-full sm:w-44">
-        <option value="all">Alle Status</option>
-        <option value="active">Aktiv</option>
-        <option value="sold">Verkauft</option>
-        <option value="disposed">Ausgesondert</option>
-      </Select>
-      <Select v-model="filterYear" class="w-full sm:w-36">
-        <option value="">Alle Jahre</option>
-        <option v-for="year in purchaseYears" :key="year" :value="year">{{ year }}</option>
-      </Select>
+      <CustomSelect
+        :model-value="filterStatus"
+        :options="statusOptions"
+        class="w-full sm:w-44"
+        aria-label="Nach Status filtern"
+        @update:model-value="setFilterStatus"
+      />
+      <CustomSelect
+        :model-value="filterYear"
+        :options="yearOptions"
+        class="w-full sm:w-36"
+        aria-label="Nach Jahr filtern"
+        @update:model-value="setFilterYear"
+      />
     </div>
 
     <!-- Table -->

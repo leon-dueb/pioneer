@@ -9,7 +9,7 @@ import Card       from '../components/ui/card/Card.vue'
 
 // New ui components
 import InputField     from '../components/ui/InputField.vue'
-import Select         from '../components/ui/Select.vue'
+import CustomSelect   from '../components/ui/CustomSelect.vue'
 import Textarea       from '../components/ui/Textarea.vue'
 import Badge          from '../components/ui/Badge.vue'
 import Modal          from '../components/ui/Modal.vue'
@@ -26,13 +26,18 @@ const toast = useToast()
 
 // Local state
 const inputVal      = ref('')
-const selectVal     = ref('')
+const selectVal     = ref<string | number | null>('')
 const textareaVal   = ref('')
 const activeTab     = ref('one')
 const modalOpen     = ref(false)
 const modalSize     = ref<'sm' | 'md' | 'lg' | 'xl'>('md')
 const dropFile      = ref<File | null>(null)
 const btnLoading    = ref(false)
+
+const typeOptions = [
+  { value: 'income',  label: 'Einnahme' },
+  { value: 'expense', label: 'Ausgabe' },
+]
 
 const tabs = [
   { id: 'one',   label: '1 Einnahmen' },
@@ -150,18 +155,16 @@ function simulateLoading() {
         </InputField>
 
         <InputField label="Typ">
-          <Select v-model="selectVal">
-            <option value="">Bitte wählen…</option>
-            <option value="income">Einnahme</option>
-            <option value="expense">Ausgabe</option>
-          </Select>
+          <CustomSelect v-model="selectVal" :options="typeOptions" placeholder="Bitte wählen…" />
         </InputField>
 
         <InputField label="Typ (Fehler)" error="Pflichtfeld">
-          <Select v-model="selectVal" :error="true">
-            <option value="">Bitte wählen…</option>
-            <option value="income">Einnahme</option>
-          </Select>
+          <CustomSelect
+            v-model="selectVal"
+            :options="typeOptions"
+            :error="true"
+            placeholder="Bitte wählen…"
+          />
         </InputField>
 
         <InputField label="Notizen" hint="Optional — max. 500 Zeichen" class="col-span-2">
@@ -311,11 +314,7 @@ function simulateLoading() {
                 <Input type="number" placeholder="0.00" />
               </InputField>
               <InputField label="Typ">
-                <Select>
-                  <option value="">Wählen…</option>
-                  <option value="income">Einnahme</option>
-                  <option value="expense">Ausgabe</option>
-                </Select>
+                <CustomSelect :model-value="null" :options="typeOptions" placeholder="Wählen…" />
               </InputField>
             </div>
             <InputField label="Notizen">

@@ -81,10 +81,10 @@ const clearSearch = () => emit('update:modelValue', '')
 </template>
 
 <style scoped>
-/* .filter-select / .filter-toggle are shared, app-wide utility classes used
-   by native <select>/<input> filter controls across several views — defined
-   in assets/main.css under @layer components, not here, so they aren't
-   scoped to (or accidentally coupled to) this one component. */
+/* .filter-toggle / .filter-control are shared, app-wide utility classes used by
+   filter controls across several views — defined in assets/main.css under
+   @layer components, not here, so they aren't scoped to (or accidentally
+   coupled to) this one component. Filter dropdowns live in ui/FilterSelect.vue. */
 .filters-collapse-enter-active,
 .filters-collapse-leave-active {
   transition: opacity 0.15s ease, transform 0.15s ease;
