@@ -182,7 +182,7 @@ const columns: Column[] = [{ key: 'item', label: 'Rechnung' }]
       panel-title="Rechnung"
       desktop-title="Rechnungsdetails"
       :has-selection="!!selectedRow"
-      empty-text="Waehle eine Rechnung aus, um die Details zu sehen."
+      empty-text="Wähle eine Rechnung aus, um die Details zu sehen."
       @close-panel="isPanelOpen = false"
     >
       <template #list>
@@ -200,7 +200,7 @@ const columns: Column[] = [{ key: 'item', label: 'Rechnung' }]
             v-else-if="!loading && invoices.length === 0"
             :icon="PhReceipt"
             title="Keine Rechnungen vorhanden"
-            :description="`Fuer ${activeYear} wurden noch keine Rechnungen erfasst.`"
+            :description="`Für ${activeYear} wurden noch keine Rechnungen erfasst.`"
           >
             <Button variant="primary" @click="router.push('/invoices/new')">
               <PhFilePlus :size="15" class="mr-1" />
@@ -214,7 +214,7 @@ const columns: Column[] = [{ key: 'item', label: 'Rechnung' }]
             title="Keine Treffer"
             description="Die Filter liefern aktuell keine Rechnungen."
           >
-            <Button variant="secondary" @click="resetFilters">Filter zuruecksetzen</Button>
+            <Button variant="secondary" @click="resetFilters">Filter zurücksetzen</Button>
           </EmptyState>
 
           <div v-else class="overflow-auto flex-1 flex flex-col">
