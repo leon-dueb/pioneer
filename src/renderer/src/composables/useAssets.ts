@@ -15,7 +15,7 @@ export function useAssets(): {
     loading.value = true
     error.value = null
     try {
-      assets.value = (await window.api.assets.list()) as AssetWithDepreciation[]
+      assets.value = await window.api.assets.list()
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Unbekannter Fehler'
     } finally {

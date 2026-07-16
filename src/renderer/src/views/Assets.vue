@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { PhPlus, PhTag, PhEye, PhPencil, PhTrash, PhArrowSquareOut } from '@phosphor-icons/vue'
 import { useAssets } from '../composables/useAssets'
 import { useDialog } from '../composables/useDialog'
-import type { Asset } from '../../../shared/types'
+import type { Asset, AssetWithDepreciation } from '../../../shared/types'
 import { formatCurrency, formatDate } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
@@ -26,7 +26,7 @@ const filterYear = ref<number | string>('')
 const isAssetDialogOpen = ref(false)
 const editingAsset = ref<Asset | null>(null)
 const isDetailModalOpen = ref(false)
-const detailAsset = ref<Asset | null>(null)
+const detailAsset = ref<AssetWithDepreciation | null>(null)
 const isSellDialogOpen = ref(false)
 const sellAsset = ref<Asset | null>(null)
 
@@ -102,7 +102,7 @@ const handleSaveAsset = async () => {
   await load()
 }
 
-const openDetailModal = (asset: Asset) => {
+const openDetailModal = (asset: AssetWithDepreciation) => {
   detailAsset.value = asset
   isDetailModalOpen.value = true
 }
