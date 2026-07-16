@@ -74,6 +74,11 @@ const projectOptions = computed(() => [
 
 // CustomSelect emits the widened `string | number | null`; narrow back to the
 // shapes Partial<Transaction> actually declares.
+//
+// Note the templates bind `form.category_name || null`, not `?? null`: the form
+// initialises category_name to '', and '' must map onto the { value: null }
+// "Keine Kategorie" option. `??` would pass '' straight through, matching no
+// option and falling back to the generic placeholder.
 const setCategory = (value: string | number | null) => {
   form.value.category_name = value === null ? null : String(value)
 }
@@ -477,7 +482,7 @@ const save = async () => {
 
           <InputField label="Kategorie">
             <CustomSelect
-              :model-value="form.category_name ?? null"
+              :model-value="form.category_name || null"
               :options="categoryOptions"
               placeholder="Kategorie wählen…"
               searchable
@@ -524,7 +529,7 @@ const save = async () => {
 
           <InputField label="Projekt (optional)">
             <CustomSelect
-              :model-value="form.project_id ?? null"
+              :model-value="form.project_id || null"
               :options="projectOptions"
               @update:model-value="setProject"
             />
@@ -701,7 +706,7 @@ const save = async () => {
 
           <InputField label="Kategorie (optional)">
             <CustomSelect
-              :model-value="form.category_name ?? null"
+              :model-value="form.category_name || null"
               :options="categoryOptionsWithNone"
               searchable
               @update:model-value="setCategory"
@@ -727,7 +732,7 @@ const save = async () => {
 
           <InputField label="Projekt (optional)">
             <CustomSelect
-              :model-value="form.project_id ?? null"
+              :model-value="form.project_id || null"
               :options="projectOptions"
               @update:model-value="setProject"
             />
