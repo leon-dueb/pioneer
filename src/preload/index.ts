@@ -87,6 +87,7 @@ const api = {
     update: (id: number, data: Partial<Invoice>) => ipcRenderer.invoke('invoices:update', id, data),
     markSent: (id: number) => ipcRenderer.invoke('invoices:markSent', id),
     generatePdf: (id: number) => ipcRenderer.invoke('invoices:generatePdf', id),
+    regenerateIfSent: (id: number) => ipcRenderer.invoke('invoices:regenerateIfSent', id),
     openPdf: (relativePath: string) => ipcRenderer.invoke('invoices:openPdf', relativePath),
     getPdfPreview: (id: number) => ipcRenderer.invoke('invoices:getPdfPreview', id),
     cancel: (id: number) => ipcRenderer.invoke('invoices:cancel', id),
