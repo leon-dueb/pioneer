@@ -107,6 +107,9 @@ declare global {
         update: (id: number, data: Partial<Invoice>) => Promise<Invoice>
         markSent: (id: number) => Promise<Invoice>
         generatePdf: (id: number) => Promise<{ pdf_path: string }>
+        regenerateIfSent: (
+          id: number
+        ) => Promise<{ regenerated: boolean; pdf_path: string | null }>
         openPdf: (relativePath: string) => Promise<void>
         getPdfPreview: (id: number) => Promise<{ pdf_path: string; dataUrl: string }>
         cancel: (id: number) => Promise<Invoice>
