@@ -6,7 +6,7 @@ import Input from '../ui/input/Input.vue'
 import Button from '../ui/button/Button.vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
-import Select from '../ui/Select.vue'
+import CustomSelect from '../ui/CustomSelect.vue'
 import Textarea from '../ui/Textarea.vue'
 import DropZone from '../ui/DropZone.vue'
 import { PAYMENT_STATUS_OPTIONS } from '../../lib/formatters'
@@ -53,6 +53,41 @@ const emit = defineEmits<{
 }>()
 
 const form = ref<Partial<Transaction>>({})
+
+const categoryOptions = computed(() =>
+  props.categories.map((cat) => ({ value: cat.name, label: cat.name }))
+)
+
+const categoryOptionsWithNone = computed(() => [
+  { value: null, label: 'Keine Kategorie' },
+  ...categoryOptions.value,
+])
+
+// Archived projects stay listed while they're the one already assigned, so
+// editing an old booking never silently drops its project.
+const projectOptions = computed(() => [
+  { value: null, label: 'Kein Projekt' },
+  ...props.projects
+    .filter((p) => !p.is_archived || p.id === form.value.project_id)
+    .map((p) => ({ value: p.id, label: p.name })),
+])
+
+// CustomSelect emits the widened `string | number | null`; narrow back to the
+// shapes Partial<Transaction> actually declares.
+//
+// Note the templates bind `form.category_name || null`, not `?? null`: the form
+// initialises category_name to '', and '' must map onto the { value: null }
+// "Keine Kategorie" option. `??` would pass '' straight through, matching no
+// option and falling back to the generic placeholder.
+const setCategory = (value: string | number | null) => {
+  form.value.category_name = value === null ? null : String(value)
+}
+
+const setProject = (value: string | number | null) => {
+  // Project.id is a string; '' (the old native-select "none" value) means null.
+  form.value.project_id = value === null || value === '' ? null : String(value)
+}
+
 const selectedFile = ref<File | null>(null)
 const isOCRScanning = ref(false)
 const ocrError = ref<string | null>(null)
@@ -446,12 +481,13 @@ const save = async () => {
           </InputField>
 
           <InputField label="Kategorie">
-            <Select v-model="form.category_name">
-              <option value="" disabled>Kategorie wählen…</option>
-              <option v-for="cat in props.categories" :key="cat.name" :value="cat.name">
-                {{ cat.name }}
-              </option>
-            </Select>
+            <CustomSelect
+              :model-value="form.category_name || null"
+              :options="categoryOptions"
+              placeholder="Kategorie wählen…"
+              searchable
+              @update:model-value="setCategory"
+            />
           </InputField>
 
           <InputField label="Status">
@@ -492,16 +528,11 @@ const save = async () => {
           </InputField>
 
           <InputField label="Projekt (optional)">
-            <Select v-model="form.project_id">
-              <option value="">Kein Projekt</option>
-              <option
-                v-for="p in props.projects.filter((p) => !p.is_archived || p.id === form.project_id)"
-                :key="p.id"
-                :value="p.id"
-              >
-                {{ p.name }}
-              </option>
-            </Select>
+            <CustomSelect
+              :model-value="form.project_id || null"
+              :options="projectOptions"
+              @update:model-value="setProject"
+            />
           </InputField>
         </div>
 
@@ -674,12 +705,12 @@ const save = async () => {
           </div>
 
           <InputField label="Kategorie (optional)">
-            <Select v-model="form.category_name">
-              <option value="">Keine Kategorie</option>
-              <option v-for="cat in props.categories" :key="cat.name" :value="cat.name">
-                {{ cat.name }}
-              </option>
-            </Select>
+            <CustomSelect
+              :model-value="form.category_name || null"
+              :options="categoryOptionsWithNone"
+              searchable
+              @update:model-value="setCategory"
+            />
           </InputField>
 
           <InputField label="Konto">
@@ -700,16 +731,11 @@ const save = async () => {
           </InputField>
 
           <InputField label="Projekt (optional)">
-            <Select v-model="form.project_id">
-              <option value="">Kein Projekt</option>
-              <option
-                v-for="p in props.projects.filter((p) => !p.is_archived || p.id === form.project_id)"
-                :key="p.id"
-                :value="p.id"
-              >
-                {{ p.name }}
-              </option>
-            </Select>
+            <CustomSelect
+              :model-value="form.project_id || null"
+              :options="projectOptions"
+              @update:model-value="setProject"
+            />
           </InputField>
         </div>
 

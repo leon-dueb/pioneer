@@ -20,6 +20,7 @@ import { formatDate } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import FilterSelect from '../components/ui/FilterSelect.vue'
 import PageHeader from '../components/PageHeader.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 
@@ -247,13 +248,17 @@ onMounted(async () => {
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <select v-model="filterProject" class="filter-select" :class="filterProject ? 'filter-select--active' : ''">
+        <FilterSelect
+          v-model="filterProject"
+          :active="!!filterProject"
+          aria-label="Nach Projekt filtern"
+        >
           <option value="">Projekt</option>
           <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
-        </select>
+        </FilterSelect>
 
-        <input v-model="filterFrom" type="date" class="filter-select" />
-        <input v-model="filterTo" type="date" class="filter-select" />
+        <input v-model="filterFrom" type="date" class="filter-control" aria-label="Von Datum" />
+        <input v-model="filterTo" type="date" class="filter-control" aria-label="Bis Datum" />
 
         <button
           @click="onlyUnbilled = !onlyUnbilled"
@@ -399,42 +404,8 @@ onMounted(async () => {
   font-weight: 700;
 }
 
-.filter-select {
-  height: 32px;
-  min-width: 120px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  padding: 0 10px;
-  font-size: 13px;
-  transition: border-color 0.12s ease, color 0.12s ease;
-}
-
-.filter-select:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
-.filter-select--active {
-  border-color: var(--accent);
-  color: var(--text-primary);
-}
-
-.filter-toggle {
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  padding: 0 10px;
-  font-size: 13px;
-  transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
-}
-
-.filter-toggle--active {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-bg);
-}
+/* .filter-control / .filter-toggle come from the shared @layer components block
+   in assets/main.css. Local copies previously lived here and — being unlayered
+   scoped styles — silently overrode the shared ones, which is why this view's
+   filter row diverged (no chevron, no hover state) from every other list view. */
 </style>

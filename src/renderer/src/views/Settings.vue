@@ -20,7 +20,7 @@ import PageHeader from '../components/PageHeader.vue'
 import Button from '../components/ui/button/Button.vue'
 import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
-import Select from '../components/ui/Select.vue'
+import CustomSelect from '../components/ui/CustomSelect.vue'
 import Icon from '../components/ui/Icon.vue'
 import ThemeToggle from '../components/ui/ThemeToggle.vue'
 import type { AppUpdateState, Settings } from '../../../shared/types'
@@ -185,9 +185,14 @@ const saveCompanyInfo = async () => {
   }
 }
 
-const handleYearChange = async (year: string) => {
-  await updateActiveYear(parseInt(year))
+const handleYearChange = async (year: string | number | null) => {
+  if (year === null || year === '') return
+  await updateActiveYear(typeof year === 'number' ? year : parseInt(year, 10))
 }
+
+const yearOptions = computed(() =>
+  availableYears.value.map((year) => ({ value: year, label: String(year) }))
+)
 
 const resetFolder = async () => {
   const ok = await dialog.confirm({ title: 'Buchhaltungsordner ändern', message: 'Bist du sicher, dass du den Ordner ändern möchtest?', confirmText: 'Ordner ändern', cancelText: 'Abbrechen', variant: 'danger' })
@@ -472,9 +477,12 @@ const restartAndInstallUpdate = async () => {
             <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div class="w-40">
                 <InputField label="Aktives Buchungsjahr">
-                  <Select :model-value="String(activeYear)" @update:model-value="handleYearChange">
-                    <option v-for="year in availableYears" :key="year" :value="String(year)">{{ year }}</option>
-                  </Select>
+                  <CustomSelect
+                    :model-value="activeYear"
+                    :options="yearOptions"
+                    aria-label="Aktives Jahr"
+                    @update:model-value="handleYearChange"
+                  />
                 </InputField>
               </div>
 

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { PhPencilSimple, PhTrash, PhCurrencyCircleDollar } from '@phosphor-icons/vue'
 import { activeYear } from '../../composables/useAppState'
-import type { Asset } from '../../../../shared/types'
+import type { Asset, AssetWithDepreciation } from '../../../../shared/types'
 import { formatCurrency, formatDate } from '../../lib/formatters'
 import Modal from '../ui/Modal.vue'
 import Button from '../ui/button/Button.vue'
@@ -10,7 +10,12 @@ import Badge from '../ui/Badge.vue'
 
 interface Props {
   open: boolean
-  asset: Asset | null
+  /**
+   * Carries the server's depreciation figures (annual_depreciation, book_value).
+   * Those are authoritative: only the main process handles the sold-asset rules
+   * (half-year in the sale year, zero book value afterwards).
+   */
+  asset: AssetWithDepreciation | null
 }
 
 interface Emits {
@@ -31,6 +36,16 @@ type ScheduleRow = {
   isCurrentYear: boolean
 }
 
+/**
+ * Local projection for the multi-year schedule table only — the IPC returns
+ * figures for the active year alone, so the future rows have to be projected here.
+ *
+ * The headline "Abschreibung p.a." / "Buchwert" values must NOT come from this:
+ * they use the server's annual_depreciation / book_value. This projection does
+ * not model the sold-asset rules that main/lib/depreciation.ts applies (half-year
+ * in the sale year, zero book value after), so rows for a sold asset overstate
+ * the schedule. Fixing that properly needs a server-side schedule IPC.
+ */
 const calcDepForYear = (asset: Asset, year: number) => {
   const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
   const depreciableBase = Math.round(asset.purchase_price * (asset.business_use_percent / 100) * 100) / 100
@@ -75,9 +90,6 @@ const depreciationSchedule = computed(() => {
   return schedule
 })
 
-const currentYearData = computed(() =>
-  props.asset ? calcDepForYear(props.asset, activeYear.value) : null
-)
 
 const statusBadgeVariant = (status: string) => {
   if (status === 'sold') return 'warning' as const
@@ -117,13 +129,13 @@ const statusLabel = (status: string) => {
           <div class="bg-bg-surface border border-border rounded-lg p-4">
             <p class="text-sm text-text-secondary">Abschreibung p.a. (linear)</p>
             <p class="text-xl font-bold text-text-primary mt-1 font-mono tabular-nums">
-              {{ formatCurrency(currentYearData?.annualDepreciation ?? 0) }}
+              {{ formatCurrency(asset.annual_depreciation) }}
             </p>
           </div>
           <div class="bg-accent-bg border border-accent/20 rounded-lg p-4">
             <p class="text-sm text-accent">Aktueller Buchwert</p>
             <p class="text-xl font-bold text-accent mt-1 font-mono tabular-nums">
-              {{ formatCurrency(currentYearData?.bookValue ?? 0) }}
+              {{ formatCurrency(asset.book_value) }}
             </p>
           </div>
         </div>

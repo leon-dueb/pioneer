@@ -16,12 +16,14 @@ const props = withDefaults(
     searchable?: boolean
     addLabel?: string
     disabled?: boolean
+    error?: boolean
     emptyText?: string
   }>(),
   {
     placeholder: 'Auswählen…',
     searchable: false,
     disabled: false,
+    error: false,
     emptyText: 'Keine Einträge',
   }
 )
@@ -175,12 +177,14 @@ onUnmounted(() => {
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-controls="listboxId"
-      class="inline-flex h-10 items-center gap-2 w-full px-3 py-2 bg-[var(--input-bg)] border rounded-lg text-sm text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      class="inline-flex h-10 items-center gap-2 w-full px-3 py-2 bg-[var(--input-bg)] border rounded-lg text-sm text-left transition-colors focus:outline-none focus-visible:ring-2"
       :class="[
-        disabled
-          ? 'opacity-50 cursor-not-allowed border-[var(--input-border)]'
-          : 'cursor-pointer hover:border-border-strong border-[var(--input-border)]',
-        open ? 'ring-2 ring-accent border-accent' : '',
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
+        error
+          ? 'border-danger focus-visible:ring-danger'
+          : 'border-[var(--input-border)] focus-visible:ring-accent',
+        !disabled && !error ? 'hover:border-border-strong' : '',
+        open ? (error ? 'ring-2 ring-danger border-danger' : 'ring-2 ring-accent border-accent') : '',
       ]"
     >
       <span

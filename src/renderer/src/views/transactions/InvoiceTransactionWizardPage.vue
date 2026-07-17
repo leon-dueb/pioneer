@@ -27,7 +27,7 @@ type InvoiceFormItem = {
 
 const route = useRoute()
 const router = useRouter()
-const { showError, showSuccess } = useFeedback()
+const { showError, showSuccess, showWarning } = useFeedback()
 const dialog = useDialog()
 
 const loading = ref(false)
@@ -348,6 +348,17 @@ const save = async () => {
       })
 
       await syncInvoiceItems(invoiceId.value, cleanItems)
+
+      // A sent invoice already has a PDF; refresh it so date/amount/item edits
+      // aren't left stale on disk. No-op for drafts. The edit itself is already
+      // saved, so a PDF failure is a warning, not a save failure.
+      try {
+        await window.api.invoices.regenerateIfSent(invoiceId.value)
+      } catch (pdfError) {
+        const message = pdfError instanceof Error ? pdfError.message : String(pdfError)
+        showWarning(`Rechnung gespeichert, aber die PDF konnte nicht neu erzeugt werden: ${message}`)
+      }
+
       showSuccess('Rechnung gespeichert.')
       await router.push('/invoices')
     } else {

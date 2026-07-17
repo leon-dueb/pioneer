@@ -1,5 +1,5 @@
 import { ipcMain, shell } from 'electron'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
 import { getDB } from '../db'
 import type {
@@ -288,6 +288,19 @@ export function registerInvoiceHandlers(): void {
     }
   })
 
+  // Refresh the PDF after a sent invoice's content changes (date, total, line
+  // items, customer). Self-gating: drafts have no PDF yet and paid invoices are
+  // read-only, so only 'sent' invoices regenerate — callers can invoke this
+  // unconditionally after any edit without needing to know the status.
+  ipcMain.handle('invoices:regenerateIfSent', async (_event, id: number) => {
+    const invoice = getInvoiceOrThrow(id)
+    if (invoice.status !== 'sent') {
+      return { regenerated: false, pdf_path: invoice.pdf_path ?? null }
+    }
+    const pdfPath = await generateInvoicePDFForHandler(id)
+    return { regenerated: true, pdf_path: pdfPath }
+  })
+
   ipcMain.handle('invoices:openPdf', (_event, relativePath: string) => {
     try {
       const accountingFolder = getAccountingFolder()
@@ -494,9 +507,28 @@ export function registerInvoiceHandlers(): void {
   })
 }
 
+/**
+ * Delete a previous invoice PDF whose filename no longer matches the current
+ * one (the name encodes number/customer/year, so those edits move the file and
+ * leave the old one orphaned). Best-effort: never let cleanup fail a regen.
+ */
+function removeStalePdf(accountingFolder: string, relativePath: string): void {
+  try {
+    assertSafeRelativePath(relativePath)
+    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    assertPathWithin(accountingFolder, absolutePath)
+    if (existsSync(absolutePath)) {
+      unlinkSync(absolutePath)
+    }
+  } catch {
+    // Orphan left on disk; startup-maintenance surfaces it later.
+  }
+}
+
 async function generateInvoicePDFForHandler(invoiceId: number): Promise<string> {
   const db = getDB()
   const invoice = getInvoiceOrThrow(invoiceId)
+  const previousPdfPath = invoice.pdf_path
 
   const customer = db
     .prepare('SELECT * FROM customers WHERE id = ? AND deleted_at IS NULL')
@@ -534,5 +566,10 @@ async function generateInvoicePDFForHandler(invoiceId: number): Promise<string> 
   })
 
   db.prepare('UPDATE invoices SET pdf_path = ? WHERE id = ?').run(result.relativePath, invoiceId)
+
+  if (previousPdfPath && previousPdfPath !== result.relativePath) {
+    removeStalePdf(accountingFolder, previousPdfPath)
+  }
+
   return result.relativePath
 }
