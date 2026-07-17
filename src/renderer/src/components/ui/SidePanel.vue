@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { onMounted, onUnmounted, computed } from 'vue'
 import { PhX } from '@phosphor-icons/vue'
-import { useOverlayBehavior } from '../../composables/useOverlayBehavior'
 
 const props = defineProps<{
   open: boolean
@@ -13,8 +12,6 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-const panelRef = ref<HTMLElement | null>(null)
-
 const panelWidth = computed(() => {
   switch (props.size) {
     case 'lg': return 'w-[640px]'
@@ -24,15 +21,12 @@ const panelWidth = computed(() => {
   }
 })
 
-// Previously this listened for Escape at the document with no notion of
-// stacking, so a dialog opened from inside the panel closed both at once. The
-// shared stack means only the topmost overlay reacts; it also adds the focus
-// trap and body scroll-lock the panel never had.
-useOverlayBehavior({
-  isOpen: () => props.open,
-  panelRef,
-  onEscape: () => emit('close'),
-})
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && props.open) emit('close')
+}
+
+onMounted(() => document.addEventListener('keydown', onKeydown))
+onUnmounted(() => document.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -41,9 +35,6 @@ useOverlayBehavior({
     <Transition name="slide-panel">
       <div
         v-if="open"
-        ref="panelRef"
-        role="dialog"
-        aria-modal="true"
         :class="[
           'fixed top-0 right-0 bottom-0 bg-bg-elevated border-l border-border-subtle ui-card z-40 flex flex-col overflow-hidden',
           'shadow-lg',

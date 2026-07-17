@@ -1,7 +1,14 @@
+<script lang="ts">
+// Module-scoped (shared across ALL Modal instances) stack of currently-open modal
+// tokens. This lets only the topmost modal respond to Escape / trap Tab focus,
+// and ensures document.body scroll-lock is only released once every modal has
+// closed (rather than being toggled per-instance).
+const modalStack: symbol[] = []
+</script>
+
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, watch, nextTick, onUnmounted, computed } from 'vue'
 import { PhX } from '@phosphor-icons/vue'
-import { useOverlayBehavior } from '../../composables/useOverlayBehavior'
 
 const props = defineProps<{
   open: boolean
@@ -18,14 +25,8 @@ const emit = defineEmits<{
 const panelRef = ref<HTMLElement | null>(null)
 const titleId = `modal-title-${Math.random().toString(36).slice(2)}`
 
-// Focus trap, Escape and body scroll-lock — shared with SidePanel so the two
-// coordinate when stacked (e.g. a confirm dialog opened from a detail panel).
-useOverlayBehavior({
-  isOpen: () => props.open,
-  panelRef,
-  onEscape: () => emit('close'),
-  closeOnEscape: () => props.closeOnEscape !== false,
-})
+// Unique token identifying this modal instance within the shared stack.
+const instanceToken = Symbol('modal')
 
 const maxWidth = computed(() => {
   switch (props.size) {
@@ -36,6 +37,95 @@ const maxWidth = computed(() => {
   }
 })
 
+// Focusable elements selector
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+function getFocusable(): HTMLElement[] {
+  return panelRef.value
+    ? Array.from(panelRef.value.querySelectorAll<HTMLElement>(FOCUSABLE))
+    : []
+}
+
+function isTopmost(): boolean {
+  return modalStack[modalStack.length - 1] === instanceToken
+}
+
+function trapFocus(e: KeyboardEvent) {
+  if (e.key !== 'Tab') return
+  if (!isTopmost()) return
+  const focusable = getFocusable()
+  if (!focusable.length) return
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+
+  if (e.shiftKey) {
+    if (document.activeElement === first) {
+      e.preventDefault()
+      last.focus()
+    }
+  } else {
+    if (document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
+  }
+}
+
+function onEscape(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || props.closeOnEscape === false) return
+  if (!isTopmost()) return
+  emit('close')
+}
+
+function pushToStack() {
+  if (modalStack.includes(instanceToken)) return
+  const wasEmpty = modalStack.length === 0
+  modalStack.push(instanceToken)
+  if (wasEmpty) document.body.style.overflow = 'hidden'
+}
+
+function removeFromStack() {
+  const idx = modalStack.indexOf(instanceToken)
+  if (idx !== -1) modalStack.splice(idx, 1)
+  if (modalStack.length === 0) document.body.style.overflow = ''
+}
+
+let previouslyFocused: HTMLElement | null = null
+
+watch(() => props.open, async (isOpen) => {
+  if (isOpen) {
+    previouslyFocused = document.activeElement as HTMLElement
+    document.addEventListener('keydown', onEscape)
+    document.addEventListener('keydown', trapFocus)
+    pushToStack()
+    await nextTick()
+    const autofocusTarget = panelRef.value?.querySelector<HTMLElement>('[data-autofocus], [autofocus]')
+    const focusable = getFocusable()
+    if (autofocusTarget) {
+      autofocusTarget.focus()
+      return
+    }
+    if (focusable.length) focusable[0].focus()
+  } else {
+    document.removeEventListener('keydown', onEscape)
+    document.removeEventListener('keydown', trapFocus)
+    removeFromStack()
+    previouslyFocused?.focus()
+  }
+}, { immediate: true })
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', onEscape)
+  document.removeEventListener('keydown', trapFocus)
+  removeFromStack()
+})
 </script>
 
 <template>
