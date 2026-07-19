@@ -1,15 +1,16 @@
 # Pioneer
 
-Local macOS accounting app for a Swiss sole proprietorship. Electron + Vue.js + SQLite.
+Local-first accounting app for Swiss sole proprietorships. Electron + Vue.js + SQLite.
 
 ## Quick Reference
 
 - **Stack:** electron-vite, Vue 3, Tailwind v4, shadcn/vue, better-sqlite3, electron-store
 - **DB Schema:** `docs/DB_SCHEMA.sql`
-- **Full Spec:** `docs/SPEC.md`
-- **Task List:** `docs/TASKS.md`
-- **Tax Logic:** `docs/FORMULAR14.md`
+- **Full Spec:** `docs/SPEC.md` (includes Formular 14 tax logic)
 - **Architecture:** `docs/ARCHITECTURE.md`
+- **Domain Context:** `docs/CONTEXT.md`
+- **Releases:** `docs/RELEASE_RUNBOOK.md`
+- **Contributing:** `CONTRIBUTING.md`
 
 ## Commands
 
@@ -33,9 +34,9 @@ npm run typecheck    # vue-tsc
 
 ## Git
 
-- One commit per task (see `docs/TASKS.md`)
-- Commit message format: `T{XX}: {short description}`
-- Linear history on main, no branches
+- Conventional commit prefixes: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`
+- Keep commits focused — one concern each
+- Linear history on main
 
 ## What NOT to do
 

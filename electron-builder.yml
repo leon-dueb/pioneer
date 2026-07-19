@@ -21,24 +21,22 @@ nsis:
 mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+    - NSDocumentsFolderUsageDescription: Pioneer needs access to your Documents folder to store your accounting data and receipts.
+    - NSDownloadsFolderUsageDescription: Pioneer needs access to your Downloads folder to import receipts and export reports.
+  # Builds are unsigned. See docs/RELEASE_RUNBOOK.md for what enabling signing requires.
   notarize: false
 dmg:
   artifactName: ${name}-${version}.${ext}
 linux:
+  # AppImage only — snap and deb are untested and are not built by CI.
   target:
     - AppImage
-    - snap
-    - deb
-  maintainer: electronjs.org
-  category: Utility
+  maintainer: Leon Dübendorfer
+  category: Office
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
 publish:
   provider: github
-  owner: l3on-du38
-  repo: pioneer-updates
+  owner: leon-dueb
+  repo: pioneer

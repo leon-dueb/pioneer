@@ -2,39 +2,65 @@
 
 ## Scope
 
-This runbook covers the production update flow for Pioneer using a private source repository and a public artifacts repository.
+Releases are built by GitHub Actions and published to this repository's Releases
+page. Builds are unsigned — see the note at the bottom.
 
 ## Preconditions
 
-- App version has been bumped.
-- GitHub release target exists: `l3on-du38/pioneer-updates`.
-- `GH_TOKEN` secret is configured in GitHub Actions.
-- The workflow is set for unsigned builds (users will see "unverified publisher" warning on first run).
+- `main` is green: `npm run typecheck && npm run lint`
+- Version bumped in `package.json`
+- `CHANGELOG.md` updated with the new version
 
-## Release Steps
+No secrets need configuring. The workflow uses the built-in `GITHUB_TOKEN`.
 
-1. Create a version bump commit.
-2. Create a tag such as `v1.2.3` on the release commit.
-3. Push the tag to the private source repository.
-4. GitHub Actions builds macOS and Windows artifacts.
-5. electron-builder publishes artifacts and update metadata to the public artifacts repository.
-6. Verify the release assets in the public repository.
-7. Open the app and confirm the Updates tab can detect the new version.
+## Release steps
 
-## Verification Checklist
+1. Bump the version in `package.json` and move the `Unreleased` changelog entries
+   under the new version heading.
+2. Commit: `chore: release vX.Y.Z`
+3. Tag and push:
 
-- `currentVersion` matches the installed build.
-- Manual `Nach Updates suchen` menu action opens the Updates tab and starts a check.
-- Silent background download completes.
-- The app shows `Update bereit` when the package is downloaded.
-- `Neu starten und installieren` restarts and applies the update.
+   ```bash
+   git tag vX.Y.Z
+   git push origin main --tags
+   ```
 
-## Rollback Policy
+4. GitHub Actions builds macOS (`.dmg`) and Windows (`.exe`) artifacts and
+   publishes them, along with the update metadata, to the Releases page.
+5. Verify both assets are attached to the release.
+6. Edit the release notes: paste the changelog section, and **repeat the
+   installation instructions for unsigned builds**. Most first-time downloaders
+   hit Gatekeeper or SmartScreen and will not go looking for the explanation.
 
-- Do not publish a lower version to fix a bad release.
-- Publish a higher patch version with the fix instead.
-- If a release is broken, freeze further announcements until the hotfix is ready.
+## Verification checklist
 
-## Secrets
+- Both `.dmg` and `.exe` are attached to the release
+- `latest-mac.yml` and `latest.yml` are present — the auto-updater needs these
+- Installed app reports the new version
+- `Nach Updates suchen` in the app menu detects the release
+- Background download completes and the app shows `Update bereit`
+- `Neu starten und installieren` restarts and applies the update
 
-- `GH_TOKEN` (only required secret)
+For any release that changes something user-visible, also download the `.dmg` on
+a machine that has never run Pioneer and follow the README instructions verbatim.
+An unsigned Electron app fails on a clean machine in ways a development machine
+never shows.
+
+## Rollback policy
+
+Never publish a lower version to fix a bad release — the auto-updater will not
+move users backwards. Publish a higher patch version with the fix.
+
+If a release is broken, delete the release assets to stop new downloads and hold
+any announcement until the hotfix is out.
+
+## Note on unsigned builds
+
+Builds are not code-signed or notarized (`notarize: false` in
+`electron-builder.yml`). Users see a Gatekeeper warning on macOS and a SmartScreen
+warning on Windows.
+
+Enabling signing later means an Apple Developer account and a Windows code
+signing certificate, then adding `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`,
+`APPLE_APP_SPECIFIC_PASSWORD`, and `APPLE_TEAM_ID` as repository secrets and
+flipping `notarize` to `true`.

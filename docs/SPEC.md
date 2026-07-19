@@ -121,7 +121,7 @@ First-year alert: if no prior-year snapshot exists, user must create one explici
 - **Einnahmen & Ausgaben:** Table with filters (year, type, category, account, project, has-receipt). BUP < 100 shows tooltip. Private account shows badge.
 - **Rechnungen:** Status badges. Actions: generate PDF, mark sent, mark paid, undo payment, cancel. Delete only for draft/cancelled.
 - **Assets:** Table with status badges. Detail view: depreciation schedule for all years.
-- **Jahresabschluss:** Tabs 1-7 as defined in FORMULAR14.md.
+- **Jahresabschluss:** Tabs 1-7 (Income, Expenses, Depreciation, Private, Net Worth, AHV, Formular 14).
 - **Kunden:** CRUD with address fields for QR invoice.
 - **Einstellungen:** Company info, accounts, categories, projects, active year.
 

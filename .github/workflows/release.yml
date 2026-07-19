@@ -5,6 +5,10 @@ on:
     tags:
       - 'v*'
 
+# Needed for electron-builder to create the GitHub release and upload assets.
+permissions:
+  contents: write
+
 jobs:
   macos:
     runs-on: macos-latest
@@ -23,7 +27,7 @@ jobs:
 
       - name: Build macOS release
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run release:mac
 
   windows:
@@ -43,5 +47,5 @@ jobs:
 
       - name: Build Windows release
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run release:win

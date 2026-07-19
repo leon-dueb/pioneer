@@ -1,10 +1,29 @@
 {
   "name": "pioneer",
   "version": "1.2.3",
-  "description": "Local macOS accounting app for Swiss sole proprietorships",
+  "description": "Local-first accounting app for Swiss sole proprietorships (Einzelunternehmen)",
   "main": "./out/main/index.js",
-  "author": "",
-  "homepage": "",
+  "author": "Leon Dübendorfer",
+  "license": "MIT",
+  "homepage": "https://github.com/leon-dueb/pioneer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leon-dueb/pioneer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/leon-dueb/pioneer/issues"
+  },
+  "keywords": [
+    "accounting",
+    "switzerland",
+    "einzelunternehmen",
+    "swiss-qr-bill",
+    "electron",
+    "local-first"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",

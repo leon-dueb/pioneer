@@ -1,6 +1,8 @@
 # Pioneer — Project Context
 
-Pioneer is a local-first accounting app for a Swiss sole proprietorship (Einzelunternehmen). It runs on macOS, stores all data in a user-visible folder, and produces the documents required for the annual tax return.
+Pioneer is a local-first accounting app for Swiss sole proprietorships (Einzelunternehmen). It runs on macOS and Windows, stores all data in a user-visible folder, and produces the documents required for the annual tax return.
+
+Tax output was developed and verified against **Canton Thurgau's** requirements. The federal parts (Formular 14, AHV, depreciation rules) apply nationwide, but cantonal forms and filing details vary — verify against your own canton's requirements before filing.
 
 ## What it does
 
@@ -13,7 +15,7 @@ Pioneer is a local-first accounting app for a Swiss sole proprietorship (Einzelu
 
 ## What it does NOT do
 
-- VAT / MwSt (below the statutory registration threshold)
+- VAT / MwSt — intended for businesses below the CHF 100,000 statutory registration threshold
 - Double-entry bookkeeping
 - Quotes / offers
 - Multi-user / cloud sync
@@ -75,7 +77,7 @@ Full schema: `docs/DB_SCHEMA.sql`
 
 ## Tax Filing Output
 
-Required for sole proprietorships with simplified bookkeeping:
+For sole proprietorships with simplified bookkeeping, the following are produced (verified against Canton Thurgau's requirements):
 
 1. **Formular 14 Sektion B** — filled in manually (app shows values to copy)
 2. **Income & expense listing** — PDF attachment
@@ -87,8 +89,8 @@ All amounts on Formular 14 are rounded to whole CHF. Detail attachments keep Rap
 
 ## References
 
-- Full specification: `docs/SPEC.md`
+- Full specification: `docs/SPEC.md` (includes Formular 14 tax logic)
 - Database schema: `docs/DB_SCHEMA.sql`
-- Task list: `docs/TASKS.md`
-- Tax logic: `docs/FORMULAR14.md`
+- Architecture: `docs/ARCHITECTURE.md`
+- Contributing: `CONTRIBUTING.md`
 - Architecture details: `docs/ARCHITECTURE.md`

@@ -4,3 +4,22 @@ out
 .DS_Store
 .eslintcache
 *.log*
+
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+
+# Local accounting data — this app generates SQLite databases at runtime
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Local tooling state (machine-specific paths)
+.claude/settings.local.json
+.claude/worktrees/
