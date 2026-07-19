@@ -1,6 +1,7 @@
 # Pioneer — Specification
 
-Condensed from Konzept v17 (18.03.2026). Full version: `konzept_v17.md`.
+The behavioural specification for Pioneer: data model, business rules, and the
+Swiss tax logic the app implements.
 
 ---
 
