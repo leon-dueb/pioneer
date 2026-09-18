@@ -1,9 +1,11 @@
 import type Database from 'better-sqlite3'
 
-export const LATEST_SCHEMA_VERSION = 8
+export const LATEST_SCHEMA_VERSION = 9
+
+export type MigrationOptions = { beforeStep?: (version: number) => void }
 
 /** Each step and its version marker execute atomically so an interrupted upgrade is retryable. */
-export function migrateDatabase(db: Database.Database): void {
+export function migrateDatabase(db: Database.Database, options: MigrationOptions = {}): void {
   let version = db.pragma('user_version', { simple: true }) as number
   if (version < 0 || version > LATEST_SCHEMA_VERSION) {
     throw new Error(`Unsupported database schema version: ${version}`)
@@ -35,17 +37,50 @@ export function migrateDatabase(db: Database.Database): void {
       CREATE INDEX IF NOT EXISTS idx_transactions_invoice_deleted ON transactions(invoice_id, deleted_at);
       CREATE INDEX IF NOT EXISTS idx_invoices_date_deleted ON invoices(date, deleted_at);
       CREATE INDEX IF NOT EXISTS idx_invoices_status_deleted ON invoices(status, deleted_at);
-      CREATE INDEX IF NOT EXISTS idx_time_entries_date_deleted ON time_entries(date, deleted_at);`)
+      CREATE INDEX IF NOT EXISTS idx_time_entries_date_deleted ON time_entries(date, deleted_at);`),
+    () => migrateV9(db)
   ]
 
   while (version < LATEST_SCHEMA_VERSION) {
     const nextVersion = version + 1
     db.transaction(() => {
+      options.beforeStep?.(nextVersion)
       steps[version]()
       db.pragma(`user_version = ${nextVersion}`)
     })()
     version = nextVersion
   }
+}
+
+function migrateV9(db: Database.Database): void {
+  addColumnIfMissing(db, 'invoices', "source TEXT NOT NULL DEFAULT 'generated' CHECK(source IN ('generated', 'imported'))")
+  addColumnIfMissing(db, 'invoices', 'external_number TEXT')
+  addColumnIfMissing(db, 'invoices', 'file_sha256 TEXT')
+  addColumnIfMissing(db, 'invoices', 'content_revision INTEGER NOT NULL DEFAULT 1')
+  addColumnIfMissing(db, 'invoices', 'pdf_revision INTEGER')
+  addColumnIfMissing(db, 'invoices', 'pdf_pending_path TEXT')
+  addColumnIfMissing(db, 'invoices', 'pdf_pending_revision INTEGER')
+  addColumnIfMissing(db, 'transactions', 'document_date DATE')
+  addColumnIfMissing(db, 'transactions', 'due_date DATE')
+  addColumnIfMissing(db, 'transactions', 'payment_date_inferred INTEGER NOT NULL DEFAULT 0 CHECK(payment_date_inferred IN (0, 1))')
+  db.exec(`
+    UPDATE transactions SET document_date = date WHERE document_date IS NULL;
+    UPDATE transactions SET payment_status = 'paid', payment_date_inferred = 1
+      WHERE payment_status IS NULL;
+    UPDATE transactions SET payment_date_inferred = 1
+      WHERE payment_status = 'paid';
+    CREATE TABLE IF NOT EXISTS deletion_batches (
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL, entity_id TEXT NOT NULL, payload_json TEXT NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, restored_at TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS year_end_reports (
+      year INTEGER NOT NULL, revision INTEGER NOT NULL, payload_json TEXT NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, superseded_at TIMESTAMP,
+      PRIMARY KEY (year, revision)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_year_end_reports_one_active
+      ON year_end_reports(year) WHERE superseded_at IS NULL;
+  `)
 }
 
 function addColumnIfMissing(db: Database.Database, table: string, definition: string): void {

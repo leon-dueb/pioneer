@@ -21,6 +21,19 @@ import type {
   YearListQuery,
   YearListResult
 } from '../shared/types'
+import type {
+  ImportIncomeInput,
+  ImportIncomeResult,
+  InvoicePaymentResult,
+  PaymentInput,
+  PdfResult,
+  RestoreResult,
+  SaveExpenseInput,
+  SaveInvoiceInput,
+  TrashItem,
+  OverviewReport,
+  YearEndReport
+} from '../shared/contracts'
 
 declare global {
   interface Window {
@@ -98,6 +111,9 @@ declare global {
         ) => Promise<string>
         openReceipt: (relativePath: string) => Promise<void>
         getReceiptPreview: (relativePath: string) => Promise<{ dataUrl: string; mimeType: string }>
+        saveExpense: (input: SaveExpenseInput) => Promise<Transaction>
+        recordPayment: (id: number, input: PaymentInput) => Promise<Transaction>
+        undoPayment: (id: number) => Promise<Transaction>
       }
       invoices: {
         list: (year: number) => Promise<Invoice[]>
@@ -113,18 +129,25 @@ declare global {
         openPdf: (relativePath: string) => Promise<void>
         getPdfPreview: (id: number) => Promise<{ pdf_path: string; dataUrl: string }>
         cancel: (id: number) => Promise<Invoice>
-        markPaid: (
-          id: number,
-          payment: {
-            date: string
-            amount: number
-            account_name: string
-            account_type: 'business' | 'private'
-            notes?: string | null
-          }
-        ) => Promise<{ invoice: Invoice; transaction: Transaction }>
+        markPaid: {
+          (
+            id: number,
+            payment: {
+              date: string
+              amount: number
+              account_name: string
+              account_type: 'business' | 'private'
+              notes?: string | null
+            }
+          ): Promise<{ invoice: Invoice; transaction: Transaction }>
+          (id: number, payment: PaymentInput): Promise<InvoicePaymentResult>
+        }
         undoPayment: (id: number) => Promise<Invoice>
         softDelete: (id: number) => Promise<void>
+        save: (input: SaveInvoiceInput) => Promise<Invoice>
+        importPdf: (input: ImportIncomeInput) => Promise<ImportIncomeResult>
+        replaceImportedPdf: (id: number, input: ImportIncomeInput) => Promise<Invoice>
+        uncancel: (id: number) => Promise<Invoice>
       }
       invoiceItems: {
         list: (invoiceId: number) => Promise<InvoiceItem[]>
@@ -168,6 +191,21 @@ declare global {
         yearEndPdf: (year: number) => Promise<{ file_path: string }>
         excel: (year: number) => Promise<{ file_path: string }>
         timeTrackingCsv: (year: number) => Promise<{ file_path: string }>
+      }
+      documents: {
+        openInvoicePdf: (id: number) => Promise<void>
+        copyInvoicePdf: (id: number) => Promise<void>
+        revealInvoicePdf: (id: number) => Promise<void>
+        exportInvoicePdf: (id: number) => Promise<{ saved: boolean }>
+        getInvoicePdf: (id: number) => Promise<PdfResult>
+      }
+      trash: {
+        list: () => Promise<TrashItem[]>
+        restore: (batchId: string) => Promise<RestoreResult>
+      }
+      reports: {
+        overview: (year: number) => Promise<OverviewReport>
+        yearEnd: (year: number) => Promise<YearEndReport>
       }
       timeTracking: {
         list: (year: number) => Promise<TimeEntry[]>

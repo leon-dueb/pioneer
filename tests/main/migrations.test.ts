@@ -3,6 +3,7 @@ import type Database from 'better-sqlite3'
 import { test } from './cases'
 import { withBooks } from './fixtures'
 import { migrateDatabase } from '../../src/main/migrations'
+import { assertInvoiceSource, validateImportIncomeInput, validateSaveExpenseInput, validateSaveInvoiceInput } from '../../src/main/lib/validation'
 
 function createHistoricalFixture(db: Database.Database, version: number): void {
   db.exec(CORE_V1)
@@ -24,7 +25,7 @@ function createHistoricalFixture(db: Database.Database, version: number): void {
 }
 
 function assertMigratedFixture(db: Database.Database, version: number): void {
-  assert.equal(db.pragma('user_version', { simple: true }), 8)
+  assert.equal(db.pragma('user_version', { simple: true }), 9)
   assert.deepEqual(db.prepare('SELECT id, name FROM customers WHERE id = 101').get(), { id: 101, name: `Legacy ${version}` })
   assert.deepEqual(db.prepare('SELECT id, number FROM invoices WHERE id = 201').get(), { id: 201, number: `INV-${version}` })
   assert.deepEqual(db.prepare('SELECT id, amount FROM transactions WHERE id = 301').get(), { id: 301, amount: 12.5 })
@@ -51,6 +52,72 @@ test('migrations recover an interrupted initial schema with user_version zero wi
     migrateDatabase(db)
     assertMigratedFixture(db, 0)
   })
+})
+
+test('migrations v9 preserve legacy financial rows, PDFs, and finalised snapshots', async () => {
+  await withBooks(({ db }) => {
+    createHistoricalFixture(db, 8)
+    db.exec(`
+      INSERT INTO invoices (id, number, customer_id, date, total, pdf_path, deleted_at)
+      VALUES (202, 'INV-PDF', 101, '2025-12-31', 99.95, '2025/INV/INV-PDF.pdf', '2026-01-01');
+      INSERT INTO transactions (id, date, amount, type, invoice_id, payment_status, deleted_at)
+      VALUES
+        (302, '2025-12-30', 10.25, 'expense', NULL, NULL, NULL),
+        (303, '2025-12-31', 20.50, 'expense', NULL, 'paid', NULL),
+        (304, '2026-01-02', 30.75, 'expense', NULL, 'to_pay', NULL),
+        (305, '2026-01-03', 40.00, 'expense', NULL, 'overdue', '2026-01-04'),
+        (306, '2026-01-05', 99.95, 'income', 202, 'paid', NULL);
+      INSERT INTO year_end_snapshots (year, bank_balance, receivables_end, supplier_payables, finalized_at, notes)
+      VALUES (2025, 1234.56, 200, 300, '2026-01-10T10:00:00Z', 'already filed');
+    `)
+
+    migrateDatabase(db)
+
+    assert.equal(db.pragma('user_version', { simple: true }), 9)
+    assert.deepEqual(
+      db.prepare('SELECT id, date, document_date, due_date, payment_status, payment_date_inferred, amount, invoice_id, deleted_at FROM transactions WHERE id BETWEEN 302 AND 306 ORDER BY id').all(),
+      [
+        { id: 302, date: '2025-12-30', document_date: '2025-12-30', due_date: null, payment_status: 'paid', payment_date_inferred: 1, amount: 10.25, invoice_id: null, deleted_at: null },
+        { id: 303, date: '2025-12-31', document_date: '2025-12-31', due_date: null, payment_status: 'paid', payment_date_inferred: 1, amount: 20.5, invoice_id: null, deleted_at: null },
+        { id: 304, date: '2026-01-02', document_date: '2026-01-02', due_date: null, payment_status: 'to_pay', payment_date_inferred: 0, amount: 30.75, invoice_id: null, deleted_at: null },
+        { id: 305, date: '2026-01-03', document_date: '2026-01-03', due_date: null, payment_status: 'overdue', payment_date_inferred: 0, amount: 40, invoice_id: null, deleted_at: '2026-01-04' },
+        { id: 306, date: '2026-01-05', document_date: '2026-01-05', due_date: null, payment_status: 'paid', payment_date_inferred: 1, amount: 99.95, invoice_id: 202, deleted_at: null }
+      ]
+    )
+    assert.deepEqual(
+      db.prepare('SELECT id, pdf_path, source, external_number, file_sha256, content_revision, pdf_revision, pdf_pending_path, pdf_pending_revision, deleted_at FROM invoices WHERE id = 202').get(),
+      { id: 202, pdf_path: '2025/INV/INV-PDF.pdf', source: 'generated', external_number: null, file_sha256: null, content_revision: 1, pdf_revision: null, pdf_pending_path: null, pdf_pending_revision: null, deleted_at: '2026-01-01' }
+    )
+    assert.deepEqual(db.prepare('SELECT * FROM year_end_snapshots WHERE year = 2025').get(), {
+      year: 2025, bank_balance: 1234.56, receivables_end: 200, supplier_payables: 300, finalized_at: '2026-01-10T10:00:00Z', notes: 'already filed'
+    })
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM year_end_reports WHERE year = 2025").get().n, 0)
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'deletion_batches'").get().n, 1)
+    migrateDatabase(db)
+    assert.equal(db.pragma('user_version', { simple: true }), 9)
+  })
+})
+
+test('migrations v9 roll back all schema changes when its body fails', async () => {
+  await withBooks(({ db }) => {
+    createHistoricalFixture(db, 8)
+    assert.throws(
+      () => migrateDatabase(db, { beforeStep: (version) => { if (version === 9) throw new Error('injected v9 failure') } }),
+      /injected v9 failure/
+    )
+    assert.equal(db.pragma('user_version', { simple: true }), 8)
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('invoices') WHERE name = 'source'").get().n, 0)
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'deletion_batches'").get().n, 0)
+  })
+})
+
+test('migrations contract validation rejects invalid dates, amounts, percentages, sources, and unconfirmed CHF imports', () => {
+  assert.throws(() => validateSaveExpenseInput({ document_date: '2026-02-30', due_date: null, amount: 10, description: 'Bill', category_name: 'Office', business_use_percent: 100, project_id: null, notes: null, payment: null }), /valid calendar date/)
+  assert.throws(() => validateSaveExpenseInput({ document_date: '2026-02-01', due_date: null, amount: Number.NaN, description: 'Bill', category_name: 'Office', business_use_percent: 100, project_id: null, notes: null, payment: null }), /finite positive amount/)
+  assert.throws(() => validateSaveExpenseInput({ document_date: '2026-02-01', due_date: null, amount: 10, description: 'Bill', category_name: 'Office', business_use_percent: 101, project_id: null, notes: null, payment: null }), /between 1 and 100/)
+  assert.throws(() => validateImportIncomeInput({ customer_id: 1, date: '2026-02-01', due_date: null, amount: 10, description: 'Import', external_number: null, pdf: { name: 'income.pdf', base64: 'JVBERi0=' }, payment: null, confirmedChf: false }), /CHF confirmation/)
+  assert.throws(() => assertInvoiceSource('manual' as never), /generated or imported/)
+  assert.throws(() => validateSaveInvoiceInput({ customer_id: 0, date: '2026-02-01', due_date: null, description: 'Invoice', notes: null, project_id: null, items: [{ description: 'Work', quantity: 1, unit: null, unit_price: 10 }] }), /positive integer/)
 })
 
 const CORE_V1 = `

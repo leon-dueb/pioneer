@@ -1,9 +1,9 @@
--- Pioneer Database Schema v1
+-- Pioneer Database Schema v9
 -- SQLite via better-sqlite3
 -- Run PRAGMA foreign_keys = ON before any operation.
 
 PRAGMA foreign_keys = ON;
-PRAGMA user_version = 1;
+PRAGMA user_version = 9;
 
 ---------------------------------------------------------------------
 -- CUSTOMERS
@@ -38,6 +38,13 @@ CREATE TABLE IF NOT EXISTS invoices (
   currency     TEXT DEFAULT 'CHF',
   notes        TEXT,
   pdf_path     TEXT,
+  source       TEXT NOT NULL DEFAULT 'generated' CHECK(source IN ('generated', 'imported')),
+  external_number TEXT,
+  file_sha256  TEXT,
+  content_revision INTEGER NOT NULL DEFAULT 1,
+  pdf_revision INTEGER,
+  pdf_pending_path TEXT,
+  pdf_pending_revision INTEGER,
   project_id   TEXT,
   created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   deleted_at   TIMESTAMP
@@ -76,6 +83,9 @@ CREATE TABLE IF NOT EXISTS invoice_items (
 CREATE TABLE IF NOT EXISTS transactions (
   id                   INTEGER PRIMARY KEY AUTOINCREMENT,
   date                 DATE NOT NULL,
+  -- Effective payment/bookkeeping date for paid records. Legacy unpaid rows retain document date.
+  document_date        DATE,
+  due_date             DATE,
   amount               REAL NOT NULL,
   -- Always positive. Direction determined by type.
   -- For foreign currency: always the effective CHF amount per bank statement.
@@ -109,6 +119,8 @@ CREATE TABLE IF NOT EXISTS transactions (
   -- Relative path, e.g. "2026/Receipts/REC-2026-001_Digitec.jpg". Nullable.
   ocr_raw              TEXT,
   -- Raw JSON response from Gemini. Nullable.
+  payment_status       TEXT CHECK(payment_status IN ('paid', 'to_pay', 'overdue')),
+  payment_date_inferred INTEGER NOT NULL DEFAULT 0 CHECK(payment_date_inferred IN (0, 1)),
   created_at           TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   deleted_at           TIMESTAMP
 );
@@ -177,3 +189,26 @@ CREATE TABLE IF NOT EXISTS year_end_snapshots (
   -- Timestamp = snapshot frozen (read-only in UI).
   notes               TEXT
 );
+
+---------------------------------------------------------------------
+-- DELETION BATCHES / FROZEN YEAR-END REPORTS
+---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS deletion_batches (
+  id           TEXT PRIMARY KEY,
+  kind         TEXT NOT NULL,
+  entity_id    TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  restored_at  TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS year_end_reports (
+  year          INTEGER NOT NULL,
+  revision      INTEGER NOT NULL,
+  payload_json  TEXT NOT NULL,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  superseded_at TIMESTAMP,
+  PRIMARY KEY (year, revision)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_year_end_reports_one_active
+  ON year_end_reports(year) WHERE superseded_at IS NULL;

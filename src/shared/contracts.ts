@@ -1,0 +1,95 @@
+import type { Invoice, Transaction } from './types'
+
+export type { InvoiceSource } from './types'
+export type AccountChoice = 'business' | 'private'
+
+export type PaymentInput = { date: string; account: AccountChoice; notes?: string }
+export type InvoiceLineInput = {
+  id?: number
+  description: string
+  quantity: number
+  unit: string | null
+  unit_price: number
+}
+export type SaveInvoiceInput = {
+  id?: number
+  expectedRevision?: number
+  customer_id: number
+  date: string
+  due_date: string | null
+  description: string
+  notes: string | null
+  project_id: string | null
+  items: InvoiceLineInput[]
+  timeEntryIds?: number[]
+}
+export type PdfUpload = { name: string; base64: string }
+export type ImportIncomeInput = {
+  customer_id: number
+  date: string
+  due_date: string | null
+  amount: number
+  description: string
+  external_number: string | null
+  pdf: PdfUpload
+  payment: PaymentInput | null
+  confirmedChf: boolean
+}
+export type SaveExpenseInput = {
+  id?: number
+  document_date: string
+  due_date: string | null
+  amount: number
+  description: string
+  category_name: string
+  business_use_percent: number
+  project_id: string | null
+  notes: string | null
+  payment: PaymentInput | null
+  receipt?: PdfUpload
+  asset?: { name: string; useful_life_years: number }
+}
+export type PdfResult = { relativePath: string; revision: number; dataUrl?: string }
+export type TrashKind = 'invoice' | 'transaction' | 'asset' | 'customer' | 'timeEntry' | 'template'
+export type TrashItem = {
+  batchId: string
+  kind: TrashKind
+  entityId: string
+  label: string
+  deletedAt: string
+}
+export type RestoreResult = { restored: true } | { restored: false; reason: string }
+
+export type OpenReportRow = { id: string; label: string; amountCents: number; dueDate: string | null }
+export type OverviewReport = {
+  year: number
+  paidIncomeCents: number
+  paidExpenseCents: number
+  netCashCents: number
+  openIncomeCents: number
+  openExpenseCents: number
+  openIncome: OpenReportRow[]
+  openExpenses: OpenReportRow[]
+}
+export type YearEndReportLine = { id: string; label: string; amountCents: number; detail?: string }
+export type YearEndReport = {
+  year: number
+  schemaVersion: number
+  sourceRevision: number
+  incomeCents: number
+  expenseCents: number
+  privateCents: number
+  assetCents: number
+  formCents: number
+  rows: YearEndReportLine[]
+  bankBalanceCents: number
+  receivablesEndCents: number | null
+  supplierPayablesCents: number
+  warnings: string[]
+  finalisedAt: string | null
+}
+
+export type ImportIncomeResult =
+  | { kind: 'created'; invoice: Invoice }
+  | { kind: 'duplicate'; invoiceId: number; deleted: boolean }
+export type InvoicePaymentResult = { invoice: Invoice; transaction: Transaction }

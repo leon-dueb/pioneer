@@ -55,7 +55,7 @@ export function registerCustomersHandlers(): void {
         notes: data.notes || null,
         is_active: data.is_active ?? 1
       })
-      return info.lastInsertRowid as number
+      return db.prepare('SELECT * FROM customers WHERE id = ?').get(info.lastInsertRowid) as Customer
     }
   )
 

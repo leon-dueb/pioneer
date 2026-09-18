@@ -10,6 +10,7 @@ export type TransactionType =
   | 'private_entnahme'
 
 export type AccountType = 'business' | 'private'
+export type InvoiceSource = 'generated' | 'imported'
 
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'cancelled'
 
@@ -47,6 +48,9 @@ export interface Transaction {
   file_path: string | null
   ocr_raw: string | null
   payment_status: PaymentStatus | null
+  document_date: string | null
+  due_date: string | null
+  payment_date_inferred: number
   created_at: string
   deleted_at: string | null
 }
@@ -79,6 +83,13 @@ export interface Invoice {
   description: string | null
   notes: string | null
   pdf_path: string | null
+  source: InvoiceSource
+  external_number: string | null
+  file_sha256: string | null
+  content_revision: number
+  pdf_revision: number | null
+  pdf_pending_path: string | null
+  pdf_pending_revision: number | null
   project_id: string | null
   created_at: string
   deleted_at: string | null

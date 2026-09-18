@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileS
 import path from 'node:path'
 import type { Transaction, YearListQuery, YearListResult } from '../../shared/types'
 import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '../lib/path-safety'
-import { assertYear, assertPositiveAmount, assertBUP } from '../lib/validation'
+import { assertYear, assertPositiveAmount, assertBUP, assertIsoDate } from '../lib/validation'
 
 function normalizePagination(input: YearListQuery): { year: number; limit: number; offset: number } {
   assertYear(input.year)
@@ -114,6 +114,10 @@ export function registerTransactionHandlers(): void {
     (_event, data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>) => {
       assertPositiveAmount(data.amount)
       assertBUP(data.business_use_percent)
+      assertIsoDate(data.date)
+      if (data.payment_status === 'open') {
+        throw new Error('Open is a display state, not a storable payment status')
+      }
       const db = getDB()
       const stmt = db.prepare(`
       INSERT INTO transactions (date, amount, type, business_use_percent,
@@ -170,10 +174,11 @@ export function registerTransactionHandlers(): void {
 
     if (data.amount !== undefined) assertPositiveAmount(data.amount)
     if (data.business_use_percent !== undefined) assertBUP(data.business_use_percent)
+    if (data.date !== undefined) assertIsoDate(data.date)
     if (
       data.payment_status !== undefined &&
       data.payment_status !== null &&
-      !['paid', 'open', 'to_pay', 'overdue'].includes(data.payment_status)
+      !['paid', 'to_pay', 'overdue'].includes(data.payment_status)
     ) {
       throw new Error(`Invalid payment status: ${data.payment_status}`)
     }

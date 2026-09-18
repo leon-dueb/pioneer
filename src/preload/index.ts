@@ -20,6 +20,19 @@ import type {
   YearListQuery,
   YearListResult
 } from '../shared/types'
+import type {
+  ImportIncomeInput,
+  ImportIncomeResult,
+  InvoicePaymentResult,
+  PaymentInput,
+  PdfResult,
+  RestoreResult,
+  SaveExpenseInput,
+  SaveInvoiceInput,
+  TrashItem,
+  OverviewReport,
+  YearEndReport
+} from '../shared/contracts'
 
 // Custom APIs for renderer
 const api = {
@@ -75,7 +88,12 @@ const api = {
     openReceipt: (relativePath: string) =>
       ipcRenderer.invoke('transactions:openReceipt', relativePath),
     getReceiptPreview: (relativePath: string) =>
-      ipcRenderer.invoke('transactions:getReceiptPreview', relativePath)
+      ipcRenderer.invoke('transactions:getReceiptPreview', relativePath),
+    saveExpense: (input: SaveExpenseInput): Promise<Transaction> =>
+      ipcRenderer.invoke('transactions:saveExpense', input),
+    recordPayment: (id: number, input: PaymentInput): Promise<Transaction> =>
+      ipcRenderer.invoke('transactions:recordPayment', id, input),
+    undoPayment: (id: number): Promise<Transaction> => ipcRenderer.invoke('transactions:undoPayment', id)
   },
   invoices: {
     list: (year: number) => ipcRenderer.invoke('invoices:list', year),
@@ -93,16 +111,24 @@ const api = {
     cancel: (id: number) => ipcRenderer.invoke('invoices:cancel', id),
     markPaid: (
       id: number,
-      payment: {
-        date: string
-        amount: number
-        account_name: string
-        account_type: 'business' | 'private'
-        notes?: string | null
-      }
-    ) => ipcRenderer.invoke('invoices:markPaid', id, payment),
+      payment:
+        | PaymentInput
+        | {
+            date: string
+            amount: number
+            account_name: string
+            account_type: 'business' | 'private'
+            notes?: string | null
+          }
+    ): Promise<InvoicePaymentResult> => ipcRenderer.invoke('invoices:markPaid', id, payment),
     undoPayment: (id: number) => ipcRenderer.invoke('invoices:undoPayment', id),
-    softDelete: (id: number) => ipcRenderer.invoke('invoices:softDelete', id)
+    softDelete: (id: number) => ipcRenderer.invoke('invoices:softDelete', id),
+    save: (input: SaveInvoiceInput): Promise<Invoice> => ipcRenderer.invoke('invoices:save', input),
+    importPdf: (input: ImportIncomeInput): Promise<ImportIncomeResult> =>
+      ipcRenderer.invoke('invoices:importPdf', input),
+    replaceImportedPdf: (id: number, input: ImportIncomeInput): Promise<Invoice> =>
+      ipcRenderer.invoke('invoices:replaceImportedPdf', id, input),
+    uncancel: (id: number): Promise<Invoice> => ipcRenderer.invoke('invoices:uncancel', id)
   },
   invoiceItems: {
     list: (invoiceId: number) => ipcRenderer.invoke('invoiceItems:list', invoiceId),
@@ -142,6 +168,22 @@ const api = {
     yearEndPdf: (year: number) => ipcRenderer.invoke('exports:yearEndPdf', year),
     excel: (year: number) => ipcRenderer.invoke('exports:excel', year),
     timeTrackingCsv: (year: number) => ipcRenderer.invoke('exports:timeTrackingCsv', year)
+  },
+  documents: {
+    openInvoicePdf: (id: number): Promise<void> => ipcRenderer.invoke('documents:openInvoicePdf', id),
+    copyInvoicePdf: (id: number): Promise<void> => ipcRenderer.invoke('documents:copyInvoicePdf', id),
+    revealInvoicePdf: (id: number): Promise<void> => ipcRenderer.invoke('documents:revealInvoicePdf', id),
+    exportInvoicePdf: (id: number): Promise<{ saved: boolean }> =>
+      ipcRenderer.invoke('documents:exportInvoicePdf', id),
+    getInvoicePdf: (id: number): Promise<PdfResult> => ipcRenderer.invoke('documents:getInvoicePdf', id)
+  },
+  trash: {
+    list: (): Promise<TrashItem[]> => ipcRenderer.invoke('trash:list'),
+    restore: (batchId: string): Promise<RestoreResult> => ipcRenderer.invoke('trash:restore', batchId)
+  },
+  reports: {
+    overview: (year: number): Promise<OverviewReport> => ipcRenderer.invoke('reports:overview', year),
+    yearEnd: (year: number): Promise<YearEndReport> => ipcRenderer.invoke('reports:yearEnd', year)
   },
   timeTracking: {
     list: (year: number): Promise<TimeEntry[]> => ipcRenderer.invoke('timeTracking:list', year),
