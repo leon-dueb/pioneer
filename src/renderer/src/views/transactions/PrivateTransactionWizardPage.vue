@@ -4,7 +4,8 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import { formatCurrency } from '../../lib/formatters'
-import type { Settings, Transaction } from '../../../../shared/types'
+import type { Settings } from '../../../../shared/types'
+import type { TransactionCreateInput } from '../../../../shared/contracts'
 import PageHeader from '../../components/PageHeader.vue'
 import Button from '../../components/ui/button/Button.vue'
 import WizardProgressStepper from '../../components/ui/WizardProgressStepper.vue'
@@ -101,7 +102,7 @@ const save = async () => {
 
   const selectedAccount = accounts.value.find((item) => item.name === form.account_name)
 
-  const payload: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'> = {
+  const payload: TransactionCreateInput = {
     date: form.date,
     amount: Number(form.amount),
     type: form.direction === 'einlage' ? 'private_einlage' : 'private_entnahme',

@@ -76,3 +76,44 @@ $ npm run typecheck
 > tsc --noEmit -p tsconfig.node.json --composite false
 > vue-tsc --noEmit -p tsconfig.web.json --composite false
 ```
+
+## Scoped re-review of `fab6a3b..acf68c9` (lead, separate session)
+
+Confirmed both recorded findings fixed at the actual write boundary: the `afterV9Mutations`
+rollback hook fires after v9's real DDL/data mutations (still transactional) and proves
+`user_version`/`source` column/`deletion_batches`/legacy `payment_status` all roll back
+correctly; `validateLegacyInvoiceSource` runs inside `invoices:create`/`invoices:update` before
+the SQL executes.
+
+Re-ran the three claimed checks directly. Migrations (5/5) and invoice boundary (1/1) matched
+the report. **`npm run typecheck` did not pass** — three `vue-tsc` errors in
+`ExpenseTransactionWizardPage.vue`, `InvoiceTransactionWizardPage.vue`, and
+`PrivateTransactionWizardPage.vue`, all "missing required property" errors against the new
+`Invoice`/`Transaction` fields added in `fab6a3b`. The report's "full typecheck passing" claim
+was false — the command was evidently run and its output not actually inspected, or the
+renderer/preload boundary was never included in the check's scope. This predates the fix
+round: `fab6a3b` itself widened `src/shared/types.ts` without updating
+`src/preload/index.d.ts`/`index.ts` (still declaring the raw wide `Omit<Invoice|Transaction,
+...>` for `create()`) or the two renderer wizard pages carrying the same wide inline
+annotation. `invoices.ts`'s own internal handler had already been correctly narrowed but that
+narrowing never reached the preload boundary.
+
+Fixed by moving the narrowed creation shapes (`InvoiceCreateInput`, `TransactionCreateInput`)
+into `src/shared/contracts.ts` as the single source of truth, and repointing
+`src/main/ipc/invoices.ts`, `src/main/ipc/transactions.ts`, both preload files, and the two
+renderer wizard pages to import from there. While running the full suite to verify the repair,
+also found and fixed (both pre-existing, neither caused by Task 2):
+
+- `scripts/dev-audit-fixture.cjs` read `SCHEMA_V1` from `src/main/db.ts`, which Task 1 moved to
+  `src/main/migrations.ts`; `npm test -- --filter dev audit` had been silently failing since
+  `f9f951b`. One-line path fix.
+- The legacy `transactions:create` INSERT never set `document_date`, so new rows would get
+  `NULL` there while migration 9 backfills it for every existing row. Added
+  `document_date: data.date` to keep new and migrated rows consistent for Task 7's reports.
+
+Full re-verification after the repair — `npm test` 9/9, `npm run typecheck` clean (node + web),
+`npm run lint` has pre-existing unrelated debt (54 errors / 679 prettier warnings, none in any
+file this repair touched, confirmed by file-scoped scan). Detailed commands and output in
+`docs/verification/pioneer-refinement.md`.
+
+**Task 2 is now complete.**

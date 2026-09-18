@@ -32,7 +32,9 @@ import type {
   SaveInvoiceInput,
   TrashItem,
   OverviewReport,
-  YearEndReport
+  YearEndReport,
+  InvoiceCreateInput,
+  TransactionCreateInput
 } from '../shared/contracts'
 
 declare global {
@@ -97,9 +99,7 @@ declare global {
         list: (year: number) => Promise<Transaction[]>
         listPaged: (query: YearListQuery) => Promise<YearListResult<Transaction>>
         get: (id: number) => Promise<Transaction | null>
-        create: (
-          data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>
-        ) => Promise<Transaction>
+        create: (data: TransactionCreateInput) => Promise<Transaction>
         update: (id: number, data: Partial<Transaction>) => Promise<Transaction>
         softDelete: (id: number) => Promise<void>
         getNextReceiptNumber: (year: number) => Promise<number>
@@ -119,7 +119,7 @@ declare global {
         list: (year: number) => Promise<Invoice[]>
         listPaged: (query: YearListQuery) => Promise<YearListResult<Invoice>>
         get: (id: number) => Promise<Invoice | null>
-        create: (data: Omit<Invoice, 'id' | 'created_at' | 'deleted_at'>) => Promise<Invoice>
+        create: (data: InvoiceCreateInput) => Promise<Invoice>
         update: (id: number, data: Partial<Invoice>) => Promise<Invoice>
         markSent: (id: number) => Promise<Invoice>
         generatePdf: (id: number) => Promise<{ pdf_path: string }>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
-import type { Category, PaymentStatus, Project, Settings, Transaction } from '../../../../shared/types'
+import type { Category, PaymentStatus, Project, Settings } from '../../../../shared/types'
+import type { TransactionCreateInput } from '../../../../shared/contracts'
 import { activeYear } from '../../composables/useAppState'
 import { pendingDropFile } from '../../composables/usePendingFile'
 import { useFeedback } from '../../composables/useFeedback'
@@ -251,7 +252,7 @@ const save = async () => {
     saving.value = true
     const receiptPath = await persistReceiptIfNeeded()
 
-    const payload: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'> = {
+    const payload: TransactionCreateInput = {
       date: form.value.date,
       amount: Number(form.value.amount),
       type: 'expense',

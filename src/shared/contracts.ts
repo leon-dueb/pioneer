@@ -1,7 +1,34 @@
-import type { Invoice, Transaction } from './types'
+import type { Invoice, InvoiceSource, Transaction } from './types'
 
 export type { InvoiceSource } from './types'
 export type AccountChoice = 'business' | 'private'
+
+/** The legacy generic invoice writer predates the new PDF/source metadata; it does not set it. */
+export type InvoiceCreateInput = Omit<
+  Invoice,
+  | 'id'
+  | 'number'
+  | 'created_at'
+  | 'deleted_at'
+  | 'total'
+  | 'source'
+  | 'external_number'
+  | 'file_sha256'
+  | 'content_revision'
+  | 'pdf_revision'
+  | 'pdf_pending_path'
+  | 'pdf_pending_revision'
+> & {
+  number?: string
+  total?: number
+  source?: InvoiceSource
+}
+
+/** The legacy generic transaction writer predates document_date/due_date/payment_date_inferred; it does not set them. */
+export type TransactionCreateInput = Omit<
+  Transaction,
+  'id' | 'created_at' | 'deleted_at' | 'document_date' | 'due_date' | 'payment_date_inferred'
+>
 
 export type PaymentInput = { date: string; account: AccountChoice; notes?: string }
 export type InvoiceLineInput = {

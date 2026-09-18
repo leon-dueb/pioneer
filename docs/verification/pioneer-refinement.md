@@ -1,0 +1,161 @@
+# Verification log — Pioneer refinement
+
+Companion evidence file to `docs/superpowers/plans/2026-09-18-pioneer-refinement.md` and
+`.superpowers/sdd/2026-09-18-pioneer-refinement/progress.md`. Full task narratives live in the
+per-task reports under `.superpowers/sdd/2026-09-18-pioneer-refinement/task-N-report.md`; this
+file tracks actual commands and their actual results so a later session can verify without
+re-deriving them. Synthetic fixtures only; no real bookkeeping folder was opened.
+
+## Environment baseline (Task 0)
+
+- `node: 26.8.1`, `electron: 39.8.3`, `better-sqlite3: 12.8.0` — Node 26 cannot load the
+  installed native `better-sqlite3` build (`NODE_MODULE_VERSION` mismatch, `ERR_DLOPEN_FAILED`).
+  The same module loads fine inside the installed Electron binary run with
+  `ELECTRON_RUN_AS_NODE=1`. The test harness (`npm test`) therefore runs through the Electron
+  binary in Node mode.
+- **Known, still-open limitation:** a normal Electron GUI launch aborts before Pioneer
+  JavaScript runs on this host (macOS 27.0 / Electron 39.8.3 — `SIGABRT` in
+  `_RegisterApplication`/`NSApplication`, confirmed via the macOS diagnostic report). No native
+  window or screenshot has been produced. Treat native visual verification as **blocked**, not
+  passed, until the Electron version or host changes. Do not re-diagnose this same failure
+  repeatedly.
+
+## Task 0 — reproducible test harness
+
+```
+$ npm test
+PASS storage opens a temporary SQLite database, selects one, and closes it
+PASS dev audit fixture is created by the installed Electron runtime
+2/2 passed
+
+$ npm run typecheck:node
+exit 0
+```
+
+Full Vue typecheck/build/uncached lint did not complete inside Task 0's command time limit;
+recorded as an open baseline item, not claimed as passing.
+
+## Task 1 — durable database initialisation
+
+```
+$ npm test -- --filter migrations
+PASS migrations upgrade genuine historical v1-v8 fixtures without losing sentinel rows
+PASS migrations recover an interrupted initial schema with user_version zero without overwriting rows
+2/2 passed
+
+$ npm test -- --filter storage
+2/2 passed
+
+$ npm run typecheck:node
+passed
+```
+
+## Task 2 — schema 9, contracts, invoice-source boundary
+
+Implementation commit `fab6a3b`. Review found two Important gaps: mid-migration rollback
+evidence, and invoice-source validation at an actual write boundary. Both were addressed in
+fix-round commit `acf68c9`, which reported:
+
+```
+$ npm test -- --filter migrations   # 5/5
+$ npm test -- --filter invoice      # 1/1
+$ npm run typecheck                 # claimed passing
+```
+
+### Scoped re-review of `fab6a3b..acf68c9` (this session)
+
+Both recorded findings verified fixed at the write boundary:
+
+- **Rollback evidence:** `migrateDatabase`'s test-only `afterV9Mutations` hook now throws
+  *after* v9's real DDL/data mutations, still inside the transaction. The test proves
+  `user_version` stays at 8, the `source` column and `deletion_batches` table disappear, legacy
+  `payment_status` is restored to `NULL`, and a subsequent normal run reaches v9 correctly.
+- **Invoice-source boundary:** `validateLegacyInvoiceSource` now runs inside the
+  `invoices:create` and `invoices:update` handlers, before the `INSERT`/`UPDATE` executes.
+
+Re-ran the three claimed checks directly against `acf68c9` (clean tree, only the preserved
+untracked `docs/design/`):
+
+```
+$ npm test -- --filter migrations
+5/5 passed
+
+$ npm test -- --filter invoice
+1/1 passed
+
+$ npm run typecheck
+src/renderer/.../ExpenseTransactionWizardPage.vue: error TS2739 (missing document_date, due_date, payment_date_inferred)
+src/renderer/.../InvoiceTransactionWizardPage.vue: error TS2345 (missing source, external_number, ...)
+src/renderer/.../PrivateTransactionWizardPage.vue: error TS2739 (missing document_date, due_date, payment_date_inferred)
+```
+
+**The reported "full typecheck: passing" was false.** `fab6a3b` widened the shared `Invoice`
+and `Transaction` types with required fields, but `src/preload/index.d.ts` /
+`src/preload/index.ts` still declared `create()` as the raw `Omit<Invoice|Transaction, 'id' |
+'created_at' | 'deleted_at'>`, and two renderer wizard pages carried the same wide inline
+annotation. The internal `invoices.ts` handler had already been correctly narrowed
+(`InvoiceCreateInput`); that narrowing was never propagated to the preload/renderer boundary or
+mirrored for transactions. This was present at `fab6a3b` already (confirmed via `git diff
+66c4dc8..fab6a3b -- src/shared/types.ts`), not introduced by the fix round.
+
+**Repair (this session, lead-owned integration fix, outside Task 2's declared file list by
+necessity):**
+
+- Added `InvoiceCreateInput` and `TransactionCreateInput` to `src/shared/contracts.ts` as the
+  canonical "legacy generic writer" create shapes (each omits the fields that writer doesn't
+  set), replacing the ad hoc local type in `invoices.ts` and the untyped inline `Omit<...>` used
+  for transactions.
+- Repointed `src/main/ipc/invoices.ts`, `src/main/ipc/transactions.ts`,
+  `src/preload/index.ts`, `src/preload/index.d.ts`, `ExpenseTransactionWizardPage.vue`, and
+  `PrivateTransactionWizardPage.vue` to import these from `src/shared/contracts.ts`.
+- Found and fixed a second, unrelated pre-existing break while running the full suite (not
+  caused by Task 2): `scripts/dev-audit-fixture.cjs` read `SCHEMA_V1` out of `src/main/db.ts`,
+  but Task 1 (`f9f951b`) moved `SCHEMA_V1` into `src/main/migrations.ts` without updating this
+  Task-0-owned fixture script, so `npm test -- --filter dev audit` had been failing since Task 1
+  landed (8/9 → 9/9 after the one-line path fix). This is a distinct stale-reference bug, not
+  the documented Electron/macOS abort.
+- Closed a latent data gap surfaced by the same read-through: the legacy `transactions:create`
+  `INSERT` never set `document_date`, so every transaction created through it after migration 9
+  would silently get `document_date = NULL` while migration 9 backfills `document_date = date`
+  for every pre-existing row. Added `document_date: data.date` to the insert so new and
+  migrated rows stay consistent for Task 7's reports.
+
+Final verification after the repair:
+
+```
+$ npm test
+PASS storage opens a temporary SQLite database, selects one, and closes it
+PASS storage recovers committed WAL data and creates a pre-migration backup manifest
+PASS migrations upgrade genuine historical v1-v8 fixtures without losing sentinel rows
+PASS migrations recover an interrupted initial schema with user_version zero without overwriting rows
+PASS migrations v9 preserve legacy financial rows, PDFs, and finalised snapshots
+PASS migrations v9 roll back all schema changes when its body fails
+PASS migrations contract validation rejects invalid dates, amounts, percentages, sources, and unconfirmed CHF imports
+PASS invoice boundary defaults legacy creates to generated and rejects unsupported sources
+PASS dev audit fixture is created by the installed Electron runtime
+9/9 passed
+
+$ npm run typecheck
+typecheck:node exit 0
+typecheck:web (vue-tsc) exit 0
+
+$ npm run lint
+733 problems (54 errors, 679 warnings) — all pre-existing, all in files untouched by this
+session (generated .test-out/ output, scripts/dev-audit.mjs, scripts/dev-audit-fixture.cjs,
+tests/main/storage.test.ts, and repo-wide prettier formatting debt). Confirmed via
+`awk` scan that none of the 54 real errors fall in any file this session edited. Not fixed —
+out of scope for Task 2 and pre-existing; flagged here rather than silently left unmentioned.
+```
+
+Task 2 is now considered complete: both original findings verified fixed at their write
+boundaries, the false typecheck claim corrected and the underlying break repaired, and the
+full suite plus full typecheck actually green.
+
+## Outstanding, tracked separately
+
+- Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.
+- `docs/design/pioneer-reference.html`: exists, untracked, contrast-checked, not yet rendered
+  locally, not yet approved by Leon. Must not be propagated into Vue (Tasks 9–11) before that
+  approval; Tasks 3–8 backend work may continue.
+- Pre-existing repo-wide lint debt (54 errors / 679 prettier warnings outside this session's
+  files): not addressed here; out of scope for Task 2.

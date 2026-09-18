@@ -6,13 +6,13 @@ import type {
   AccountType,
   Invoice,
   InvoiceItem,
-  InvoiceSource,
   InvoiceStatus,
   Transaction,
   YearListQuery,
   YearListResult
 } from '../../shared/types'
 import type { Customer } from '../../shared/types'
+import type { InvoiceCreateInput } from '../../shared/contracts'
 import { generateInvoicePDF } from '../lib/qr-invoice'
 import { getAccountingFolder, getSettingsStore } from '../stores'
 import { assertPathWithin, assertSafeRelativePath } from '../lib/path-safety'
@@ -20,25 +20,7 @@ import { assertYear, assertPositiveAmount } from '../lib/validation'
 import { validateLegacyInvoiceSource } from '../lib/invoice-write-validation'
 import { recalculateInvoiceTotal } from '../lib/invoice-utils'
 
-type InvoiceCreateInput = Omit<
-  Invoice,
-  | 'id'
-  | 'number'
-  | 'created_at'
-  | 'deleted_at'
-  | 'total'
-  | 'source'
-  | 'external_number'
-  | 'file_sha256'
-  | 'content_revision'
-  | 'pdf_revision'
-  | 'pdf_pending_path'
-  | 'pdf_pending_revision'
-> & {
-  number?: string
-  total?: number
-  source?: InvoiceSource
-}
+export type { InvoiceCreateInput } from '../../shared/contracts'
 
 type InvoicePaymentInput = {
   date: string

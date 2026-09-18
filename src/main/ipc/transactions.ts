@@ -4,8 +4,11 @@ import { getAccountingFolder } from '../stores'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Transaction, YearListQuery, YearListResult } from '../../shared/types'
+import type { TransactionCreateInput } from '../../shared/contracts'
 import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '../lib/path-safety'
 import { assertYear, assertPositiveAmount, assertBUP, assertIsoDate } from '../lib/validation'
+
+export type { TransactionCreateInput } from '../../shared/contracts'
 
 function normalizePagination(input: YearListQuery): { year: number; limit: number; offset: number } {
   assertYear(input.year)
@@ -111,7 +114,7 @@ export function registerTransactionHandlers(): void {
 
   ipcMain.handle(
     'transactions:create',
-    (_event, data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>) => {
+    (_event, data: TransactionCreateInput) => {
       assertPositiveAmount(data.amount)
       assertBUP(data.business_use_percent)
       assertIsoDate(data.date)
@@ -122,13 +125,14 @@ export function registerTransactionHandlers(): void {
       const stmt = db.prepare(`
       INSERT INTO transactions (date, amount, type, business_use_percent,
         category_name, is_deductible, account_name, account_type,
-        description, notes, file_path, invoice_id, project_id, ocr_raw, payment_status)
+        description, notes, file_path, invoice_id, project_id, ocr_raw, payment_status, document_date)
       VALUES (@date, @amount, @type, @business_use_percent,
         @category_name, @is_deductible, @account_name, @account_type,
-        @description, @notes, @file_path, @invoice_id, @project_id, @ocr_raw, @payment_status)
+        @description, @notes, @file_path, @invoice_id, @project_id, @ocr_raw, @payment_status, @document_date)
     `)
       const payload = {
         date: data.date,
+        document_date: data.date,
         amount: data.amount,
         type: data.type,
         business_use_percent: data.business_use_percent,

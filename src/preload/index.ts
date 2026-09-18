@@ -31,7 +31,9 @@ import type {
   SaveInvoiceInput,
   TrashItem,
   OverviewReport,
-  YearEndReport
+  YearEndReport,
+  InvoiceCreateInput,
+  TransactionCreateInput
 } from '../shared/contracts'
 
 // Custom APIs for renderer
@@ -74,8 +76,7 @@ const api = {
     listPaged: (query: YearListQuery): Promise<YearListResult<Transaction>> =>
       ipcRenderer.invoke('transactions:listPaged', query),
     get: (id: number) => ipcRenderer.invoke('transactions:get', id),
-    create: (data: Omit<Transaction, 'id' | 'created_at' | 'deleted_at'>) =>
-      ipcRenderer.invoke('transactions:create', data),
+    create: (data: TransactionCreateInput) => ipcRenderer.invoke('transactions:create', data),
     update: (id: number, data: Partial<Transaction>) =>
       ipcRenderer.invoke('transactions:update', id, data),
     softDelete: (id: number) => ipcRenderer.invoke('transactions:softDelete', id),
@@ -100,8 +101,7 @@ const api = {
     listPaged: (query: YearListQuery): Promise<YearListResult<Invoice>> =>
       ipcRenderer.invoke('invoices:listPaged', query),
     get: (id: number) => ipcRenderer.invoke('invoices:get', id),
-    create: (data: Omit<Invoice, 'id' | 'created_at' | 'deleted_at'>) =>
-      ipcRenderer.invoke('invoices:create', data),
+    create: (data: InvoiceCreateInput) => ipcRenderer.invoke('invoices:create', data),
     update: (id: number, data: Partial<Invoice>) => ipcRenderer.invoke('invoices:update', id, data),
     markSent: (id: number) => ipcRenderer.invoke('invoices:markSent', id),
     generatePdf: (id: number) => ipcRenderer.invoke('invoices:generatePdf', id),

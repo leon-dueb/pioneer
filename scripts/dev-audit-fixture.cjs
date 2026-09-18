@@ -12,7 +12,7 @@ const root = dirname(__dirname)
 const databasePath = join(booksFolder, '.app', 'accounting.db')
 mkdirSync(dirname(databasePath), { recursive: true })
 
-const dbSource = readFileSync(join(root, 'src/main/db.ts'), 'utf8')
+const dbSource = readFileSync(join(root, 'src/main/migrations.ts'), 'utf8')
 const schema = dbSource.match(/const SCHEMA_V1 = `([\s\S]*?)`\n$/m)?.[1]
 if (!schema) throw new Error('Could not read the embedded Pioneer schema')
 
