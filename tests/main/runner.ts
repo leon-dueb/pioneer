@@ -1,0 +1,37 @@
+const userDataPath = process.env.PIONEER_TEST_USER_DATA
+
+if (!userDataPath) {
+  throw new Error('PIONEER_TEST_USER_DATA must be set by scripts/test-main.mjs')
+}
+
+async function main(): Promise<void> {
+  if (process.env.ELECTRON_RUN_AS_NODE !== '1') {
+    const { app } = await import('electron')
+    // This is intentionally before loading cases, so future case imports
+    // cannot touch a developer's normal Electron profile.
+    app.setPath('userData', userDataPath)
+    await app.whenReady()
+  }
+
+  const [{ runCases }] = await Promise.all([import('./cases'), import('./storage.test')])
+
+  const filterPosition = process.argv.indexOf('--filter')
+  const filter = filterPosition >= 0 ? process.argv[filterPosition + 1] : undefined
+  const failed = await runCases(filter)
+  if (process.env.ELECTRON_RUN_AS_NODE === '1') {
+    process.exitCode = failed === 0 ? 0 : 1
+    return
+  }
+
+  const { app } = await import('electron')
+  app.exit(failed === 0 ? 0 : 1)
+}
+
+void main().catch((error) => {
+  console.error(error)
+  if (process.env.ELECTRON_RUN_AS_NODE === '1') {
+    process.exitCode = 1
+    return
+  }
+  void import('electron').then(({ app }) => app.exit(1))
+})

@@ -3,6 +3,7 @@ dist
 out
 .DS_Store
 .eslintcache
+.test-out/
 *.log*
 
 # Secrets — never commit these

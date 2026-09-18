@@ -2,26 +2,79 @@ import { app, shell, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'path'
 import { existsSync, statSync } from 'node:fs'
 import icon from '../../resources/icon.png?asset'
-import { getAccountingFolder, setAccountingFolder, resetAccountingFolder, initStores, getSettingsStore } from './stores'
-import { initDB, closeDB } from './db'
-import { registerSettingsHandlers } from './ipc/settings'
-import { registerCustomersHandlers } from './ipc/customers'
-import { registerTransactionHandlers } from './ipc/transactions'
-import { registerInvoiceHandlers } from './ipc/invoices'
-import { registerInvoiceItemHandlers } from './ipc/invoice-items'
-import { registerAssetHandlers } from './ipc/assets'
-import { registerOCRHandlers } from './ipc/ocr'
-import { registerYearEndHandlers } from './ipc/year-end'
-import { registerExportHandlers } from './ipc/exports'
-import { registerTimeTrackingHandlers } from './ipc/time-tracking'
-import { registerInvoiceTemplateHandlers } from './ipc/invoice-templates'
-import { registerUpdaterHandlers } from './ipc/updater'
-import { createBackupWithRetention, runFilesystemSyncCheck } from './lib/startup-maintenance'
+
+type MainRuntime =
+  & typeof import('./stores')
+  & typeof import('./db')
+  & typeof import('./ipc/settings')
+  & typeof import('./ipc/customers')
+  & typeof import('./ipc/transactions')
+  & typeof import('./ipc/invoices')
+  & typeof import('./ipc/invoice-items')
+  & typeof import('./ipc/assets')
+  & typeof import('./ipc/ocr')
+  & typeof import('./ipc/year-end')
+  & typeof import('./ipc/exports')
+  & typeof import('./ipc/time-tracking')
+  & typeof import('./ipc/invoice-templates')
+  & typeof import('./ipc/updater')
+  & typeof import('./lib/startup-maintenance')
+
+type DevelopmentProfile = {
+  booksFolder: string
+  userDataFolder: string
+}
 
 // Must be set before app.whenReady() so macOS uses it as the menu bar app name
 app.name = 'Pioneer'
 
 let handlersRegistered = false
+let runtimePromise: Promise<MainRuntime> | null = null
+let activeRuntime: MainRuntime | null = null
+
+const developmentProfile = getDevelopmentProfile()
+
+if (developmentProfile) {
+  // Do this before importing electron-store or any app/store module.
+  app.setPath('userData', developmentProfile.userDataFolder)
+  console.info(`[pioneer-dev] isolated profile enabled: ${developmentProfile.booksFolder}`)
+}
+
+function getDevelopmentProfile(): DevelopmentProfile | null {
+  if (app.isPackaged || process.env.PIONEER_DEV_PROFILE !== '1') {
+    return null
+  }
+
+  const booksFolder = process.env.PIONEER_DEV_BOOKS_DIR
+  const userDataFolder = process.env.PIONEER_DEV_USER_DATA_DIR
+  if (!booksFolder || !userDataFolder) {
+    throw new Error('PIONEER_DEV_PROFILE requires PIONEER_DEV_BOOKS_DIR and PIONEER_DEV_USER_DATA_DIR')
+  }
+
+  return { booksFolder, userDataFolder }
+}
+
+async function getRuntime(): Promise<MainRuntime> {
+  runtimePromise ??= Promise.all([
+    import('./stores'),
+    import('./db'),
+    import('./ipc/settings'),
+    import('./ipc/customers'),
+    import('./ipc/transactions'),
+    import('./ipc/invoices'),
+    import('./ipc/invoice-items'),
+    import('./ipc/assets'),
+    import('./ipc/ocr'),
+    import('./ipc/year-end'),
+    import('./ipc/exports'),
+    import('./ipc/time-tracking'),
+    import('./ipc/invoice-templates'),
+    import('./ipc/updater'),
+    import('./lib/startup-maintenance')
+  ]).then((modules) => Object.assign({}, ...modules) as MainRuntime)
+
+  return runtimePromise
+}
 
 function setupMenu(): void {
   app.setAboutPanelOptions({
@@ -165,6 +218,13 @@ function isExistingDirectory(folderPath: string): boolean {
 
 async function handleBootstrapError(error: unknown): Promise<void> {
   const message = error instanceof Error ? error.message : String(error)
+  if (developmentProfile) {
+    console.error(`[pioneer-dev] synthetic bootstrap failed: ${message}`)
+    app.quit()
+    return
+  }
+
+  const runtime = await getRuntime()
   const result = await dialog.showMessageBox({
     type: 'error',
     title: 'Pioneer konnte nicht gestartet werden',
@@ -177,16 +237,16 @@ async function handleBootstrapError(error: unknown): Promise<void> {
   })
 
   if (result.response === 0) {
-    resetAccountingFolder()
-    closeDB()
+    runtime.resetAccountingFolder()
+    runtime.closeDB()
     try {
       await bootstrap()
     } catch (err) {
       await handleBootstrapError(err)
     }
   } else if (result.response === 1) {
-    resetAccountingFolder()
-    closeDB()
+    runtime.resetAccountingFolder()
+    runtime.closeDB()
     await dialog.showMessageBox({
       type: 'info',
       title: 'Zurückgesetzt',
@@ -223,15 +283,19 @@ async function confirmContinueWithoutDb(accountingFolder: string): Promise<boole
  * 5. Create window
  */
 async function bootstrap(): Promise<void> {
-  let accountingFolder = getAccountingFolder()
-  const hadStoredFolder = Boolean(accountingFolder)
+  const runtime = await getRuntime()
+  activeRuntime = runtime
+  let accountingFolder = developmentProfile?.booksFolder ?? runtime.getAccountingFolder()
+  const hadStoredFolder = !developmentProfile && Boolean(accountingFolder)
 
   if (accountingFolder && !isExistingDirectory(accountingFolder)) {
     accountingFolder = null
   }
 
   // Onboarding: first-time setup
-  if (!accountingFolder) {
+  if (developmentProfile && !accountingFolder) {
+    throw new Error('Synthetic books folder is not available')
+  } else if (!accountingFolder) {
     accountingFolder = await showFolderPicker()
 
     if (!accountingFolder) {
@@ -240,7 +304,7 @@ async function bootstrap(): Promise<void> {
       return
     }
 
-    setAccountingFolder(accountingFolder)
+    runtime.setAccountingFolder(accountingFolder)
   }
 
   const dbPath = join(accountingFolder, '.app', 'accounting.db')
@@ -254,18 +318,21 @@ async function bootstrap(): Promise<void> {
       }
 
       accountingFolder = reselectedFolder
-      setAccountingFolder(accountingFolder)
+      runtime.setAccountingFolder(accountingFolder)
     }
   }
 
   // Initialize stores and database
-  initStores(accountingFolder)
-  initDB(accountingFolder)
+  if (developmentProfile) {
+    console.info('[pioneer-dev] normal bootstrap store bypassed')
+  }
+  runtime.initStores(accountingFolder)
+  runtime.initDB(accountingFolder)
 
-  const autoBackupEnabled = getSettingsStore().get('app.auto_backup')
+  const autoBackupEnabled = runtime.getSettingsStore().get('app.auto_backup')
   if (autoBackupEnabled) {
     try {
-      await createBackupWithRetention(accountingFolder)
+      await runtime.createBackupWithRetention(accountingFolder)
     } catch (error) {
       console.warn('Database backup failed:', error)
     }
@@ -274,18 +341,18 @@ async function bootstrap(): Promise<void> {
   // Register all IPC handlers after stores are initialized (guard against double-registration on macOS activate)
   if (!handlersRegistered) {
     handlersRegistered = true
-    registerSettingsHandlers()
-    registerCustomersHandlers()
-    registerTransactionHandlers()
-    registerInvoiceHandlers()
-    registerInvoiceItemHandlers()
-    registerAssetHandlers()
-    registerYearEndHandlers()
-    registerOCRHandlers()
-    registerExportHandlers()
-    registerTimeTrackingHandlers()
-    registerInvoiceTemplateHandlers()
-    registerUpdaterHandlers()
+    runtime.registerSettingsHandlers()
+    runtime.registerCustomersHandlers()
+    runtime.registerTransactionHandlers()
+    runtime.registerInvoiceHandlers()
+    runtime.registerInvoiceItemHandlers()
+    runtime.registerAssetHandlers()
+    runtime.registerYearEndHandlers()
+    runtime.registerOCRHandlers()
+    runtime.registerExportHandlers()
+    runtime.registerTimeTrackingHandlers()
+    runtime.registerInvoiceTemplateHandlers()
+    runtime.registerUpdaterHandlers()
   }
 
   // Create the main window
@@ -294,7 +361,7 @@ async function bootstrap(): Promise<void> {
   // Startup file consistency check runs in background after UI is visible.
   mainWindow.webContents.once('did-finish-load', () => {
     setImmediate(() => {
-      void runFilesystemSyncCheck(accountingFolder, mainWindow).catch((error) => {
+      void runtime.runFilesystemSyncCheck(accountingFolder, mainWindow).catch((error) => {
         console.warn('Filesystem sync check failed:', error)
       })
     })
@@ -332,5 +399,5 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
-  closeDB()
+  activeRuntime?.closeDB()
 })
