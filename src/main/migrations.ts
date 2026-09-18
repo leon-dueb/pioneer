@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 
-export const LATEST_SCHEMA_VERSION = 9
+export const LATEST_SCHEMA_VERSION = 10
 
 /** Test-only hook called after v9 has performed its DDL and data mutations, inside its transaction. */
 export type MigrationOptions = { afterV9Mutations?: () => void }
@@ -15,17 +15,25 @@ export function migrateDatabase(db: Database.Database, options: MigrationOptions
   const steps: Array<() => void> = [
     () => db.exec(SCHEMA_V1),
     () => addColumnIfMissing(db, 'assets', 'file_path TEXT'),
-    () => db.exec(`CREATE INDEX IF NOT EXISTS idx_transactions_type ON transactions(type);
+    () =>
+      db.exec(`CREATE INDEX IF NOT EXISTS idx_transactions_type ON transactions(type);
       CREATE INDEX IF NOT EXISTS idx_transactions_deleted_at ON transactions(deleted_at);
       CREATE INDEX IF NOT EXISTS idx_assets_status_deleted ON assets(status, deleted_at);`),
-    () => addColumnIfMissing(db, 'transactions', `payment_status TEXT
-      CHECK(payment_status IN ('paid', 'to_pay', 'overdue'))`),
-    () => db.exec(`UPDATE transactions SET account_name = 'Geschäftskonto'
+    () =>
+      addColumnIfMissing(
+        db,
+        'transactions',
+        `payment_status TEXT
+      CHECK(payment_status IN ('paid', 'to_pay', 'overdue'))`
+      ),
+    () =>
+      db.exec(`UPDATE transactions SET account_name = 'Geschäftskonto'
       WHERE account_type = 'business' AND deleted_at IS NULL;
       UPDATE transactions SET account_name = 'Privatkonto'
       WHERE account_type = 'private' AND deleted_at IS NULL;`),
     () => addColumnIfMissing(db, 'invoices', 'description TEXT'),
-    () => db.exec(`CREATE TABLE IF NOT EXISTS time_entries (
+    () =>
+      db.exec(`CREATE TABLE IF NOT EXISTS time_entries (
       id INTEGER PRIMARY KEY AUTOINCREMENT, date DATE NOT NULL, project_id TEXT,
       minutes INTEGER NOT NULL CHECK(minutes > 0), note TEXT,
       billed_invoice_id INTEGER REFERENCES invoices(id), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -34,12 +42,14 @@ export function migrateDatabase(db: Database.Database, options: MigrationOptions
     CREATE INDEX IF NOT EXISTS idx_time_entries_date ON time_entries(date);
     CREATE INDEX IF NOT EXISTS idx_time_entries_project ON time_entries(project_id);
     CREATE INDEX IF NOT EXISTS idx_time_entries_billed_invoice ON time_entries(billed_invoice_id);`),
-    () => db.exec(`CREATE INDEX IF NOT EXISTS idx_transactions_date_deleted ON transactions(date, deleted_at);
+    () =>
+      db.exec(`CREATE INDEX IF NOT EXISTS idx_transactions_date_deleted ON transactions(date, deleted_at);
       CREATE INDEX IF NOT EXISTS idx_transactions_invoice_deleted ON transactions(invoice_id, deleted_at);
       CREATE INDEX IF NOT EXISTS idx_invoices_date_deleted ON invoices(date, deleted_at);
       CREATE INDEX IF NOT EXISTS idx_invoices_status_deleted ON invoices(status, deleted_at);
       CREATE INDEX IF NOT EXISTS idx_time_entries_date_deleted ON time_entries(date, deleted_at);`),
-    () => migrateV9(db, options)
+    () => migrateV9(db, options),
+    () => migrateV10(db)
   ]
 
   while (version < LATEST_SCHEMA_VERSION) {
@@ -53,7 +63,11 @@ export function migrateDatabase(db: Database.Database, options: MigrationOptions
 }
 
 function migrateV9(db: Database.Database, options: MigrationOptions): void {
-  addColumnIfMissing(db, 'invoices', "source TEXT NOT NULL DEFAULT 'generated' CHECK(source IN ('generated', 'imported'))")
+  addColumnIfMissing(
+    db,
+    'invoices',
+    "source TEXT NOT NULL DEFAULT 'generated' CHECK(source IN ('generated', 'imported'))"
+  )
   addColumnIfMissing(db, 'invoices', 'external_number TEXT')
   addColumnIfMissing(db, 'invoices', 'file_sha256 TEXT')
   addColumnIfMissing(db, 'invoices', 'content_revision INTEGER NOT NULL DEFAULT 1')
@@ -62,7 +76,11 @@ function migrateV9(db: Database.Database, options: MigrationOptions): void {
   addColumnIfMissing(db, 'invoices', 'pdf_pending_revision INTEGER')
   addColumnIfMissing(db, 'transactions', 'document_date DATE')
   addColumnIfMissing(db, 'transactions', 'due_date DATE')
-  addColumnIfMissing(db, 'transactions', 'payment_date_inferred INTEGER NOT NULL DEFAULT 0 CHECK(payment_date_inferred IN (0, 1))')
+  addColumnIfMissing(
+    db,
+    'transactions',
+    'payment_date_inferred INTEGER NOT NULL DEFAULT 0 CHECK(payment_date_inferred IN (0, 1))'
+  )
   db.exec(`
     UPDATE transactions SET document_date = date WHERE document_date IS NULL;
     UPDATE transactions SET payment_status = 'paid', payment_date_inferred = 1
@@ -82,6 +100,19 @@ function migrateV9(db: Database.Database, options: MigrationOptions): void {
       ON year_end_reports(year) WHERE superseded_at IS NULL;
   `)
   options.afterV9Mutations?.()
+}
+
+/**
+ * `assets.transaction_id` is documented as "linked capital_expenditure transaction" but the
+ * only code that has ever written it (assets:sell) points it at the *sale* income transaction
+ * instead — a pre-existing inconsistency between the comment and the shipped behaviour. Rather
+ * than repoint the already-working sale link (and risk existing sold-asset data/reports), add a
+ * dedicated column for the purchase link Task 5 actually needs, and leave `transaction_id`'s
+ * real (sale) meaning alone; its schema comment is corrected in docs/DB_SCHEMA.sql instead of
+ * the column being repurposed.
+ */
+function migrateV10(db: Database.Database): void {
+  addColumnIfMissing(db, 'assets', 'purchase_transaction_id INTEGER REFERENCES transactions(id)')
 }
 
 function addColumnIfMissing(db: Database.Database, table: string, definition: string): void {

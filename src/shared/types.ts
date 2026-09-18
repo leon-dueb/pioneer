@@ -118,7 +118,10 @@ export interface Asset {
   status: AssetStatus
   sold_at: string | null
   sale_price: number | null
+  /** The sale's income transaction (set by assets:sell); despite its name this is NOT the
+   * purchase link — see purchase_transaction_id for that. */
   transaction_id: number | null
+  purchase_transaction_id: number | null
   created_at: string
   deleted_at: string | null
 }

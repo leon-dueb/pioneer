@@ -159,6 +159,7 @@ declare global {
             | 'sold_at'
             | 'sale_price'
             | 'transaction_id'
+            | 'purchase_transaction_id'
           >
         ) => Promise<Asset>
         update: (id: number, data: Partial<Asset>) => Promise<Asset>

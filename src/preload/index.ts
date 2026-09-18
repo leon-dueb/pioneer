@@ -136,7 +136,14 @@ const api = {
     create: (
       data: Omit<
         Asset,
-        'id' | 'created_at' | 'deleted_at' | 'status' | 'sold_at' | 'sale_price' | 'transaction_id'
+        | 'id'
+        | 'created_at'
+        | 'deleted_at'
+        | 'status'
+        | 'sold_at'
+        | 'sale_price'
+        | 'transaction_id'
+        | 'purchase_transaction_id'
       >
     ) => ipcRenderer.invoke('assets:create', data),
     update: (id: number, data: Partial<Asset>) => ipcRenderer.invoke('assets:update', id, data),

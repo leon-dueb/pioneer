@@ -166,7 +166,9 @@ CREATE TABLE IF NOT EXISTS assets (
   sold_at              DATE,
   sale_price           REAL,
   transaction_id       INTEGER REFERENCES transactions(id),
-  -- Optional: linked capital_expenditure transaction.
+  -- The sale's income transaction, set by assets:sell. NOT the purchase link (see below).
+  purchase_transaction_id INTEGER REFERENCES transactions(id),
+  -- Optional: linked capital_expenditure (purchase) transaction. Added in schema 10.
   created_at           TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   deleted_at           TIMESTAMP
 );
