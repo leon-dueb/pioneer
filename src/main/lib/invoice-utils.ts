@@ -1,6 +1,23 @@
 import type Database from 'better-sqlite3'
-import type { InvoiceStatus } from '../../shared/types'
-import { getDB } from '../db'
+import type { AccountType, InvoiceStatus, Settings } from '../../shared/types'
+
+/** Mirrors PaymentDialog.vue's former client-side chain so historical and new payment
+ * transactions share the same account_name: default-of-type, else first-of-type, else a
+ * hardcoded fallback name. */
+export function resolveAccountForPayment(
+  accounts: Settings['accounts'],
+  accountChoice: AccountType
+): { name: string; type: AccountType } {
+  const ofType = accounts.filter((account) => account.type === accountChoice)
+  const resolved = ofType.find((account) => account.is_default) ?? ofType[0]
+  if (resolved) {
+    return { name: resolved.name, type: accountChoice }
+  }
+  return {
+    name: accountChoice === 'private' ? 'Privatkonto' : 'Geschäftskonto',
+    type: accountChoice
+  }
+}
 
 const ALLOWED_INVOICE_STATUS_TRANSITIONS: Record<InvoiceStatus, InvoiceStatus[]> = {
   draft: ['sent', 'cancelled'],
@@ -38,17 +55,21 @@ export function extractInvoiceYear(dateString: string): number {
  * invoices 'INV-2026-1000' sorts *before* 'INV-2026-999' ('1' < '9') and allocation would loop
  * back to a value that already exists. Fetch every number for the year and compare the
  * sequence numerically instead.
+ *
+ * `prefix` defaults to 'INV' for generated invoices; imported income uses 'IMP' so its internal
+ * numbering never collides with or is confused for a generated invoice's own number.
  */
-export function nextInvoiceNumber(db: Database.Database, year: number): string {
+export function nextInvoiceNumber(db: Database.Database, year: number, prefix = 'INV'): string {
   const rows = db
     .prepare('SELECT number FROM invoices WHERE number LIKE ?')
-    .all(`INV-${year}-%`) as Array<{
+    .all(`${prefix}-${year}-%`) as Array<{
     number: string
   }>
 
+  const pattern = new RegExp(`^${prefix}-\\d{4}-(\\d+)$`)
   let maxSeq = 0
   for (const row of rows) {
-    const match = row.number.match(/^INV-\d{4}-(\d+)$/)
+    const match = row.number.match(pattern)
     if (!match) continue
     const seq = Number.parseInt(match[1], 10)
     if (Number.isFinite(seq) && seq > maxSeq) {
@@ -56,11 +77,10 @@ export function nextInvoiceNumber(db: Database.Database, year: number): string {
     }
   }
 
-  return `INV-${year}-${String(maxSeq + 1).padStart(3, '0')}`
+  return `${prefix}-${year}-${String(maxSeq + 1).padStart(3, '0')}`
 }
 
-export function recalculateInvoiceTotal(invoiceId: number): number {
-  const db = getDB()
+export function recalculateInvoiceTotal(db: Database.Database, invoiceId: number): number {
   const row = db
     .prepare(
       `

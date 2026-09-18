@@ -74,7 +74,7 @@ export function registerInvoiceItemHandlers(): void {
             unit_price: payload.unit_price
           })
 
-          recalculateInvoiceTotal(payload.invoice_id)
+          recalculateInvoiceTotal(db, payload.invoice_id)
           bumpInvoiceContentRevision(db, payload.invoice_id)
 
           return db
@@ -112,7 +112,7 @@ export function registerInvoiceItemHandlers(): void {
       `)
 
       stmt.run({ ...safeData, id })
-      recalculateInvoiceTotal(existing.invoice_id)
+      recalculateInvoiceTotal(db, existing.invoice_id)
       bumpInvoiceContentRevision(db, existing.invoice_id)
       return getInvoiceItemOrThrow(id)
     })
@@ -134,7 +134,7 @@ export function registerInvoiceItemHandlers(): void {
       `
       ).run(id)
 
-      recalculateInvoiceTotal(existing.invoice_id)
+      recalculateInvoiceTotal(db, existing.invoice_id)
       bumpInvoiceContentRevision(db, existing.invoice_id)
     })
 

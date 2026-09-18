@@ -305,6 +305,31 @@ all clean
 Deferred to its own commit per the plan's split: `income-import.ts` (SHA-256, size/signature
 validation, duplicate detection, IMP numbering).
 
+## Task 4 (batch 2) — income-import.ts
+
+Full narrative in `task-4-report.md`. Before starting: found and closed a real gap — `markPaid`
+on an imported invoice was untested and unreachable (`assertInvoiceStatusTransition` only
+allows `sent → paid`; nothing put an import into `'sent'`). Decision: `importPdf` creates open
+imports directly in `'sent'` status (the invoice already exists in the world), no transition
+table change needed. Moved `markPaid`/`undoPayment` into `createInvoiceService` for
+testability, same pattern as the rest of the service.
+
+`createIncomeImportService::importPdf`/`replaceImportedPdf`: signature/size validation before
+any DB access, SHA-256 duplicate detection (active + soft-deleted) inside the same synchronous
+transaction as the insert (no interleaving window for two rapid imports), promotion before the
+row insert's dependent work so a later failure rolls back cleanly, atomic paid-at-import,
+history-archival on replace (never re-encoded through PDFKit).
+
+```
+$ npm test
+38/38 passed
+
+$ npm run typecheck / npm run build / npx eslint --fix
+all clean
+```
+
+**Task 4: complete** (both batches).
+
 ## Outstanding, tracked separately
 
 - Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.

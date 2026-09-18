@@ -2,26 +2,24 @@ import { ipcMain, shell } from 'electron'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { getDB } from '../db'
+import type { Invoice, InvoiceStatus, YearListQuery, YearListResult } from '../../shared/types'
 import type {
-  AccountType,
-  Invoice,
-  InvoiceStatus,
-  Transaction,
-  YearListQuery,
-  YearListResult
-} from '../../shared/types'
-import type { InvoiceCreateInput, PaymentInput, SaveInvoiceInput } from '../../shared/contracts'
+  ImportIncomeInput,
+  InvoiceCreateInput,
+  PaymentInput,
+  SaveInvoiceInput
+} from '../../shared/contracts'
 import { getAccountingFolder, getSettingsStore } from '../stores'
 import { assertPathWithin, assertSafeRelativePath } from '../lib/path-safety'
-import { assertYear, assertPositiveAmount, assertPaymentInput } from '../lib/validation'
+import { assertYear, assertPositiveAmount } from '../lib/validation'
 import { validateLegacyInvoiceSource } from '../lib/invoice-write-validation'
 import {
-  recalculateInvoiceTotal,
   nextInvoiceNumber,
   extractInvoiceYear,
   assertInvoiceStatusTransition
 } from '../lib/invoice-utils'
 import { createInvoiceService } from '../services/invoices'
+import { createIncomeImportService } from '../services/income-import'
 
 function isSqliteUniqueError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) {
@@ -39,22 +37,21 @@ function invoiceService(): ReturnType<typeof createInvoiceService> {
   return createInvoiceService({
     db: getDB(),
     folder,
-    company: () => getSettingsStore().store.company
+    company: () => getSettingsStore().store.company,
+    accounts: () => getSettingsStore().store.accounts
   })
 }
 
-/** Mirrors PaymentDialog.vue's own account resolution so historical and new transactions share account_name. */
-function resolveAccountForPayment(accountChoice: AccountType): { name: string; type: AccountType } {
-  const accounts = getSettingsStore().store.accounts
-  const ofType = accounts.filter((account) => account.type === accountChoice)
-  const resolved = ofType.find((account) => account.is_default) ?? ofType[0]
-  if (resolved) {
-    return { name: resolved.name, type: accountChoice }
+function incomeImportService(): ReturnType<typeof createIncomeImportService> {
+  const folder = getAccountingFolder()
+  if (!folder) {
+    throw new Error('No accounting folder configured')
   }
-  return {
-    name: accountChoice === 'private' ? 'Privatkonto' : 'Geschäftskonto',
-    type: accountChoice
-  }
+  return createIncomeImportService({
+    db: getDB(),
+    folder,
+    accounts: () => getSettingsStore().store.accounts
+  })
 }
 
 function getInvoiceOrThrow(id: number): Invoice {
@@ -342,131 +339,20 @@ export function registerInvoiceHandlers(): void {
     return invoiceService().saveInvoice(input)
   })
 
+  ipcMain.handle('invoices:importPdf', (_event, input: ImportIncomeInput) => {
+    return incomeImportService().importPdf(input)
+  })
+
+  ipcMain.handle('invoices:replaceImportedPdf', (_event, id: number, input: ImportIncomeInput) => {
+    return incomeImportService().replaceImportedPdf(id, input)
+  })
+
   ipcMain.handle('invoices:markPaid', (_event, id: number, payment: PaymentInput) => {
-    assertPaymentInput(payment)
-    const db = getDB()
-
-    const markPaidTx = db.transaction(() => {
-      const invoice = getInvoiceOrThrow(id)
-      assertInvoiceStatusTransition(invoice.status, 'paid')
-
-      // Generated invoices: the total is only ever trustworthy as the sum of their line items
-      // (which is what will actually have been sent), so recompute it now. Imported invoices
-      // have no invoice_items rows at all — recalculating would zero their total out — so the
-      // reviewed document amount recorded at import time is used exactly as-is.
-      const currentInvoice =
-        invoice.source === 'generated'
-          ? (recalculateInvoiceTotal(id), getInvoiceOrThrow(id))
-          : invoice
-
-      if (currentInvoice.total <= 0) {
-        throw new Error('Betrag muss positiv sein')
-      }
-
-      const existingPayments = db
-        .prepare(
-          `
-          SELECT COUNT(*) as count
-          FROM transactions
-          WHERE invoice_id = ?
-            AND type = 'income'
-            AND deleted_at IS NULL
-        `
-        )
-        .get(id) as { count: number }
-
-      if (existingPayments.count > 0) {
-        throw new Error('Invoice already has a payment transaction')
-      }
-
-      const account = resolveAccountForPayment(payment.account)
-
-      const txStmt = db.prepare(`
-        INSERT INTO transactions (
-          date,
-          amount,
-          type,
-          business_use_percent,
-          category_name,
-          is_deductible,
-          account_name,
-          account_type,
-          invoice_id,
-          project_id,
-          description,
-          notes,
-          file_path,
-          ocr_raw
-        )
-        VALUES (
-          @date,
-          @amount,
-          'income',
-          100,
-          NULL,
-          1,
-          @account_name,
-          @account_type,
-          @invoice_id,
-          @project_id,
-          @description,
-          @notes,
-          NULL,
-          NULL
-        )
-      `)
-
-      const txResult = txStmt.run({
-        date: payment.date,
-        amount: currentInvoice.total,
-        account_name: account.name,
-        account_type: account.type,
-        invoice_id: id,
-        project_id: currentInvoice.project_id ?? null,
-        description: currentInvoice.description || `Rechnung ${currentInvoice.number}`,
-        notes: payment.notes ?? null
-      })
-
-      db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run('paid', id)
-
-      const updatedInvoice = getInvoiceOrThrow(id)
-      const createdTransaction = db
-        .prepare('SELECT * FROM transactions WHERE id = ?')
-        .get(txResult.lastInsertRowid) as Transaction
-
-      return {
-        invoice: updatedInvoice,
-        transaction: createdTransaction
-      }
-    })
-
-    return markPaidTx()
+    return invoiceService().markPaid(id, payment)
   })
 
   ipcMain.handle('invoices:undoPayment', (_event, id: number) => {
-    const db = getDB()
-
-    const undoTx = db.transaction(() => {
-      const invoice = getInvoiceOrThrow(id)
-      if (invoice.status !== 'paid') {
-        throw new Error('Only paid invoices can undo payment')
-      }
-
-      db.prepare(
-        `
-        UPDATE transactions
-        SET deleted_at = CURRENT_TIMESTAMP
-        WHERE invoice_id = ?
-          AND type = 'income'
-          AND deleted_at IS NULL
-      `
-      ).run(id)
-
-      db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run('sent', id)
-      return getInvoiceOrThrow(id)
-    })
-
-    return undoTx()
+    return invoiceService().undoPayment(id)
   })
 
   ipcMain.handle('invoices:softDelete', (_event, id: number) => {

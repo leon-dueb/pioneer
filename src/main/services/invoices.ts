@@ -1,12 +1,18 @@
 import type Database from 'better-sqlite3'
-import type { Customer, Invoice, Settings } from '../../shared/types'
-import type { SaveInvoiceInput } from '../../shared/contracts'
-import { validateSaveInvoiceInput, assertPositiveAmount } from '../lib/validation'
+import type { Customer, Invoice, Settings, Transaction } from '../../shared/types'
+import type { PaymentInput, SaveInvoiceInput } from '../../shared/contracts'
+import {
+  validateSaveInvoiceInput,
+  assertPositiveAmount,
+  assertPaymentInput
+} from '../lib/validation'
 import {
   assertInvoiceStatusTransition,
   bumpInvoiceContentRevision,
   extractInvoiceYear,
-  nextInvoiceNumber
+  nextInvoiceNumber,
+  recalculateInvoiceTotal,
+  resolveAccountForPayment
 } from '../lib/invoice-utils'
 import { createDocumentService } from './documents'
 
@@ -14,6 +20,7 @@ export type InvoiceServiceDeps = {
   db: Database.Database
   folder: string
   company: Settings['company'] | (() => Settings['company'])
+  accounts: Settings['accounts'] | (() => Settings['accounts'])
 }
 
 function round2(value: number): number {
@@ -24,10 +31,16 @@ export function createInvoiceService(deps: InvoiceServiceDeps): {
   saveInvoice: (input: SaveInvoiceInput) => Invoice
   markSent: (id: number) => Promise<Invoice>
   uncancel: (id: number) => Invoice
+  markPaid: (id: number, payment: PaymentInput) => { invoice: Invoice; transaction: Transaction }
+  undoPayment: (id: number) => Invoice
   documents: ReturnType<typeof createDocumentService>
 } {
   const { db } = deps
   const documents = createDocumentService(deps)
+
+  function resolveAccounts(): Settings['accounts'] {
+    return typeof deps.accounts === 'function' ? deps.accounts() : deps.accounts
+  }
 
   function getInvoice(id: number): Invoice {
     const invoice = db
@@ -206,5 +219,83 @@ export function createInvoiceService(deps: InvoiceServiceDeps): {
     return getInvoice(id)
   }
 
-  return { saveInvoice, markSent, uncancel, documents }
+  function markPaid(
+    id: number,
+    payment: PaymentInput
+  ): { invoice: Invoice; transaction: Transaction } {
+    assertPaymentInput(payment)
+
+    const run = db.transaction((): { invoice: Invoice; transaction: Transaction } => {
+      const invoice = getInvoice(id)
+      assertInvoiceStatusTransition(invoice.status, 'paid')
+
+      // Generated invoices: the total is only ever trustworthy as the sum of their line items
+      // (what was actually sent), so recompute it now. Imported invoices have no invoice_items
+      // rows at all — recalculating would zero their total out — so the reviewed document
+      // amount recorded at import time is used exactly as-is.
+      const currentInvoice =
+        invoice.source === 'generated' ? (recalculateInvoiceTotal(db, id), getInvoice(id)) : invoice
+
+      if (currentInvoice.total <= 0) {
+        throw new Error('Betrag muss positiv sein')
+      }
+
+      const existingPayments = db
+        .prepare(
+          "SELECT COUNT(*) as count FROM transactions WHERE invoice_id = ? AND type = 'income' AND deleted_at IS NULL"
+        )
+        .get(id) as { count: number }
+      if (existingPayments.count > 0) {
+        throw new Error('Invoice already has a payment transaction')
+      }
+
+      const account = resolveAccountForPayment(resolveAccounts(), payment.account)
+
+      const txResult = db
+        .prepare(
+          `INSERT INTO transactions
+             (date, amount, type, business_use_percent, category_name, is_deductible, account_name, account_type, invoice_id, project_id, description, notes, file_path, ocr_raw)
+           VALUES (?, ?, 'income', 100, NULL, 1, ?, ?, ?, ?, ?, ?, NULL, NULL)`
+        )
+        .run(
+          payment.date,
+          currentInvoice.total,
+          account.name,
+          account.type,
+          id,
+          currentInvoice.project_id ?? null,
+          currentInvoice.description || `Rechnung ${currentInvoice.number}`,
+          payment.notes ?? null
+        )
+
+      db.prepare("UPDATE invoices SET status = 'paid' WHERE id = ?").run(id)
+
+      const createdTransaction = db
+        .prepare('SELECT * FROM transactions WHERE id = ?')
+        .get(txResult.lastInsertRowid) as Transaction
+
+      return { invoice: getInvoice(id), transaction: createdTransaction }
+    })
+
+    return run()
+  }
+
+  function undoPayment(id: number): Invoice {
+    const run = db.transaction((): Invoice => {
+      const invoice = getInvoice(id)
+      if (invoice.status !== 'paid') {
+        throw new Error('Only paid invoices can undo payment')
+      }
+
+      db.prepare(
+        "UPDATE transactions SET deleted_at = CURRENT_TIMESTAMP WHERE invoice_id = ? AND type = 'income' AND deleted_at IS NULL"
+      ).run(id)
+      db.prepare("UPDATE invoices SET status = 'sent' WHERE id = ?").run(id)
+      return getInvoice(id)
+    })
+
+    return run()
+  }
+
+  return { saveInvoice, markSent, uncancel, markPaid, undoPayment, documents }
 }

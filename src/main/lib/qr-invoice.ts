@@ -93,7 +93,10 @@ function lineTotal(item: InvoiceItem): number {
   return Math.round(item.quantity * item.unit_price * 100) / 100
 }
 
-export function getRelativeInvoicePath(invoice: Invoice, customerName: string): string {
+export function getRelativeInvoicePath(
+  invoice: Pick<Invoice, 'date' | 'number'>,
+  customerName: string
+): string {
   const year = invoice.date.slice(0, 4)
   const fileName = `${invoice.number}_${sanitizeFilePart(customerName)}.pdf`
   return path.posix.join(year, 'INV', fileName)

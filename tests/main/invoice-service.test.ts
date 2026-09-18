@@ -21,6 +21,11 @@ const VALID_COMPANY: Settings['company'] = {
   iban: 'CH93 0076 2011 6238 5295 7'
 }
 
+const VALID_ACCOUNTS: Settings['accounts'] = [
+  { name: 'Geschäftskonto', type: 'business', is_default: true },
+  { name: 'Privatkonto', type: 'private', is_default: true }
+]
+
 function seedCustomer(db: import('better-sqlite3').Database): number {
   const result = db
     .prepare(
@@ -46,7 +51,12 @@ test('saveInvoice creates an invoice and its items atomically with the computed 
   await withBooks(async ({ db, folder }) => {
     migrateDatabase(db)
     const customerId = seedCustomer(db)
-    const { saveInvoice } = createInvoiceService({ db, folder, company: VALID_COMPANY })
+    const { saveInvoice } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
 
     const invoice = saveInvoice(baseInput(customerId))
 
@@ -70,7 +80,12 @@ test('saveInvoice on update replaces items, recomputes the total, and bumps cont
   await withBooks(async ({ db, folder }) => {
     migrateDatabase(db)
     const customerId = seedCustomer(db)
-    const { saveInvoice } = createInvoiceService({ db, folder, company: VALID_COMPANY })
+    const { saveInvoice } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
 
     const created = saveInvoice(baseInput(customerId))
     assert.equal(created.content_revision, 1)
@@ -98,7 +113,12 @@ test('saveInvoice allows a zero-price line but rejects a non-positive total', as
   await withBooks(async ({ db, folder }) => {
     migrateDatabase(db)
     const customerId = seedCustomer(db)
-    const { saveInvoice } = createInvoiceService({ db, folder, company: VALID_COMPANY })
+    const { saveInvoice } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
 
     const invoice = saveInvoice({
       ...baseInput(customerId),
@@ -124,7 +144,12 @@ test('saveInvoice rejects editing a paid invoice and a stale expectedRevision', 
   await withBooks(async ({ db, folder }) => {
     migrateDatabase(db)
     const customerId = seedCustomer(db)
-    const { saveInvoice } = createInvoiceService({ db, folder, company: VALID_COMPANY })
+    const { saveInvoice } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
 
     const invoice = saveInvoice(baseInput(customerId))
 
@@ -147,7 +172,12 @@ test('saveInvoice links and unlinks time entries as one atomic set, refusing to 
   await withBooks(async ({ db, folder }) => {
     migrateDatabase(db)
     const customerId = seedCustomer(db)
-    const { saveInvoice } = createInvoiceService({ db, folder, company: VALID_COMPANY })
+    const { saveInvoice } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
 
     const entryA = db
       .prepare("INSERT INTO time_entries (date, minutes) VALUES ('2026-03-01', 60)")
@@ -190,7 +220,12 @@ test('markSent generates the current PDF before flipping status, and propagates 
   await withBooks(async ({ db, folder }) => {
     migrateDatabase(db)
     const customerId = seedCustomer(db)
-    const { saveInvoice, markSent } = createInvoiceService({ db, folder, company: VALID_COMPANY })
+    const { saveInvoice, markSent } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
     const invoice = saveInvoice(baseInput(customerId))
 
     const sent = await markSent(invoice.id)
@@ -201,7 +236,12 @@ test('markSent generates the current PDF before flipping status, and propagates 
     // the error and mark it sent with no PDF (the pre-Task-4 regression).
     const incompleteCompany: Settings['company'] = { ...VALID_COMPANY, iban: '' }
     const draft = saveInvoice(baseInput(customerId))
-    const broken = createInvoiceService({ db, folder, company: incompleteCompany })
+    const broken = createInvoiceService({
+      db,
+      folder,
+      company: incompleteCompany,
+      accounts: VALID_ACCOUNTS
+    })
     await assert.rejects(() => broken.markSent(draft.id), /IBAN/)
 
     const row = db.prepare('SELECT status, pdf_path FROM invoices WHERE id = ?').get(draft.id) as {
@@ -221,7 +261,12 @@ test('uncancel reopens a cancelled invoice to draft', async () => {
   await withBooks(async ({ db, folder }) => {
     migrateDatabase(db)
     const customerId = seedCustomer(db)
-    const { saveInvoice, uncancel } = createInvoiceService({ db, folder, company: VALID_COMPANY })
+    const { saveInvoice, uncancel } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
     const invoice = saveInvoice(baseInput(customerId))
     db.prepare("UPDATE invoices SET status = 'cancelled' WHERE id = ?").run(invoice.id)
 
@@ -240,7 +285,12 @@ test('a line-price edit through the legacy invoiceItems write path still bumps c
   await withBooks(async ({ db, folder }) => {
     migrateDatabase(db)
     const customerId = seedCustomer(db)
-    const { saveInvoice, documents } = createInvoiceService({ db, folder, company: VALID_COMPANY })
+    const { saveInvoice, documents } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
     const invoice = saveInvoice(baseInput(customerId))
 
     const first = await documents.ensureCurrentPdf(invoice.id)
@@ -271,5 +321,96 @@ test('a line-price edit through the legacy invoiceItems write path still bumps c
       firstBytes,
       'the legacy edit must actually trigger regeneration, not a stale reuse'
     )
+  })
+})
+
+test('markPaid on a generated invoice recomputes the total from items and records exactly one payment', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const customerId = seedCustomer(db)
+    const { saveInvoice, markSent, markPaid } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
+    const invoice = saveInvoice(baseInput(customerId))
+    await markSent(invoice.id)
+
+    const { invoice: paid, transaction } = markPaid(invoice.id, {
+      date: '2026-03-10',
+      account: 'business',
+      notes: null
+    })
+
+    assert.equal(paid.status, 'paid')
+    assert.equal(transaction.amount, 100)
+    assert.equal(transaction.account_name, 'Geschäftskonto')
+    assert.equal(transaction.invoice_id, invoice.id)
+
+    assert.throws(
+      () => markPaid(invoice.id, { date: '2026-03-11', account: 'business', notes: null }),
+      /already has a payment/
+    )
+  })
+})
+
+test('markPaid on an OPEN IMPORTED invoice uses the reviewed document total as-is (no invoice_items to recalculate from)', async () => {
+  // This is the path Task 4's batch 1 wrote a source-aware branch for but nothing exercised:
+  // an imported invoice has no invoice_items rows, so recalculating from items would zero its
+  // total. It must reach 'paid' the same way a generated invoice does once import creates it
+  // in 'sent' status (an imported invoice already exists in the world; it does not go through
+  // Pioneer's own draft/send cycle).
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    db.prepare("INSERT INTO customers (id, name) VALUES (501, 'Fremdfirma AG')").run()
+    const result = db
+      .prepare(
+        `INSERT INTO invoices (number, customer_id, date, status, total, currency, source, content_revision)
+         VALUES ('IMP-2026-001', 501, '2026-02-01', 'sent', 640, 'CHF', 'imported', 1)`
+      )
+      .run()
+    const invoiceId = result.lastInsertRowid as number
+
+    const { markPaid } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
+
+    const { invoice: paid, transaction } = markPaid(invoiceId, {
+      date: '2026-02-15',
+      account: 'private',
+      notes: 'per Post bezahlt'
+    })
+
+    assert.equal(paid.status, 'paid')
+    assert.equal(transaction.amount, 640, 'must use the reviewed import total, not a from-items recalculation')
+    assert.equal(transaction.account_name, 'Privatkonto')
+  })
+})
+
+test('undoPayment reverses a paid invoice back to sent and removes its payment transaction', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const customerId = seedCustomer(db)
+    const { saveInvoice, markSent, markPaid, undoPayment } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
+    const invoice = saveInvoice(baseInput(customerId))
+    await markSent(invoice.id)
+    markPaid(invoice.id, { date: '2026-03-10', account: 'business', notes: null })
+
+    const reverted = undoPayment(invoice.id)
+    assert.equal(reverted.status, 'sent')
+
+    const activePayments = db
+      .prepare("SELECT COUNT(*) AS n FROM transactions WHERE invoice_id = ? AND deleted_at IS NULL")
+      .get(invoice.id) as { n: number }
+    assert.equal(activePayments.n, 0)
   })
 })
