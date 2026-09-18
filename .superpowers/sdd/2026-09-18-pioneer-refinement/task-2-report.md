@@ -116,4 +116,13 @@ Full re-verification after the repair — `npm test` 9/9, `npm run typecheck` cl
 file this repair touched, confirmed by file-scoped scan). Detailed commands and output in
 `docs/verification/pioneer-refinement.md`.
 
+Committed as `54fc449`. A post-commit self-check caught two more gaps and closed both before
+declaring Task 2 done: the `document_date` default had shipped with no test, and `npm run
+build` had never actually been run for this branch (only a 30s-cap timeout was ever recorded).
+Extracted `buildTransactionCreateRow` into `src/main/lib/transaction-write.ts`, added
+`tests/main/transaction-boundary.test.ts` with real RED/GREEN evidence, removed two now-dead
+re-exports, and ran `npm run build` with a longer timeout — it succeeds cleanly in ~4m13s
+(main + preload + renderer, exit 0); it only ever needed more time, not a fix. `npm test` is
+now 10/10.
+
 **Task 2 is now complete.**

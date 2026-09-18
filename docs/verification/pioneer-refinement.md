@@ -117,8 +117,28 @@ necessity):**
 - Closed a latent data gap surfaced by the same read-through: the legacy `transactions:create`
   `INSERT` never set `document_date`, so every transaction created through it after migration 9
   would silently get `document_date = NULL` while migration 9 backfills `document_date = date`
-  for every pre-existing row. Added `document_date: data.date` to the insert so new and
-  migrated rows stay consistent for Task 7's reports.
+  for every pre-existing row. Extracted the row-shaping logic into
+  `src/main/lib/transaction-write.ts::buildTransactionCreateRow` (mirroring the
+  `invoice-write-validation.ts` pattern) so it's independently testable, defaulted
+  `document_date` to the write's own `date` there, and added
+  `tests/main/transaction-boundary.test.ts`. RED was produced honestly by temporarily forcing
+  `document_date: null` in the helper and observing the assertion fail for that exact reason,
+  then reverting:
+  ```
+  $ npm test -- --filter "transaction boundary"
+  FAIL transaction boundary defaults document_date to the write date and normalises nullable fields
+  AssertionError: expected '2026-03-05', got null
+  0/1 passed
+  ```
+  GREEN after reverting the temporary break:
+  ```
+  $ npm test -- --filter "transaction boundary"
+  PASS transaction boundary defaults document_date to the write date and normalises nullable fields
+  1/1 passed
+  ```
+- Removed two dangling `export type { ... } from '../../shared/contracts'` re-exports left in
+  `invoices.ts`/`transactions.ts` after every consumer was repointed straight at
+  `shared/contracts.ts` — nothing imported through them (grep-confirmed).
 
 Final verification after the repair:
 
@@ -132,8 +152,9 @@ PASS migrations v9 preserve legacy financial rows, PDFs, and finalised snapshots
 PASS migrations v9 roll back all schema changes when its body fails
 PASS migrations contract validation rejects invalid dates, amounts, percentages, sources, and unconfirmed CHF imports
 PASS invoice boundary defaults legacy creates to generated and rejects unsupported sources
+PASS transaction boundary defaults document_date to the write date and normalises nullable fields
 PASS dev audit fixture is created by the installed Electron runtime
-9/9 passed
+10/10 passed
 
 $ npm run typecheck
 typecheck:node exit 0
@@ -145,10 +166,22 @@ session (generated .test-out/ output, scripts/dev-audit.mjs, scripts/dev-audit-f
 tests/main/storage.test.ts, and repo-wide prettier formatting debt). Confirmed via
 `awk` scan that none of the 54 real errors fall in any file this session edited. Not fixed —
 out of scope for Task 2 and pre-existing; flagged here rather than silently left unmentioned.
+
+$ npm run build
+vite building main/preload/renderer... all three succeed
+✓ built in 4m 13s
+exit 0
 ```
 
+`npm run build` had never completed in this project before (Task 0 hit a 30s command cap; every
+report since inherited that as an open unknown rather than a result). It just needed a longer
+budget — the renderer step alone takes ~4 minutes, mostly Rollup bundling 1700+ modules. This
+clears that standing baseline blocker: main, preload and renderer all build cleanly with no
+errors or warnings on the current tree.
+
 Task 2 is now considered complete: both original findings verified fixed at their write
-boundaries, the false typecheck claim corrected and the underlying break repaired, and the
+boundaries, the false typecheck claim corrected, the underlying break repaired with real
+test coverage (not just a green suite that happened not to touch the changed line), and the
 full suite plus full typecheck actually green.
 
 ## Outstanding, tracked separately

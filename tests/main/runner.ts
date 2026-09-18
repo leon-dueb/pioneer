@@ -18,6 +18,7 @@ async function main(): Promise<void> {
     import('./storage.test'),
     import('./migrations.test'),
     import('./invoice-boundary.test'),
+    import('./transaction-boundary.test'),
     import('./dev-audit.test')
   ])
 

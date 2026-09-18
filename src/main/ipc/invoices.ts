@@ -20,8 +20,6 @@ import { assertYear, assertPositiveAmount } from '../lib/validation'
 import { validateLegacyInvoiceSource } from '../lib/invoice-write-validation'
 import { recalculateInvoiceTotal } from '../lib/invoice-utils'
 
-export type { InvoiceCreateInput } from '../../shared/contracts'
-
 type InvoicePaymentInput = {
   date: string
   amount: number

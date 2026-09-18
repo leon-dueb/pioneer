@@ -7,8 +7,7 @@ import type { Transaction, YearListQuery, YearListResult } from '../../shared/ty
 import type { TransactionCreateInput } from '../../shared/contracts'
 import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '../lib/path-safety'
 import { assertYear, assertPositiveAmount, assertBUP, assertIsoDate } from '../lib/validation'
-
-export type { TransactionCreateInput } from '../../shared/contracts'
+import { buildTransactionCreateRow } from '../lib/transaction-write'
 
 function normalizePagination(input: YearListQuery): { year: number; limit: number; offset: number } {
   assertYear(input.year)
@@ -130,26 +129,7 @@ export function registerTransactionHandlers(): void {
         @category_name, @is_deductible, @account_name, @account_type,
         @description, @notes, @file_path, @invoice_id, @project_id, @ocr_raw, @payment_status, @document_date)
     `)
-      const payload = {
-        date: data.date,
-        document_date: data.date,
-        amount: data.amount,
-        type: data.type,
-        business_use_percent: data.business_use_percent,
-        category_name: data.category_name ?? null,
-        is_deductible: data.is_deductible ?? 1,
-        account_name: data.account_name ?? null,
-        account_type: data.account_type ?? null,
-        description: data.description ?? null,
-        notes: data.notes ?? null,
-        file_path: data.file_path ?? null,
-        invoice_id: data.invoice_id ?? null,
-        project_id: data.project_id ?? null,
-        ocr_raw: data.ocr_raw ?? null,
-        payment_status: data.payment_status ?? null
-      }
-
-      const info = stmt.run(payload)
+      const info = stmt.run(buildTransactionCreateRow(data))
 
       // Return the created transaction
       return db.prepare('SELECT * FROM transactions WHERE id = ?').get(info.lastInsertRowid)
