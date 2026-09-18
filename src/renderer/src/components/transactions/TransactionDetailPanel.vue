@@ -10,7 +10,7 @@ import PaymentStatusBadge from '../ui/PaymentStatusBadge.vue'
 import { formatCurrency, formatDate, PAYMENT_STATUS_OPTIONS } from '../../lib/formatters'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
-import type { Category, Invoice, PaymentStatus, Project, Transaction } from '../../../../shared/types'
+import type { AccountType, Category, Invoice, PaymentStatus, Project, Transaction } from '../../../../shared/types'
 
 const props = defineProps<{
   transaction: Record<string, unknown>
@@ -145,8 +145,51 @@ async function saveAmount() {
   await patchTransaction({ amount: nextAmount }, 'amount', 'Betrag aktualisiert.')
 }
 
+/** Mirrors PaymentDialog.vue's own defaulting chain: default-of-type, else first-of-type, else a
+ * hardcoded fallback. Used only for this lightweight status pill, which stays a one-click action
+ * rather than opening a payment-capture form. */
+async function resolveDefaultBusinessAccount(): Promise<AccountType> {
+  try {
+    const settings = await window.api.settings.get()
+    const accounts = settings.accounts ?? []
+    const resolved =
+      accounts.find((account) => account.type === 'business' && account.is_default) ||
+      accounts.find((account) => account.type === 'business') ||
+      accounts[0]
+    return resolved?.type ?? 'business'
+  } catch {
+    return 'business'
+  }
+}
+
 async function updateStatus(value: string) {
-  await patchTransaction({ payment_status: value as PaymentStatus }, 'payment_status')
+  const id = Number(localTransaction.value.id)
+  if (!id) return
+  const currentStatus = localTransaction.value.payment_status as string | null
+
+  setPending('payment_status', true)
+  try {
+    let updated: Transaction
+    if (value === 'paid') {
+      if (currentStatus === 'paid') return
+      const account = await resolveDefaultBusinessAccount()
+      updated = await window.api.transactions.recordPayment(id, {
+        date: new Date().toISOString().slice(0, 10),
+        account,
+      })
+    } else if (currentStatus === 'paid') {
+      updated = await window.api.transactions.undoPayment(id)
+    } else {
+      updated = await window.api.transactions.update(id, { payment_status: value as PaymentStatus })
+    }
+    localTransaction.value = updated
+    amountDraft.value = String(Number(updated.amount ?? 0))
+    emit('updated', updated as unknown as Record<string, unknown>)
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'Speichern fehlgeschlagen.')
+  } finally {
+    setPending('payment_status', false)
+  }
 }
 
 async function updateCategory(value: string) {

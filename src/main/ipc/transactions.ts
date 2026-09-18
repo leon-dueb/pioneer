@@ -1,15 +1,34 @@
 import { dialog, ipcMain, shell } from 'electron'
 import { getDB } from '../db'
-import { getAccountingFolder } from '../stores'
+import { getAccountingFolder, getSettingsStore, getCategoriesStore } from '../stores'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Transaction, YearListQuery, YearListResult } from '../../shared/types'
-import type { TransactionCreateInput } from '../../shared/contracts'
+import type { PaymentInput, SaveExpenseInput, TransactionCreateInput } from '../../shared/contracts'
 import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '../lib/path-safety'
 import { assertYear, assertPositiveAmount, assertBUP, assertIsoDate } from '../lib/validation'
 import { buildTransactionCreateRow } from '../lib/transaction-write'
+import { createExpenseService } from '../services/expenses'
 
-function normalizePagination(input: YearListQuery): { year: number; limit: number; offset: number } {
+function expenseService(): ReturnType<typeof createExpenseService> {
+  const folder = getAccountingFolder()
+  if (!folder) {
+    throw new Error('No accounting folder configured')
+  }
+  return createExpenseService({
+    db: getDB(),
+    folder,
+    accounts: () => getSettingsStore().store.accounts,
+    // Categories live in their own per-folder store (see stores.ts), not on the settings store.
+    categories: () => getCategoriesStore().store.categories
+  })
+}
+
+function normalizePagination(input: YearListQuery): {
+  year: number
+  limit: number
+  offset: number
+} {
   assertYear(input.year)
   const rawLimit = Number.isFinite(input.limit) ? Number(input.limit) : 100
   const rawOffset = Number.isFinite(input.offset) ? Number(input.offset) : 0
@@ -68,24 +87,26 @@ export function registerTransactionHandlers(): void {
       .all(`${year}-01-01`, `${year + 1}-01-01`)
   })
 
-  ipcMain.handle('transactions:listPaged', (_event, query: YearListQuery): YearListResult<Transaction> => {
-    const { year, limit, offset } = normalizePagination(query)
-    const db = getDB()
+  ipcMain.handle(
+    'transactions:listPaged',
+    (_event, query: YearListQuery): YearListResult<Transaction> => {
+      const { year, limit, offset } = normalizePagination(query)
+      const db = getDB()
 
-    const totalRow = db
-      .prepare(
-        `
+      const totalRow = db
+        .prepare(
+          `
         SELECT COUNT(*) as total
         FROM transactions
         WHERE date >= ? AND date < ?
           AND deleted_at IS NULL
       `
-      )
-      .get(`${year}-01-01`, `${year + 1}-01-01`) as { total: number }
+        )
+        .get(`${year}-01-01`, `${year + 1}-01-01`) as { total: number }
 
-    const items = db
-      .prepare(
-        `
+      const items = db
+        .prepare(
+          `
       SELECT
         *,
         ROUND(amount * business_use_percent / 100.0, 2) as amount_effective
@@ -95,33 +116,34 @@ export function registerTransactionHandlers(): void {
       ORDER BY date DESC
       LIMIT ? OFFSET ?
     `
-      )
-      .all(`${year}-01-01`, `${year + 1}-01-01`, limit, offset) as Transaction[]
+        )
+        .all(`${year}-01-01`, `${year + 1}-01-01`, limit, offset) as Transaction[]
 
-    return {
-      items,
-      total: totalRow.total,
-      limit,
-      offset
+      return {
+        items,
+        total: totalRow.total,
+        limit,
+        offset
+      }
     }
-  })
+  )
 
   ipcMain.handle('transactions:get', (_event, id: number) => {
     const db = getDB()
-    return db.prepare('SELECT * FROM transactions WHERE id = ? AND deleted_at IS NULL').get(id) ?? null
+    return (
+      db.prepare('SELECT * FROM transactions WHERE id = ? AND deleted_at IS NULL').get(id) ?? null
+    )
   })
 
-  ipcMain.handle(
-    'transactions:create',
-    (_event, data: TransactionCreateInput) => {
-      assertPositiveAmount(data.amount)
-      assertBUP(data.business_use_percent)
-      assertIsoDate(data.date)
-      if (data.payment_status === 'open') {
-        throw new Error('Open is a display state, not a storable payment status')
-      }
-      const db = getDB()
-      const stmt = db.prepare(`
+  ipcMain.handle('transactions:create', (_event, data: TransactionCreateInput) => {
+    assertPositiveAmount(data.amount)
+    assertBUP(data.business_use_percent)
+    assertIsoDate(data.date)
+    if (data.payment_status === 'open') {
+      throw new Error('Open is a display state, not a storable payment status')
+    }
+    const db = getDB()
+    const stmt = db.prepare(`
       INSERT INTO transactions (date, amount, type, business_use_percent,
         category_name, is_deductible, account_name, account_type,
         description, notes, file_path, invoice_id, project_id, ocr_raw, payment_status, document_date)
@@ -129,12 +151,11 @@ export function registerTransactionHandlers(): void {
         @category_name, @is_deductible, @account_name, @account_type,
         @description, @notes, @file_path, @invoice_id, @project_id, @ocr_raw, @payment_status, @document_date)
     `)
-      const info = stmt.run(buildTransactionCreateRow(data))
+    const info = stmt.run(buildTransactionCreateRow(data))
 
-      // Return the created transaction
-      return db.prepare('SELECT * FROM transactions WHERE id = ?').get(info.lastInsertRowid)
-    }
-  )
+    // Return the created transaction
+    return db.prepare('SELECT * FROM transactions WHERE id = ?').get(info.lastInsertRowid)
+  })
 
   ipcMain.handle('transactions:update', (_event, id: number, data: Partial<Transaction>) => {
     const mutableFields = new Set([
@@ -168,6 +189,19 @@ export function registerTransactionHandlers(): void {
     }
 
     const db = getDB()
+
+    // Retire the direct quick-status mutation specifically for the transition INTO 'paid': that
+    // transition must capture a real payment date + account, which only transactions:recordPayment
+    // does. Every other payment_status value/transition through this generic handler is unchanged.
+    if (data.payment_status === 'paid') {
+      const current = db
+        .prepare('SELECT payment_status FROM transactions WHERE id = ? AND deleted_at IS NULL')
+        .get(id) as { payment_status: string | null } | undefined
+      if (current && current.payment_status !== 'paid') {
+        throw new Error('Use transactions.recordPayment to mark an expense paid')
+      }
+    }
+
     if (keys.length === 0) return db.prepare('SELECT * FROM transactions WHERE id = ?').get(id)
 
     const setClause = keys.map((k) => `${k} = @${k}`).join(', ')
@@ -192,8 +226,12 @@ export function registerTransactionHandlers(): void {
     const db = getDB()
     const softDeleteTx = db.transaction((transactionId: number) => {
       const existing = db
-        .prepare('SELECT id, invoice_id, file_path FROM transactions WHERE id = ? AND deleted_at IS NULL')
-        .get(transactionId) as { id: number; invoice_id: number | null; file_path: string | null } | undefined
+        .prepare(
+          'SELECT id, invoice_id, file_path FROM transactions WHERE id = ? AND deleted_at IS NULL'
+        )
+        .get(transactionId) as
+        | { id: number; invoice_id: number | null; file_path: string | null }
+        | undefined
 
       if (!existing) {
         return
@@ -264,8 +302,8 @@ export function registerTransactionHandlers(): void {
         properties: ['openFile'],
         filters: [
           { name: 'Belege', extensions: ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp'] },
-          { name: 'Alle Dateien', extensions: ['*'] },
-        ],
+          { name: 'Alle Dateien', extensions: ['*'] }
+        ]
       })
 
       if (result.canceled || result.filePaths.length === 0) {
@@ -310,12 +348,7 @@ export function registerTransactionHandlers(): void {
 
   ipcMain.handle(
     'transactions:saveReceiptBuffer',
-    async (
-      _event,
-      year: number,
-      baseName: string,
-      payload: { base64: string; ext: string }
-    ) => {
+    async (_event, year: number, baseName: string, payload: { base64: string; ext: string }) => {
       assertYear(year)
 
       const ext = (payload.ext || '').replace(/^\./, '').toLowerCase()
@@ -398,7 +431,7 @@ export function registerTransactionHandlers(): void {
         '.jpg': 'image/jpeg',
         '.jpeg': 'image/jpeg',
         '.gif': 'image/gif',
-        '.webp': 'image/webp',
+        '.webp': 'image/webp'
       }
       const mimeType = mimeMap[ext] ?? 'application/octet-stream'
       const base64 = readFileSync(absolutePath).toString('base64')
@@ -407,5 +440,17 @@ export function registerTransactionHandlers(): void {
       const message = error instanceof Error ? error.message : String(error)
       return { error: message }
     }
+  })
+
+  ipcMain.handle('transactions:saveExpense', (_event, input: SaveExpenseInput) => {
+    return expenseService().saveExpense(input)
+  })
+
+  ipcMain.handle('transactions:recordPayment', (_event, id: number, input: PaymentInput) => {
+    return expenseService().recordPayment(id, input)
+  })
+
+  ipcMain.handle('transactions:undoPayment', (_event, id: number) => {
+    return expenseService().undoPayment(id)
   })
 }
