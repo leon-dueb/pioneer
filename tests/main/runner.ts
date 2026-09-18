@@ -13,7 +13,11 @@ async function main(): Promise<void> {
     await app.whenReady()
   }
 
-  const [{ runCases }] = await Promise.all([import('./cases'), import('./storage.test')])
+  const [{ runCases }] = await Promise.all([
+    import('./cases'),
+    import('./storage.test'),
+    import('./dev-audit.test')
+  ])
 
   const filterPosition = process.argv.indexOf('--filter')
   const filter = filterPosition >= 0 ? process.argv[filterPosition + 1] : undefined
