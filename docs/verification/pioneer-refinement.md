@@ -244,6 +244,34 @@ write in place (no staging/history/atomicity) — acceptable since no renderer c
 open/copy/reveal/export through a real running window remain unverified, same root cause as
 every prior native-GUI limitation.
 
+### Post-commit fix — failed promotion could delete the prior good file
+
+A second self-review after committing `a622f7c` found a real ordering bug: on a path-changing
+edit (customer renamed, so the deterministic filename moves), `regenerate` deleted the old
+visible file *before* confirming the `renameSync` that places the new one had actually
+succeeded — so a rename failure (cross-device link, permission, a sync client holding a lock)
+left neither file in place, violating "always preserve a prior good PDF on failure." None of
+the original four tests caught it; all exercised the happy path.
+
+Fixed by reordering to copy-to-history → `renameSync` → only then remove the old file at a
+since-moved path, with `renameSync` wrapped so a failure discards the pending file, clears
+`pdf_pending_path`/`pdf_pending_revision`, and leaves the DB (and therefore the prior good
+file) untouched. Verified genuinely, not just written to pass: reverted the reordering, ran the
+new test — it failed with the file actually missing — then restored the fix and confirmed
+green.
+
+```
+$ npm test
+16/16 passed
+
+$ npm run typecheck / npm run build / npx eslint --fix (2 files)
+all clean
+```
+
+DB_SCHEMA.sql was also checked against schema 9 (source/content_revision/pdf_revision/
+pdf_pending_*/document_date/payment_date_inferred/deletion_batches/year_end_reports) — already
+correct, no update needed.
+
 ## Outstanding, tracked separately
 
 - Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.

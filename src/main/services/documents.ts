@@ -138,22 +138,31 @@ export function createDocumentService(deps: DocumentServiceDeps): {
     const finalAbsolute = path.join(folder, ...relativePath.split('/'))
     mkdirSync(path.dirname(finalAbsolute), { recursive: true })
 
-    if (invoice.pdf_path) {
-      const previousAbsolute = absoluteOf(invoice.pdf_path)
-      if (existsSync(previousAbsolute)) {
-        const historyDir = path.join(folder, '.app', 'history', 'invoices', String(invoice.id))
-        mkdirSync(historyDir, { recursive: true })
-        const historyName = `${invoice.pdf_revision ?? 0}_${Date.now()}.pdf`
-        copyFileSync(previousAbsolute, path.join(historyDir, historyName))
-        // The deterministic filename encodes number/date/customer, so an edit to any of those
-        // moves the visible path; never leave two apparently-current PDFs in the folder.
-        if (previousAbsolute !== finalAbsolute) {
-          removeQuiet(previousAbsolute)
-        }
-      }
+    const previousAbsolute = invoice.pdf_path ? absoluteOf(invoice.pdf_path) : null
+    if (previousAbsolute && existsSync(previousAbsolute)) {
+      const historyDir = path.join(folder, '.app', 'history', 'invoices', String(invoice.id))
+      mkdirSync(historyDir, { recursive: true })
+      const historyName = `${invoice.pdf_revision ?? 0}_${Date.now()}.pdf`
+      copyFileSync(previousAbsolute, path.join(historyDir, historyName))
     }
 
-    renameSync(pendingAbsolute, finalAbsolute)
+    // The prior good file must survive a failed promotion. Rename onto the final path first —
+    // on the same path this atomically replaces it (POSIX rename semantics: no window where
+    // the file is missing); only once that has actually succeeded do we clean up an old file
+    // at a now-stale *different* path (an edit that moved the deterministic filename). If the
+    // rename itself throws (cross-device, permission, a sync client holding a lock), the prior
+    // file — same path or different — is still exactly as it was, and the DB is never updated.
+    try {
+      renameSync(pendingAbsolute, finalAbsolute)
+    } catch (error) {
+      removeQuiet(pendingAbsolute)
+      clearPending(invoice.id)
+      throw error
+    }
+
+    if (previousAbsolute && previousAbsolute !== finalAbsolute) {
+      removeQuiet(previousAbsolute)
+    }
 
     db.prepare(
       'UPDATE invoices SET pdf_path = ?, pdf_revision = ?, pdf_pending_path = NULL, pdf_pending_revision = NULL WHERE id = ?'

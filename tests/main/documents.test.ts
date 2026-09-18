@@ -103,6 +103,59 @@ test('documents ensureCurrentPdf regenerates on a content_revision bump and pres
   })
 })
 
+test('documents ensureCurrentPdf preserves the prior good PDF when the final promotion step fails', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const id = seedGeneratedInvoice(db, 100)
+
+    const { ensureCurrentPdf } = createDocumentService({ db, folder, company: VALID_COMPANY })
+    const first = await ensureCurrentPdf(id)
+    const firstBytes = readFileSync(join(folder, first.relativePath))
+
+    // Renaming the customer moves the deterministic visible path (number/date/customer encode
+    // the filename); bump content_revision the same way a real content edit would.
+    db.prepare("UPDATE customers SET name = 'Neuer Kunde' WHERE id = 101").run()
+    db.prepare('UPDATE invoices SET content_revision = 2 WHERE id = ?').run(id)
+
+    // Force the final rename to fail: pre-occupy the new deterministic path with a directory,
+    // so renaming a file onto it throws (EISDIR), simulating a real promotion failure
+    // (cross-device link, permission, a sync client holding a lock).
+    const blockedPath = join(folder, '2026', 'INV', 'INV-1_Neuer_Kunde.pdf')
+    mkdirSync(blockedPath, { recursive: true })
+
+    await assert.rejects(() => ensureCurrentPdf(id))
+
+    // The prior good file, at its original path, must be untouched.
+    assert.equal(existsSync(join(folder, first.relativePath)), true)
+    assert.deepEqual(readFileSync(join(folder, first.relativePath)), firstBytes)
+
+    const row = db
+      .prepare(
+        'SELECT pdf_path, pdf_revision, pdf_pending_path, pdf_pending_revision FROM invoices WHERE id = ?'
+      )
+      .get(id) as {
+      pdf_path: string
+      pdf_revision: number
+      pdf_pending_path: string | null
+      pdf_pending_revision: number | null
+    }
+    // The DB must still point at the prior good revision, not a promotion that never happened.
+    assert.equal(row.pdf_path, first.relativePath)
+    assert.equal(row.pdf_revision, first.revision)
+    assert.equal(
+      row.pdf_pending_path,
+      null,
+      'a failed promotion must not leave a dangling pending pointer'
+    )
+    assert.equal(row.pdf_pending_revision, null)
+
+    const pendingDir = join(folder, '.app', 'pending', 'invoices')
+    if (existsSync(pendingDir)) {
+      assert.deepEqual(readdirSync(pendingDir), [])
+    }
+  })
+})
+
 test('documents ensureCurrentPdf lets a faster newer generation win and discards a stale completion', async () => {
   await withBooks(async ({ db, folder }) => {
     migrateDatabase(db)
