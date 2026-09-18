@@ -16,6 +16,7 @@ async function main(): Promise<void> {
   const [{ runCases }] = await Promise.all([
     import('./cases'),
     import('./storage.test'),
+    import('./migrations.test'),
     import('./dev-audit.test')
   ])
 

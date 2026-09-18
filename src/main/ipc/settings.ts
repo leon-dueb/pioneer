@@ -226,7 +226,7 @@ export function registerSettingsHandlers(): void {
       closeDB()
       setAccountingFolder(newFolder)
       initStores(newFolder)
-      initDB(newFolder)
+      await initDB(newFolder)
 
       return {
         changed: true,
@@ -237,7 +237,7 @@ export function registerSettingsHandlers(): void {
         try {
           setAccountingFolder(previousFolder)
           initStores(previousFolder)
-          initDB(previousFolder)
+          await initDB(previousFolder)
         } catch (restoreError) {
           console.error('Failed to restore previous accounting folder after reset failure:', restoreError)
         }
@@ -292,4 +292,3 @@ export function registerSettingsHandlers(): void {
     }
   })
 }
-

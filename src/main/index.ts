@@ -28,6 +28,12 @@ type DevelopmentProfile = {
 // Must be set before app.whenReady() so macOS uses it as the menu bar app name
 app.name = 'Pioneer'
 
+// This must happen before any store or bookkeeping-folder mutation.
+const hasSingleInstanceLock = app.requestSingleInstanceLock()
+if (!hasSingleInstanceLock) {
+  app.quit()
+}
+
 let handlersRegistered = false
 let runtimePromise: Promise<MainRuntime> | null = null
 let activeRuntime: MainRuntime | null = null
@@ -327,7 +333,7 @@ async function bootstrap(): Promise<void> {
     console.info('[pioneer-dev] normal bootstrap store bypassed')
   }
   runtime.initStores(accountingFolder)
-  runtime.initDB(accountingFolder)
+  await runtime.initDB(accountingFolder)
 
   const autoBackupEnabled = runtime.getSettingsStore().get('app.auto_backup')
   if (autoBackupEnabled) {
@@ -370,7 +376,7 @@ async function bootstrap(): Promise<void> {
 
 // ─── App Lifecycle ───────────────────────────────────────────────
 
-app.whenReady().then(async () => {
+if (hasSingleInstanceLock) app.whenReady().then(async () => {
   // Lazy-load electron-toolkit after app is ready to avoid early access to electron.app
   const { electronApp, optimizer } = await import('@electron-toolkit/utils')
 
