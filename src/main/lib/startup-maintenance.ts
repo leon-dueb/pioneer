@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog } from 'electron'
+import type Database from 'better-sqlite3'
 import { existsSync, mkdirSync, readdirSync, rmSync, unlinkSync } from 'node:fs'
 import { access, readdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -185,7 +186,9 @@ async function collectFilesFromYearsAsync(
         continue
       }
 
-      const files = (await readdir(dirPath, { withFileTypes: true })).filter((entry) => entry.isFile())
+      const files = (await readdir(dirPath, { withFileTypes: true })).filter((entry) =>
+        entry.isFile()
+      )
       for (const file of files) {
         linkedFiles.add(toPosixRelative(yearFolder.name, alias, file.name))
       }
@@ -213,9 +216,9 @@ export async function runFilesystemSyncCheck(
         AND (${scopedPatterns.map(() => 'file_path LIKE ?').join(' OR ')})
     `
 
-  const transactionPaths = db
-    .prepare(transactionsQuery)
-    .all(...scopedPatterns) as Array<{ file_path: string }>
+  const transactionPaths = db.prepare(transactionsQuery).all(...scopedPatterns) as Array<{
+    file_path: string
+  }>
 
   const invoicesQuery = `
       SELECT pdf_path
@@ -226,9 +229,9 @@ export async function runFilesystemSyncCheck(
         AND (${scopedPatterns.map(() => 'pdf_path LIKE ?').join(' OR ')})
     `
 
-  const invoicePaths = db
-    .prepare(invoicesQuery)
-    .all(...scopedPatterns) as Array<{ pdf_path: string }>
+  const invoicePaths = db.prepare(invoicesQuery).all(...scopedPatterns) as Array<{
+    pdf_path: string
+  }>
 
   const missingReceipts: string[] = []
   const missingInvoices: string[] = []
@@ -385,4 +388,47 @@ export async function runFilesystemSyncCheck(
     defaultId: 0,
     noLink: true
   })
+}
+
+/**
+ * Discards any invoice PDF generation left mid-flight by a crash or force-quit. A
+ * pdf_pending_path pointer means a revision was staged but never confirmed promoted; the
+ * staged file may be incomplete, so it is never trusted as current. This only ever clears
+ * pending state — the last successfully promoted pdf_path/pdf_revision (if any) is untouched,
+ * and the next PDF request simply regenerates from there.
+ */
+export function reconcilePendingInvoicePdfs(db: Database.Database, accountingFolder: string): void {
+  const pending = db
+    .prepare(
+      'SELECT id, pdf_pending_path FROM invoices WHERE pdf_pending_path IS NOT NULL AND deleted_at IS NULL'
+    )
+    .all() as Array<{ id: number; pdf_pending_path: string }>
+
+  for (const row of pending) {
+    try {
+      assertSafeRelativePath(row.pdf_pending_path)
+      const absolutePath = path.join(accountingFolder, ...row.pdf_pending_path.split('/'))
+      if (existsSync(absolutePath)) {
+        unlinkSync(absolutePath)
+      }
+    } catch (error) {
+      console.warn(`Could not remove orphaned pending PDF for invoice ${row.id}:`, error)
+    }
+    db.prepare(
+      'UPDATE invoices SET pdf_pending_path = NULL, pdf_pending_revision = NULL WHERE id = ?'
+    ).run(row.id)
+  }
+
+  // Best-effort sweep for any staged file left behind without (or no longer matching) a DB
+  // pointer, e.g. from a crash between writing the pending file and recording its path.
+  const pendingDir = path.join(accountingFolder, '.app', 'pending', 'invoices')
+  if (existsSync(pendingDir)) {
+    try {
+      for (const fileName of readdirSync(pendingDir)) {
+        unlinkSync(path.join(pendingDir, fileName))
+      }
+    } catch (error) {
+      console.warn('Could not sweep the pending invoice PDF directory:', error)
+    }
+  }
 }

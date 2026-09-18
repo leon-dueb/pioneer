@@ -15,7 +15,9 @@ try {
     absWorkingDir: root,
     bundle: true,
     entryPoints: ['tests/main/runner.ts'],
-    external: ['electron', 'better-sqlite3'],
+    // pdfkit resolves its font data files (e.g. data/Helvetica.afm) relative to its own
+    // __dirname at runtime; bundling it inline would leave those reads pointing at .test-out/.
+    external: ['electron', 'better-sqlite3', 'pdfkit'],
     format: 'cjs',
     outfile: runnerPath,
     platform: 'node',

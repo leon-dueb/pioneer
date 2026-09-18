@@ -10,6 +10,12 @@ type InvoicePdfInput = {
   items: InvoiceItem[]
   company: Settings['company']
   accountingFolder: string
+  /**
+   * When provided, PDF bytes are written here instead of the deterministic visible path
+   * (used by the document service to stage a revision before atomically promoting it).
+   * `relativePath` in the result always reflects the deterministic visible destination.
+   */
+  writeAbsolutePath?: string
 }
 
 type InvoicePdfOutput = {
@@ -87,14 +93,14 @@ function lineTotal(item: InvoiceItem): number {
   return Math.round(item.quantity * item.unit_price * 100) / 100
 }
 
-function getRelativeInvoicePath(invoice: Invoice, customerName: string): string {
+export function getRelativeInvoicePath(invoice: Invoice, customerName: string): string {
   const year = invoice.date.slice(0, 4)
   const fileName = `${invoice.number}_${sanitizeFilePart(customerName)}.pdf`
   return path.posix.join(year, 'INV', fileName)
 }
 
 export async function generateInvoicePDF(input: InvoicePdfInput): Promise<InvoicePdfOutput> {
-  const { invoice, customer, items, company, accountingFolder } = input
+  const { invoice, customer, items, company, accountingFolder, writeAbsolutePath } = input
 
   if (invoice.currency !== 'CHF') {
     throw new Error('QR-Rechnungen werden aktuell nur fuer CHF unterstuetzt.')
@@ -116,12 +122,14 @@ export async function generateInvoicePDF(input: InvoicePdfInput): Promise<Invoic
   const debtorZipQr = tryZipInt(customer.zip)
 
   let ibanQr: string | null = null
+  let ibanError: string | null = null
   try {
     if ((company.iban || '').trim()) {
       ibanQr = assertValidIban(company.iban)
     }
-  } catch {
+  } catch (error) {
     ibanQr = null
+    ibanError = error instanceof Error ? error.message : String(error)
   }
 
   const hasCompleteDebtorForQr =
@@ -138,19 +146,35 @@ export async function generateInvoicePDF(input: InvoicePdfInput): Promise<Invoic
     (company.street_number || '').trim().length > 0 &&
     (company.city || '').trim().length > 0
 
+  // A generated invoice must carry a valid QR payment section; missing prerequisites are a
+  // visible, correctable validation failure rather than a silently QR-less PDF.
+  if (!canRenderQr) {
+    const missing: string[] = []
+    if (ibanError) missing.push(`IBAN (${ibanError})`)
+    else if (!ibanQr) missing.push('IBAN')
+    if (creditorZipQr === null) missing.push('PLZ')
+    if (!(company.street || '').trim()) missing.push('Strasse')
+    if (!(company.street_number || '').trim()) missing.push('Hausnummer')
+    if (!(company.city || '').trim()) missing.push('Ort')
+    throw new Error(
+      `QR-Zahlteil kann nicht erstellt werden. Firmendaten unvollstaendig oder ungueltig: ${missing.join(', ')}. Bitte in den Einstellungen ergaenzen.`
+    )
+  }
+
   const creditorZipDisplay = (company.zip || '').trim() || '-'
   const debtorZipDisplay = (customer.zip || '').trim() || '-'
 
   const relativePath = getRelativeInvoicePath(invoice, customer.name)
-  const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
-  mkdirSync(path.dirname(absolutePath), { recursive: true })
+  const targetAbsolutePath =
+    writeAbsolutePath ?? path.join(accountingFolder, ...relativePath.split('/'))
+  mkdirSync(path.dirname(targetAbsolutePath), { recursive: true })
 
   const doc = new PDFDocument({
     size: 'A4',
     margin: 48
   })
 
-  const stream = createWriteStream(absolutePath)
+  const stream = createWriteStream(targetAbsolutePath)
   doc.pipe(stream)
 
   doc.fontSize(20).text(creditorName)
@@ -255,50 +279,36 @@ export async function generateInvoicePDF(input: InvoicePdfInput): Promise<Invoic
     doc.addPage()
   }
 
-  if (canRenderQr) {
-    const qrIban = ibanQr as string
-    const qrCreditorZip = creditorZipQr as number
-    const qrData: ConstructorParameters<typeof SwissQRBill>[0] = {
-      creditor: {
-        account: qrIban,
-        name: creditorName,
-        address: creditorStreet,
-        buildingNumber: creditorBuildingNo,
-        zip: qrCreditorZip,
-        city: creditorCity,
-        country: creditorCountry
-      },
-      amount: invoice.total,
-      currency: 'CHF',
-      message: `Rechnung ${invoice.number}`
-    }
-
-    if (hasCompleteDebtorForQr) {
-      qrData.debtor = {
-        name: debtorName,
-        address: debtorStreet,
-        buildingNumber: debtorBuildingNo,
-        zip: debtorZipQr as number,
-        city: debtorCity,
-        country: debtorCountry
-      }
-    }
-
-    const qrBill = new SwissQRBill(qrData)
-
-    qrBill.attachTo(doc, 0, doc.page.height - SwissQRBill.height)
-  } else {
-    doc
-      .fontSize(9)
-      .fillColor('#b45309')
-      .text(
-        'Hinweis: QR-Zahlteil konnte nicht erstellt werden, da Firmendaten unvollstaendig sind.',
-        48,
-        doc.page.height - 72,
-        { width: 500 }
-      )
-      .fillColor('#000')
+  // canRenderQr is guaranteed true here — the incomplete-prerequisites case throws earlier.
+  const qrData: ConstructorParameters<typeof SwissQRBill>[0] = {
+    creditor: {
+      account: ibanQr as string,
+      name: creditorName,
+      address: creditorStreet,
+      buildingNumber: creditorBuildingNo,
+      zip: creditorZipQr as number,
+      city: creditorCity,
+      country: creditorCountry
+    },
+    amount: invoice.total,
+    currency: 'CHF',
+    message: `Rechnung ${invoice.number}`
   }
+
+  if (hasCompleteDebtorForQr) {
+    qrData.debtor = {
+      name: debtorName,
+      address: debtorStreet,
+      buildingNumber: debtorBuildingNo,
+      zip: debtorZipQr as number,
+      city: debtorCity,
+      country: debtorCountry
+    }
+  }
+
+  const qrBill = new SwissQRBill(qrData)
+
+  qrBill.attachTo(doc, 0, doc.page.height - SwissQRBill.height)
 
   doc.end()
 
@@ -309,6 +319,6 @@ export async function generateInvoicePDF(input: InvoicePdfInput): Promise<Invoic
 
   return {
     relativePath,
-    absolutePath
+    absolutePath: targetAbsolutePath
   }
 }

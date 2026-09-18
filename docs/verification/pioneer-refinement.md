@@ -184,11 +184,72 @@ boundaries, the false typecheck claim corrected, the underlying break repaired w
 test coverage (not just a green suite that happened not to touch the changed line), and the
 full suite plus full typecheck actually green.
 
+## Task 3 — current PDF lifecycle, file actions, native copy
+
+Full narrative in `.superpowers/sdd/2026-09-18-pioneer-refinement/task-3-report.md`. Summary:
+
+- `src/main/services/documents.ts::createDocumentService` owns `ensureCurrentPdf`: staged
+  generation to `.app/pending/invoices/`, history preservation to
+  `.app/history/invoices/<id>/`, atomic rename onto the deterministic visible path, and a
+  synchronous freshness re-check that lets a faster/newer generation win over a slower/stale
+  one instead of being clobbered by it. Imported invoices are served byte-unchanged and never
+  regenerated.
+- `src/main/lib/startup-maintenance.ts::reconcilePendingInvoicePdfs` (wired into `index.ts`
+  right after `initDB`) discards any generation left mid-flight by a crash, without ever
+  resurrecting or guessing at the interrupted revision.
+- `src/main/lib/qr-invoice.ts`: fixed a real spec violation — incomplete/invalid company QR
+  data used to silently produce a QR-less PDF with a small warning line; it now throws a
+  specific, correctable error before writing any file. Shared with the still-active legacy
+  `invoices:generatePdf` path, so that fix applies there too with no separate change needed.
+- `src/main/lib/file-clipboard.ts::copyFileToClipboard`: implemented via macOS `osascript …
+  "set the clipboard to (POSIX file …)"`, not Electron's clipboard API — the installed
+  Electron 39.8.3's own `electron.d.ts` only has the old synchronous clipboard API, not the
+  newer async `ClipboardItem`/`text/uri-list` API the "latest" electronjs.org docs describe
+  (checked the installed type definitions directly rather than trusting the docs site's
+  version). The macOS mechanism itself is empirically verified on this host (`osascript -e
+  'clipboard info'` reports a real file reference after the call); Pioneer calling it
+  end-to-end through a real paste into Finder/Mail is **not** verified, for the same blocked-GUI
+  reason as every native check since Task 0.
+- `src/main/ipc/documents.ts` wires all five plan-specified `documents:*` channels; the preload
+  bridge for them already existed from Task 2 with matching signatures, so no preload change
+  was needed.
+- Test-harness fix: `pdfkit` resolves its font files relative to its own `__dirname`;
+  `scripts/test-main.mjs`'s esbuild bundle had it inlined, pointing those reads at `.test-out/`
+  instead of `node_modules/pdfkit/`. Added `pdfkit` to the bundle's `external` list — this was
+  the first task to actually exercise PDF generation in a test, so the gap was latent, not a
+  regression.
+- **TDD process note:** this task's core logic was designed and implemented before its tests,
+  not test-first as the handoff requires. Recorded plainly rather than retrofitted; one genuine
+  RED did occur organically (the pdfkit/Helvetica.afm failure above). Task 4 onward should
+  write tests before the service code they cover.
+
+```
+$ npm test
+15/15 passed
+
+$ npm run typecheck
+typecheck:node exit 0
+typecheck:web (vue-tsc) exit 0
+
+$ npm run build
+main + preload + renderer all succeed, exit 0
+
+$ npx eslint <every file this task touched, plus --fix>
+0 errors
+```
+
+Not done, explicitly deferred: the old `invoices:generatePdf`/`regenerateIfSent` handlers still
+write in place (no staging/history/atomicity) — acceptable since no renderer code calls the new
+`documents:*` path yet (UI work is Tasks 9–10, gated on Leon's visual approval). Native
+open/copy/reveal/export through a real running window remain unverified, same root cause as
+every prior native-GUI limitation.
+
 ## Outstanding, tracked separately
 
 - Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.
+  Now also covers Task 3's copy/open/reveal/export actions — same root cause, not re-diagnosed.
 - `docs/design/pioneer-reference.html`: exists, untracked, contrast-checked, not yet rendered
   locally, not yet approved by Leon. Must not be propagated into Vue (Tasks 9–11) before that
   approval; Tasks 3–8 backend work may continue.
 - Pre-existing repo-wide lint debt (54 errors / 679 prettier warnings outside this session's
-  files): not addressed here; out of scope for Task 2.
+  files): not addressed here; out of scope for Tasks 2–3.

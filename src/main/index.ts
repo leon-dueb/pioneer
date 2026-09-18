@@ -3,22 +3,22 @@ import { join } from 'path'
 import { existsSync, statSync } from 'node:fs'
 import icon from '../../resources/icon.png?asset'
 
-type MainRuntime =
-  & typeof import('./stores')
-  & typeof import('./db')
-  & typeof import('./ipc/settings')
-  & typeof import('./ipc/customers')
-  & typeof import('./ipc/transactions')
-  & typeof import('./ipc/invoices')
-  & typeof import('./ipc/invoice-items')
-  & typeof import('./ipc/assets')
-  & typeof import('./ipc/ocr')
-  & typeof import('./ipc/year-end')
-  & typeof import('./ipc/exports')
-  & typeof import('./ipc/time-tracking')
-  & typeof import('./ipc/invoice-templates')
-  & typeof import('./ipc/updater')
-  & typeof import('./lib/startup-maintenance')
+type MainRuntime = typeof import('./stores') &
+  typeof import('./db') &
+  typeof import('./ipc/settings') &
+  typeof import('./ipc/customers') &
+  typeof import('./ipc/transactions') &
+  typeof import('./ipc/invoices') &
+  typeof import('./ipc/documents') &
+  typeof import('./ipc/invoice-items') &
+  typeof import('./ipc/assets') &
+  typeof import('./ipc/ocr') &
+  typeof import('./ipc/year-end') &
+  typeof import('./ipc/exports') &
+  typeof import('./ipc/time-tracking') &
+  typeof import('./ipc/invoice-templates') &
+  typeof import('./ipc/updater') &
+  typeof import('./lib/startup-maintenance')
 
 type DevelopmentProfile = {
   booksFolder: string
@@ -54,7 +54,9 @@ function getDevelopmentProfile(): DevelopmentProfile | null {
   const booksFolder = process.env.PIONEER_DEV_BOOKS_DIR
   const userDataFolder = process.env.PIONEER_DEV_USER_DATA_DIR
   if (!booksFolder || !userDataFolder) {
-    throw new Error('PIONEER_DEV_PROFILE requires PIONEER_DEV_BOOKS_DIR and PIONEER_DEV_USER_DATA_DIR')
+    throw new Error(
+      'PIONEER_DEV_PROFILE requires PIONEER_DEV_BOOKS_DIR and PIONEER_DEV_USER_DATA_DIR'
+    )
   }
 
   return { booksFolder, userDataFolder }
@@ -68,6 +70,7 @@ async function getRuntime(): Promise<MainRuntime> {
     import('./ipc/customers'),
     import('./ipc/transactions'),
     import('./ipc/invoices'),
+    import('./ipc/documents'),
     import('./ipc/invoice-items'),
     import('./ipc/assets'),
     import('./ipc/ocr'),
@@ -130,9 +133,7 @@ function setupMenu(): void {
     // ── Darstellung ──────────────────────────────────────────
     {
       label: 'Darstellung',
-      submenu: [
-        { label: 'Vollbild', role: 'togglefullscreen' }
-      ]
+      submenu: [{ label: 'Vollbild', role: 'togglefullscreen' }]
     },
     // ── Fenster ──────────────────────────────────────────────
     {
@@ -159,10 +160,12 @@ function createWindow(): BrowserWindow {
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
-    ...(process.platform === 'darwin' ? {
-      titleBarStyle: 'hiddenInset' as const,
-      trafficLightPosition: { x: 14, y: 14 },
-    } : {}),
+    ...(process.platform === 'darwin'
+      ? {
+          titleBarStyle: 'hiddenInset' as const,
+          trafficLightPosition: { x: 14, y: 14 }
+        }
+      : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
@@ -256,7 +259,8 @@ async function handleBootstrapError(error: unknown): Promise<void> {
     await dialog.showMessageBox({
       type: 'info',
       title: 'Zurückgesetzt',
-      message: 'Der gespeicherte Ordnerpfad wurde gelöscht. Pioneer wird jetzt beendet und beim nächsten Start neu eingerichtet.',
+      message:
+        'Der gespeicherte Ordnerpfad wurde gelöscht. Pioneer wird jetzt beendet und beim nächsten Start neu eingerichtet.',
       buttons: ['OK']
     })
     app.quit()
@@ -335,6 +339,12 @@ async function bootstrap(): Promise<void> {
   runtime.initStores(accountingFolder)
   await runtime.initDB(accountingFolder)
 
+  try {
+    runtime.reconcilePendingInvoicePdfs(runtime.getDB(), accountingFolder)
+  } catch (error) {
+    console.warn('Pending invoice PDF reconciliation failed:', error)
+  }
+
   const autoBackupEnabled = runtime.getSettingsStore().get('app.auto_backup')
   if (autoBackupEnabled) {
     try {
@@ -351,6 +361,7 @@ async function bootstrap(): Promise<void> {
     runtime.registerCustomersHandlers()
     runtime.registerTransactionHandlers()
     runtime.registerInvoiceHandlers()
+    runtime.registerDocumentHandlers()
     runtime.registerInvoiceItemHandlers()
     runtime.registerAssetHandlers()
     runtime.registerYearEndHandlers()
@@ -376,27 +387,28 @@ async function bootstrap(): Promise<void> {
 
 // ─── App Lifecycle ───────────────────────────────────────────────
 
-if (hasSingleInstanceLock) app.whenReady().then(async () => {
-  // Lazy-load electron-toolkit after app is ready to avoid early access to electron.app
-  const { electronApp, optimizer } = await import('@electron-toolkit/utils')
+if (hasSingleInstanceLock)
+  app.whenReady().then(async () => {
+    // Lazy-load electron-toolkit after app is ready to avoid early access to electron.app
+    const { electronApp, optimizer } = await import('@electron-toolkit/utils')
 
-  if (process.platform === 'win32') {
-    electronApp.setAppUserModelId('com.pioneer')
-  }
-  setupMenu()
-
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
-  })
-
-  bootstrap().catch(handleBootstrapError)
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      bootstrap().catch(handleBootstrapError)
+    if (process.platform === 'win32') {
+      electronApp.setAppUserModelId('com.pioneer')
     }
+    setupMenu()
+
+    app.on('browser-window-created', (_, window) => {
+      optimizer.watchWindowShortcuts(window)
+    })
+
+    bootstrap().catch(handleBootstrapError)
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        bootstrap().catch(handleBootstrapError)
+      }
+    })
   })
-})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
