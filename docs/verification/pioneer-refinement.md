@@ -272,6 +272,39 @@ DB_SCHEMA.sql was also checked against schema 9 (source/content_revision/pdf_rev
 pdf_pending_*/document_date/payment_date_inferred/deletion_batches/year_end_reports) — already
 correct, no update needed.
 
+## Task 4 (batch 1) — atomic invoices: write-path correctness
+
+Full narrative in `.superpowers/sdd/2026-09-18-pioneer-refinement/task-4-report.md`. This batch
+was written test-first throughout (the explicit process fix from Task 3's note). Highlights:
+
+- Fixed `nextInvoiceNumber`'s past-999 lexicographic-vs-numeric ordering bug.
+- Fixed a real Task-3-introduced regression: `invoices:markSent` used to swallow a PDF
+  generation failure with a `console.warn`, which — now that incomplete QR data throws instead
+  of silently omitting the payment section — meant an invoice could become "sent" with no PDF
+  and no visible error. `markInvoiceSent` now generates first and lets a failure block the
+  status change.
+- Built atomic `saveInvoice` (create/update + items + total + content_revision + time-entry
+  links, one transaction), consolidated `generatePdf`/`regenerateIfSent`/`getPdfPreview`/
+  `markSent` onto Task 3's document service (deleting the old ad hoc, non-staged PDF writer),
+  closed a paid-invoice item-mutation gap (create/update, not just delete), and — the seam this
+  whole pairing turns on — made `content_revision` bump on every invoice-content write path,
+  not just the new one, since the only working invoice editor today still uses the legacy
+  fragmented `invoiceItems.*` + `invoices.update` sequence.
+- Unified `markPaid` onto `PaymentInput`, removing the legacy payload overload from preload
+  entirely (both `.ts` and `.d.ts`) so a stale call site fails typecheck, not just runtime —
+  coordinated with the two renderer files that actually call it.
+
+```
+$ npm test
+25/25 passed
+
+$ npm run typecheck / npm run build / npx eslint --fix
+all clean
+```
+
+Deferred to its own commit per the plan's split: `income-import.ts` (SHA-256, size/signature
+validation, duplicate detection, IMP numbering).
+
 ## Outstanding, tracked separately
 
 - Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.

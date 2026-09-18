@@ -1,39 +1,27 @@
 import { ipcMain, shell } from 'electron'
-import { existsSync, readFileSync, unlinkSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { getDB } from '../db'
 import type {
   AccountType,
   Invoice,
-  InvoiceItem,
   InvoiceStatus,
   Transaction,
   YearListQuery,
   YearListResult
 } from '../../shared/types'
-import type { Customer } from '../../shared/types'
-import type { InvoiceCreateInput } from '../../shared/contracts'
-import { generateInvoicePDF } from '../lib/qr-invoice'
+import type { InvoiceCreateInput, PaymentInput, SaveInvoiceInput } from '../../shared/contracts'
 import { getAccountingFolder, getSettingsStore } from '../stores'
 import { assertPathWithin, assertSafeRelativePath } from '../lib/path-safety'
-import { assertYear, assertPositiveAmount } from '../lib/validation'
+import { assertYear, assertPositiveAmount, assertPaymentInput } from '../lib/validation'
 import { validateLegacyInvoiceSource } from '../lib/invoice-write-validation'
-import { recalculateInvoiceTotal } from '../lib/invoice-utils'
-
-type InvoicePaymentInput = {
-  date: string
-  amount: number
-  account_name: string
-  account_type: AccountType
-  notes?: string | null
-}
-
-const allowedTransitions: Record<InvoiceStatus, InvoiceStatus[]> = {
-  draft: ['sent', 'cancelled'],
-  sent: ['paid', 'cancelled'],
-  paid: [],
-  cancelled: []
-}
+import {
+  recalculateInvoiceTotal,
+  nextInvoiceNumber,
+  extractInvoiceYear,
+  assertInvoiceStatusTransition
+} from '../lib/invoice-utils'
+import { createInvoiceService } from '../services/invoices'
 
 function isSqliteUniqueError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) {
@@ -43,38 +31,30 @@ function isSqliteUniqueError(error: unknown): boolean {
   return 'code' in error && (error as { code?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE'
 }
 
-function assertStatusTransition(current: InvoiceStatus, next: InvoiceStatus): void {
-  if (current === next) return
-  if (!allowedTransitions[current].includes(next)) {
-    throw new Error(`Invalid invoice status transition: ${current} -> ${next}`)
+function invoiceService(): ReturnType<typeof createInvoiceService> {
+  const folder = getAccountingFolder()
+  if (!folder) {
+    throw new Error('No accounting folder configured')
   }
+  return createInvoiceService({
+    db: getDB(),
+    folder,
+    company: () => getSettingsStore().store.company
+  })
 }
 
-function extractYear(dateString: string): number {
-  const year = Number.parseInt(dateString.slice(0, 4), 10)
-  if (!Number.isFinite(year)) {
-    throw new Error('Invalid invoice date for number generation')
+/** Mirrors PaymentDialog.vue's own account resolution so historical and new transactions share account_name. */
+function resolveAccountForPayment(accountChoice: AccountType): { name: string; type: AccountType } {
+  const accounts = getSettingsStore().store.accounts
+  const ofType = accounts.filter((account) => account.type === accountChoice)
+  const resolved = ofType.find((account) => account.is_default) ?? ofType[0]
+  if (resolved) {
+    return { name: resolved.name, type: accountChoice }
   }
-  return year
-}
-
-function nextInvoiceNumber(year: number): string {
-  const db = getDB()
-  const row = db
-    .prepare(
-      `
-      SELECT number
-      FROM invoices
-      WHERE number LIKE ?
-      ORDER BY number DESC
-      LIMIT 1
-    `
-    )
-    .get(`INV-${year}-%`) as { number?: string } | undefined
-
-  const currentSeq = row?.number ? Number.parseInt(row.number.slice(-3), 10) : 0
-  const nextSeq = Number.isFinite(currentSeq) ? currentSeq + 1 : 1
-  return `INV-${year}-${String(nextSeq).padStart(3, '0')}`
+  return {
+    name: accountChoice === 'private' ? 'Privatkonto' : 'Geschäftskonto',
+    type: accountChoice
+  }
 }
 
 function getInvoiceOrThrow(id: number): Invoice {
@@ -90,7 +70,11 @@ function getInvoiceOrThrow(id: number): Invoice {
   return invoice
 }
 
-function normalizePagination(input: YearListQuery): { year: number; limit: number; offset: number } {
+function normalizePagination(input: YearListQuery): {
+  year: number
+  limit: number
+  offset: number
+} {
   assertYear(input.year)
   const rawLimit = Number.isFinite(input.limit) ? Number(input.limit) : 100
   const rawOffset = Number.isFinite(input.offset) ? Number(input.offset) : 0
@@ -169,11 +153,11 @@ export function registerInvoiceHandlers(): void {
         throw new Error('New invoices cannot start in paid status')
       }
 
-      const year = extractYear(payload.date)
+      const year = extractInvoiceYear(payload.date)
       let invoiceNumber = payload.number?.trim()
 
       if (!invoiceNumber) {
-        invoiceNumber = nextInvoiceNumber(year)
+        invoiceNumber = nextInvoiceNumber(db, year)
       }
 
       const stmt = db.prepare(`
@@ -217,6 +201,19 @@ export function registerInvoiceHandlers(): void {
     throw new Error('Failed to generate unique invoice number')
   })
 
+  // Fields that change what the rendered PDF would show — any of these being written bumps
+  // content_revision so Task 3's ensureCurrentPdf knows to regenerate, whether the edit came
+  // through this legacy fragmented route or the new atomic invoices:save.
+  const CONTENT_AFFECTING_FIELDS = new Set([
+    'customer_id',
+    'date',
+    'due_date',
+    'description',
+    'notes',
+    'project_id',
+    'total'
+  ])
+
   ipcMain.handle('invoices:update', (_event, id: number, data: Partial<Invoice>) => {
     const mutableFields = new Set([
       'number',
@@ -240,7 +237,7 @@ export function registerInvoiceHandlers(): void {
     }
 
     if (data.status) {
-      assertStatusTransition(existing.status, data.status)
+      assertInvoiceStatusTransition(existing.status, data.status)
     }
 
     if (data.total !== undefined) assertPositiveAmount(data.total)
@@ -253,9 +250,10 @@ export function registerInvoiceHandlers(): void {
     }
 
     const safeData = Object.fromEntries(keys.map((k) => [k, (data as Record<string, unknown>)[k]]))
+    const touchesContent = keys.some((key) => CONTENT_AFFECTING_FIELDS.has(key))
     const stmt = db.prepare(`
       UPDATE invoices
-      SET ${keys.map((key) => `${key} = @${key}`).join(', ')}
+      SET ${keys.map((key) => `${key} = @${key}`).join(', ')}${touchesContent ? ', content_revision = content_revision + 1' : ''}
       WHERE id = @id
     `)
 
@@ -265,28 +263,12 @@ export function registerInvoiceHandlers(): void {
   })
 
   ipcMain.handle('invoices:markSent', async (_event, id: number) => {
-    const db = getDB()
-    const invoice = getInvoiceOrThrow(id)
-
-    assertStatusTransition(invoice.status, 'sent')
-
-    db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run('sent', id)
-
-    // Sending must not fail just because PDF generation data is incomplete.
-    try {
-      await generateInvoicePDFForHandler(id)
-    } catch (error) {
-      console.warn('Invoice sent without PDF generation:', error)
-    }
-
-    return getInvoiceOrThrow(id)
+    return invoiceService().markSent(id)
   })
 
   ipcMain.handle('invoices:generatePdf', async (_event, id: number) => {
-    const pdfPath = await generateInvoicePDFForHandler(id)
-    return {
-      pdf_path: pdfPath
-    }
+    const result = await invoiceService().documents.ensureCurrentPdf(id)
+    return { pdf_path: result.relativePath }
   })
 
   // Refresh the PDF after a sent invoice's content changes (date, total, line
@@ -298,8 +280,10 @@ export function registerInvoiceHandlers(): void {
     if (invoice.status !== 'sent') {
       return { regenerated: false, pdf_path: invoice.pdf_path ?? null }
     }
-    const pdfPath = await generateInvoicePDFForHandler(id)
-    return { regenerated: true, pdf_path: pdfPath }
+    const wasStale =
+      invoice.pdf_revision === null || invoice.pdf_revision < invoice.content_revision
+    const result = await invoiceService().documents.ensureCurrentPdf(id)
+    return { regenerated: wasStale, pdf_path: result.relativePath }
   })
 
   ipcMain.handle('invoices:openPdf', (_event, relativePath: string) => {
@@ -325,35 +309,15 @@ export function registerInvoiceHandlers(): void {
   })
 
   ipcMain.handle('invoices:getPdfPreview', async (_event, id: number) => {
-    let invoice = getInvoiceOrThrow(id)
-
-    if (!invoice.pdf_path) {
-      await generateInvoicePDFForHandler(id)
-      invoice = getInvoiceOrThrow(id)
-    }
-
-    if (!invoice.pdf_path) {
-      throw new Error('No PDF path available for preview')
-    }
-
-    const accountingFolder = getAccountingFolder()
-    if (!accountingFolder) {
-      throw new Error('No accounting folder configured')
-    }
-
     try {
-      assertSafeRelativePath(invoice.pdf_path)
-      const absolutePath = path.join(accountingFolder, ...invoice.pdf_path.split('/'))
-      assertPathWithin(accountingFolder, absolutePath)
-      if (!existsSync(absolutePath)) {
-        throw new Error('Invoice PDF file was not found on disk')
+      const accountingFolder = getAccountingFolder()
+      if (!accountingFolder) {
+        throw new Error('No accounting folder configured')
       }
-
+      const result = await invoiceService().documents.ensureCurrentPdf(id)
+      const absolutePath = path.join(accountingFolder, ...result.relativePath.split('/'))
       const base64 = readFileSync(absolutePath).toString('base64')
-      return {
-        pdf_path: invoice.pdf_path,
-        dataUrl: `data:application/pdf;base64,${base64}`
-      }
+      return { pdf_path: result.relativePath, dataUrl: `data:application/pdf;base64,${base64}` }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       return { error: message }
@@ -364,28 +328,39 @@ export function registerInvoiceHandlers(): void {
     const db = getDB()
     const invoice = getInvoiceOrThrow(id)
 
-    assertStatusTransition(invoice.status, 'cancelled')
+    assertInvoiceStatusTransition(invoice.status, 'cancelled')
 
     db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run('cancelled', id)
     return getInvoiceOrThrow(id)
   })
 
-  ipcMain.handle('invoices:markPaid', (_event, id: number, payment: InvoicePaymentInput) => {
+  ipcMain.handle('invoices:uncancel', (_event, id: number) => {
+    return invoiceService().uncancel(id)
+  })
+
+  ipcMain.handle('invoices:save', (_event, input: SaveInvoiceInput) => {
+    return invoiceService().saveInvoice(input)
+  })
+
+  ipcMain.handle('invoices:markPaid', (_event, id: number, payment: PaymentInput) => {
+    assertPaymentInput(payment)
     const db = getDB()
 
     const markPaidTx = db.transaction(() => {
       const invoice = getInvoiceOrThrow(id)
-      assertStatusTransition(invoice.status, 'paid')
+      assertInvoiceStatusTransition(invoice.status, 'paid')
 
-      recalculateInvoiceTotal(id)
-      const currentInvoice = getInvoiceOrThrow(id)
+      // Generated invoices: the total is only ever trustworthy as the sum of their line items
+      // (which is what will actually have been sent), so recompute it now. Imported invoices
+      // have no invoice_items rows at all — recalculating would zero their total out — so the
+      // reviewed document amount recorded at import time is used exactly as-is.
+      const currentInvoice =
+        invoice.source === 'generated'
+          ? (recalculateInvoiceTotal(id), getInvoiceOrThrow(id))
+          : invoice
 
-      if (payment.amount <= 0) {
+      if (currentInvoice.total <= 0) {
         throw new Error('Betrag muss positiv sein')
-      }
-
-      if (Math.abs(payment.amount - currentInvoice.total) > 0.01) {
-        throw new Error('Zahlungsbetrag muss exakt dem Rechnungsbetrag entsprechen')
       }
 
       const existingPayments = db
@@ -403,6 +378,8 @@ export function registerInvoiceHandlers(): void {
       if (existingPayments.count > 0) {
         throw new Error('Invoice already has a payment transaction')
       }
+
+      const account = resolveAccountForPayment(payment.account)
 
       const txStmt = db.prepare(`
         INSERT INTO transactions (
@@ -441,9 +418,9 @@ export function registerInvoiceHandlers(): void {
 
       const txResult = txStmt.run({
         date: payment.date,
-        amount: payment.amount,
-        account_name: payment.account_name,
-        account_type: payment.account_type,
+        amount: currentInvoice.total,
+        account_name: account.name,
+        account_type: account.type,
         invoice_id: id,
         project_id: currentInvoice.project_id ?? null,
         description: currentInvoice.description || `Rechnung ${currentInvoice.number}`,
@@ -501,76 +478,13 @@ export function registerInvoiceHandlers(): void {
     }
 
     db.transaction(() => {
-      db.prepare('UPDATE time_entries SET billed_invoice_id = NULL WHERE billed_invoice_id = ?').run(id)
-      db.prepare('UPDATE invoice_items SET deleted_at = CURRENT_TIMESTAMP WHERE invoice_id = ?').run(id)
+      db.prepare(
+        'UPDATE time_entries SET billed_invoice_id = NULL WHERE billed_invoice_id = ?'
+      ).run(id)
+      db.prepare(
+        'UPDATE invoice_items SET deleted_at = CURRENT_TIMESTAMP WHERE invoice_id = ?'
+      ).run(id)
       db.prepare('UPDATE invoices SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?').run(id)
     })()
   })
-}
-
-/**
- * Delete a previous invoice PDF whose filename no longer matches the current
- * one (the name encodes number/customer/year, so those edits move the file and
- * leave the old one orphaned). Best-effort: never let cleanup fail a regen.
- */
-function removeStalePdf(accountingFolder: string, relativePath: string): void {
-  try {
-    assertSafeRelativePath(relativePath)
-    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
-    assertPathWithin(accountingFolder, absolutePath)
-    if (existsSync(absolutePath)) {
-      unlinkSync(absolutePath)
-    }
-  } catch {
-    // Orphan left on disk; startup-maintenance surfaces it later.
-  }
-}
-
-async function generateInvoicePDFForHandler(invoiceId: number): Promise<string> {
-  const db = getDB()
-  const invoice = getInvoiceOrThrow(invoiceId)
-  const previousPdfPath = invoice.pdf_path
-
-  const customer = db
-    .prepare('SELECT * FROM customers WHERE id = ? AND deleted_at IS NULL')
-    .get(invoice.customer_id) as Customer | undefined
-
-  if (!customer) {
-    throw new Error('Customer not found for invoice PDF generation')
-  }
-
-  const items = db
-    .prepare(
-      `
-      SELECT *
-      FROM invoice_items
-      WHERE invoice_id = ?
-        AND deleted_at IS NULL
-      ORDER BY id ASC
-    `
-    )
-    .all(invoiceId) as InvoiceItem[]
-
-  const accountingFolder = getAccountingFolder()
-  if (!accountingFolder) {
-    throw new Error('No accounting folder configured')
-  }
-
-  const company = getSettingsStore().store.company
-
-  const result = await generateInvoicePDF({
-    invoice,
-    customer,
-    items,
-    company,
-    accountingFolder
-  })
-
-  db.prepare('UPDATE invoices SET pdf_path = ? WHERE id = ?').run(result.relativePath, invoiceId)
-
-  if (previousPdfPath && previousPdfPath !== result.relativePath) {
-    removeStalePdf(accountingFolder, previousPdfPath)
-  }
-
-  return result.relativePath
 }

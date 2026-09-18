@@ -109,8 +109,7 @@ async function applyStatusChange(nextStatus: string) {
 
 async function confirmPayment(payload: {
   date: string
-  account_name: string
-  account_type: 'business' | 'private'
+  account: 'business' | 'private'
   notes: string | null
 }) {
   const invoiceId = Number(props.invoice.id)
@@ -120,10 +119,8 @@ async function confirmPayment(payload: {
   try {
     const result = await window.api.invoices.markPaid(invoiceId, {
       date: payload.date,
-      amount: Number(props.invoice.total ?? 0),
-      account_name: payload.account_name,
-      account_type: payload.account_type,
-      notes: payload.notes,
+      account: payload.account,
+      notes: payload.notes ?? undefined,
     })
     emit('updated', result.invoice as unknown as Record<string, unknown>)
     showPaymentDialog.value = false

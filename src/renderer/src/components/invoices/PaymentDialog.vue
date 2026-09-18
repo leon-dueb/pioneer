@@ -17,8 +17,7 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'save', payload: {
     date: string
-    account_name: string
-    account_type: AccountType
+    account: AccountType
     notes: string | null
   }): void
 }>()
@@ -44,19 +43,6 @@ const defaultBusinessAccount = computed(
     accounts.value[0]
 )
 
-const defaultPrivateAccount = computed(
-  () =>
-    accounts.value.find((account) => account.type === 'private' && account.is_default) ||
-    accounts.value.find((account) => account.type === 'private')
-)
-
-const resolvedAccount = computed(() => {
-  if (accountType.value === 'private') {
-    return defaultPrivateAccount.value || { name: 'Privatkonto', type: 'private' as const }
-  }
-  return defaultBusinessAccount.value || { name: 'Geschäftskonto', type: 'business' as const }
-})
-
 onMounted(async () => {
   try {
     const settings = await window.api.settings.get()
@@ -73,8 +59,7 @@ const handleConfirm = () => {
   if (!isValid.value) return
   emit('save', {
     date: form.value.date,
-    account_name: resolvedAccount.value.name,
-    account_type: resolvedAccount.value.type,
+    account: accountType.value,
     notes: form.value.notes || null,
   })
 }

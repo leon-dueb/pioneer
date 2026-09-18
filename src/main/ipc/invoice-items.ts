@@ -1,8 +1,9 @@
 import { ipcMain } from 'electron'
+import type Database from 'better-sqlite3'
 import { getDB } from '../db'
 import type { InvoiceItem } from '../../shared/types'
 import { assertPositiveAmount } from '../lib/validation'
-import { recalculateInvoiceTotal } from '../lib/invoice-utils'
+import { recalculateInvoiceTotal, bumpInvoiceContentRevision } from '../lib/invoice-utils'
 
 function getInvoiceItemOrThrow(id: number): InvoiceItem {
   const db = getDB()
@@ -15,6 +16,16 @@ function getInvoiceItemOrThrow(id: number): InvoiceItem {
   }
 
   return item
+}
+
+/** Lines only ever belong to generated invoices; this legacy fragmented writer must not touch a paid one. */
+function assertInvoiceItemsEditable(db: Database.Database, invoiceId: number): void {
+  const invoice = db.prepare('SELECT status FROM invoices WHERE id = ?').get(invoiceId) as
+    | { status: string }
+    | undefined
+  if (invoice?.status === 'paid') {
+    throw new Error('Items cannot be changed on paid invoices')
+  }
 }
 
 export function registerInvoiceItemHandlers(): void {
@@ -48,6 +59,7 @@ export function registerInvoiceItemHandlers(): void {
         (payload: Omit<InvoiceItem, 'id' | 'created_at' | 'deleted_at'>) => {
           assertPositiveAmount(payload.quantity)
           assertPositiveAmount(payload.unit_price)
+          assertInvoiceItemsEditable(db, payload.invoice_id)
 
           const stmt = db.prepare(`
           INSERT INTO invoice_items (invoice_id, description, quantity, unit, unit_price)
@@ -63,6 +75,7 @@ export function registerInvoiceItemHandlers(): void {
           })
 
           recalculateInvoiceTotal(payload.invoice_id)
+          bumpInvoiceContentRevision(db, payload.invoice_id)
 
           return db
             .prepare('SELECT * FROM invoice_items WHERE id = ?')
@@ -90,6 +103,8 @@ export function registerInvoiceItemHandlers(): void {
 
     const safeData = Object.fromEntries(keys.map((k) => [k, (data as Record<string, unknown>)[k]]))
     const updateTx = db.transaction(() => {
+      assertInvoiceItemsEditable(db, existing.invoice_id)
+
       const stmt = db.prepare(`
         UPDATE invoice_items
         SET ${keys.map((key) => `${key} = @${key}`).join(', ')}
@@ -98,6 +113,7 @@ export function registerInvoiceItemHandlers(): void {
 
       stmt.run({ ...safeData, id })
       recalculateInvoiceTotal(existing.invoice_id)
+      bumpInvoiceContentRevision(db, existing.invoice_id)
       return getInvoiceItemOrThrow(id)
     })
 
@@ -107,14 +123,7 @@ export function registerInvoiceItemHandlers(): void {
   ipcMain.handle('invoiceItems:softDelete', (_event, id: number) => {
     const db = getDB()
     const existing = getInvoiceItemOrThrow(id)
-
-    const invoice = db
-      .prepare('SELECT status FROM invoices WHERE id = ?')
-      .get(existing.invoice_id) as { status: string } | undefined
-
-    if (invoice?.status === 'paid') {
-      throw new Error('Items cannot be deleted from paid invoices')
-    }
+    assertInvoiceItemsEditable(db, existing.invoice_id)
 
     const deleteTx = db.transaction(() => {
       db.prepare(
@@ -126,6 +135,7 @@ export function registerInvoiceItemHandlers(): void {
       ).run(id)
 
       recalculateInvoiceTotal(existing.invoice_id)
+      bumpInvoiceContentRevision(db, existing.invoice_id)
     })
 
     deleteTx()

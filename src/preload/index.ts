@@ -94,7 +94,8 @@ const api = {
       ipcRenderer.invoke('transactions:saveExpense', input),
     recordPayment: (id: number, input: PaymentInput): Promise<Transaction> =>
       ipcRenderer.invoke('transactions:recordPayment', id, input),
-    undoPayment: (id: number): Promise<Transaction> => ipcRenderer.invoke('transactions:undoPayment', id)
+    undoPayment: (id: number): Promise<Transaction> =>
+      ipcRenderer.invoke('transactions:undoPayment', id)
   },
   invoices: {
     list: (year: number) => ipcRenderer.invoke('invoices:list', year),
@@ -109,18 +110,8 @@ const api = {
     openPdf: (relativePath: string) => ipcRenderer.invoke('invoices:openPdf', relativePath),
     getPdfPreview: (id: number) => ipcRenderer.invoke('invoices:getPdfPreview', id),
     cancel: (id: number) => ipcRenderer.invoke('invoices:cancel', id),
-    markPaid: (
-      id: number,
-      payment:
-        | PaymentInput
-        | {
-            date: string
-            amount: number
-            account_name: string
-            account_type: 'business' | 'private'
-            notes?: string | null
-          }
-    ): Promise<InvoicePaymentResult> => ipcRenderer.invoke('invoices:markPaid', id, payment),
+    markPaid: (id: number, payment: PaymentInput): Promise<InvoicePaymentResult> =>
+      ipcRenderer.invoke('invoices:markPaid', id, payment),
     undoPayment: (id: number) => ipcRenderer.invoke('invoices:undoPayment', id),
     softDelete: (id: number) => ipcRenderer.invoke('invoices:softDelete', id),
     save: (input: SaveInvoiceInput): Promise<Invoice> => ipcRenderer.invoke('invoices:save', input),
@@ -154,8 +145,7 @@ const api = {
       ipcRenderer.invoke('assets:sell', id, date, price),
     saveFile: (base64: string, year: number, formatStr: string) =>
       ipcRenderer.invoke('assets:saveFile', base64, year, formatStr),
-    openFile: (relativePath: string) =>
-      ipcRenderer.invoke('assets:openFile', relativePath)
+    openFile: (relativePath: string) => ipcRenderer.invoke('assets:openFile', relativePath)
   },
   yearEnd: {
     get: (year: number) => ipcRenderer.invoke('yearEnd:get', year),
@@ -170,19 +160,25 @@ const api = {
     timeTrackingCsv: (year: number) => ipcRenderer.invoke('exports:timeTrackingCsv', year)
   },
   documents: {
-    openInvoicePdf: (id: number): Promise<void> => ipcRenderer.invoke('documents:openInvoicePdf', id),
-    copyInvoicePdf: (id: number): Promise<void> => ipcRenderer.invoke('documents:copyInvoicePdf', id),
-    revealInvoicePdf: (id: number): Promise<void> => ipcRenderer.invoke('documents:revealInvoicePdf', id),
+    openInvoicePdf: (id: number): Promise<void> =>
+      ipcRenderer.invoke('documents:openInvoicePdf', id),
+    copyInvoicePdf: (id: number): Promise<void> =>
+      ipcRenderer.invoke('documents:copyInvoicePdf', id),
+    revealInvoicePdf: (id: number): Promise<void> =>
+      ipcRenderer.invoke('documents:revealInvoicePdf', id),
     exportInvoicePdf: (id: number): Promise<{ saved: boolean }> =>
       ipcRenderer.invoke('documents:exportInvoicePdf', id),
-    getInvoicePdf: (id: number): Promise<PdfResult> => ipcRenderer.invoke('documents:getInvoicePdf', id)
+    getInvoicePdf: (id: number): Promise<PdfResult> =>
+      ipcRenderer.invoke('documents:getInvoicePdf', id)
   },
   trash: {
     list: (): Promise<TrashItem[]> => ipcRenderer.invoke('trash:list'),
-    restore: (batchId: string): Promise<RestoreResult> => ipcRenderer.invoke('trash:restore', batchId)
+    restore: (batchId: string): Promise<RestoreResult> =>
+      ipcRenderer.invoke('trash:restore', batchId)
   },
   reports: {
-    overview: (year: number): Promise<OverviewReport> => ipcRenderer.invoke('reports:overview', year),
+    overview: (year: number): Promise<OverviewReport> =>
+      ipcRenderer.invoke('reports:overview', year),
     yearEnd: (year: number): Promise<YearEndReport> => ipcRenderer.invoke('reports:yearEnd', year)
   },
   timeTracking: {
@@ -206,7 +202,8 @@ const api = {
       ipcRenderer.invoke('invoiceTemplates:create', payload),
     update: (fileName: string, payload: InvoiceTemplateCreateInput) =>
       ipcRenderer.invoke('invoiceTemplates:update', fileName, payload),
-    delete: (fileName: string): Promise<void> => ipcRenderer.invoke('invoiceTemplates:delete', fileName),
+    delete: (fileName: string): Promise<void> =>
+      ipcRenderer.invoke('invoiceTemplates:delete', fileName),
     apply: (fileName: string) => ipcRenderer.invoke('invoiceTemplates:apply', fileName)
   },
   ocr: {
@@ -216,8 +213,7 @@ const api = {
       base64: string
       mimeType: string
       categoryOptions?: string[]
-    }): Promise<OCRScanResult> =>
-      ipcRenderer.invoke('ocr:scanReceiptBuffer', payload)
+    }): Promise<OCRScanResult> => ipcRenderer.invoke('ocr:scanReceiptBuffer', payload)
   },
   updater: {
     getState: (): Promise<AppUpdateState> => ipcRenderer.invoke('updater:getState'),
@@ -225,7 +221,8 @@ const api = {
     installUpdate: (): Promise<{ started: boolean; reason?: string }> =>
       ipcRenderer.invoke('updater:installUpdate'),
     onStateChanged: (callback: (state: AppUpdateState) => void): (() => void) => {
-      const listener = (_event: Electron.IpcRendererEvent, state: AppUpdateState): void => callback(state)
+      const listener = (_event: Electron.IpcRendererEvent, state: AppUpdateState): void =>
+        callback(state)
       ipcRenderer.on('updater:state', listener)
       return () => {
         ipcRenderer.removeListener('updater:state', listener)

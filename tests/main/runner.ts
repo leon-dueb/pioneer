@@ -20,6 +20,8 @@ async function main(): Promise<void> {
     import('./invoice-boundary.test'),
     import('./transaction-boundary.test'),
     import('./documents.test'),
+    import('./invoices.test'),
+    import('./invoice-service.test'),
     import('./dev-audit.test')
   ])
 

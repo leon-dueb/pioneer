@@ -123,25 +123,11 @@ declare global {
         update: (id: number, data: Partial<Invoice>) => Promise<Invoice>
         markSent: (id: number) => Promise<Invoice>
         generatePdf: (id: number) => Promise<{ pdf_path: string }>
-        regenerateIfSent: (
-          id: number
-        ) => Promise<{ regenerated: boolean; pdf_path: string | null }>
+        regenerateIfSent: (id: number) => Promise<{ regenerated: boolean; pdf_path: string | null }>
         openPdf: (relativePath: string) => Promise<void>
         getPdfPreview: (id: number) => Promise<{ pdf_path: string; dataUrl: string }>
         cancel: (id: number) => Promise<Invoice>
-        markPaid: {
-          (
-            id: number,
-            payment: {
-              date: string
-              amount: number
-              account_name: string
-              account_type: 'business' | 'private'
-              notes?: string | null
-            }
-          ): Promise<{ invoice: Invoice; transaction: Transaction }>
-          (id: number, payment: PaymentInput): Promise<InvoicePaymentResult>
-        }
+        markPaid: (id: number, payment: PaymentInput) => Promise<InvoicePaymentResult>
         undoPayment: (id: number) => Promise<Invoice>
         softDelete: (id: number) => Promise<void>
         save: (input: SaveInvoiceInput) => Promise<Invoice>
@@ -229,7 +215,10 @@ declare global {
           fileName: string
           template: InvoiceTemplateFileV1
         }>
-        update: (fileName: string, payload: InvoiceTemplateCreateInput) => Promise<{
+        update: (
+          fileName: string,
+          payload: InvoiceTemplateCreateInput
+        ) => Promise<{
           fileName: string
           template: InvoiceTemplateFileV1
         }>
