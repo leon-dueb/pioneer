@@ -2,7 +2,8 @@ import type Database from 'better-sqlite3'
 
 export const LATEST_SCHEMA_VERSION = 9
 
-export type MigrationOptions = { beforeStep?: (version: number) => void }
+/** Test-only hook called after v9 has performed its DDL and data mutations, inside its transaction. */
+export type MigrationOptions = { afterV9Mutations?: () => void }
 
 /** Each step and its version marker execute atomically so an interrupted upgrade is retryable. */
 export function migrateDatabase(db: Database.Database, options: MigrationOptions = {}): void {
@@ -38,13 +39,12 @@ export function migrateDatabase(db: Database.Database, options: MigrationOptions
       CREATE INDEX IF NOT EXISTS idx_invoices_date_deleted ON invoices(date, deleted_at);
       CREATE INDEX IF NOT EXISTS idx_invoices_status_deleted ON invoices(status, deleted_at);
       CREATE INDEX IF NOT EXISTS idx_time_entries_date_deleted ON time_entries(date, deleted_at);`),
-    () => migrateV9(db)
+    () => migrateV9(db, options)
   ]
 
   while (version < LATEST_SCHEMA_VERSION) {
     const nextVersion = version + 1
     db.transaction(() => {
-      options.beforeStep?.(nextVersion)
       steps[version]()
       db.pragma(`user_version = ${nextVersion}`)
     })()
@@ -52,7 +52,7 @@ export function migrateDatabase(db: Database.Database, options: MigrationOptions
   }
 }
 
-function migrateV9(db: Database.Database): void {
+function migrateV9(db: Database.Database, options: MigrationOptions): void {
   addColumnIfMissing(db, 'invoices', "source TEXT NOT NULL DEFAULT 'generated' CHECK(source IN ('generated', 'imported'))")
   addColumnIfMissing(db, 'invoices', 'external_number TEXT')
   addColumnIfMissing(db, 'invoices', 'file_sha256 TEXT')
@@ -81,6 +81,7 @@ function migrateV9(db: Database.Database): void {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_year_end_reports_one_active
       ON year_end_reports(year) WHERE superseded_at IS NULL;
   `)
+  options.afterV9Mutations?.()
 }
 
 function addColumnIfMissing(db: Database.Database, table: string, definition: string): void {

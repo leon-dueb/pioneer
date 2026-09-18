@@ -6,6 +6,7 @@ import type {
   AccountType,
   Invoice,
   InvoiceItem,
+  InvoiceSource,
   InvoiceStatus,
   Transaction,
   YearListQuery,
@@ -16,11 +17,27 @@ import { generateInvoicePDF } from '../lib/qr-invoice'
 import { getAccountingFolder, getSettingsStore } from '../stores'
 import { assertPathWithin, assertSafeRelativePath } from '../lib/path-safety'
 import { assertYear, assertPositiveAmount } from '../lib/validation'
+import { validateLegacyInvoiceSource } from '../lib/invoice-write-validation'
 import { recalculateInvoiceTotal } from '../lib/invoice-utils'
 
-type InvoiceCreateInput = Omit<Invoice, 'id' | 'number' | 'created_at' | 'deleted_at' | 'total'> & {
+type InvoiceCreateInput = Omit<
+  Invoice,
+  | 'id'
+  | 'number'
+  | 'created_at'
+  | 'deleted_at'
+  | 'total'
+  | 'source'
+  | 'external_number'
+  | 'file_sha256'
+  | 'content_revision'
+  | 'pdf_revision'
+  | 'pdf_pending_path'
+  | 'pdf_pending_revision'
+> & {
   number?: string
   total?: number
+  source?: InvoiceSource
 }
 
 type InvoicePaymentInput = {
@@ -166,6 +183,7 @@ export function registerInvoiceHandlers(): void {
     const db = getDB()
 
     const createTx = db.transaction((payload: InvoiceCreateInput) => {
+      const source = validateLegacyInvoiceSource(payload.source)
       const requestedStatus = (payload.status ?? 'draft') as InvoiceStatus
       if (requestedStatus === 'paid') {
         throw new Error('New invoices cannot start in paid status')
@@ -179,8 +197,8 @@ export function registerInvoiceHandlers(): void {
       }
 
       const stmt = db.prepare(`
-        INSERT INTO invoices (number, customer_id, date, due_date, status, total, currency, description, notes, pdf_path, project_id)
-        VALUES (@number, @customer_id, @date, @due_date, @status, @total, @currency, @description, @notes, @pdf_path, @project_id)
+        INSERT INTO invoices (number, customer_id, date, due_date, status, total, currency, description, notes, pdf_path, project_id, source)
+        VALUES (@number, @customer_id, @date, @due_date, @status, @total, @currency, @description, @notes, @pdf_path, @project_id, @source)
       `)
 
       const result = stmt.run({
@@ -194,7 +212,8 @@ export function registerInvoiceHandlers(): void {
         description: payload.description ?? null,
         notes: payload.notes ?? null,
         pdf_path: payload.pdf_path ?? null,
-        project_id: payload.project_id ?? null
+        project_id: payload.project_id ?? null,
+        source
       })
 
       return db
@@ -230,7 +249,8 @@ export function registerInvoiceHandlers(): void {
       'description',
       'notes',
       'pdf_path',
-      'project_id'
+      'project_id',
+      'source'
     ])
     const db = getDB()
     const existing = getInvoiceOrThrow(id)
@@ -244,6 +264,7 @@ export function registerInvoiceHandlers(): void {
     }
 
     if (data.total !== undefined) assertPositiveAmount(data.total)
+    if (data.source !== undefined) validateLegacyInvoiceSource(data.source)
 
     const keys = Object.keys(data).filter((key) => mutableFields.has(key))
 

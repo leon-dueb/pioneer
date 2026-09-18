@@ -38,3 +38,41 @@ git diff --check                 # passed
 - The current renderer still offers the display-only `open` quick-status path. That is an intentional cross-owner follow-up for Task 5/UI: it will now receive a translated main-process rejection instead of attempting an incompatible SQLite write.
 - `markPaid` has temporary bridge overloads for its legacy amount/account payload and the planned `PaymentInput`. Task 4 must switch the implementation and renderer to the planned `markPaid(id, PaymentInput)` signature in one coordinated change.
 - The untracked `docs/design/` directory predates this task and was deliberately excluded.
+
+## Review round 1/5 correction
+
+### RED
+
+Added the invoice-boundary test before its boundary module existed:
+
+```
+$ npm test -- --filter invoice
+ERROR: Could not resolve "../../src/main/lib/invoice-write-validation"
+```
+
+The migration rollback test was changed to inject through `afterV9Mutations`, which is called only after v9 has added columns, rewritten legacy payment data, created both tables, and created the active-report index, while still inside the existing transaction.
+
+### GREEN
+
+- The test-only `afterV9Mutations` hook now throws after those real v9 mutations. The test proves rollback removes the `source` column, restores legacy null `payment_status`, removes `deletion_batches` and `idx_year_end_reports_one_active`, and leaves `user_version` at 8. It then reruns normally and reaches v9 with the normalized paid status.
+- Added the narrow `validateLegacyInvoiceSource` invoice-write boundary and invoked it in the existing legacy `invoices:create` and `invoices:update` handlers. Omitted legacy source resolves to `generated`; only `generated` and `imported` can pass through to persistence.
+
+Exact verification commands and output:
+
+```
+$ npm test -- --filter migrations
+PASS migrations upgrade genuine historical v1-v8 fixtures without losing sentinel rows
+PASS migrations recover an interrupted initial schema with user_version zero without overwriting rows
+PASS migrations v9 preserve legacy financial rows, PDFs, and finalised snapshots
+PASS migrations v9 roll back all schema changes when its body fails
+PASS migrations contract validation rejects invalid dates, amounts, percentages, sources, and unconfirmed CHF imports
+5/5 passed
+
+$ npm test -- --filter invoice
+PASS invoice boundary defaults legacy creates to generated and rejects unsupported sources
+1/1 passed
+
+$ npm run typecheck
+> tsc --noEmit -p tsconfig.node.json --composite false
+> vue-tsc --noEmit -p tsconfig.web.json --composite false
+```

@@ -102,12 +102,17 @@ test('migrations v9 roll back all schema changes when its body fails', async () 
   await withBooks(({ db }) => {
     createHistoricalFixture(db, 8)
     assert.throws(
-      () => migrateDatabase(db, { beforeStep: (version) => { if (version === 9) throw new Error('injected v9 failure') } }),
+      () => migrateDatabase(db, { afterV9Mutations: () => { throw new Error('injected v9 failure') } }),
       /injected v9 failure/
     )
     assert.equal(db.pragma('user_version', { simple: true }), 8)
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('invoices') WHERE name = 'source'").get().n, 0)
+    assert.equal(db.prepare("SELECT payment_status FROM transactions WHERE id = 301").get().payment_status, null)
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'deletion_batches'").get().n, 0)
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND name = 'idx_year_end_reports_one_active'").get().n, 0)
+    migrateDatabase(db)
+    assert.equal(db.pragma('user_version', { simple: true }), 9)
+    assert.equal(db.prepare("SELECT payment_status FROM transactions WHERE id = 301").get().payment_status, 'paid')
   })
 })
 
