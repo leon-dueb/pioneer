@@ -413,6 +413,73 @@ $ npx eslint <every file this task touched>
 **Task 6: complete** (backend). No renderer Papierkorb screen yet — that is Task 11's own
 deliverable per the plan's file list; the IPC surface is ready for it.
 
+## Task 7 — shared financial projections and reproducible year-end
+
+Full narrative in `.superpowers/sdd/2026-09-18-pioneer-refinement/task-7-report.md`. Test-first;
+one deliberate RED/GREEN cycle on a real found bug (below), plus two integration tests proving
+the period guards work end-to-end, not just in isolation.
+
+**Primary-source access was genuinely blocked in this environment**: `WebFetch` to `ahv-iv.ch`,
+`estv.admin.ch`, `estv2.admin.ch`, `steuerverwaltung.tg.ch`, `steuerpraxis.tg.ch` and `svztg.ch`
+all returned `EGRESS_BLOCKED` — confirmed via the proxy status endpoint and its own README, which
+says to report a blocked host rather than work around it. `WebSearch` (unproxied) still gave
+dated, cross-corroborated 2026 figures for the AHV self-employed sliding scale (floor 10'100,
+ceiling 60'500, rate 5.371–10%, minimum CHF 530 — matches the app's pre-existing hardcoded
+values), implemented as a named year-scoped table in new `src/main/lib/ahv-rates.ts`, valid for
+2026 only. **FAK Thurgau could not be resolved**: two sources disagree (SVZTG's own news says 1.4%
+for 2026 down from 1.5%; a differently-numbered fund's PDF shows 1.3%, matching the app's old
+hardcoded value but not clearly the same fund) — left explicitly `unavailable` rather than
+guessing between them; both candidates and sources recorded in the module. The Thurgau sale-year
+depreciation half-year convention in `depreciation.ts` was **not changed** — no quotable
+primary-source text could be reached either way — left exactly as-is with the open question
+recorded for Leon rather than silently kept as if verified.
+
+New `src/main/services/period-guards.ts` (`isYearClosed`/`assertYearOpen`) is now the one shared
+rule, replacing Task 6's local copy, and is wired into every mutation path the plan names:
+`expenses.ts` (saveExpense/recordPayment/undoPayment), `invoices.ts`
+(saveInvoice/markPaid/undoPayment), `invoice-items.ts` (create/update/delete). Each guard checks
+the *correct* year for its own effect — a payment/undo checks only the payment year, never the
+document year, so a closed December bill/invoice can still receive a January payment, matching
+the plan's own literal acceptance line.
+
+New `src/main/services/reports.ts` supplies `buildOverviewReport` (paid cash figures, integer
+Rappen) and `computeYearEndFigures`/`buildYearEndReport`/`finalizeYearEndReport`/
+`unfinalizeYearEndReport` (the Formular 14 profit chain, versioned against `year_end_reports`).
+The year-end formula was ported verbatim from `YearEndPage.vue`'s existing working computation
+rather than re-derived — and in porting it, found `exports.ts`'s independent copy had drifted:
+its `privateDepositsImplicit` was missing the UI's `is_deductible === 1` filter, so a business
+expense paid privately under the shipped non-deductible `"Steuern/AHV"` category would silently
+inflate the *exported PDF's* private-contributions figure without showing up that way in the app
+— a real UI/export disagreement, confirmed via a genuine RED/GREEN cycle (`300 !== 0` when the
+filter is removed). `exports.ts` now calls the shared function instead of keeping its own copy.
+
+New `reports:overview`/`reports:yearEnd` IPC channels (preload bridge already existed from Task
+2). `yearEnd:finalize`/`yearEnd:unfinalize` (the legacy, UI-consumed channels) now also freeze/
+reopen the new versioned payload alongside their existing snapshot logic, without changing their
+return contract — `YearEndPage.vue` itself is Task 11's file, not Task 7's, so its still-working
+duplicate client-side computation was deliberately left alone rather than broken early; see the
+report for the full reasoning on this scope decision.
+
+```
+$ xvfb-run -a npm test
+91/91 passed (19 new: 6 ahv-rates + 4 period-guards + 9 reports, plus 2 integration tests folded
+into expenses.test.ts/invoice-service.test.ts)
+
+$ npm run typecheck
+typecheck:node exit 0
+typecheck:web (vue-tsc) exit 0
+
+$ npm run build
+main + preload + renderer all succeed, exit 0
+
+$ npx eslint <every file this task touched>
+0 errors, 0 warnings
+```
+
+**Task 7: complete for its backend scope.** FAK Thurgau rate and the depreciation sale-year
+convention remain open, unresolved policy questions requiring primary-source access this
+environment could not reach — flagged for Leon, not guessed at.
+
 ## Outstanding, tracked separately
 
 - Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.

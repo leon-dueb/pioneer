@@ -498,3 +498,37 @@ test('expenses: an asset purchase receipt is also saved onto the linked asset ro
     assert.ok(asset.file_path)
   })
 })
+
+test('expenses: period guards (Task 7) — a closed year blocks saveExpense/recordPayment, but a December bill can still be paid in an open January', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const { saveExpense, recordPayment } = createExpenseService({
+      db,
+      folder,
+      accounts: VALID_ACCOUNTS,
+      categories: VALID_CATEGORIES
+    })
+
+    const bill = saveExpense(baseInput({ document_date: '2025-12-20' }))
+
+    db.prepare(
+      "INSERT INTO year_end_reports (year, revision, payload_json) VALUES (2025, 1, '{}')"
+    ).run()
+
+    assert.throws(
+      () => saveExpense(baseInput({ document_date: '2025-11-01' })),
+      /2025|abgeschlossen/i,
+      'creating a new expense in a closed year must be rejected'
+    )
+    assert.throws(
+      () => saveExpense({ ...baseInput(), id: bill.id, amount: 999 }),
+      /2025|abgeschlossen/i,
+      'editing an existing row whose document year is closed must be rejected'
+    )
+
+    // The bill's own document year (2025) is closed, but paying it in 2026 must still work.
+    const paid = recordPayment(bill.id, { date: '2026-01-05', account: 'business' })
+    assert.equal(paid.payment_status, 'paid')
+    assert.equal(paid.document_date, '2025-12-20')
+  })
+})

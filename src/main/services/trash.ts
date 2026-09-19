@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import type { DeleteResult, RestoreResult, TrashItem, TrashKind } from '../../shared/contracts'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
+import { isYearClosed } from './period-guards'
 
 export type TrashServiceDeps = {
   db: Database.Database
@@ -17,15 +18,6 @@ type DeletionBatchRow = {
   payload_json: string
   created_at: string
   restored_at: string | null
-}
-
-/** Task 7 owns the general period-guard module; this is the same rule (a frozen year_end_report
- * blocks the year) applied narrowly here so Task 6's own delete/restore paths respect closed
- * years without waiting on that later task. */
-function isYearClosed(db: Database.Database, year: number): boolean {
-  return !!db
-    .prepare('SELECT 1 FROM year_end_reports WHERE year = ? AND superseded_at IS NULL')
-    .get(year)
 }
 
 export function createTrashService(deps: TrashServiceDeps): {

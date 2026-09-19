@@ -4,19 +4,13 @@ import path from 'node:path'
 import * as XLSX from 'xlsx'
 import { getDB } from '../db'
 import { getAccountingFolder, getProjectsStore } from '../stores'
-import type {
-  Asset,
-  Customer,
-  Invoice,
-  InvoiceItem,
-  Transaction,
-  YearEndSnapshot
-} from '../../shared/types'
+import type { Asset, Customer, Invoice, InvoiceItem, Transaction } from '../../shared/types'
 import { round2, parseYear, formatCurrency, formatCurrencyWhole } from '../lib/formatters'
 import { calculateDepreciation } from '../lib/depreciation'
 import type { AssetDepreciation } from '../lib/depreciation'
 import { getSnapshot, computeReceivables } from '../lib/year-end-utils'
 import { assertYear } from '../lib/validation'
+import { computeYearEndFigures, type YearEndFigures } from '../services/reports'
 
 type TransactionWithEffective = Transaction & {
   amount_effective: number
@@ -201,81 +195,31 @@ function buildYearEndPdfHtml(params: {
   year: number
   transactions: TransactionWithEffective[]
   depreciationRows: Array<{ asset: Asset; depreciation: AssetDepreciation }>
-  snapshotCurrent: YearEndSnapshot | null
-  snapshotPrevious: YearEndSnapshot | null
-  computedReceivables: number
+  figures: YearEndFigures
 }): string {
+  const { year, transactions, depreciationRows, figures } = params
   const {
-    year,
-    transactions,
-    depreciationRows,
-    snapshotCurrent,
-    snapshotPrevious,
-    computedReceivables
-  } = params
-
-  const incomeTotal = round2(
-    transactions.filter((tx) => tx.type === 'income').reduce((sum, tx) => sum + tx.amount, 0)
-  )
-  const deductibleExpensesGross = round2(
-    transactions
-      .filter((tx) => tx.type === 'expense' && tx.is_deductible === 1)
-      .reduce((sum, tx) => sum + tx.amount, 0)
-  )
-  const deductibleExpensesEffective = round2(
-    transactions
-      .filter((tx) => tx.type === 'expense' && tx.is_deductible === 1)
-      .reduce((sum, tx) => sum + tx.amount_effective, 0)
-  )
-  const privateShare = round2(deductibleExpensesGross - deductibleExpensesEffective)
-
-  const privateDepositsExplicit = round2(
-    transactions
-      .filter((tx) => tx.type === 'private_einlage')
-      .reduce((sum, tx) => sum + tx.amount, 0)
-  )
-  const privateDepositsImplicit = round2(
-    transactions
-      .filter(
-        (tx) =>
-          (tx.type === 'expense' || tx.type === 'capital_expenditure') &&
-          tx.account_type === 'private'
-      )
-      .reduce((sum, tx) => sum + tx.amount_effective, 0)
-  )
-  const privateWithdrawals = round2(
-    transactions
-      .filter((tx) => tx.type === 'private_entnahme')
-      .reduce((sum, tx) => sum + tx.amount, 0)
-  )
-  const privateNet = round2(privateDepositsExplicit + privateDepositsImplicit - privateWithdrawals)
-
-  const depreciationTotal = round2(
-    depreciationRows.reduce((sum, row) => sum + row.depreciation.thisYear, 0)
-  )
-
-  const receivablesEnd = snapshotCurrent?.receivables_end ?? computedReceivables
-  const supplierPayables = snapshotCurrent?.supplier_payables ?? 0
-  const bankBalance = snapshotCurrent?.bank_balance ?? 0
-  const previousReceivables = snapshotPrevious?.receivables_end ?? 0
-  const previousSupplierPayables = snapshotPrevious?.supplier_payables ?? 0
-
-  const activeAssetsBookValue = round2(
-    depreciationRows
-      .filter((row) => row.asset.status === 'active' && parseYear(row.asset.purchase_date) <= year)
-      .reduce((sum, row) => sum + row.depreciation.bookValue, 0)
-  )
-
-  const netWorth = round2(bankBalance + receivablesEnd - supplierPayables + activeAssetsBookValue)
-
-  const supplierPayablesDiff = round2(supplierPayables - previousSupplierPayables)
-  const formularUmsatz = round2(incomeTotal + receivablesEnd - previousReceivables)
-  const formularBruttogewinn = formularUmsatz
-  const formularGeschaeftsausgabenBrutto = round2(
-    deductibleExpensesGross + depreciationTotal + supplierPayablesDiff
-  )
-  const formularGeschaeftsunkosten = round2(formularGeschaeftsausgabenBrutto - privateShare)
-  const formularGewinn = round2(formularBruttogewinn - formularGeschaeftsunkosten)
+    incomeTotal,
+    deductibleExpensesGross,
+    privateShareExpenses: privateShare,
+    privateDepositsExplicit,
+    privateDepositsImplicit,
+    privateWithdrawals,
+    privateNetMovement: privateNet,
+    depreciationTotal,
+    activeAssetsBookValue,
+    receivablesEnd,
+    supplierPayables,
+    bankBalance,
+    previousReceivablesEnd: previousReceivables,
+    previousSupplierPayables,
+    netWorth,
+    supplierPayablesDiff,
+    formularUmsatz,
+    formularBruttogewinn,
+    formularGeschaeftsunkosten,
+    formularGewinn
+  } = figures
 
   const showSupplierBeiblatt = supplierPayables > 0 || previousSupplierPayables > 0
 
@@ -577,13 +521,19 @@ export function registerExportHandlers(): void {
         depreciation: calculateDepreciation(asset, year)
       }))
 
+    const figures = computeYearEndFigures(getDB(), year, {
+      bankBalance: snapshotCurrent?.bank_balance ?? 0,
+      receivablesEnd: snapshotCurrent?.receivables_end ?? computedReceivables,
+      supplierPayables: snapshotCurrent?.supplier_payables ?? 0,
+      previousReceivablesEnd: snapshotPrevious?.receivables_end ?? 0,
+      previousSupplierPayables: snapshotPrevious?.supplier_payables ?? 0
+    })
+
     const html = buildYearEndPdfHtml({
       year,
       transactions,
       depreciationRows,
-      snapshotCurrent,
-      snapshotPrevious,
-      computedReceivables
+      figures
     })
 
     const yearDir = path.join(accountingFolder, String(year))

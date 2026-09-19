@@ -4,6 +4,7 @@ import { getDB } from '../db'
 import type { InvoiceItem } from '../../shared/types'
 import { assertPositiveAmount } from '../lib/validation'
 import { recalculateInvoiceTotal, bumpInvoiceContentRevision } from '../lib/invoice-utils'
+import { assertYearOpen, yearOf } from '../services/period-guards'
 
 function getInvoiceItemOrThrow(id: number): InvoiceItem {
   const db = getDB()
@@ -18,13 +19,17 @@ function getInvoiceItemOrThrow(id: number): InvoiceItem {
   return item
 }
 
-/** Lines only ever belong to generated invoices; this legacy fragmented writer must not touch a paid one. */
+/** Lines only ever belong to generated invoices; this legacy fragmented writer must not touch a
+ * paid one, nor one whose year has since been closed. */
 function assertInvoiceItemsEditable(db: Database.Database, invoiceId: number): void {
-  const invoice = db.prepare('SELECT status FROM invoices WHERE id = ?').get(invoiceId) as
-    | { status: string }
+  const invoice = db.prepare('SELECT status, date FROM invoices WHERE id = ?').get(invoiceId) as
+    | { status: string; date: string }
     | undefined
   if (invoice?.status === 'paid') {
     throw new Error('Items cannot be changed on paid invoices')
+  }
+  if (invoice) {
+    assertYearOpen(db, yearOf(invoice.date))
   }
 }
 

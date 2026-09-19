@@ -3,6 +3,12 @@ import { getDB } from '../db'
 import type { YearEndSnapshot } from '../../shared/types'
 import { getSnapshot, computeReceivables } from '../lib/year-end-utils'
 import { assertYear } from '../lib/validation'
+import {
+  buildOverviewReport,
+  buildYearEndReport,
+  finalizeYearEndReport,
+  unfinalizeYearEndReport
+} from '../services/reports'
 
 type YearEndUpsertInput = Partial<
   Pick<YearEndSnapshot, 'bank_balance' | 'receivables_end' | 'supplier_payables' | 'notes'>
@@ -16,6 +22,16 @@ function ensureNotFinalized(year: number): void {
 }
 
 export function registerYearEndHandlers(): void {
+  ipcMain.handle('reports:overview', (_event, year: number) => {
+    assertYear(year)
+    return buildOverviewReport(getDB(), year)
+  })
+
+  ipcMain.handle('reports:yearEnd', (_event, year: number) => {
+    assertYear(year)
+    return buildYearEndReport(getDB(), year)
+  })
+
   ipcMain.handle('yearEnd:get', (_event, year: number) => {
     assertYear(year)
     return getSnapshot(year)
@@ -76,7 +92,9 @@ export function registerYearEndHandlers(): void {
     const existing = getSnapshot(year)
 
     if (!existing || existing.bank_balance == null || existing.supplier_payables == null) {
-      throw new Error('Bitte Bankguthaben und Lieferantenverbindlichkeiten vor der Finalisierung eintragen.')
+      throw new Error(
+        'Bitte Bankguthaben und Lieferantenverbindlichkeiten vor der Finalisierung eintragen.'
+      )
     }
 
     const computedReceivables = computeReceivables(year)
@@ -117,6 +135,11 @@ export function registerYearEndHandlers(): void {
       notes: existing?.notes ?? null
     })
 
+    // Freeze the shared, versioned report payload (Task 7) alongside the legacy snapshot flow
+    // the UI still reads, so isYearClosed()/trash's period guards see this year as closed from
+    // now on, and the frozen figures survive later edits without being silently recomputed.
+    finalizeYearEndReport(db, year)
+
     return getSnapshot(year)
   })
 
@@ -131,6 +154,8 @@ export function registerYearEndHandlers(): void {
       WHERE year = ?
     `
     ).run(year)
+
+    unfinalizeYearEndReport(db, year)
 
     return getSnapshot(year)
   })

@@ -6,6 +6,7 @@ import type { PaymentInput, SaveExpenseInput } from '../../shared/contracts'
 import { validateSaveExpenseInput, assertPaymentInput, assertYear } from '../lib/validation'
 import { resolveAccountForPayment } from '../lib/invoice-utils'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
+import { assertYearOpen, yearOf } from './period-guards'
 
 export type ExpenseServiceDeps = {
   db: Database.Database
@@ -137,6 +138,11 @@ export function createExpenseService(deps: ExpenseServiceDeps): {
         // due_date — those are only ever set by recordPayment/undoPayment. It also never allows
         // flipping type (expense <-> capital_expenditure) or attaching/detaching an asset; both
         // are create-time-only decisions.
+        // Guard both the row's current document year and, if it is changing, the new one — an
+        // edit can move a row's own year, not just its amount.
+        assertYearOpen(db, yearOf(existing.document_date ?? existing.date))
+        assertYearOpen(db, yearOf(input.document_date))
+
         let categoryName: string | null = existing.category_name
         let isDeductible = existing.is_deductible
         if (existing.type === 'expense') {
@@ -168,6 +174,11 @@ export function createExpenseService(deps: ExpenseServiceDeps): {
         )
 
         return getTransaction(existing.id)
+      }
+
+      assertYearOpen(db, yearOf(input.document_date))
+      if (input.payment) {
+        assertYearOpen(db, yearOf(input.payment.date))
       }
 
       const type = input.asset ? 'capital_expenditure' : 'expense'
@@ -259,6 +270,9 @@ export function createExpenseService(deps: ExpenseServiceDeps): {
         throw new Error('This expense is already paid')
       }
       assertYear(Number((existing.date ?? existing.document_date ?? payment.date).slice(0, 4)))
+      // Only the payment's own year is guarded — never the document year: paying a December
+      // bill in January must stay possible even though December itself is already closed.
+      assertYearOpen(db, yearOf(payment.date))
 
       const account = resolveAccountForPayment(resolveAccounts(), payment.account)
 
@@ -287,6 +301,9 @@ export function createExpenseService(deps: ExpenseServiceDeps): {
       if (existing.payment_status !== 'paid') {
         throw new Error('Only paid expenses can undo payment')
       }
+      // Guards the year the cash effect being removed actually happened in — never
+      // document_date's year, for the same reason as recordPayment above.
+      assertYearOpen(db, yearOf(existing.date))
 
       // date reverts to document_date (never invented); due_date is left untouched entirely —
       // undo must not clear or invent a due date.

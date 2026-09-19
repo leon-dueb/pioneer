@@ -386,7 +386,11 @@ test('markPaid on an OPEN IMPORTED invoice uses the reviewed document total as-i
     })
 
     assert.equal(paid.status, 'paid')
-    assert.equal(transaction.amount, 640, 'must use the reviewed import total, not a from-items recalculation')
+    assert.equal(
+      transaction.amount,
+      640,
+      'must use the reviewed import total, not a from-items recalculation'
+    )
     assert.equal(transaction.account_name, 'Privatkonto')
   })
 })
@@ -409,8 +413,46 @@ test('undoPayment reverses a paid invoice back to sent and removes its payment t
     assert.equal(reverted.status, 'sent')
 
     const activePayments = db
-      .prepare("SELECT COUNT(*) AS n FROM transactions WHERE invoice_id = ? AND deleted_at IS NULL")
+      .prepare('SELECT COUNT(*) AS n FROM transactions WHERE invoice_id = ? AND deleted_at IS NULL')
       .get(invoice.id) as { n: number }
     assert.equal(activePayments.n, 0)
+  })
+})
+
+test('period guards (Task 7) — a closed year blocks new/edited invoices, but a December invoice can still be paid in an open January', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const customerId = seedCustomer(db)
+    const { saveInvoice, markSent, markPaid } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
+
+    const invoice = saveInvoice({ ...baseInput(customerId), date: '2025-12-15' })
+    await markSent(invoice.id)
+
+    db.prepare(
+      "INSERT INTO year_end_reports (year, revision, payload_json) VALUES (2025, 1, '{}')"
+    ).run()
+
+    assert.throws(
+      () => saveInvoice({ ...baseInput(customerId), date: '2025-11-01' }),
+      /2025|abgeschlossen/i
+    )
+    assert.throws(
+      () =>
+        saveInvoice({
+          ...baseInput(customerId),
+          id: invoice.id,
+          expectedRevision: invoice.content_revision
+        }),
+      /2025|abgeschlossen/i
+    )
+
+    // The invoice's own date is in the closed year, but paying it in January must still work.
+    const result = markPaid(invoice.id, { date: '2026-01-05', account: 'business', notes: null })
+    assert.equal(result.invoice.status, 'paid')
   })
 })

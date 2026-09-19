@@ -15,6 +15,7 @@ import {
   resolveAccountForPayment
 } from '../lib/invoice-utils'
 import { createDocumentService } from './documents'
+import { assertYearOpen } from './period-guards'
 
 export type InvoiceServiceDeps = {
   db: Database.Database
@@ -92,6 +93,8 @@ export function createInvoiceService(deps: InvoiceServiceDeps): {
         ) {
           throw new Error('This invoice was changed elsewhere; reload before saving again')
         }
+        assertYearOpen(db, extractInvoiceYear(existing.date))
+        assertYearOpen(db, extractInvoiceYear(input.date))
 
         invoiceId = existing.id
         db.prepare(
@@ -136,6 +139,7 @@ export function createInvoiceService(deps: InvoiceServiceDeps): {
         }
       } else {
         const year = extractInvoiceYear(input.date)
+        assertYearOpen(db, year)
         const number = nextInvoiceNumber(db, year)
         const result = db
           .prepare(
@@ -228,6 +232,9 @@ export function createInvoiceService(deps: InvoiceServiceDeps): {
     const run = db.transaction((): { invoice: Invoice; transaction: Transaction } => {
       const invoice = getInvoice(id)
       assertInvoiceStatusTransition(invoice.status, 'paid')
+      // Only the payment's own year is guarded, matching expenses.ts's recordPayment: a closed
+      // December invoice can still legitimately receive a January payment.
+      assertYearOpen(db, extractInvoiceYear(payment.date))
 
       // Generated invoices: the total is only ever trustworthy as the sum of their line items
       // (what was actually sent), so recompute it now. Imported invoices have no invoice_items
@@ -285,6 +292,14 @@ export function createInvoiceService(deps: InvoiceServiceDeps): {
       const invoice = getInvoice(id)
       if (invoice.status !== 'paid') {
         throw new Error('Only paid invoices can undo payment')
+      }
+      const paymentRow = db
+        .prepare(
+          "SELECT date FROM transactions WHERE invoice_id = ? AND type = 'income' AND deleted_at IS NULL"
+        )
+        .get(id) as { date: string } | undefined
+      if (paymentRow) {
+        assertYearOpen(db, extractInvoiceYear(paymentRow.date))
       }
 
       db.prepare(

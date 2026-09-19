@@ -26,6 +26,9 @@ async function main(): Promise<void> {
     import('./income-import.test'),
     import('./expenses.test'),
     import('./trash.test'),
+    import('./period-guards.test'),
+    import('./ahv-rates.test'),
+    import('./reports.test'),
     import('./dev-audit.test')
   ])
 
