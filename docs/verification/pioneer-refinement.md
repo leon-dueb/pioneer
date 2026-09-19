@@ -330,6 +330,43 @@ all clean
 
 **Task 4: complete** (both batches).
 
+## Task 5 — expense/payment semantics and equipment purchase
+
+Implementation commit `55a6b61`, already on the branch when this session (resumed) started.
+Full narrative in `.superpowers/sdd/2026-09-18-pioneer-refinement/task-5-report.md`. This session
+critically re-reviewed it rather than trusting the commit message, against the plan's five
+highest-risk points: (a) `capital_expenditure` transactions from an asset purchase are never also
+`is_deductible`; (b) `recordPayment` leaves `document_date` untouched (verified against the plan's
+own literal December→January test case); (c) `undoPayment` reverts to unpaid without inventing a
+due date; (d) the transaction+asset insert is one real `db.transaction()`, proven atomic by a
+forced-rollback test; (e) the renderer's quick-status pill (`useTransactionStatusQuickEdit.ts`,
+`TransactionDetailPanel.vue`) calls `recordPayment`/`undoPayment` for the paid/unpaid transition,
+backstopped by an IPC-level guard in `transactions:update` rejecting a bare
+`payment_status: 'paid'` mutation. All five held up; no implementation changes were needed.
+
+Environment-only fix this session: `scripts/test-main.mjs` now passes `--no-sandbox` to Electron
+when running as root (this session's Linux container, distinct from the prior session's macOS
+host), so the real `app` module stays available instead of falling into the
+`ELECTRON_RUN_AS_NODE` fallback, which has no `app` and would break `electron-store`. The
+pre-existing macOS SIGABRT fallback is untouched.
+
+```
+$ xvfb-run -a npm test
+57/57 passed
+
+$ npm run typecheck
+typecheck:node exit 0
+typecheck:web (vue-tsc) exit 0
+
+$ npm run build
+main + preload + renderer all succeed, exit 0
+
+$ npx eslint --fix scripts/test-main.mjs
+0 errors, 0 warnings
+```
+
+**Task 5: complete**, both batches of critical review passed.
+
 ## Outstanding, tracked separately
 
 - Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.

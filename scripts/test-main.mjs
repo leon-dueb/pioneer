@@ -24,12 +24,28 @@ try {
     target: 'node22'
   })
 
-  const electronPath = process.platform === 'win32'
-    ? join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
-    : process.platform === 'darwin'
-      ? join(root, 'node_modules', 'electron', 'dist', 'Electron.app', 'Contents', 'MacOS', 'Electron')
-      : join(root, 'node_modules', 'electron', 'dist', 'electron')
-  const result = spawnSync(electronPath, [runnerPath, ...process.argv.slice(2)], {
+  const electronPath =
+    process.platform === 'win32'
+      ? join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
+      : process.platform === 'darwin'
+        ? join(
+            root,
+            'node_modules',
+            'electron',
+            'dist',
+            'Electron.app',
+            'Contents',
+            'MacOS',
+            'Electron'
+          )
+        : join(root, 'node_modules', 'electron', 'dist', 'electron')
+  // Electron's Chromium sandbox refuses to start as the root user (common inside
+  // containers/CI); --no-sandbox lets the real `app` module (and anything relying on it,
+  // such as electron-store) keep working instead of falling back to a node-only runtime.
+  const runningAsRoot =
+    process.platform !== 'win32' && typeof process.getuid === 'function' && process.getuid() === 0
+  const electronArgs = runningAsRoot ? ['--no-sandbox', runnerPath] : [runnerPath]
+  const result = spawnSync(electronPath, [...electronArgs, ...process.argv.slice(2)], {
     cwd: root,
     env: { ...process.env, PIONEER_TEST_USER_DATA: userDataPath },
     stdio: 'inherit'
@@ -37,7 +53,9 @@ try {
 
   if (result.error) throw result.error
   if (result.signal === 'SIGABRT' && process.platform === 'darwin') {
-    console.error('Native Electron startup aborted before the main process; retrying the same Electron binary in Node mode for the SQLite harness.')
+    console.error(
+      'Native Electron startup aborted before the main process; retrying the same Electron binary in Node mode for the SQLite harness.'
+    )
     const fallback = spawnSync(electronPath, [runnerPath, ...process.argv.slice(2)], {
       cwd: root,
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', PIONEER_TEST_USER_DATA: userDataPath },
