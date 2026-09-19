@@ -551,8 +551,98 @@ finished while those remain open.
 
 - Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.
   Now also covers Task 3's copy/open/reveal/export actions — same root cause, not re-diagnosed.
-- `docs/design/pioneer-reference.html`: exists, untracked, contrast-checked, not yet rendered
-  locally, not yet approved by Leon. Must not be propagated into Vue (Tasks 9–11) before that
-  approval; Tasks 3–8 backend work may continue.
 - Pre-existing repo-wide lint debt (54 errors / 679 prettier warnings outside this session's
   files): not addressed here; out of scope for Tasks 2–3.
+
+## 2026-09-19 session — Tasks 8–11 (UI redesign) and a Task 12 correctness fix
+
+**Visual approval, resolving the item above**: Leon had his design lead (ChatGPT) redesign
+`docs/design/pioneer-reference.html` and explicitly reviewed and approved the result in chat
+("Chatgpt is done! You can go on… implement the missing things"), committed as `44a91be`. Spot-
+checked in a browser pane at 1440×900 (overview + income/invoice-detail split) — editorial, warm
+sage/green palette, matches Leon's stated Notion-inspired/"explicitly not AI-looking" taste. This
+unblocked Tasks 8–11's Vue propagation, which the design spec's own gate had held back.
+
+**Tasks 8, 9, 10, 11 all complete**, each delegated to a background worker with an exhaustive,
+file-scoped brief and independently re-verified afterward by the lead (re-run typecheck/test/
+build/lint personally, not trusted from the worker's own report; read the highest-risk diffs —
+token values against the mockup's real hex codes, the a11y fixes, the state-rollback logic, the
+income-list merge/dedup logic, the expense edit-path field semantics — directly). Commits, in
+order: `aa4b85e` (Task 8 — design tokens, `PageShell`/`RecordList`/`RecordDetail`, a11y pass),
+`7198f5a` (Task 11 — overview/year-end on the shared reports, settings reorg, trash UI),
+`714f5fe` (Task 9 — one-page invoice editor, PDF import, document actions, income list),
+`c4d06b4` (Task 10 — one-page expense editor, private entries, unified on `saveExpense`),
+`9153f50` (lead — batched `router.ts`/`Sidebar.vue` wiring for the routes Tasks 9/11 requested;
+this surfaced and fixed a real SFC-compile bug in `DirectIncomePage.vue` that neither `vue-tsc`
+nor the test suite had caught, since the file was never reachable in the Vite bundle graph until
+routed).
+
+Full combined regression after all four tasks + routing:
+
+```
+$ npm run typecheck
+typecheck:node exit 0
+typecheck:web (vue-tsc) exit 0
+
+$ npm test
+154/154 passed
+
+$ npm run build
+main + preload + renderer all succeed, exit 0
+
+$ npm run lint
+44 problems (7 errors, 37 warnings) — same 7 pre-existing errors as every prior session's
+baseline, all in scripts/dev-audit*, none in any file touched this session
+```
+
+**A real process hazard, encountered and recorded**: three background workers shared one working
+tree (not isolated git worktrees). The lead's `git stash` used once to isolate Task 11 for
+verification briefly affected Task 9's still-uncommitted files while Task 9 was actively writing.
+No data was lost — Task 9 caught it, re-verified file contents, and safely re-committed — but the
+lead ruled out any further stashing while a worker might still be writing, and verified later
+tasks by reading commit diffs directly / running checks in the current tree instead.
+
+**FAK Thurgau made a real Settings value**, closing an item Leon asked about directly this
+session ("is this AHV? make it a parameter to change? in settings? + turn off entirely"):
+`Settings.app.fak_enabled`/`fak_rate_percent`, validated 0–20% on save, wired into
+`YearEndReport.secondaryEstimates.fak` (frozen at finalize time like every other year-end figure)
+and a Settings UI section (Task 11). Still never guesses a rate — `available: false` with a clear
+reason when disabled or unconfigured, same discipline as the pre-existing AHV estimate.
+
+**A genuine Task 12 correctness gap found (by Task 11's own review) and fixed**, not just
+flagged: `exports:yearEndPdf` always recomputed its headline figures live via
+`computeYearEndFigures`, never reading the frozen `year_end_reports` payload a finalised year is
+supposed to freeze. Under normal operation the two should always agree (period guards block every
+write into a closed year), but nothing asserted that — so a future change to the calculation code
+could silently make a "frozen" year's export disagree with what the app displays. Fixed with a
+guard (`detectFrozenMismatches` in `src/main/ipc/exports.ts`, commit `1538e5c`): for a finalised
+year, the export now refuses and throws a clear error on any mismatch between live and frozen
+headline totals, rather than silently exporting contradictory numbers. Real RED/GREEN evidence
+(broke the null/empty-array distinction the "nothing to compare" case depends on, watched the
+right test fail, restored it, confirmed green) — 4 new tests, `tests/main/export-frozen-check.test.ts`.
+
+**Sale-year depreciation documentation contradiction resolved** (lead ruling, not delegated,
+Leon did not object when this was proposed in chat): `docs/SPEC.md` previously said "full annual
+depreciation" for the sale year while the shipped, tested code has always applied a half-year
+(Halbjahresregel) convention. Corrected the doc to match the code rather than the reverse — the
+less disruptive direction, since the code is what real synthetic-fixture tests already cover.
+Still not primary-source-verified (every relevant domain remained unreachable from this
+environment across multiple sessions); flagged as such in the doc itself.
+
+**Still genuinely open, not resolved this session:**
+- **Native acceptance**: still blocked. Not re-diagnosed this session (same documented root cause
+  as every prior session — no working Electron GUI launch path in this environment). Nothing
+  above should be read as visual/native confirmation; every check this session was
+  typecheck/build/test/code-review.
+- FAK Thurgau's actual rate: still unconfigured by default (Leon has not yet supplied the number
+  off his AK Thurgau statement) — the feature exists, the number doesn't yet.
+- Sale-year depreciation: documentation now matches code, but neither has primary-source
+  verification. If that ever becomes available, both may need to change together.
+- A route/nav audit finding from Task 11: `/organisation` and `/settings?tab=stammdaten` now
+  render identical components (correct — one implementation, not two), but remain two separate
+  routes. Not fixed this session (would need a Task-9-adjacent router decision); recommended for
+  a follow-up.
+- `InvoiceTemplates.vue` placement: design spec asks for it "beside invoice creation"; it still
+  lives at its own `/invoice-templates` route with a link added from Settings, not literally
+  inline with the invoice editor. Noted by Task 11 as needing a Task-9-owned change it couldn't
+  make within its own file boundary.

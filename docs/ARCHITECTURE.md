@@ -203,6 +203,40 @@ A payment/undo-payment command only ever guards the year the cash effect actuall
 the document's own year — so a closed December bill or invoice can still receive a legitimate
 January payment.
 
+## Renderer design system (`src/renderer/src/components/ui/`, `assets/main.css`)
+
+The 2026 refinement's Task 8 replaced the previous ad hoc blue-accent styling with tokens ported
+from an explicitly Leon-approved reference mockup (`docs/design/pioneer-reference.html`) — CSS
+custom properties on `:root`/`.dark`, consumed through Tailwind v4's `@theme inline` so ordinary
+utility classes (`bg-accent`, `text-text-primary`, `border-border`, …) resolve to the current
+theme automatically. Domain screens never hardcode a hex color.
+
+Three shared primitives, built once and reused by every domain screen so page/list/detail chrome
+isn't reimplemented per view:
+
+| Component | Owns |
+| --- | --- |
+| `PageShell.vue` | Heading, header actions, content padding |
+| `RecordList.vue` | Loading/error/empty/filtered-empty states and row-selection chrome (`{loading, error, empty, filteredEmpty}` props, `retry`/`clear-filters` events); row content stays in the caller's default slot — this component never renders domain fields itself |
+| `RecordDetail.vue` | Detail-pane heading/actions/body chrome (`{title}` prop, `back` event) |
+
+`useToast()` (`composables/useToast.ts`) supports an optional actionable toast —
+`show(type, message, duration?, action?: {label, run: () => Promise<void>})` — used for undo-style
+affordances (e.g. after a delete). The action button disables itself while `run()` is in flight and
+re-enables with a separate error toast if it rejects; the underlying effect it triggers must always
+also be reachable through a durable, non-toast UI path (e.g. `Trash.vue`'s own restore button),
+since a toast can be dismissed or time out before it's acted on.
+
+`router.ts` and `Sidebar.vue` are intentionally not owned by any single domain task — during the
+Task 8–11 UI wave they were treated as lead-owned, shared-contract files (mirroring how
+`src/shared/contracts.ts` is treated for backend work): a task that adds a new routable page
+reports the exact route it needs rather than editing these files itself, and the lead applies all
+of them together once the corresponding page exists. This avoided the alternative failure mode —
+several parallel workers editing the same route list — and also meant a newly-created page wasn't
+proven to actually build until its route made it reachable in the Vite bundle graph; a real (if
+narrow) SFC compile error in `DirectIncomePage.vue` was caught exactly this way, after `vue-tsc`
+and the full test suite had both already reported clean.
+
 ## File Naming Conventions
 
 ```

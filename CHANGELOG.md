@@ -11,17 +11,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - MIT license, contribution guide, security policy, and issue templates
 - Changelog
-- (backend, no UI yet) Atomic invoice, imported-income and expense/equipment-purchase services
-  with real durability and payment-command tests, replacing several fragmented, non-atomic write
-  paths
-- (backend, no UI yet) Persistent trash (`Papierkorb`) for invoices, transactions, assets,
-  customers, time entries and invoice templates, with explicit, conflict-checked restore
-- (backend, no UI yet) Shared, tested cash-flow and Formular-14 profit calculation used by both
-  the app and the exported year-end PDF, closing a real discrepancy where a business expense paid
-  privately from a non-deductible category could inflate the exported PDF's private-contributions
-  figure without appearing that way in the app
-- (backend, no UI yet) Closed-year (finalised year-end) guards on expense, invoice and invoice-line
+- Atomic invoice, imported-income and expense/equipment-purchase services with real durability
+  and payment-command tests, replacing several fragmented, non-atomic write paths
+- Persistent trash (`Papierkorb`) for invoices, transactions, assets, customers, time entries and
+  invoice templates, with explicit, conflict-checked restore, now with its own screen
+- Shared, tested cash-flow and Formular-14 profit calculation used by both the app and the
+  exported year-end PDF, closing a real discrepancy where a business expense paid privately from a
+  non-deductible category could inflate the exported PDF's private-contributions figure without
+  appearing that way in the app
+- Closed-year (finalised year-end) guards on expense, invoice, invoice-line and asset-sale
   mutations; a closed December bill or invoice can still legitimately receive a January payment
+- Configurable FAK Thurgau contribution rate in Settings (enable/disable, editable rate), shown
+  alongside the AHV self-employed estimate as a secondary, explicitly-approximate figure in the
+  year-end summary — neither is guessed when unconfigured
+- Redesigned interface (one-page invoice editor, PDF-import flow, one-page expense editor and
+  private-entry form, a rebuilt dashboard/year-end/settings, the new trash screen) built on a
+  shared design system (tokens, page/list/detail primitives) derived from an approved reference
+  mockup, with an accessibility pass (dialog focus handling, label association, live-region
+  correctness, readable text on accent/danger backgrounds in both themes)
 
 ### Changed
 
