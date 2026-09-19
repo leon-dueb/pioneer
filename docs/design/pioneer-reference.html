@@ -1,0 +1,1992 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Pioneer — Designreferenz</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --canvas: #f7f7f4;
+        --sidebar: #efefe9;
+        --surface: #fcfcf9;
+        --surface-subtle: #f3f3ee;
+        --surface-raised: #fff;
+        --ink: #202622;
+        --ink-secondary: #5b625d;
+        --ink-tertiary: #6b726c;
+        --line: #d9dcd5;
+        --line-strong: #b8beb7;
+        --accent: #27614d;
+        --accent-hover: #1f503f;
+        --accent-ink: #f7fbf8;
+        --accent-wash: #e2ece6;
+        --positive: #2f6b4f;
+        --positive-wash: #e6efe9;
+        --warning: #8a6324;
+        --warning-wash: #f4ebd9;
+        --danger: #a0473f;
+        --danger-wash: #f6e6e2;
+        --paper: #fff;
+        --paper-ink: #242824;
+        --selection: rgba(39, 97, 77, 0.07);
+        --focus: #36755f;
+        --shadow-document: 0 18px 45px rgba(36, 43, 38, 0.14), 0 2px 8px rgba(36, 43, 38, 0.08);
+        --radius-xs: 3px;
+        --radius-sm: 5px;
+        --radius-md: 8px;
+        --sidebar-width: 226px;
+        --header-height: 84px;
+      }
+      html[data-theme='dark'] {
+        color-scheme: dark;
+        --canvas: #191d1a;
+        --sidebar: #151916;
+        --surface: #1e231f;
+        --surface-subtle: #242a25;
+        --surface-raised: #292f2a;
+        --ink: #eef1ec;
+        --ink-secondary: #afb6af;
+        --ink-tertiary: #7f8981;
+        --line: #343b35;
+        --line-strong: #505a52;
+        --accent: #91b9a4;
+        --accent-hover: #a8c9b7;
+        --accent-ink: #13241c;
+        --accent-wash: #253d31;
+        --positive: #94c1a6;
+        --positive-wash: #263a2f;
+        --warning: #d3ad6b;
+        --warning-wash: #3c3323;
+        --danger: #dc958d;
+        --danger-wash: #432d2a;
+        --paper: #f6f5f0;
+        --paper-ink: #222722;
+        --selection: rgba(145, 185, 164, 0.09);
+        --focus: #a8c9b7;
+        --shadow-document: 0 20px 55px rgba(0, 0, 0, 0.34), 0 2px 8px rgba(0, 0, 0, 0.24);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        min-width: 1120px;
+        overflow: hidden;
+        background: var(--canvas);
+        color: var(--ink);
+        font:
+          14px/1.45 'Avenir Next',
+          Avenir,
+          'Helvetica Neue',
+          Helvetica,
+          Arial,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+      button {
+        color: inherit;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      svg {
+        display: block;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .money,
+      .date,
+      .number {
+        font-variant-numeric: tabular-nums lining-nums;
+        font-feature-settings:
+          'tnum' 1,
+          'lnum' 1;
+      }
+      .app {
+        display: grid;
+        grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        height: 100%;
+      }
+      .sidebar {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        padding: 14px 12px 12px;
+        border-right: 1px solid var(--line);
+        background: var(--sidebar);
+      }
+      .window-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 24px;
+        padding: 0 4px;
+      }
+      .window-controls i {
+        width: 10px;
+        height: 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        color: transparent;
+        font-size: 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 54px;
+        padding: 5px 7px 9px;
+      }
+      .wordmark {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .wordmark strong {
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+      }
+      .wordmark span {
+        color: var(--ink-tertiary);
+        font-size: 10px;
+      }
+      .year-select {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 28px;
+        padding: 0 7px;
+        border: 0;
+        border-bottom: 1px solid var(--line-strong);
+        border-radius: 0;
+        background: transparent;
+        color: var(--ink-secondary);
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .year-select svg {
+        width: 12px;
+        height: 12px;
+      }
+      .nav-section {
+        margin-top: 14px;
+      }
+      .nav-caption {
+        margin: 0 10px 6px;
+        color: var(--ink-tertiary);
+        font-size: 11px;
+      }
+      .nav {
+        display: grid;
+        gap: 1px;
+      }
+      .nav-button {
+        position: relative;
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        min-height: 36px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--ink-secondary);
+        text-align: left;
+        cursor: pointer;
+      }
+      .nav-button svg {
+        width: 17px;
+        height: 17px;
+        stroke-width: 1.55;
+      }
+      .nav-button:hover {
+        background: var(--surface-subtle);
+        color: var(--ink);
+      }
+      .nav-button.active {
+        background: var(--selection);
+        color: var(--ink);
+        font-weight: 570;
+      }
+      .nav-button.active::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        width: 2px;
+        height: 18px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .nav-count {
+        color: var(--ink-tertiary);
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .sidebar-spacer {
+        flex: 1;
+        min-height: 20px;
+      }
+      .local-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 9px 10px;
+        color: var(--ink-tertiary);
+        font-size: 11px;
+      }
+      .local-status::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--positive);
+      }
+      .main {
+        min-width: 0;
+        overflow: hidden;
+        background: var(--canvas);
+      }
+      .screen {
+        display: none;
+        height: 100%;
+      }
+      .screen.active {
+        display: flex;
+        flex-direction: column;
+      }
+      .page-header {
+        min-height: var(--header-height);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 18px 32px 17px;
+        border-bottom: 1px solid var(--line);
+        background: color-mix(in srgb, var(--canvas) 96%, transparent);
+      }
+      .page-title {
+        min-width: 0;
+      }
+      .page-title h1 {
+        margin: 0;
+        font-size: 22px;
+        line-height: 1.2;
+        font-weight: 620;
+        letter-spacing: -0.035em;
+      }
+      .page-title p {
+        margin: 5px 0 0;
+        color: var(--ink-secondary);
+        font-size: 12px;
+      }
+      .page-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn {
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--ink);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .btn svg {
+        width: 15px;
+        height: 15px;
+      }
+      .btn:hover {
+        border-color: var(--line-strong);
+        background: var(--surface-subtle);
+      }
+      .btn.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 600;
+      }
+      .btn.primary:hover {
+        border-color: var(--accent-hover);
+        background: var(--accent-hover);
+      }
+      .btn.quiet {
+        border-color: transparent;
+        background: transparent;
+        color: var(--ink-secondary);
+      }
+      .btn.icon-only {
+        width: 34px;
+        padding: 0;
+      }
+      .btn.small {
+        min-height: 30px;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+      .page-body {
+        min-height: 0;
+        flex: 1;
+        overflow: auto;
+        padding: 30px 34px 46px;
+      }
+      .page-body.narrow {
+        max-width: 1220px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .section-heading {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 20px;
+        margin: 34px 0 12px;
+      }
+      .section-heading:first-child {
+        margin-top: 0;
+      }
+      .section-heading h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .text-action {
+        border: 0;
+        background: none;
+        color: var(--accent);
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .text-action:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .welcome {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 40px;
+        margin: 3px 0 30px;
+      }
+      .welcome h2 {
+        max-width: 620px;
+        margin: 0;
+        font-size: 32px;
+        line-height: 1.14;
+        font-weight: 560;
+        letter-spacing: -0.045em;
+      }
+      .welcome p {
+        max-width: 520px;
+        margin: 8px 0 0;
+        color: var(--ink-secondary);
+        font-size: 13px;
+      }
+      .period {
+        padding-bottom: 3px;
+        color: var(--ink-tertiary);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .ledger-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-top: 1px solid var(--line-strong);
+        border-bottom: 1px solid var(--line-strong);
+      }
+      .ledger-metric {
+        min-width: 0;
+        padding: 20px 24px 20px 0;
+      }
+      .ledger-metric + .ledger-metric {
+        padding-left: 24px;
+        border-left: 1px solid var(--line);
+      }
+      .metric-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--ink-secondary);
+        font-size: 12px;
+      }
+      .metric-label::before {
+        content: '';
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--line-strong);
+      }
+      .ledger-metric:last-child .metric-label::before {
+        background: var(--accent);
+      }
+      .metric-value {
+        display: block;
+        margin-top: 9px;
+        font-size: clamp(23px, 2.2vw, 31px);
+        line-height: 1.1;
+        font-weight: 560;
+        letter-spacing: -0.04em;
+      }
+      .metric-note {
+        display: block;
+        margin-top: 7px;
+        color: var(--ink-tertiary);
+        font-size: 11px;
+      }
+      .overview-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.7fr);
+        gap: 34px;
+      }
+      .ruled-list {
+        border-top: 1px solid var(--line);
+      }
+      .ledger-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 118px 108px;
+        gap: 18px;
+        align-items: center;
+        min-height: 64px;
+        border-bottom: 1px solid var(--line);
+      }
+      .ledger-row strong,
+      .ledger-row small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ledger-row strong {
+        font-weight: 560;
+      }
+      .ledger-row small {
+        margin-top: 3px;
+        color: var(--ink-tertiary);
+        font-size: 11px;
+      }
+      .ledger-row > .money {
+        text-align: right;
+      }
+      .status {
+        justify-self: end;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--ink-secondary);
+      }
+      .status::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--line-strong);
+      }
+      .status.warning {
+        color: var(--warning);
+      }
+      .status.warning::before {
+        background: var(--warning);
+      }
+      .status.positive {
+        color: var(--positive);
+      }
+      .status.positive::before {
+        background: var(--positive);
+      }
+      .readiness {
+        border-top: 1px solid var(--line-strong);
+      }
+      .readiness-intro {
+        padding: 18px 0 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      .readiness-score {
+        display: flex;
+        align-items: baseline;
+        gap: 9px;
+      }
+      .readiness-score strong {
+        font-size: 35px;
+        font-weight: 560;
+        letter-spacing: -0.045em;
+      }
+      .readiness-score span {
+        color: var(--ink-tertiary);
+      }
+      .readiness-intro p {
+        margin: 6px 0 0;
+        color: var(--ink-secondary);
+        font-size: 12px;
+      }
+      .check-row {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        min-height: 45px;
+        border-bottom: 1px solid var(--line);
+        font-size: 12px;
+      }
+      .check-mark {
+        display: grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        color: var(--ink-tertiary);
+        font-size: 10px;
+      }
+      .check-mark.done {
+        border-color: var(--positive);
+        background: var(--positive);
+        color: var(--accent-ink);
+      }
+      .check-row small {
+        color: var(--ink-tertiary);
+      }
+      .data-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 52px;
+        padding: 8px 24px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .segments {
+        display: inline-flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .segments button {
+        position: relative;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink-secondary);
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .segments button.active {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .segments button.active::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -9px;
+        height: 2px;
+        background: var(--accent);
+      }
+      .search-wrap {
+        position: relative;
+        width: 220px;
+        margin-left: auto;
+      }
+      .search-wrap svg {
+        position: absolute;
+        top: 9px;
+        left: 10px;
+        width: 15px;
+        height: 15px;
+        color: var(--ink-tertiary);
+        pointer-events: none;
+      }
+      .search {
+        width: 100%;
+        height: 34px;
+        padding: 0 10px 0 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--canvas);
+        color: var(--ink);
+      }
+      .split {
+        min-height: 0;
+        flex: 1;
+        display: grid;
+        grid-template-columns: minmax(400px, 0.83fr) minmax(520px, 1.17fr);
+      }
+      .records {
+        min-width: 0;
+        overflow: auto;
+        border-right: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .records-head,
+      .record {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 78px 104px;
+        gap: 14px;
+        align-items: center;
+      }
+      .records-head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        min-height: 38px;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink-tertiary);
+        font-size: 10px;
+      }
+      .record {
+        position: relative;
+        min-height: 68px;
+        padding: 10px 18px;
+        border-bottom: 1px solid var(--line);
+        cursor: pointer;
+      }
+      .record:hover {
+        background: var(--surface-subtle);
+      }
+      .record.selected {
+        background: var(--selection);
+      }
+      .record.selected::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        width: 2px;
+        height: 34px;
+        background: var(--accent);
+      }
+      .record strong,
+      .record small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .record strong {
+        font-size: 13px;
+        font-weight: 570;
+      }
+      .record small {
+        margin-top: 3px;
+        color: var(--ink-tertiary);
+        font-size: 11px;
+      }
+      .record > span {
+        color: var(--ink-secondary);
+        font-size: 12px;
+      }
+      .record > .money {
+        color: var(--ink);
+        text-align: right;
+      }
+      .detail {
+        min-width: 0;
+        overflow: auto;
+        padding: 25px 28px 40px;
+        background: var(--canvas);
+      }
+      .detail-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 22px;
+        margin-bottom: 19px;
+      }
+      .detail-eyebrow {
+        color: var(--ink-tertiary);
+        font-size: 11px;
+      }
+      .detail-header h2 {
+        margin: 3px 0 0;
+        font-size: 19px;
+        font-weight: 620;
+        letter-spacing: -0.025em;
+      }
+      .detail-header p {
+        margin: 5px 0 0;
+        color: var(--ink-secondary);
+        font-size: 12px;
+      }
+      .detail-actions {
+        display: flex;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 7px;
+      }
+      .document-field {
+        padding: 24px;
+        border: 1px solid var(--line);
+        background: var(--surface-subtle);
+      }
+      .invoice-paper {
+        width: min(100%, 452px);
+        min-height: 620px;
+        margin: 0 auto;
+        padding: 36px 38px;
+        background: var(--paper);
+        color: var(--paper-ink);
+        box-shadow: var(--shadow-document);
+        font:
+          9px/1.45 'Helvetica Neue',
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      .paper-header {
+        display: flex;
+        justify-content: space-between;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #ced1cc;
+      }
+      .paper-brand {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+      .paper-meta {
+        text-align: right;
+        line-height: 1.55;
+      }
+      .invoice-paper h3 {
+        margin: 38px 0 8px;
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      .invoice-paper table {
+        width: 100%;
+        margin-top: 34px;
+        border-collapse: collapse;
+      }
+      .invoice-paper th,
+      .invoice-paper td {
+        padding: 8px 0;
+        border-bottom: 1px solid #e1e3df;
+        text-align: left;
+      }
+      .invoice-paper th:last-child,
+      .invoice-paper td:last-child {
+        text-align: right;
+      }
+      .paper-total {
+        margin-top: 15px;
+        text-align: right;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .qr-section {
+        display: grid;
+        grid-template-columns: 70px 1fr;
+        gap: 16px;
+        margin-top: 86px;
+        padding-top: 18px;
+        border-top: 1px dashed #aeb2ac;
+        line-height: 1.5;
+      }
+      .qr-code {
+        width: 70px;
+        height: 70px;
+        background: repeating-conic-gradient(#202420 0 25%, #fff 0 50%) 0/10px 10px;
+      }
+      .entry-shell {
+        max-width: 1140px;
+        margin: 0 auto;
+      }
+      .entry-type {
+        display: inline-flex;
+        gap: 4px;
+        margin-bottom: 20px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--surface-subtle);
+      }
+      .entry-type button {
+        min-width: 116px;
+        height: 30px;
+        border: 0;
+        border-radius: var(--radius-xs);
+        background: transparent;
+        color: var(--ink-secondary);
+        cursor: pointer;
+      }
+      .entry-type button.active {
+        background: var(--surface-raised);
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .entry-grid {
+        display: grid;
+        grid-template-columns: minmax(300px, 0.72fr) minmax(500px, 1.28fr);
+        gap: 30px;
+        align-items: start;
+      }
+      .receipt-stage {
+        min-height: 590px;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+        border: 1px solid var(--line);
+        background: var(--surface-subtle);
+      }
+      .receipt-paper {
+        width: 100%;
+        max-width: 310px;
+        min-height: 455px;
+        padding: 31px 28px;
+        background: var(--paper);
+        color: var(--paper-ink);
+        box-shadow: var(--shadow-document);
+        font-family: 'Courier New', monospace;
+      }
+      .receipt-paper h3 {
+        margin: 0 0 32px;
+        text-align: center;
+        font-size: 17px;
+        letter-spacing: 0.08em;
+      }
+      .receipt-line {
+        height: 7px;
+        margin: 11px 0;
+        background: #e2e4df;
+      }
+      .receipt-line.short {
+        width: 58%;
+      }
+      .receipt-sum {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 48px;
+        padding-top: 15px;
+        border-top: 2px solid #343834;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .receipt-caption {
+        margin: 13px 0 0;
+        color: var(--ink-tertiary);
+        text-align: center;
+        font-size: 11px;
+      }
+      .entry-form {
+        padding: 2px 0;
+      }
+      .form-title {
+        margin: 0 0 22px;
+        font-size: 18px;
+        font-weight: 620;
+        letter-spacing: -0.02em;
+      }
+      .field-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 17px 14px;
+      }
+      .field.full {
+        grid-column: 1/-1;
+      }
+      label {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--ink-secondary);
+        font-size: 11px;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--ink);
+      }
+      input,
+      select {
+        height: 37px;
+        padding: 0 10px;
+      }
+      textarea {
+        min-height: 74px;
+        padding: 9px 10px;
+        resize: vertical;
+      }
+      .choice {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+      }
+      .choice button {
+        height: 35px;
+        border: 0;
+        background: var(--surface);
+        color: var(--ink-secondary);
+        cursor: pointer;
+      }
+      .choice button + button {
+        border-left: 1px solid var(--line);
+      }
+      .choice button.active {
+        background: var(--accent-wash);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .field-hint {
+        margin: 6px 0 0;
+        color: var(--ink-tertiary);
+        font-size: 10px;
+      }
+      .disclosure {
+        width: 100%;
+        margin-top: 23px;
+        padding: 12px 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        background: none;
+        color: var(--ink-secondary);
+        text-align: left;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .form-note {
+        margin: 8px 0 0;
+        padding: 11px 12px;
+        border-left: 2px solid var(--accent);
+        background: var(--accent-wash);
+        color: var(--ink-secondary);
+        font-size: 11px;
+      }
+      .form-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+      .year-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.62fr);
+        gap: 38px;
+        max-width: 1160px;
+        margin: 0 auto;
+      }
+      .report-intro {
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--line-strong);
+      }
+      .report-intro h2 {
+        max-width: 700px;
+        margin: 0;
+        font-size: 27px;
+        line-height: 1.18;
+        font-weight: 560;
+        letter-spacing: -0.04em;
+      }
+      .report-intro p {
+        max-width: 650px;
+        margin: 9px 0 0;
+        color: var(--ink-secondary);
+      }
+      .report-list {
+        margin-top: 8px;
+      }
+      .report-row {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        gap: 13px;
+        align-items: center;
+        min-height: 68px;
+        border-bottom: 1px solid var(--line);
+      }
+      .report-index {
+        color: var(--ink-tertiary);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .report-row strong {
+        display: block;
+        font-weight: 580;
+      }
+      .report-row small {
+        display: block;
+        margin-top: 3px;
+        color: var(--ink-tertiary);
+        font-size: 11px;
+      }
+      .report-value {
+        text-align: right;
+      }
+      .report-value strong {
+        font-variant-numeric: tabular-nums;
+      }
+      .report-value small {
+        color: var(--positive);
+      }
+      .closing-panel {
+        position: sticky;
+        top: 0;
+        border-top: 1px solid var(--line-strong);
+      }
+      .closing-panel h3 {
+        margin: 18px 0 5px;
+        font-size: 15px;
+      }
+      .closing-panel > p {
+        margin: 0 0 20px;
+        color: var(--ink-secondary);
+        font-size: 12px;
+      }
+      .closing-stat {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .closing-stat span {
+        color: var(--ink-secondary);
+        font-size: 12px;
+      }
+      .closing-stat strong {
+        font-size: 14px;
+        font-weight: 620;
+      }
+      .closing-total {
+        margin-top: 18px;
+        padding: 17px 0;
+        border-top: 2px solid var(--ink);
+        border-bottom: 1px solid var(--line-strong);
+      }
+      .closing-total span {
+        display: block;
+        color: var(--ink-secondary);
+        font-size: 11px;
+      }
+      .closing-total strong {
+        display: block;
+        margin-top: 5px;
+        font-size: 25px;
+        font-weight: 580;
+        letter-spacing: -0.035em;
+      }
+      .closing-panel .btn {
+        width: 100%;
+        margin-top: 18px;
+      }
+      .closing-footnote {
+        margin-top: 12px !important;
+        color: var(--ink-tertiary) !important;
+        font-size: 10px !important;
+      }
+      .settings-layout {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 680px);
+        gap: 58px;
+        max-width: 1010px;
+        margin: 0 auto;
+      }
+      .settings-nav {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        display: grid;
+        gap: 2px;
+      }
+      .settings-nav button {
+        height: 34px;
+        padding: 0 9px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--ink-secondary);
+        text-align: left;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .settings-nav button.active {
+        background: var(--selection);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .settings-content h2 {
+        margin: 0;
+        font-size: 23px;
+        font-weight: 590;
+        letter-spacing: -0.035em;
+      }
+      .settings-lead {
+        margin: 7px 0 28px;
+        color: var(--ink-secondary);
+      }
+      .settings-section {
+        padding: 25px 0 27px;
+        border-top: 1px solid var(--line);
+      }
+      .settings-section h3 {
+        margin: 0 0 4px;
+        font-size: 14px;
+        font-weight: 630;
+      }
+      .settings-section > p {
+        margin: 0 0 16px;
+        color: var(--ink-tertiary);
+        font-size: 11px;
+      }
+      .setting-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 280px;
+        gap: 28px;
+        align-items: center;
+        min-height: 54px;
+      }
+      .setting-copy strong {
+        display: block;
+        font-size: 12px;
+        font-weight: 570;
+      }
+      .setting-copy small {
+        display: block;
+        margin-top: 2px;
+        color: var(--ink-tertiary);
+        font-size: 10px;
+      }
+      .setting-row .value {
+        color: var(--ink-secondary);
+        text-align: right;
+        font-size: 12px;
+      }
+      .toggle {
+        justify-self: end;
+        width: 34px;
+        height: 20px;
+        padding: 2px;
+        border: 0;
+        border-radius: 99px;
+        background: var(--line-strong);
+        cursor: pointer;
+      }
+      .toggle::after {
+        content: '';
+        display: block;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--surface-raised);
+        transition: transform 140ms ease;
+      }
+      .toggle.on {
+        background: var(--accent);
+      }
+      .toggle.on::after {
+        transform: translateX(14px);
+      }
+      @media (max-width: 1220px) {
+        :root {
+          --sidebar-width: 208px;
+        }
+        .page-header {
+          padding-inline: 26px;
+        }
+        .page-body {
+          padding-inline: 28px;
+        }
+        .overview-columns {
+          gap: 26px;
+        }
+        .entry-grid {
+          grid-template-columns: 300px minmax(480px, 1fr);
+          gap: 24px;
+        }
+        .detail-actions .quiet-label {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sr-only" aria-hidden="true" width="0" height="0">
+      <defs>
+        <symbol id="i-overview" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z" />
+        </symbol>
+        <symbol id="i-income" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M5 20V4h10l4 4v12zM15 4v5h4M8 13h8M8 16h5" />
+        </symbol>
+        <symbol id="i-entry" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M12 5v14M5 12h14" />
+        </symbol>
+        <symbol id="i-year" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h3M15 14v4M13 16h4" />
+        </symbol>
+        <symbol id="i-people" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="9" cy="8" r="3" />
+          <path
+            d="M3.5 19c.4-4 2.1-6 5.5-6s5.1 2 5.5 6M16 6.5a2.5 2.5 0 0 1 0 5M16.5 14c2.5.5 3.7 2.2 4 5"
+          />
+        </symbol>
+        <symbol id="i-assets" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M4 8h16v11H4zM8 8V5h8v3M4 12h16M10 12v2h4v-2" />
+        </symbol>
+        <symbol id="i-time" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 7v5l3 2" />
+        </symbol>
+        <symbol id="i-journal" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" />
+        </symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1A7 7 0 0 0 15 6l-.3-2.6h-4L10.4 6a7 7 0 0 0-1.5.9l-2.4-1-2 3.4 2 1.5a7 7 0 0 0 0 2.2l-2 1.5 2 3.4 2.4-1a7 7 0 0 0 1.5.9l.3 2.6h4l.3-2.6a7 7 0 0 0 1.5-.9l2.4 1 2-3.4-2-1.5a7 7 0 0 0 .1-1z"
+          />
+        </symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M19 15.5A8 8 0 0 1 8.5 5 8 8 0 1 0 19 15.5z" />
+        </symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="3.5" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+          />
+        </symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="m8 10 4 4 4-4" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M12 5v14M5 12h14" />
+        </symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M12 16V4M8 8l4-4 4 4M5 14v5h14v-5" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m15.5 15.5 4 4" />
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M9 8h10v11H9zM5 15V4h10v4" />
+        </symbol>
+        <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M12 4v11M8 11l4 4 4-4M5 19h14" />
+        </symbol>
+      </defs>
+    </svg>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="window-controls" aria-hidden="true"><i>•</i><i>•</i><i>•</i></div>
+        <div class="brand">
+          <div class="wordmark"><strong>Pioneer</strong><span>lokal</span></div>
+          <button class="year-select" type="button">
+            2026 <svg><use href="#i-chevron" /></svg>
+          </button>
+        </div>
+        <nav class="nav" aria-label="Hauptnavigation">
+          <button class="nav-button active" data-screen="overview" type="button">
+            <svg><use href="#i-overview" /></svg><span>Übersicht</span>
+          </button>
+          <button class="nav-button" data-screen="income" type="button">
+            <svg><use href="#i-income" /></svg><span>Einnahmen</span
+            ><span class="nav-count">8</span>
+          </button>
+          <button class="nav-button" data-screen="entry" type="button">
+            <svg><use href="#i-entry" /></svg><span>Erfassen</span>
+          </button>
+          <button class="nav-button" data-screen="yearend" type="button">
+            <svg><use href="#i-year" /></svg><span>Jahresabschluss</span>
+          </button>
+        </nav>
+        <div class="nav-section">
+          <p class="nav-caption">Verwaltung</p>
+          <nav class="nav" aria-label="Verwaltung">
+            <button class="nav-button" type="button">
+              <svg><use href="#i-people" /></svg><span>Kunden</span></button
+            ><button class="nav-button" type="button">
+              <svg><use href="#i-assets" /></svg><span>Anlagen</span
+              ><span class="nav-count">3</span></button
+            ><button class="nav-button" type="button">
+              <svg><use href="#i-time" /></svg><span>Zeiterfassung</span></button
+            ><button class="nav-button" type="button">
+              <svg><use href="#i-journal" /></svg><span>Buchungsjournal</span>
+            </button>
+          </nav>
+        </div>
+        <div class="sidebar-spacer"></div>
+        <div class="local-status">Lokal gespeichert</div>
+        <nav class="nav" aria-label="App-Einstellungen">
+          <button class="nav-button" type="button">
+            <svg><use href="#i-trash" /></svg><span>Papierkorb</span></button
+          ><button class="nav-button" data-screen="settings" type="button">
+            <svg><use href="#i-settings" /></svg><span>Einstellungen</span></button
+          ><button
+            class="nav-button theme-button"
+            type="button"
+            aria-label="Dunkle Darstellung einschalten"
+          >
+            <svg><use href="#i-moon" /></svg><span class="theme-label">Dunkle Darstellung</span>
+          </button>
+        </nav>
+      </aside>
+      <main class="main">
+        <section class="screen active" id="overview" aria-labelledby="overview-title">
+          <header class="page-header">
+            <div class="page-title">
+              <h1 id="overview-title">Übersicht</h1>
+              <p>Geschäftsjahr 2026 · Stand 19. September</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn" type="button">
+                <svg><use href="#i-upload" /></svg>PDF hinzufügen</button
+              ><button class="btn primary" data-screen-target="entry" type="button">
+                <svg><use href="#i-plus" /></svg>Vorgang erfassen
+              </button>
+            </div>
+          </header>
+          <div class="page-body narrow">
+            <div class="welcome">
+              <div>
+                <h2>Guten Morgen, Leon.</h2>
+                <p>
+                  Deine Buchhaltung ist aktuell. Zwei offene Beträge brauchen in den nächsten 14
+                  Tagen deine Aufmerksamkeit.
+                </p>
+              </div>
+              <span class="period">01.01.–19.09.2026</span>
+            </div>
+            <div class="ledger-summary">
+              <div class="ledger-metric">
+                <span class="metric-label">Einnahmen bezahlt</span
+                ><strong class="metric-value money">CHF 42’480.00</strong
+                ><small class="metric-note">Zahlungseingänge im Geschäftsjahr</small>
+              </div>
+              <div class="ledger-metric">
+                <span class="metric-label">Ausgaben bezahlt</span
+                ><strong class="metric-value money">CHF 13’124.50</strong
+                ><small class="metric-note"
+                  >Voller Geldabfluss, geschäftlich und privat bezahlt</small
+                >
+              </div>
+              <div class="ledger-metric">
+                <span class="metric-label">Netto-Geldfluss</span
+                ><strong class="metric-value money">CHF 29’355.50</strong
+                ><small class="metric-note">Nicht identisch mit dem steuerbaren Gewinn</small>
+              </div>
+            </div>
+            <div class="overview-columns">
+              <div>
+                <div class="section-heading">
+                  <h2>Offene Beträge</h2>
+                  <button class="text-action" data-screen-target="income" type="button">
+                    Alle Vorgänge ansehen
+                  </button>
+                </div>
+                <div class="ruled-list">
+                  <div class="ledger-row">
+                    <div>
+                      <strong>Studio am Fluss Architektur &amp; Szenografie GmbH</strong
+                      ><small>INV-2026-008 · fällig 2. Oktober 2026</small>
+                    </div>
+                    <span class="money">CHF 2’400.00</span><span class="status warning">Offen</span>
+                  </div>
+                  <div class="ledger-row">
+                    <div>
+                      <strong>Hostpoint AG</strong
+                      ><small>Jahresabo · fällig 28. September 2026</small>
+                    </div>
+                    <span class="money">CHF 216.00</span
+                    ><span class="status warning">Zu bezahlen</span>
+                  </div>
+                  <div class="ledger-row">
+                    <div>
+                      <strong>Trackable AG</strong
+                      ><small>Importierte Rechnung · fällig 10. Oktober 2026</small>
+                    </div>
+                    <span class="money">CHF 580.00</span><span class="status">Offen</span>
+                  </div>
+                </div>
+                <div class="section-heading"><h2>Letzte Vorgänge</h2></div>
+                <div class="ruled-list">
+                  <div class="ledger-row">
+                    <div>
+                      <strong>Zahlung von Atelier Nord</strong
+                      ><small>18. September · Geschäftskonto</small>
+                    </div>
+                    <span class="money">+ CHF 1’850.00</span
+                    ><span class="status positive">Bezahlt</span>
+                  </div>
+                  <div class="ledger-row">
+                    <div>
+                      <strong>Telefon und Internet</strong
+                      ><small>16. September · privat bezahlt · 50% geschäftlich</small>
+                    </div>
+                    <span class="money">− CHF 200.00</span
+                    ><span class="status positive">Erfasst</span>
+                  </div>
+                </div>
+              </div>
+              <aside>
+                <div class="section-heading"><h2>Abschlussbereitschaft</h2></div>
+                <div class="readiness">
+                  <div class="readiness-intro">
+                    <div class="readiness-score">
+                      <strong class="number">82</strong><span>von 100</span>
+                    </div>
+                    <p>
+                      Die laufende Buchhaltung ist vollständig. Vor dem Abschluss bleiben zwei
+                      Prüfungen.
+                    </p>
+                  </div>
+                  <div class="check-row">
+                    <span class="check-mark done">✓</span><span>Alle Belege zugeordnet</span
+                    ><small>erledigt</small>
+                  </div>
+                  <div class="check-row">
+                    <span class="check-mark done">✓</span><span>Anlagen aktualisiert</span
+                    ><small>erledigt</small>
+                  </div>
+                  <div class="check-row">
+                    <span class="check-mark">1</span><span>Offene Rechnungen prüfen</span
+                    ><small>3 Vorgänge</small>
+                  </div>
+                  <div class="check-row">
+                    <span class="check-mark">2</span><span>Privatanteile bestätigen</span
+                    ><small>2 Angaben</small>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+        <section class="screen" id="income" aria-labelledby="income-title">
+          <header class="page-header">
+            <div class="page-title">
+              <h1 id="income-title">Einnahmen</h1>
+              <p>Rechnungen und direkte Einnahmen · 2026</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn" type="button">
+                <svg><use href="#i-upload" /></svg>PDF hinzufügen</button
+              ><button class="btn primary" type="button">
+                <svg><use href="#i-plus" /></svg>Rechnung erstellen
+              </button>
+            </div>
+          </header>
+          <div class="data-toolbar">
+            <div class="segments">
+              <button class="active" type="button">Alle 8</button
+              ><button type="button">Offen 3</button><button type="button">Bezahlt 4</button
+              ><button type="button">Entwürfe 1</button>
+            </div>
+            <label class="search-wrap"
+              ><span class="sr-only">Einnahmen suchen</span><svg><use href="#i-search" /></svg
+              ><input class="search" placeholder="Suchen"
+            /></label>
+          </div>
+          <div class="split">
+            <div class="records">
+              <div class="records-head">
+                <span>Kunde / Beschreibung</span><span>Datum</span
+                ><span style="text-align: right">Betrag</span>
+              </div>
+              <div class="record selected">
+                <div>
+                  <strong>Studio am Fluss Architektur &amp; Szenografie GmbH</strong
+                  ><small>INV-2026-008 · Offen</small>
+                </div>
+                <span>18.09.</span><span class="money">CHF 2’400.00</span>
+              </div>
+              <div class="record">
+                <div><strong>Atelier Nord</strong><small>INV-2026-007 · Bezahlt</small></div>
+                <span>04.09.</span><span class="money">CHF 1’850.00</span>
+              </div>
+              <div class="record">
+                <div>
+                  <strong>Trackable AG</strong><small>IMP-2026-001 · Importierte PDF</small>
+                </div>
+                <span>22.08.</span><span class="money">CHF 580.00</span>
+              </div>
+              <div class="record">
+                <div><strong>Gemeinde Frauenfeld</strong><small>INV-2026-006 · Bezahlt</small></div>
+                <span>08.08.</span><span class="money">CHF 3’920.00</span>
+              </div>
+              <div class="record">
+                <div><strong>Werkstatt Kollektiv</strong><small>INV-2026-005 · Entwurf</small></div>
+                <span>28.07.</span><span class="money">CHF 960.00</span>
+              </div>
+            </div>
+            <article class="detail">
+              <div class="detail-header">
+                <div>
+                  <span class="detail-eyebrow">Pioneer-Rechnung</span>
+                  <h2>INV-2026-008</h2>
+                  <p>
+                    Studio am Fluss Architektur &amp; Szenografie GmbH ·
+                    <span class="status warning">Offen</span>
+                  </p>
+                </div>
+                <div class="detail-actions">
+                  <button class="btn primary small" type="button">
+                    <svg><use href="#i-copy" /></svg>PDF kopieren</button
+                  ><button class="btn small" type="button">Zahlung erfassen</button
+                  ><button class="btn quiet small quiet-label" type="button">Bearbeiten</button
+                  ><button
+                    class="btn quiet icon-only small"
+                    type="button"
+                    aria-label="Weitere Aktionen"
+                  >
+                    •••
+                  </button>
+                </div>
+              </div>
+              <div class="document-field">
+                <div class="invoice-paper">
+                  <div class="paper-header">
+                    <span class="paper-brand">PIONEER STUDIO</span
+                    ><span class="paper-meta">INV-2026-008<br />18. September 2026</span>
+                  </div>
+                  <h3>Rechnung</h3>
+                  <div>
+                    Studio am Fluss Architektur &amp; Szenografie GmbH<br />Hafenstrasse 18<br />8005
+                    Zürich
+                  </div>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Leistung</th>
+                        <th>Betrag</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>Konzept und Implementierung</td>
+                        <td>CHF 2’400.00</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div class="paper-total">Total CHF 2’400.00</div>
+                  <div class="qr-section">
+                    <div class="qr-code"></div>
+                    <div>
+                      <strong>Zahlteil</strong><br />IBAN CH00 0000 0000 0000 0000 0<br /><br />Zahlbar
+                      bis 2. Oktober 2026
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section class="screen" id="entry" aria-labelledby="entry-title">
+          <header class="page-header">
+            <div class="page-title">
+              <h1 id="entry-title">Vorgang erfassen</h1>
+              <p>Beleg prüfen und Angaben ergänzen</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn quiet" type="button">Abbrechen</button>
+            </div>
+          </header>
+          <div class="page-body">
+            <div class="entry-shell">
+              <div class="entry-type">
+                <button type="button">Einnahme</button
+                ><button class="active" type="button">Ausgabe</button>
+              </div>
+              <div class="entry-grid">
+                <div>
+                  <div class="receipt-stage">
+                    <div class="receipt-paper">
+                      <h3>SWISSCOM</h3>
+                      <div class="receipt-line short"></div>
+                      <div class="receipt-line"></div>
+                      <div class="receipt-line"></div>
+                      <div class="receipt-line short"></div>
+                      <div class="receipt-sum"><span>TOTAL</span><span>200.00</span></div>
+                    </div>
+                  </div>
+                  <p class="receipt-caption">Originalbeleg · 1 Seite · PDF</p>
+                </div>
+                <form class="entry-form" onsubmit="return false">
+                  <h2 class="form-title">Angaben zur Ausgabe</h2>
+                  <div class="field-grid">
+                    <div class="field full">
+                      <label for="description">Beschreibung</label
+                      ><input id="description" value="Telefon und Internet September" />
+                    </div>
+                    <div class="field">
+                      <label for="amount">Betrag in CHF</label
+                      ><input id="amount" class="money" value="200.00" />
+                    </div>
+                    <div class="field">
+                      <label for="document-date">Belegdatum</label
+                      ><input id="document-date" value="15.09.2026" />
+                    </div>
+                    <div class="field">
+                      <label for="category">Kategorie</label
+                      ><select id="category">
+                        <option>Telefon / Internet</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="share">Geschäftlicher Anteil</label
+                      ><input id="share" value="50 %" />
+                      <p class="field-hint">CHF 100.00 werden als Aufwand berücksichtigt.</p>
+                    </div>
+                    <div class="field full">
+                      <label>Zahlungsstatus</label>
+                      <div class="choice">
+                        <button type="button">Noch offen</button
+                        ><button class="active" type="button">Bereits bezahlt</button>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="paid-date">Zahlungsdatum</label
+                      ><input id="paid-date" value="16.09.2026" />
+                    </div>
+                    <div class="field">
+                      <label>Zahlungskonto</label>
+                      <div class="choice">
+                        <button type="button">Geschäftlich</button
+                        ><button class="active" type="button">Privat</button>
+                      </div>
+                    </div>
+                  </div>
+                  <button class="disclosure" type="button">
+                    Optionale Angaben anzeigen&nbsp;&nbsp;⌄
+                  </button>
+                  <p class="form-note">
+                    Der volle Geldabfluss beträgt CHF 200.00. In der Geschäftsauswertung werden CHF
+                    100.00 berücksichtigt.
+                  </p>
+                  <div class="form-footer">
+                    <button class="btn" type="button">Abbrechen</button
+                    ><button class="btn primary" type="submit">Ausgabe speichern</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="screen" id="yearend" aria-labelledby="yearend-title">
+          <header class="page-header">
+            <div class="page-title">
+              <h1 id="yearend-title">Jahresabschluss</h1>
+              <p>Formular 14 · Geschäftsjahr 2026</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn" type="button">
+                <svg><use href="#i-download" /></svg>Arbeitskopie exportieren
+              </button>
+            </div>
+          </header>
+          <div class="page-body">
+            <div class="year-layout">
+              <div>
+                <div class="report-intro">
+                  <h2>Deine Angaben für die Steuererklärung sind fast bereit.</h2>
+                  <p>
+                    Pioneer führt Einnahmen, Geschäftsaufwand, Abschreibungen und Privatanteile in
+                    der Struktur von Formular 14 zusammen. Prüfe die markierten Positionen vor dem
+                    Export.
+                  </p>
+                </div>
+                <div class="section-heading">
+                  <h2>Erfolgsrechnung</h2>
+                  <span class="status warning">2 Prüfungen offen</span>
+                </div>
+                <div class="report-list">
+                  <div class="report-row">
+                    <span class="report-index">01</span>
+                    <div>
+                      <strong>Bruttoertrag</strong
+                      ><small>Bezahlte und periodengerecht abgegrenzte Einnahmen</small>
+                    </div>
+                    <div class="report-value">
+                      <strong>CHF 45’460.00</strong><small>geprüft</small>
+                    </div>
+                  </div>
+                  <div class="report-row">
+                    <span class="report-index">02</span>
+                    <div>
+                      <strong>Waren- und Materialaufwand</strong
+                      ><small>Direkter Aufwand für Kundenprojekte</small>
+                    </div>
+                    <div class="report-value">
+                      <strong>CHF 2’840.00</strong><small>geprüft</small>
+                    </div>
+                  </div>
+                  <div class="report-row">
+                    <span class="report-index">03</span>
+                    <div>
+                      <strong>Übriger Geschäftsaufwand</strong
+                      ><small>Raum, Verwaltung, Telefon, Versicherungen</small>
+                    </div>
+                    <div class="report-value">
+                      <strong>CHF 8’315.50</strong
+                      ><small style="color: var(--warning)">Privatanteile prüfen</small>
+                    </div>
+                  </div>
+                  <div class="report-row">
+                    <span class="report-index">04</span>
+                    <div>
+                      <strong>Abschreibungen</strong
+                      ><small>3 aktive Anlagen nach hinterlegter Methode</small>
+                    </div>
+                    <div class="report-value">
+                      <strong>CHF 3’240.00</strong><small>geprüft</small>
+                    </div>
+                  </div>
+                </div>
+                <div class="section-heading"><h2>Bilanzangaben</h2></div>
+                <div class="report-list">
+                  <div class="report-row">
+                    <span class="report-index">05</span>
+                    <div>
+                      <strong>Debitoren per 31. Dezember</strong
+                      ><small>Offene Kundenrechnungen zum Stichtag</small>
+                    </div>
+                    <div class="report-value">
+                      <strong>CHF 2’980.00</strong
+                      ><small style="color: var(--warning)">3 Vorgänge prüfen</small>
+                    </div>
+                  </div>
+                  <div class="report-row">
+                    <span class="report-index">06</span>
+                    <div>
+                      <strong>Anlagevermögen</strong><small>Buchwert nach Abschreibungen</small>
+                    </div>
+                    <div class="report-value">
+                      <strong>CHF 6’480.00</strong><small>geprüft</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <aside class="closing-panel">
+                <h3>Voraussichtlicher Abschluss</h3>
+                <p>Berechnung auf Basis der aktuell erfassten Geschäftsvorgänge.</p>
+                <div class="closing-stat">
+                  <span>Bruttoertrag</span><strong>CHF 45’460.00</strong>
+                </div>
+                <div class="closing-stat">
+                  <span>Geschäftsaufwand</span><strong>− CHF 11’155.50</strong>
+                </div>
+                <div class="closing-stat">
+                  <span>Abschreibungen</span><strong>− CHF 3’240.00</strong>
+                </div>
+                <div class="closing-total">
+                  <span>Reingewinn vor Steuern</span><strong>CHF 31’064.50</strong>
+                </div>
+                <button class="btn primary" type="button">Offene Prüfungen bearbeiten</button>
+                <p class="closing-footnote">
+                  Die Berechnung ist eine Arbeitshilfe und ersetzt keine Steuerberatung.
+                </p>
+              </aside>
+            </div>
+          </div>
+        </section>
+        <section class="screen" id="settings" aria-labelledby="settings-title">
+          <header class="page-header">
+            <div class="page-title">
+              <h1 id="settings-title">Einstellungen</h1>
+              <p>Pioneer für dein Unternehmen einrichten</p>
+            </div>
+            <div class="page-actions">
+              <button class="btn primary" type="button">Änderungen speichern</button>
+            </div>
+          </header>
+          <div class="page-body">
+            <div class="settings-layout">
+              <nav class="settings-nav">
+                <button class="active" type="button">Unternehmen</button
+                ><button type="button">Rechnungen</button><button type="button">Buchhaltung</button
+                ><button type="button">Daten und Sicherung</button
+                ><button type="button">Darstellung</button>
+              </nav>
+              <div class="settings-content">
+                <h2>Unternehmen</h2>
+                <p class="settings-lead">
+                  Diese Angaben erscheinen auf Rechnungen und in deinen Jahresunterlagen.
+                </p>
+                <section class="settings-section">
+                  <h3>Stammdaten</h3>
+                  <p>Rechtliche Angaben des Einzelunternehmens.</p>
+                  <div class="field-grid">
+                    <div class="field full">
+                      <label for="company">Unternehmensname</label
+                      ><input id="company" value="Pioneer Studio · Leon Dübendorfer" />
+                    </div>
+                    <div class="field">
+                      <label for="street">Strasse und Nummer</label
+                      ><input id="street" value="Musterstrasse 14" />
+                    </div>
+                    <div class="field">
+                      <label for="place">PLZ und Ort</label
+                      ><input id="place" value="8500 Frauenfeld" />
+                    </div>
+                    <div class="field">
+                      <label for="canton">Kanton</label
+                      ><select id="canton">
+                        <option>Thurgau</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="currency">Leitwährung</label
+                      ><select id="currency">
+                        <option>CHF · Schweizer Franken</option>
+                      </select>
+                    </div>
+                  </div>
+                </section>
+                <section class="settings-section">
+                  <h3>Mehrwertsteuer</h3>
+                  <p>Die Einstellung steuert die Berechnung und Darstellung auf Rechnungen.</p>
+                  <div class="setting-row">
+                    <div class="setting-copy">
+                      <strong>Mehrwertsteuerpflichtig</strong
+                      ><small
+                        >Aktivieren, sobald dein Unternehmen im MWST-Register eingetragen
+                        ist.</small
+                      >
+                    </div>
+                    <button
+                      class="toggle"
+                      type="button"
+                      aria-label="Mehrwertsteuerpflicht deaktiviert"
+                    >
+                      <span class="sr-only">Mehrwertsteuerpflicht umschalten</span>
+                    </button>
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-copy">
+                      <strong>Aktuelle Abrechnungsmethode</strong
+                      ><small
+                        >Kann nach der ersten MWST-Abrechnung nicht rückwirkend geändert
+                        werden.</small
+                      >
+                    </div>
+                    <span class="value">Nicht eingerichtet</span>
+                  </div>
+                </section>
+                <section class="settings-section">
+                  <h3>Lokale Daten</h3>
+                  <p>Deine Buchhaltung bleibt standardmässig auf diesem Gerät.</p>
+                  <div class="setting-row">
+                    <div class="setting-copy">
+                      <strong>Automatische Sicherung</strong
+                      ><small>Täglich eine verschlüsselte Kopie im gewählten Ordner ablegen.</small>
+                    </div>
+                    <button
+                      class="toggle on"
+                      type="button"
+                      aria-label="Automatische Sicherung aktiviert"
+                    >
+                      <span class="sr-only">Automatische Sicherung umschalten</span>
+                    </button>
+                  </div>
+                  <div class="setting-row">
+                    <div class="setting-copy">
+                      <strong>Letzte Sicherung</strong
+                      ><small>/SynologyDrive/Pioneer/Sicherungen</small>
+                    </div>
+                    <span class="value">Heute, 09:42</span>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script>
+      const screenButtons = document.querySelectorAll('[data-screen]')
+      const screens = document.querySelectorAll('.screen')
+      function showScreen(id) {
+        screens.forEach((screen) => screen.classList.toggle('active', screen.id === id))
+        screenButtons.forEach((button) =>
+          button.classList.toggle('active', button.dataset.screen === id)
+        )
+      }
+      screenButtons.forEach((button) =>
+        button.addEventListener('click', () => showScreen(button.dataset.screen))
+      )
+      document
+        .querySelectorAll('[data-screen-target]')
+        .forEach((button) =>
+          button.addEventListener('click', () => showScreen(button.dataset.screenTarget))
+        )
+      document.querySelectorAll('.segments, .entry-type, .choice').forEach((group) =>
+        group.querySelectorAll('button').forEach((button) =>
+          button.addEventListener('click', () => {
+            group.querySelectorAll('button').forEach((item) => item.classList.remove('active'))
+            button.classList.add('active')
+          })
+        )
+      )
+      document
+        .querySelectorAll('.toggle')
+        .forEach((toggle) => toggle.addEventListener('click', () => toggle.classList.toggle('on')))
+      const themeButton = document.querySelector('.theme-button'),
+        themeUse = themeButton.querySelector('use'),
+        themeLabel = themeButton.querySelector('.theme-label')
+      themeButton.addEventListener('click', () => {
+        const dark = document.documentElement.dataset.theme !== 'dark'
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        themeUse.setAttribute('href', dark ? '#i-sun' : '#i-moon')
+        themeLabel.textContent = dark ? 'Helle Darstellung' : 'Dunkle Darstellung'
+        themeButton.setAttribute(
+          'aria-label',
+          dark ? 'Helle Darstellung einschalten' : 'Dunkle Darstellung einschalten'
+        )
+      })
+    </script>
+  </body>
+</html>
