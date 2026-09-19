@@ -1,20 +1,36 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+// Task 9 (Pioneer refinement): rebuilt on RecordDetail.vue (Task 8's shared detail chrome)
+// instead of EntityDetailBase.vue — the mockup's invoice detail (detail-header/detail-actions +
+// document-field) needs a header actions row of explicit state-appropriate buttons rather than
+// EntityDetailBase's fixed edit/delete icon pair. Status changes (Als versendet markieren /
+// Zahlung erfassen / Zahlung rückgängig machen / Stornieren / Storno aufheben) used to live behind
+// InvoiceStatusInlineSelect's single dropdown (which bundled "paid" in as just another option);
+// that component is now deleted and its transition calls live directly here as explicit buttons.
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import EntityDetailBase from '../ui/EntityDetailBase.vue'
-import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
+import RecordDetail from '../ui/RecordDetail.vue'
+import InvoiceDocumentActions from './InvoiceDocumentActions.vue'
 import InvoiceDetailAddon from './InvoiceDetailAddon.vue'
 import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
-import InvoiceStatusInlineSelect from './InvoiceStatusInlineSelect.vue'
-import { formatCurrency, formatDate, invoiceStatusLabel, invoiceStatusVariant } from '../../lib/formatters'
+import Badge from '../ui/Badge.vue'
+import Button from '../ui/button/Button.vue'
+import PaymentDialog from './PaymentDialog.vue'
+import {
+  formatCurrency,
+  formatDate,
+  invoiceStatusLabel,
+  invoiceStatusVariant
+} from '../../lib/formatters'
 import { getEffectiveInvoiceStatus } from '../../lib/invoice-status'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
-import type { Project } from '../../../../shared/types'
+import type { Invoice, Project } from '../../../../shared/types'
 
 const props = defineProps<{
   invoice: Record<string, unknown> | null
   projects?: Project[]
+  /** Only relevant for the mobile SidePanel variant. */
+  showBack?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -27,10 +43,10 @@ const router = useRouter()
 const dialog = useDialog()
 const { showError, showSuccess } = useFeedback()
 
-const previewDataUrl = ref<string | null>(null)
-const previewLoading = ref(false)
-const generatedPdfPath = ref<string | null>(null)
-const projectSaving = ref(false)
+const busy = ref(false)
+const showPaymentDialog = ref(false)
+
+const todayIso = new Date().toISOString().slice(0, 10)
 
 const title = computed(() => {
   if (!props.invoice) return ''
@@ -39,96 +55,198 @@ const title = computed(() => {
   return (props.invoice.number as string) || `Rechnung #${props.invoice.id as number}`
 })
 
-const hasInvoice = computed(() => !!props.invoice?.id)
+const baseStatus = computed(() => (props.invoice?.status as string) || 'draft')
+const source = computed(() => (props.invoice?.source as string) || 'generated')
+const isImported = computed(() => source.value === 'imported')
 
-const statusKey = computed(() => {
+const effectiveStatus = computed(() => {
   if (!props.invoice) return 'draft'
-  return getEffectiveInvoiceStatus({
-    status: props.invoice.status as string,
-    due_date: props.invoice.due_date as string | null,
-  })
+  return getEffectiveInvoiceStatus(
+    { status: baseStatus.value, due_date: props.invoice.due_date as string | null },
+    todayIso
+  )
 })
+
+const canEdit = computed(
+  () => baseStatus.value !== 'paid' && baseStatus.value !== 'cancelled' && !isImported.value
+)
+const canDelete = computed(() => baseStatus.value === 'draft' || baseStatus.value === 'cancelled')
 
 const projectOptions = computed<InlineSelectOption[]>(() => [
   { value: '__none__', label: 'Kein Projekt', variant: 'neutral' },
-  ...(props.projects ?? []).map((entry) => ({ value: entry.id, label: entry.name, variant: 'neutral' as const })),
+  ...(props.projects ?? []).map((entry) => ({
+    value: entry.id,
+    label: entry.name,
+    variant: 'neutral' as const
+  }))
 ])
-
 const selectedProject = computed(() => (props.invoice?.project_id as string | null) ?? '__none__')
+const projectSaving = ref(false)
 
-const canOpenPdf = computed(() => hasInvoice.value)
-
-async function openPdfAttachment() {
-  if (!props.invoice?.id) return
-  try {
-    const invoiceId = props.invoice.id as number
-    const explicitPdfPath = props.invoice.pdf_path as string | null
-    if (explicitPdfPath) {
-      await window.api.invoices.openPdf(explicitPdfPath)
-      return
-    }
-
-    let relativePath = generatedPdfPath.value
-    if (!relativePath) {
-      const generated = await window.api.invoices.generatePdf(invoiceId)
-      relativePath = generated.pdf_path
-      generatedPdfPath.value = relativePath
-    }
-
-    await window.api.invoices.openPdf(relativePath)
-  } catch {
-    showError('PDF konnte nicht geöffnet werden.')
-  }
+function asInvoiceId(): number | null {
+  const id = props.invoice?.id
+  return typeof id === 'number' ? id : null
 }
 
-function openEdit() {
-  if (!props.invoice?.id) return
-  if (props.invoice.status === 'paid') {
-    showError('Bezahlte Rechnungen sind schreibgeschützt. Zahlung zuerst rückgängig machen, um zu bearbeiten.')
+function openEdit(): void {
+  const id = asInvoiceId()
+  if (!id) return
+  if (!canEdit.value) {
+    showError(
+      isImported.value
+        ? 'Importierte Rechnungen können nicht bearbeitet werden.'
+        : 'Diese Rechnung ist schreibgeschützt.'
+    )
     return
   }
-  router.push(`/invoices/${props.invoice.id as number}/edit`)
-  emit('close')
+  router.push(`/invoices/${id}/edit?source=invoices`)
 }
 
-async function deleteInvoice() {
-  if (!props.invoice?.id) return
-  const invoice = props.invoice
+async function markSent(): Promise<void> {
+  const id = asInvoiceId()
+  if (!id || busy.value) return
+  busy.value = true
+  try {
+    const updated = await window.api.invoices.markSent(id)
+    emit('updated', updated as unknown as Record<string, unknown>)
+    showSuccess('Rechnung als versendet markiert.')
+  } catch (error) {
+    showError(
+      error instanceof Error ? error.message : 'Konnte nicht als versendet markiert werden.'
+    )
+  } finally {
+    busy.value = false
+  }
+}
 
-  if (invoice.status !== 'draft' && invoice.status !== 'cancelled') {
-    showError('Nur Entwurf- oder stornierte Rechnungen können gelöscht werden. Bitte storniere die Rechnung zuerst.')
+async function cancelInvoice(): Promise<void> {
+  const id = asInvoiceId()
+  if (!id || busy.value) return
+  const confirmed = await dialog.confirm({
+    title: 'Rechnung stornieren',
+    message:
+      'Die Rechnung wird als storniert markiert. Das kann über "Storno aufheben" rückgängig gemacht werden.',
+    confirmText: 'Stornieren',
+    cancelText: 'Abbrechen',
+    variant: 'danger'
+  })
+  if (!confirmed) return
+
+  busy.value = true
+  try {
+    const updated = await window.api.invoices.cancel(id)
+    emit('updated', updated as unknown as Record<string, unknown>)
+    showSuccess('Rechnung storniert.')
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'Stornieren fehlgeschlagen.')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function uncancelInvoice(): Promise<void> {
+  const id = asInvoiceId()
+  if (!id || busy.value) return
+  busy.value = true
+  try {
+    const updated = await window.api.invoices.uncancel(id)
+    emit('updated', updated as unknown as Record<string, unknown>)
+    showSuccess('Storno aufgehoben.')
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'Storno konnte nicht aufgehoben werden.')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function confirmPayment(payload: {
+  date: string
+  account: 'business' | 'private'
+  notes: string | null
+}): Promise<void> {
+  const id = asInvoiceId()
+  if (!id || busy.value) return
+  busy.value = true
+  try {
+    const result = await window.api.invoices.markPaid(id, {
+      date: payload.date,
+      account: payload.account,
+      notes: payload.notes ?? undefined
+    })
+    emit('updated', result.invoice as unknown as Record<string, unknown>)
+    showPaymentDialog.value = false
+    showSuccess('Zahlung erfasst.')
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'Zahlung konnte nicht erfasst werden.')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function undoPayment(): Promise<void> {
+  const id = asInvoiceId()
+  if (!id || busy.value) return
+  const confirmed = await dialog.confirm({
+    title: 'Zahlung rückgängig machen',
+    message: 'Die Rechnung wird wieder als offen markiert und die Zahlungsbuchung entfernt.',
+    confirmText: 'Zahlung rückgängig machen',
+    cancelText: 'Abbrechen',
+    variant: 'danger'
+  })
+  if (!confirmed) return
+
+  busy.value = true
+  try {
+    const updated = await window.api.invoices.undoPayment(id)
+    emit('updated', updated as unknown as Record<string, unknown>)
+    showSuccess('Zahlung rückgängig gemacht.')
+  } catch (error) {
+    showError(
+      error instanceof Error ? error.message : 'Zahlung konnte nicht rückgängig gemacht werden.'
+    )
+  } finally {
+    busy.value = false
+  }
+}
+
+async function deleteInvoice(): Promise<void> {
+  const id = asInvoiceId()
+  if (!id || !props.invoice) return
+
+  if (!canDelete.value) {
+    showError(
+      'Nur Entwurf- oder stornierte Rechnungen können gelöscht werden. Bitte storniere die Rechnung zuerst.'
+    )
     return
   }
 
   const shouldDelete = await dialog.confirm({
     title: 'Rechnung löschen',
-    message: `Möchtest du die Rechnung ${invoice.number || ''} wirklich löschen?`,
+    message: `Möchtest du die Rechnung ${(props.invoice.number as string) || ''} wirklich löschen?`,
     confirmText: 'Löschen',
     cancelText: 'Abbrechen',
-    variant: 'danger',
+    variant: 'danger'
   })
-
   if (!shouldDelete) return
 
   try {
-    const invoiceId = props.invoice.id as number
-    await window.api.invoices.softDelete(invoiceId)
+    await window.api.invoices.softDelete(id)
     showSuccess('Rechnung gelöscht.')
-    emit('deleted', invoiceId)
+    emit('deleted', id)
     emit('close')
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Löschen fehlgeschlagen.'
-    showError(`Löschen fehlgeschlagen: ${message}`)
+    showError(`Löschen fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
   }
 }
 
-async function updateProject(value: string) {
-  if (!props.invoice?.id || projectSaving.value) return
+async function updateProject(value: string): Promise<void> {
+  const id = asInvoiceId()
+  if (!id || projectSaving.value) return
 
   projectSaving.value = true
   try {
-    const updated = await window.api.invoices.update(props.invoice.id as number, {
-      project_id: value === '__none__' ? null : value,
+    const updated = await window.api.invoices.update(id, {
+      project_id: value === '__none__' ? null : value
     })
     emit('updated', updated as unknown as Record<string, unknown>)
   } catch (error) {
@@ -138,74 +256,113 @@ async function updateProject(value: string) {
   }
 }
 
-watch(
-  () => props.invoice?.id,
-  async (invoiceId) => {
-    previewDataUrl.value = null
-    generatedPdfPath.value = null
-
-    if (!invoiceId) return
-
-    previewLoading.value = true
-    try {
-      const preview = await window.api.invoices.getPdfPreview(invoiceId as number)
-      generatedPdfPath.value = preview.pdf_path
-      previewDataUrl.value = preview.dataUrl
-    } catch {
-      // Preview may not exist until first generation.
-    } finally {
-      previewLoading.value = false
-    }
-  },
-  { immediate: true }
-)
+// InvoiceDocumentActions needs a real (typed) Invoice, not the widened table-row record this
+// panel receives — narrow just the fields it actually reads.
+const invoiceForDocuments = computed<Invoice | null>(() => {
+  if (!props.invoice?.id) return null
+  return props.invoice as unknown as Invoice
+})
 </script>
 
 <template>
-  <EntityDetailBase
+  <RecordDetail
     v-if="invoice"
     :title="title"
-    :amount-label="formatCurrency(invoice.total as number)"
-    :date-label="formatDate(invoice.date as string)"
-    :status-label="invoiceStatusLabel[statusKey] ?? statusKey"
-    :status-variant="invoiceStatusVariant[statusKey] ?? 'neutral'"
-    direction="in"
-    :category-tag="null"
-    :project-tag="(invoice._projectName as string | null)"
-    :account-type="null"
-    :attachment-disabled="!canOpenPdf"
-    @open-attachment="openPdfAttachment"
-    @edit="openEdit"
-    @delete="deleteInvoice"
+    :eyebrow="isImported ? 'Importierte Rechnung' : 'Pioneer-Rechnung'"
+    :show-back="showBack"
+    @back="emit('close')"
   >
-    <template #meta>
+    <template #actions>
+      <Button
+        v-if="effectiveStatus === 'draft'"
+        variant="secondary"
+        size="sm"
+        :disabled="busy"
+        @click="markSent"
+      >
+        Als versendet markieren
+      </Button>
+      <Button
+        v-if="effectiveStatus === 'sent' || effectiveStatus === 'overdue'"
+        variant="primary"
+        size="sm"
+        :disabled="busy"
+        @click="showPaymentDialog = true"
+      >
+        Zahlung erfassen
+      </Button>
+      <Button
+        v-if="effectiveStatus === 'paid'"
+        variant="secondary"
+        size="sm"
+        :disabled="busy"
+        @click="undoPayment"
+      >
+        Zahlung rückgängig machen
+      </Button>
+      <Button
+        v-if="
+          effectiveStatus === 'draft' || effectiveStatus === 'sent' || effectiveStatus === 'overdue'
+        "
+        variant="ghost"
+        size="sm"
+        :disabled="busy"
+        @click="cancelInvoice"
+      >
+        Stornieren
+      </Button>
+      <Button
+        v-if="effectiveStatus === 'cancelled'"
+        variant="secondary"
+        size="sm"
+        :disabled="busy"
+        @click="uncancelInvoice"
+      >
+        Storno aufheben
+      </Button>
+      <Button v-if="canEdit" variant="ghost" size="sm" @click="openEdit">Bearbeiten</Button>
+      <Button v-if="canDelete" variant="ghost" size="sm" @click="deleteInvoice">Löschen</Button>
+    </template>
+
+    <div class="space-y-5">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-2xl font-bold tabular-nums text-text-primary">{{
+          formatCurrency(invoice.total as number)
+        }}</span>
+        <Badge :variant="invoiceStatusVariant[effectiveStatus] ?? 'neutral'">
+          {{ invoiceStatusLabel[effectiveStatus] ?? effectiveStatus }}
+        </Badge>
+        <span v-if="isImported" class="text-xs text-text-muted">Importierte PDF</span>
+        <span class="ml-auto text-xs text-text-muted tabular-nums">{{
+          formatDate(invoice.date as string)
+        }}</span>
+      </div>
+
       <div class="flex flex-wrap items-center gap-2">
-        <InvoiceStatusInlineSelect
-          :invoice="invoice"
-          align="end"
-          @updated="emit('updated', $event)"
-        />
         <InlineSelect
           :model-value="selectedProject"
           :options="projectOptions"
-          align="end"
+          align="start"
           :disabled="projectSaving"
           @update:model-value="updateProject"
         />
       </div>
-    </template>
 
-    <template #addon>
+      <div class="border-t border-border-subtle" />
+
       <InvoiceDetailAddon :invoice="invoice" />
-    </template>
 
-    <template #pdf>
-      <DetailPdfPreview
-        :loading="previewLoading"
-        :data-url="previewDataUrl"
-        :can-open="canOpenPdf"
-        @open="openPdfAttachment"
-      />
-    </template>
-  </EntityDetailBase>
+      <div class="border-t border-border-subtle" />
+
+      <InvoiceDocumentActions v-if="invoiceForDocuments" :invoice="invoiceForDocuments" />
+    </div>
+
+    <PaymentDialog
+      v-if="showPaymentDialog"
+      :invoice="invoice"
+      :saving="busy"
+      @close="showPaymentDialog = false"
+      @save="confirmPayment"
+    />
+  </RecordDetail>
 </template>

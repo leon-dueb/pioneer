@@ -1,20 +1,26 @@
 <script setup lang="ts">
+// Task 9 (Pioneer refinement): status is now a read-only badge everywhere in the list — the old
+// InvoiceStatusInlineSelect dropdown (which bundled "paid" in with a plain status picker) has been
+// replaced by explicit state-appropriate action buttons in InvoiceDetailPanel.vue. Imported vs.
+// generated source is a small secondary label here, not separate navigation/tabs.
 import { computed } from 'vue'
 import { PhTrayArrowDown, PhSuitcase } from '@phosphor-icons/vue'
 import Badge from '../ui/Badge.vue'
-import InvoiceStatusInlineSelect from './InvoiceStatusInlineSelect.vue'
-import { formatCurrency, formatDate, invoiceStatusLabel, invoiceStatusVariant } from '../../lib/formatters'
+import {
+  formatCurrency,
+  formatDate,
+  invoiceStatusLabel,
+  invoiceStatusVariant
+} from '../../lib/formatters'
 
 const props = defineProps<{
   row: Record<string, unknown>
-  statusEditable?: boolean
 }>()
 
-const emit = defineEmits<{
-  (e: 'updated', invoice: Record<string, unknown>): void
-}>()
-
-const effectiveStatus = computed(() => (props.row._effectiveStatus as string) || (props.row.status as string))
+const effectiveStatus = computed(
+  () => (props.row._effectiveStatus as string) || (props.row.status as string)
+)
+const isImported = computed(() => props.row.source === 'imported')
 </script>
 
 <template>
@@ -35,6 +41,9 @@ const effectiveStatus = computed(() => (props.row._effectiveStatus as string) ||
           <span>{{ formatDate(row.date as string) }}</span>
           <span>·</span>
           <span>{{ row.number as string }}</span>
+          <span v-if="isImported" class="text-text-muted normal-case tracking-normal"
+            >· Importierte PDF</span
+          >
         </div>
       </div>
 
@@ -47,13 +56,7 @@ const effectiveStatus = computed(() => (props.row._effectiveStatus as string) ||
         </div>
         <div class="flex items-center justify-end gap-1.5 mt-2 flex-wrap">
           <Badge v-if="row._projectName" variant="neutral">{{ row._projectName as string }}</Badge>
-          <InvoiceStatusInlineSelect
-            v-if="statusEditable"
-            :invoice="row"
-            align="end"
-            @updated="emit('updated', $event)"
-          />
-          <Badge v-else :variant="invoiceStatusVariant[effectiveStatus] ?? 'neutral'">
+          <Badge :variant="invoiceStatusVariant[effectiveStatus] ?? 'neutral'">
             {{ invoiceStatusLabel[effectiveStatus] ?? effectiveStatus }}
           </Badge>
         </div>
