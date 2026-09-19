@@ -20,6 +20,7 @@ import {
 } from '../lib/invoice-utils'
 import { createInvoiceService } from '../services/invoices'
 import { createIncomeImportService } from '../services/income-import'
+import { createTrashService } from '../services/trash'
 
 function isSqliteUniqueError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) {
@@ -356,21 +357,8 @@ export function registerInvoiceHandlers(): void {
   })
 
   ipcMain.handle('invoices:softDelete', (_event, id: number) => {
-    const db = getDB()
-    const invoice = getInvoiceOrThrow(id)
-
-    if (invoice.status !== 'draft' && invoice.status !== 'cancelled') {
-      throw new Error('Only draft or cancelled invoices can be deleted')
-    }
-
-    db.transaction(() => {
-      db.prepare(
-        'UPDATE time_entries SET billed_invoice_id = NULL WHERE billed_invoice_id = ?'
-      ).run(id)
-      db.prepare(
-        'UPDATE invoice_items SET deleted_at = CURRENT_TIMESTAMP WHERE invoice_id = ?'
-      ).run(id)
-      db.prepare('UPDATE invoices SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?').run(id)
-    })()
+    const folder = getAccountingFolder()
+    if (!folder) throw new Error('No accounting folder configured')
+    return createTrashService({ db: getDB(), folder }).deleteInvoice(id)
   })
 }

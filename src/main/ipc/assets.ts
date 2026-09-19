@@ -6,6 +6,7 @@ import { calculateDepreciation } from '../lib/depreciation'
 import { getSettingsStore, getAccountingFolder } from '../stores'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
 import { assertYear } from '../lib/validation'
+import { createTrashService } from '../services/trash'
 import type { Asset, AssetWithDepreciation } from '../../shared/types'
 
 type AssetCreateInput = Omit<
@@ -211,12 +212,9 @@ export function registerAssetHandlers(): void {
    * Soft-delete an asset (set deleted_at timestamp)
    */
   ipcMain.handle('assets:softDelete', (_event, id: number) => {
-    const db = getDB()
-    getAssetOrThrow(id) // Ensure asset exists
-
-    db.prepare('UPDATE assets SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?').run(id)
-
-    return null
+    const folder = getAccountingFolder()
+    if (!folder) throw new Error('No accounting folder configured')
+    return createTrashService({ db: getDB(), folder }).deleteAsset(id)
   })
 
   /**
@@ -310,27 +308,24 @@ export function registerAssetHandlers(): void {
    * Save a file (base64) to {accountingFolder}/{year}/AST/{formatStr}
    * Returns the posix-relative path for DB storage.
    */
-  ipcMain.handle(
-    'assets:saveFile',
-    (_event, base64: string, year: number, formatStr: string) => {
-      assertYear(year)
-      assertSafeFilename(formatStr)
+  ipcMain.handle('assets:saveFile', (_event, base64: string, year: number, formatStr: string) => {
+    assertYear(year)
+    assertSafeFilename(formatStr)
 
-      const accountingFolder = getAccountingFolder()
-      if (!accountingFolder) throw new Error('No accounting folder configured')
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) throw new Error('No accounting folder configured')
 
-      const dir = path.join(accountingFolder, year.toString(), 'AST')
-      mkdirSync(dir, { recursive: true })
+    const dir = path.join(accountingFolder, year.toString(), 'AST')
+    mkdirSync(dir, { recursive: true })
 
-      const dest = path.join(dir, formatStr)
-      assertPathWithin(accountingFolder, dest)
+    const dest = path.join(dir, formatStr)
+    assertPathWithin(accountingFolder, dest)
 
-      const data = Buffer.from(base64, 'base64')
-      writeFileSync(dest, data)
+    const data = Buffer.from(base64, 'base64')
+    writeFileSync(dest, data)
 
-      return path.posix.join(year.toString(), 'AST', formatStr)
-    }
-  )
+    return path.posix.join(year.toString(), 'AST', formatStr)
+  })
 
   /**
    * Open an asset file in Finder/Explorer.

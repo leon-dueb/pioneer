@@ -1,8 +1,14 @@
 import { ipcMain } from 'electron'
 import { getDB } from '../db'
 import { assertPositiveAmount, assertYear } from '../lib/validation'
-import { getProjectsStore } from '../stores'
-import type { InvoiceTemplateItemInput, TimeEntry, TimeEntryCreateInput, TimeEntryUpdateInput } from '../../shared/types'
+import { getProjectsStore, getAccountingFolder } from '../stores'
+import { createTrashService } from '../services/trash'
+import type {
+  InvoiceTemplateItemInput,
+  TimeEntry,
+  TimeEntryCreateInput,
+  TimeEntryUpdateInput
+} from '../../shared/types'
 
 type TimeEntryRow = TimeEntry
 
@@ -86,14 +92,16 @@ export function registerTimeTrackingHandlers(): void {
       note: data.note ?? null
     })
 
-    return db.prepare('SELECT * FROM time_entries WHERE id = ?').get(result.lastInsertRowid) as TimeEntryRow
+    return db
+      .prepare('SELECT * FROM time_entries WHERE id = ?')
+      .get(result.lastInsertRowid) as TimeEntryRow
   })
 
   ipcMain.handle('timeTracking:get', (_event, id: number) => {
     const db = getDB()
-    return db
-      .prepare('SELECT * FROM time_entries WHERE id = ? AND deleted_at IS NULL')
-      .get(id) as TimeEntryRow | undefined
+    return db.prepare('SELECT * FROM time_entries WHERE id = ? AND deleted_at IS NULL').get(id) as
+      | TimeEntryRow
+      | undefined
   })
 
   ipcMain.handle('timeTracking:update', (_event, id: number, data: TimeEntryUpdateInput) => {
@@ -110,7 +118,9 @@ export function registerTimeTrackingHandlers(): void {
       return getTimeEntryOrThrow(id)
     }
 
-    const safeData = Object.fromEntries(keys.map((key) => [key, (data as Record<string, unknown>)[key]]))
+    const safeData = Object.fromEntries(
+      keys.map((key) => [key, (data as Record<string, unknown>)[key]])
+    )
     const stmt = db.prepare(`
       UPDATE time_entries
       SET ${keys.map((key) => `${key} = @${key}`).join(', ')}
@@ -122,16 +132,9 @@ export function registerTimeTrackingHandlers(): void {
   })
 
   ipcMain.handle('timeTracking:softDelete', (_event, id: number) => {
-    const db = getDB()
-    getTimeEntryOrThrow(id)
-
-    db.prepare(
-      `
-      UPDATE time_entries
-      SET deleted_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `
-    ).run(id)
+    const folder = getAccountingFolder()
+    if (!folder) throw new Error('No accounting folder configured')
+    return createTrashService({ db: getDB(), folder }).deleteTimeEntry(id)
   })
 
   ipcMain.handle('timeTracking:buildInvoiceDraft', (_event, entryIds: number[]) => {
@@ -139,14 +142,18 @@ export function registerTimeTrackingHandlers(): void {
       throw new Error('Keine Zeiteinträge ausgewählt')
     }
 
-    const uniqueIds = Array.from(new Set(entryIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)))
+    const uniqueIds = Array.from(
+      new Set(entryIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0))
+    )
     if (uniqueIds.length === 0) {
       throw new Error('Keine gültigen Zeiteintrag-IDs übergeben')
     }
 
     const rows = uniqueIds.map((id) => getTimeEntryOrThrow(id))
 
-    const projectIds = Array.from(new Set(rows.map((row) => row.project_id).filter((value): value is string => !!value)))
+    const projectIds = Array.from(
+      new Set(rows.map((row) => row.project_id).filter((value): value is string => !!value))
+    )
     if (projectIds.length !== 1) {
       throw new Error('Bitte nur Zeiteinträge aus genau einem Projekt auswählen')
     }

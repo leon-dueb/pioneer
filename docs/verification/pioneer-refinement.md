@@ -367,6 +367,52 @@ $ npx eslint --fix scripts/test-main.mjs
 
 **Task 5: complete**, both batches of critical review passed.
 
+## Task 6 — persistent trash and explicit reversal
+
+Full narrative in `.superpowers/sdd/2026-09-18-pioneer-refinement/task-6-report.md`. Test-first:
+`tests/main/trash.test.ts` written against the not-yet-existing service, confirmed failing to
+compile/run, then implemented. One deliberate RED/GREEN cycle on the highest-risk invariant
+(never stealing a re-billed time entry back on invoice restore) confirmed a real failure for the
+right reason before reverting to the fix.
+
+New `src/main/services/trash.ts` (`list`/`restore`/one `delete*` per domain) and
+`src/main/ipc/trash.ts` wire `trash:list`/`trash:restore` (preload bridge already existed from
+Task 2). All six domain delete handlers (invoices, transactions, assets, customers, time
+tracking, invoice templates) now delegate to it and return `{batchId}` (new `DeleteResult`
+contract; preload `.d.ts` widened — verified non-breaking, since every renderer call site
+discards the resolved value). A capital-expenditure transaction and its linked asset are trashed
+and restored together as one acquisition; an asset created by a purchase cannot be deleted
+directly (must delete the purchase transaction instead). Time-entry re-linking on invoice restore
+is per-entry best-effort — an entry independently deleted or re-billed elsewhere is left alone,
+never stolen back. A local `isYearClosed` guard (checks `year_end_reports`) blocks delete/restore
+in closed years ahead of Task 7's own `period-guards.ts`, which should absorb this same check
+rather than duplicate it. Legacy pre-Task-6 soft-deleted rows (no batch) are surfaced in the trash
+listing with `legacy: true` and can only ever restore the bare row — never reconstructing invoice
+items or a lost time-entry link.
+
+Independent bug fixed in the same files: `invoiceTemplates:list`/`get`/`apply` used to rewrite the
+template file on every read (bumping `updatedAt`) even when nothing needed migrating — violates
+the plan's explicit "reads no longer rewrite valid templates." Fixed to migrate only in memory for
+read paths; disk writes happen only through an explicit `create`/`update`.
+
+```
+$ xvfb-run -a npm test
+72/72 passed (57 prior + 15 new)
+
+$ npm run typecheck
+typecheck:node exit 0
+typecheck:web (vue-tsc) exit 0
+
+$ npm run build
+main + preload + renderer all succeed, exit 0
+
+$ npx eslint <every file this task touched>
+0 errors, 0 warnings
+```
+
+**Task 6: complete** (backend). No renderer Papierkorb screen yet — that is Task 11's own
+deliverable per the plan's file list; the IPC surface is ready for it.
+
 ## Outstanding, tracked separately
 
 - Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.

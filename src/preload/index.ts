@@ -195,7 +195,7 @@ const api = {
       ipcRenderer.invoke('timeTracking:create', data),
     update: (id: number, data: TimeEntryUpdateInput): Promise<TimeEntry> =>
       ipcRenderer.invoke('timeTracking:update', id, data),
-    softDelete: (id: number): Promise<void> => ipcRenderer.invoke('timeTracking:softDelete', id),
+    softDelete: (id: number) => ipcRenderer.invoke('timeTracking:softDelete', id),
     buildInvoiceDraft: (entryIds: number[]) =>
       ipcRenderer.invoke('timeTracking:buildInvoiceDraft', entryIds),
     markBilled: (entryIds: number[], invoiceId: number): Promise<void> =>

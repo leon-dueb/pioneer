@@ -22,6 +22,7 @@ import type {
   YearListResult
 } from '../shared/types'
 import type {
+  DeleteResult,
   ImportIncomeInput,
   ImportIncomeResult,
   InvoicePaymentResult,
@@ -92,7 +93,7 @@ declare global {
         get: (id: number) => Promise<Customer | null>
         create: (data: Omit<Customer, 'id' | 'created_at' | 'deleted_at'>) => Promise<Customer>
         update: (id: number, data: Partial<Customer>) => Promise<Customer>
-        softDelete: (id: number) => Promise<void>
+        softDelete: (id: number) => Promise<DeleteResult>
         getInvoiceCounts: () => Promise<Record<number, number>>
       }
       transactions: {
@@ -101,7 +102,7 @@ declare global {
         get: (id: number) => Promise<Transaction | null>
         create: (data: TransactionCreateInput) => Promise<Transaction>
         update: (id: number, data: Partial<Transaction>) => Promise<Transaction>
-        softDelete: (id: number) => Promise<void>
+        softDelete: (id: number) => Promise<DeleteResult>
         getNextReceiptNumber: (year: number) => Promise<number>
         pickAndSaveReceipt: (year: number, baseName: string) => Promise<string | null>
         saveReceiptBuffer: (
@@ -129,7 +130,7 @@ declare global {
         cancel: (id: number) => Promise<Invoice>
         markPaid: (id: number, payment: PaymentInput) => Promise<InvoicePaymentResult>
         undoPayment: (id: number) => Promise<Invoice>
-        softDelete: (id: number) => Promise<void>
+        softDelete: (id: number) => Promise<DeleteResult>
         save: (input: SaveInvoiceInput) => Promise<Invoice>
         importPdf: (input: ImportIncomeInput) => Promise<ImportIncomeResult>
         replaceImportedPdf: (id: number, input: ImportIncomeInput) => Promise<Invoice>
@@ -163,7 +164,7 @@ declare global {
           >
         ) => Promise<Asset>
         update: (id: number, data: Partial<Asset>) => Promise<Asset>
-        softDelete: (id: number) => Promise<void>
+        softDelete: (id: number) => Promise<DeleteResult>
         sell: (id: number, date: string, price: number) => Promise<Asset>
         saveFile: (base64: string, year: number, formatStr: string) => Promise<string>
         openFile: (relativePath: string) => Promise<void>
@@ -199,7 +200,7 @@ declare global {
         get: (id: number) => Promise<TimeEntry | null>
         create: (data: TimeEntryCreateInput) => Promise<TimeEntry>
         update: (id: number, data: TimeEntryUpdateInput) => Promise<TimeEntry>
-        softDelete: (id: number) => Promise<void>
+        softDelete: (id: number) => Promise<DeleteResult>
         buildInvoiceDraft: (entryIds: number[]) => Promise<{
           project_id: string
           totalMinutes: number
@@ -223,7 +224,7 @@ declare global {
           fileName: string
           template: InvoiceTemplateFileV1
         }>
-        delete: (fileName: string) => Promise<void>
+        delete: (fileName: string) => Promise<DeleteResult>
         apply: (fileName: string) => Promise<InvoiceTemplateFileV1 & { fileName: string }>
       }
       ocr: {

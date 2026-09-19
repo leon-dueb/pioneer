@@ -84,10 +84,19 @@ export type TrashItem = {
   entityId: string
   label: string
   deletedAt: string
+  /** Soft-deleted before Task 6's deletion_batches tracking existed: no recorded batch payload,
+   * so restore (when offered at all) can only safely undo the single row itself. */
+  legacy?: boolean
 }
 export type RestoreResult = { restored: true } | { restored: false; reason: string }
+export type DeleteResult = { batchId: string }
 
-export type OpenReportRow = { id: string; label: string; amountCents: number; dueDate: string | null }
+export type OpenReportRow = {
+  id: string
+  label: string
+  amountCents: number
+  dueDate: string | null
+}
 export type OverviewReport = {
   year: number
   paidIncomeCents: number

@@ -17,6 +17,7 @@ type MainRuntime = typeof import('./stores') &
   typeof import('./ipc/exports') &
   typeof import('./ipc/time-tracking') &
   typeof import('./ipc/invoice-templates') &
+  typeof import('./ipc/trash') &
   typeof import('./ipc/updater') &
   typeof import('./lib/startup-maintenance')
 
@@ -78,6 +79,7 @@ async function getRuntime(): Promise<MainRuntime> {
     import('./ipc/exports'),
     import('./ipc/time-tracking'),
     import('./ipc/invoice-templates'),
+    import('./ipc/trash'),
     import('./ipc/updater'),
     import('./lib/startup-maintenance')
   ]).then((modules) => Object.assign({}, ...modules) as MainRuntime)
@@ -369,6 +371,7 @@ async function bootstrap(): Promise<void> {
     runtime.registerExportHandlers()
     runtime.registerTimeTrackingHandlers()
     runtime.registerInvoiceTemplateHandlers()
+    runtime.registerTrashHandlers()
     runtime.registerUpdaterHandlers()
   }
 

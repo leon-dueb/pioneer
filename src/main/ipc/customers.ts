@@ -1,5 +1,7 @@
 import { ipcMain } from 'electron'
 import { getDB } from '../db'
+import { getAccountingFolder } from '../stores'
+import { createTrashService } from '../services/trash'
 import type { Customer } from '../../shared/types'
 
 function assertValidZipForCountry(zip: unknown, country: unknown): void {
@@ -55,7 +57,9 @@ export function registerCustomersHandlers(): void {
         notes: data.notes || null,
         is_active: data.is_active ?? 1
       })
-      return db.prepare('SELECT * FROM customers WHERE id = ?').get(info.lastInsertRowid) as Customer
+      return db
+        .prepare('SELECT * FROM customers WHERE id = ?')
+        .get(info.lastInsertRowid) as Customer
     }
   )
 
@@ -103,10 +107,9 @@ export function registerCustomersHandlers(): void {
   })
 
   ipcMain.handle('customers:softDelete', (_, id: number) => {
-    const db = getDB()
-    const stmt = db.prepare('UPDATE customers SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?')
-    const info = stmt.run(id)
-    return info.changes > 0
+    const folder = getAccountingFolder()
+    if (!folder) throw new Error('No accounting folder configured')
+    return createTrashService({ db: getDB(), folder }).deleteCustomer(id)
   })
 
   ipcMain.handle('customers:getInvoiceCounts', () => {

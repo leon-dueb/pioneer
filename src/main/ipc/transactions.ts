@@ -9,6 +9,7 @@ import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '..
 import { assertYear, assertPositiveAmount, assertBUP, assertIsoDate } from '../lib/validation'
 import { buildTransactionCreateRow } from '../lib/transaction-write'
 import { createExpenseService } from '../services/expenses'
+import { createTrashService } from '../services/trash'
 
 function expenseService(): ReturnType<typeof createExpenseService> {
   const folder = getAccountingFolder()
@@ -223,64 +224,11 @@ export function registerTransactionHandlers(): void {
   })
 
   ipcMain.handle('transactions:softDelete', (_event, id: number) => {
-    const db = getDB()
-    const softDeleteTx = db.transaction((transactionId: number) => {
-      const existing = db
-        .prepare(
-          'SELECT id, invoice_id, file_path FROM transactions WHERE id = ? AND deleted_at IS NULL'
-        )
-        .get(transactionId) as
-        | { id: number; invoice_id: number | null; file_path: string | null }
-        | undefined
-
-      if (!existing) {
-        return
-      }
-
-      db.prepare(
-        `
-        UPDATE transactions
-        SET deleted_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `
-      ).run(transactionId)
-
-      // Receipt file is intentionally kept on disk after soft-delete.
-      // Transactions are soft-deleted (recoverable), so permanently removing
-      // the file would be unrecoverable. Files can be cleaned up manually.
-
-      if (!existing.invoice_id) {
-        return
-      }
-
-      const remainingPayments = db
-        .prepare(
-          `
-          SELECT COALESCE(SUM(amount), 0) as total
-          FROM transactions
-          WHERE invoice_id = ?
-            AND type = 'income'
-            AND deleted_at IS NULL
-        `
-        )
-        .get(existing.invoice_id) as { total: number }
-
-      const invoice = db
-        .prepare('SELECT total, status, deleted_at FROM invoices WHERE id = ?')
-        .get(existing.invoice_id) as
-        | { total: number; status: string; deleted_at: string | null }
-        | undefined
-
-      if (!invoice || invoice.deleted_at) {
-        return
-      }
-
-      if (invoice.status === 'paid' && remainingPayments.total < invoice.total) {
-        db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run('sent', existing.invoice_id)
-      }
-    })
-
-    softDeleteTx(id)
+    const folder = getAccountingFolder()
+    if (!folder) throw new Error('No accounting folder configured')
+    // Receipt file is intentionally kept on disk after soft-delete: transactions are
+    // soft-deleted (recoverable), so permanently removing the file would be unrecoverable.
+    return createTrashService({ db: getDB(), folder }).deleteTransaction(id)
   })
 
   ipcMain.handle('transactions:getNextReceiptNumber', (_event, year: number) => {

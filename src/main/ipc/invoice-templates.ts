@@ -5,14 +5,13 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  rmSync,
   writeFileSync,
   renameSync
 } from 'node:fs'
-import {
-  getAccountingFolder
-} from '../stores'
+import { getAccountingFolder } from '../stores'
+import { getDB } from '../db'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
+import { createTrashService } from '../services/trash'
 import type {
   InvoiceTemplateCreateInput,
   InvoiceTemplateFileV1,
@@ -33,13 +32,15 @@ function templatesDirOrThrow(): string {
 }
 
 function slugifyName(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9._-]/g, '')
-    .replace(/^-+/, '')
-    .replace(/-+$/, '') || 'vorlage'
+  return (
+    name
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9._-]/g, '')
+      .replace(/^-+/, '')
+      .replace(/-+$/, '') || 'vorlage'
+  )
 }
 
 function toIsoNow(): string {
@@ -90,7 +91,8 @@ function migrateTemplateToV1(input: unknown, fileName: string): InvoiceTemplateF
   const schemaVersion = Number(raw.schemaVersion ?? 0)
 
   if (schemaVersion === 1 && raw.kind === 'invoice-template') {
-    const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : path.parse(fileName).name
+    const name =
+      typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : path.parse(fileName).name
     const description = raw.description == null ? null : String(raw.description)
 
     const defaultsRaw = (raw.defaults ?? {}) as Record<string, unknown>
@@ -98,8 +100,12 @@ function migrateTemplateToV1(input: unknown, fileName: string): InvoiceTemplateF
     const defaults: InvoiceTemplateFileV1['defaults'] = {
       title: defaultsRaw.title == null ? null : String(defaultsRaw.title),
       notes: defaultsRaw.notes == null ? null : String(defaultsRaw.notes),
-      paymentTermDays: Number.isFinite(paymentTermDays) && paymentTermDays > 0 ? paymentTermDays : 30,
-      currency: typeof defaultsRaw.currency === 'string' && defaultsRaw.currency.trim() ? defaultsRaw.currency.trim() : 'CHF',
+      paymentTermDays:
+        Number.isFinite(paymentTermDays) && paymentTermDays > 0 ? paymentTermDays : 30,
+      currency:
+        typeof defaultsRaw.currency === 'string' && defaultsRaw.currency.trim()
+          ? defaultsRaw.currency.trim()
+          : 'CHF',
       project_id: defaultsRaw.project_id == null ? null : String(defaultsRaw.project_id),
       customer_id: optionalInt(defaultsRaw.customer_id)
     }
@@ -115,14 +121,21 @@ function migrateTemplateToV1(input: unknown, fileName: string): InvoiceTemplateF
       defaults,
       lineItems,
       createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : toIsoNow(),
-      updatedAt: toIsoNow()
+      // A read-only re-parse of an already-current template must not appear edited; only a
+      // genuine legacy-format migration (below) or an explicit save sets a fresh updatedAt.
+      updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : toIsoNow()
     }
   }
 
   // Legacy/simple format migration
-  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : path.parse(fileName).name
+  const name =
+    typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : path.parse(fileName).name
   const description = raw.description == null ? null : String(raw.description)
-  const itemsRaw = Array.isArray(raw.lineItems) ? raw.lineItems : Array.isArray(raw.items) ? raw.items : []
+  const itemsRaw = Array.isArray(raw.lineItems)
+    ? raw.lineItems
+    : Array.isArray(raw.items)
+      ? raw.items
+      : []
 
   const lineItems = itemsRaw.map((entry) => normalizeLineItem(entry))
   const paymentTermDays = Number(raw.paymentTermDays ?? 30)
@@ -135,8 +148,10 @@ function migrateTemplateToV1(input: unknown, fileName: string): InvoiceTemplateF
     defaults: {
       title: raw.title == null ? null : String(raw.title),
       notes: raw.notes == null ? null : String(raw.notes),
-      paymentTermDays: Number.isFinite(paymentTermDays) && paymentTermDays > 0 ? paymentTermDays : 30,
-      currency: typeof raw.currency === 'string' && raw.currency.trim() ? raw.currency.trim() : 'CHF',
+      paymentTermDays:
+        Number.isFinite(paymentTermDays) && paymentTermDays > 0 ? paymentTermDays : 30,
+      currency:
+        typeof raw.currency === 'string' && raw.currency.trim() ? raw.currency.trim() : 'CHF',
       project_id: raw.project_id == null ? null : String(raw.project_id),
       customer_id: optionalInt(raw.customer_id)
     },
@@ -151,10 +166,10 @@ function readTemplateFromPath(filePath: string): InvoiceTemplateListItem {
   try {
     const content = readFileSync(filePath, 'utf-8')
     const parsed = JSON.parse(content) as unknown
+    // Read-only: migrate in memory for the returned value but never rewrite the file here.
+    // Schema upgrades only ever land on disk through an explicit save (create/update), so a
+    // plain list/get/apply can never silently touch a template nobody asked to change.
     const migrated = migrateTemplateToV1(parsed, fileName)
-
-    // Persist automatic upgrades transparently.
-    writeFileSync(filePath, `${JSON.stringify(migrated, null, 2)}\n`, 'utf-8')
 
     return {
       fileName,
@@ -232,7 +247,10 @@ export function registerInvoiceTemplateHandlers(): void {
       defaults: {
         title: payload.defaults.title ?? null,
         notes: payload.defaults.notes ?? null,
-        paymentTermDays: Number(payload.defaults.paymentTermDays) > 0 ? Number(payload.defaults.paymentTermDays) : 30,
+        paymentTermDays:
+          Number(payload.defaults.paymentTermDays) > 0
+            ? Number(payload.defaults.paymentTermDays)
+            : 30,
         currency: payload.defaults.currency || 'CHF',
         project_id: payload.defaults.project_id ?? null,
         customer_id: customerId
@@ -250,70 +268,70 @@ export function registerInvoiceTemplateHandlers(): void {
     }
   })
 
-  ipcMain.handle('invoiceTemplates:update', (_event, fileName: string, payload: InvoiceTemplateCreateInput) => {
-    const dir = templatesDirOrThrow()
-    const customerId = optionalInt(payload.defaults.customer_id)
-    if (!customerId) {
-      throw new Error('Kunde ist für Vorlagen erforderlich')
+  ipcMain.handle(
+    'invoiceTemplates:update',
+    (_event, fileName: string, payload: InvoiceTemplateCreateInput) => {
+      const dir = templatesDirOrThrow()
+      const customerId = optionalInt(payload.defaults.customer_id)
+      if (!customerId) {
+        throw new Error('Kunde ist für Vorlagen erforderlich')
+      }
+      assertSafeFilename(fileName)
+
+      const existingPath = path.join(dir, fileName)
+      if (!existsSync(existingPath)) {
+        throw new Error('Vorlage nicht gefunden')
+      }
+
+      const existing = readTemplateFromPath(existingPath)
+      if (!existing.valid || !existing.template) {
+        throw new Error('Ungültige Vorlage kann nicht aktualisiert werden')
+      }
+
+      const updated: InvoiceTemplateFileV1 = {
+        ...existing.template,
+        name: payload.name.trim(),
+        description: payload.description ?? null,
+        defaults: {
+          title: payload.defaults.title ?? null,
+          notes: payload.defaults.notes ?? null,
+          paymentTermDays:
+            Number(payload.defaults.paymentTermDays) > 0
+              ? Number(payload.defaults.paymentTermDays)
+              : 30,
+          currency: payload.defaults.currency || 'CHF',
+          project_id: payload.defaults.project_id ?? null,
+          customer_id: customerId
+        },
+        lineItems: (payload.lineItems || []).map((entry) => normalizeLineItem(entry)),
+        updatedAt: toIsoNow()
+      }
+
+      const desiredName = `${slugifyName(updated.name)}.json`
+      assertSafeFilename(desiredName)
+
+      let targetName = fileName
+      let targetPath = existingPath
+
+      if (desiredName !== fileName) {
+        targetName = uniqueTemplateFileName(dir, updated.name)
+        targetPath = path.join(dir, targetName)
+        renameSync(existingPath, targetPath)
+      }
+
+      writeFileSync(targetPath, `${JSON.stringify(updated, null, 2)}\n`, 'utf-8')
+
+      return {
+        fileName: targetName,
+        template: updated
+      }
     }
-    assertSafeFilename(fileName)
-
-    const existingPath = path.join(dir, fileName)
-    if (!existsSync(existingPath)) {
-      throw new Error('Vorlage nicht gefunden')
-    }
-
-    const existing = readTemplateFromPath(existingPath)
-    if (!existing.valid || !existing.template) {
-      throw new Error('Ungültige Vorlage kann nicht aktualisiert werden')
-    }
-
-    const updated: InvoiceTemplateFileV1 = {
-      ...existing.template,
-      name: payload.name.trim(),
-      description: payload.description ?? null,
-      defaults: {
-        title: payload.defaults.title ?? null,
-        notes: payload.defaults.notes ?? null,
-        paymentTermDays: Number(payload.defaults.paymentTermDays) > 0 ? Number(payload.defaults.paymentTermDays) : 30,
-        currency: payload.defaults.currency || 'CHF',
-        project_id: payload.defaults.project_id ?? null,
-        customer_id: customerId
-      },
-      lineItems: (payload.lineItems || []).map((entry) => normalizeLineItem(entry)),
-      updatedAt: toIsoNow()
-    }
-
-    const desiredName = `${slugifyName(updated.name)}.json`
-    assertSafeFilename(desiredName)
-
-    let targetName = fileName
-    let targetPath = existingPath
-
-    if (desiredName !== fileName) {
-      targetName = uniqueTemplateFileName(dir, updated.name)
-      targetPath = path.join(dir, targetName)
-      renameSync(existingPath, targetPath)
-    }
-
-    writeFileSync(targetPath, `${JSON.stringify(updated, null, 2)}\n`, 'utf-8')
-
-    return {
-      fileName: targetName,
-      template: updated
-    }
-  })
+  )
 
   ipcMain.handle('invoiceTemplates:delete', (_event, fileName: string) => {
-    const dir = templatesDirOrThrow()
-    assertSafeFilename(fileName)
-
-    const templatePath = path.join(dir, fileName)
-    if (!existsSync(templatePath)) {
-      return
-    }
-
-    rmSync(templatePath, { force: true })
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) throw new Error('No accounting folder configured')
+    return createTrashService({ db: getDB(), folder: accountingFolder }).deleteTemplate(fileName)
   })
 
   ipcMain.handle('invoiceTemplates:apply', (_event, fileName: string) => {
