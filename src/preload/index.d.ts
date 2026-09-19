@@ -64,6 +64,7 @@ declare global {
         setCompany: (companyData: Partial<Settings['company']>) => Promise<void>
         setAccounts: (accounts: Settings['accounts']) => Promise<void>
         setActiveYear: (year: number) => Promise<void>
+        setFakConfig: (config: { enabled: boolean; ratePercent: number | null }) => Promise<void>
         resetFolder: () => Promise<
           | { changed: true; folder: string }
           | { changed: false; canceled: true }

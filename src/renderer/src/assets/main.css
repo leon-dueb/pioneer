@@ -6,62 +6,64 @@
 /* ─── Light theme tokens ─────────────────────────────────────── */
 :root {
   /* Backgrounds */
-  --bg:             #ffffff;
-  --bg-surface:     #faf8f5;
-  --bg-elevated:    #ffffff;
-  --bg-hover:       #f4f1ec;
-  --bg-active:      #ece7df;
-  --bg-sidebar:     #ffffff;
+  --bg: #ffffff;
+  --bg-surface: #faf8f5;
+  --bg-elevated: #ffffff;
+  --bg-hover: #f4f1ec;
+  --bg-active: #ece7df;
+  --bg-sidebar: #ffffff;
 
   /* Text */
-  --text-primary:   #1f1f1f;
+  --text-primary: #1f1f1f;
   --text-secondary: #6b6b6b;
-  --text-muted:     #9b9b9b;
-  --text-inverted:  #ffffff;
+  --text-muted: #9b9b9b;
+  --text-inverted: #ffffff;
 
   /* Borders */
-  --border:         #e5e4e2;
-  --border-subtle:  #eeeeec;
-  --border-strong:  #d4d3d1;
+  --border: #e5e4e2;
+  --border-subtle: #eeeeec;
+  --border-strong: #d4d3d1;
 
   /* Accent */
-  --accent:         #2f7fba;
-  --accent-hover:   #256895;
-  --accent-bg:      #e7f2fb;
+  --accent: #2f7fba;
+  --accent-hover: #256895;
+  --accent-bg: #e7f2fb;
 
   /* Semantic */
-  --success:        #0f7b5f;
-  --success-bg:     #e6f5ef;
-  --danger:         #cf3030;
-  --danger-bg:      #fce8e8;
-  --warning:        #c27a1a;
-  --warning-bg:     #fef3cd;
-  --info:           #2383e2;
-  --info-bg:        #e8f0fe;
+  --success: #0f7b5f;
+  --success-bg: #e6f5ef;
+  --danger: #cf3030;
+  --danger-bg: #fce8e8;
+  --warning: #c27a1a;
+  --warning-bg: #fef3cd;
+  --info: #2383e2;
+  --info-bg: #e8f0fe;
 
   /* Dashboard semantic cards */
-  --dashboard-income:       #0f7b5f;
-  --dashboard-income-bg:    #eef8f4;
-  --dashboard-income-ring:  #cbe8dc;
-  --dashboard-expense:      #b13737;
-  --dashboard-expense-bg:   #fdeeee;
+  --dashboard-income: #0f7b5f;
+  --dashboard-income-bg: #eef8f4;
+  --dashboard-income-ring: #cbe8dc;
+  --dashboard-expense: #b13737;
+  --dashboard-expense-bg: #fdeeee;
   --dashboard-expense-ring: #efcccc;
-  --dashboard-pending:      #b06a13;
-  --dashboard-pending-bg:   #fff7e8;
+  --dashboard-pending: #b06a13;
+  --dashboard-pending-bg: #fff7e8;
   --dashboard-pending-ring: #f1debb;
-  --dashboard-overdue:      #cf3030;
-  --dashboard-overdue-bg:   #fce8e8;
+  --dashboard-overdue: #cf3030;
+  --dashboard-overdue-bg: #fce8e8;
   --dashboard-overdue-ring: #f1c4c4;
 
   /* Specific */
-  --sidebar-active-bg:   #f0efed;
+  --sidebar-active-bg: #f0efed;
   --sidebar-active-text: #1f1f1f;
-  --input-bg:            #ffffff;
-  --input-border:        #d4d3d1;
-  --input-focus:         #2383e2;
+  --input-bg: #ffffff;
+  --input-border: #d4d3d1;
+  --input-focus: #2383e2;
 
   /* Typography */
-  --font-sans: 'Avenir Next', 'Avenir', 'Nunito Sans', 'Segoe UI', sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Avenir Next', 'Avenir', 'Nunito Sans', 'Segoe UI',
+    sans-serif;
   --font-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
 
   /* Sizing rhythm */
@@ -86,109 +88,109 @@
 /* ─── Dark theme tokens ──────────────────────────────────────── */
 .dark {
   /* Backgrounds */
-  --bg:             #191919;
-  --bg-surface:     #232426;
-  --bg-elevated:    #262626;
-  --bg-hover:       #2c2c2c;
-  --bg-active:      #333333;
-  --bg-sidebar:     #191919;
+  --bg: #191919;
+  --bg-surface: #232426;
+  --bg-elevated: #262626;
+  --bg-hover: #2c2c2c;
+  --bg-active: #333333;
+  --bg-sidebar: #191919;
 
   /* Text */
-  --text-primary:   #ececec;
+  --text-primary: #ececec;
   --text-secondary: #999999;
-  --text-muted:     #6b6b6b;
-  --text-inverted:  #1f1f1f;
+  --text-muted: #6b6b6b;
+  --text-inverted: #1f1f1f;
 
   /* Borders */
-  --border:         #333333;
-  --border-subtle:  #2a2a2a;
-  --border-strong:  #444444;
+  --border: #333333;
+  --border-subtle: #2a2a2a;
+  --border-strong: #444444;
 
   /* Accent */
-  --accent:         #65b5f2;
-  --accent-hover:   #4d9dd9;
-  --accent-bg:      #1f3342;
+  --accent: #65b5f2;
+  --accent-hover: #4d9dd9;
+  --accent-bg: #1f3342;
 
   /* Semantic */
-  --success:        #34c084;
-  --success-bg:     #1a2e25;
-  --danger:         #e85050;
-  --danger-bg:      #351a1a;
-  --warning:        #e8a840;
-  --warning-bg:     #352a15;
-  --info:           #4da3ff;
-  --info-bg:        #1a2e45;
+  --success: #34c084;
+  --success-bg: #1a2e25;
+  --danger: #e85050;
+  --danger-bg: #351a1a;
+  --warning: #e8a840;
+  --warning-bg: #352a15;
+  --info: #4da3ff;
+  --info-bg: #1a2e45;
 
   /* Dashboard semantic cards */
-  --dashboard-income:       #4dcc9a;
-  --dashboard-income-bg:    #1a2f27;
-  --dashboard-income-ring:  #295340;
-  --dashboard-expense:      #ff8686;
-  --dashboard-expense-bg:   #332020;
+  --dashboard-income: #4dcc9a;
+  --dashboard-income-bg: #1a2f27;
+  --dashboard-income-ring: #295340;
+  --dashboard-expense: #ff8686;
+  --dashboard-expense-bg: #332020;
   --dashboard-expense-ring: #583434;
-  --dashboard-pending:      #efbe6f;
-  --dashboard-pending-bg:   #3a2f18;
+  --dashboard-pending: #efbe6f;
+  --dashboard-pending-bg: #3a2f18;
   --dashboard-pending-ring: #5e4b23;
-  --dashboard-overdue:      #ff7272;
-  --dashboard-overdue-bg:   #3b1c1c;
+  --dashboard-overdue: #ff7272;
+  --dashboard-overdue-bg: #3b1c1c;
   --dashboard-overdue-ring: #613434;
 
   /* Specific */
-  --sidebar-active-bg:   #2c2c2c;
+  --sidebar-active-bg: #2c2c2c;
   --sidebar-active-text: #ececec;
-  --input-bg:            #262626;
-  --input-border:        #444444;
-  --input-focus:         #4da3ff;
+  --input-bg: #262626;
+  --input-border: #444444;
+  --input-focus: #4da3ff;
 }
 
 /* ─── Tailwind v4 color token registration ───────────────────── */
 /* inline = values are inlined into utilities, enabling dynamic CSS var resolution */
 @theme inline {
   /* bg colors → bg-bg, bg-bg-surface, bg-bg-elevated, etc. */
-  --color-bg:           var(--bg);
-  --color-bg-surface:   var(--bg-surface);
-  --color-bg-elevated:  var(--bg-elevated);
-  --color-bg-hover:     var(--bg-hover);
-  --color-bg-active:    var(--bg-active);
-  --color-bg-sidebar:   var(--bg-sidebar);
+  --color-bg: var(--bg);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-hover: var(--bg-hover);
+  --color-bg-active: var(--bg-active);
+  --color-bg-sidebar: var(--bg-sidebar);
 
   /* text colors → text-text-primary, text-text-secondary, text-text-muted */
-  --color-text-primary:   var(--text-primary);
+  --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
-  --color-text-muted:     var(--text-muted);
+  --color-text-muted: var(--text-muted);
 
   /* border colors → border-border, border-border-subtle, border-border-strong */
-  --color-border:        var(--border);
+  --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
   --color-border-strong: var(--border-strong);
 
   /* accent colors → bg-accent, text-accent, etc. */
-  --color-accent:        var(--accent);
-  --color-accent-hover:  var(--accent-hover);
-  --color-accent-bg:     var(--accent-bg);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-bg: var(--accent-bg);
 
   /* semantic colors */
-  --color-success:     var(--success);
-  --color-success-bg:  var(--success-bg);
-  --color-danger:      var(--danger);
-  --color-danger-bg:   var(--danger-bg);
-  --color-warning:     var(--warning);
-  --color-warning-bg:  var(--warning-bg);
-  --color-info:        var(--info);
-  --color-info-bg:     var(--info-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
 
   /* dashboard card colors */
-  --color-dashboard-income:       var(--dashboard-income);
-  --color-dashboard-income-bg:    var(--dashboard-income-bg);
-  --color-dashboard-income-ring:  var(--dashboard-income-ring);
-  --color-dashboard-expense:      var(--dashboard-expense);
-  --color-dashboard-expense-bg:   var(--dashboard-expense-bg);
+  --color-dashboard-income: var(--dashboard-income);
+  --color-dashboard-income-bg: var(--dashboard-income-bg);
+  --color-dashboard-income-ring: var(--dashboard-income-ring);
+  --color-dashboard-expense: var(--dashboard-expense);
+  --color-dashboard-expense-bg: var(--dashboard-expense-bg);
   --color-dashboard-expense-ring: var(--dashboard-expense-ring);
-  --color-dashboard-pending:      var(--dashboard-pending);
-  --color-dashboard-pending-bg:   var(--dashboard-pending-bg);
+  --color-dashboard-pending: var(--dashboard-pending);
+  --color-dashboard-pending-bg: var(--dashboard-pending-bg);
   --color-dashboard-pending-ring: var(--dashboard-pending-ring);
-  --color-dashboard-overdue:      var(--dashboard-overdue);
-  --color-dashboard-overdue-bg:   var(--dashboard-overdue-bg);
+  --color-dashboard-overdue: var(--dashboard-overdue);
+  --color-dashboard-overdue-bg: var(--dashboard-overdue-bg);
   --color-dashboard-overdue-ring: var(--dashboard-overdue-ring);
 }
 
@@ -202,8 +204,16 @@ body {
   font-family: var(--font-sans);
   color: var(--text-primary);
   background:
-    radial-gradient(circle at 6% -8%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 34%),
-    radial-gradient(circle at 92% 2%, color-mix(in srgb, var(--warning) 8%, transparent), transparent 28%),
+    radial-gradient(
+      circle at 6% -8%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 92% 2%,
+      color-mix(in srgb, var(--warning) 8%, transparent),
+      transparent 28%
+    ),
     var(--bg);
 }
 
@@ -257,7 +267,10 @@ body {
     border: 1px solid var(--border);
     background-color: var(--bg-surface);
     color: var(--text-secondary);
-    transition: border-color 0.1s, color 0.1s, background-color 0.1s;
+    transition:
+      border-color 0.1s,
+      color 0.1s,
+      background-color 0.1s;
     outline: none;
   }
 
@@ -283,7 +296,10 @@ body {
     background-color: var(--bg-surface);
     color: var(--text-secondary);
     cursor: pointer;
-    transition: border-color 0.1s, color 0.1s, background-color 0.1s;
+    transition:
+      border-color 0.1s,
+      color 0.1s,
+      background-color 0.1s;
     white-space: nowrap;
   }
 

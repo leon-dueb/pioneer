@@ -2,7 +2,7 @@
 import { useToast } from '../../composables/useToast'
 import Toast from './Toast.vue'
 
-const { toasts, remove, pause, resume } = useToast()
+const { toasts, remove, pause, resume, runAction } = useToast()
 </script>
 
 <template>
@@ -26,7 +26,10 @@ const { toasts, remove, pause, resume } = useToast()
           :id="toast.id"
           :type="toast.type"
           :message="toast.message"
+          :action="toast.action"
+          :action-running="toast.actionRunning"
           @dismiss="remove"
+          @run-action="runAction"
           @mouseenter="pause(toast.id)"
           @mouseleave="resume(toast.id)"
         />

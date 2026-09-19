@@ -2,10 +2,17 @@ import { ref } from 'vue'
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning'
 
+export interface ToastAction {
+  label: string
+  run: () => Promise<void>
+}
+
 export interface Toast {
   id: number
   type: ToastType
   message: string
+  action?: ToastAction
+  actionRunning?: boolean
 }
 
 /** Oldest toasts are dropped past this, so a burst can't cover the screen. */
@@ -29,10 +36,15 @@ const timers = new Map<number, TimerState>()
 
 type UseToastApi = {
   toasts: typeof toasts
-  show: (type: ToastType, message: string, duration?: number) => number
+  show: (type: ToastType, message: string, duration?: number, action?: ToastAction) => number
   remove: (id: number) => void
   pause: (id: number) => void
   resume: (id: number) => void
+  /** Runs a toast's action. Disables it (and pauses the auto-dismiss timer) while running; on
+   * failure the toast stays open with the action re-enabled and a separate error toast explains
+   * what happened. The action's own effect (e.g. restoring a trashed record) is never gated by
+   * whether this toast is still visible — see Trash.vue's own restore action for that path. */
+  runAction: (id: number) => Promise<void>
   success: (msg: string) => number
   error: (msg: string) => number
   info: (msg: string) => number
@@ -68,10 +80,10 @@ function resume(id: number): void {
 }
 
 export function useToast(): UseToastApi {
-  function show(type: ToastType, message: string, duration?: number): number {
+  function show(type: ToastType, message: string, duration?: number, action?: ToastAction): number {
     const d = duration ?? (type === 'error' ? 5000 : 3000)
     const id = nextId++
-    toasts.value.push({ id, type, message })
+    toasts.value.push({ id, type, message, action, actionRunning: false })
 
     while (toasts.value.length > MAX_VISIBLE) {
       remove(toasts.value[0].id)
@@ -81,9 +93,24 @@ export function useToast(): UseToastApi {
       handle: setTimeout(() => remove(id), d),
       remaining: d,
       startedAt: Date.now(),
-      paused: false,
+      paused: false
     })
     return id
+  }
+
+  async function runAction(id: number): Promise<void> {
+    const toast = toasts.value.find((t) => t.id === id)
+    if (!toast || !toast.action || toast.actionRunning) return
+    pause(id)
+    toast.actionRunning = true
+    try {
+      await toast.action.run()
+      remove(id)
+    } catch (err) {
+      toast.actionRunning = false
+      resume(id)
+      show('error', err instanceof Error ? err.message : 'Aktion fehlgeschlagen', 5000)
+    }
   }
 
   return {
@@ -92,6 +119,7 @@ export function useToast(): UseToastApi {
     remove,
     pause,
     resume,
+    runAction,
     success: (msg: string) => show('success', msg),
     error: (msg: string) => show('error', msg, 5000),
     info: (msg: string) => show('info', msg),

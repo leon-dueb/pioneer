@@ -108,6 +108,17 @@ export type OverviewReport = {
   openExpenses: OpenReportRow[]
 }
 export type YearEndReportLine = { id: string; label: string; amountCents: number; detail?: string }
+
+/** Secondary, explicitly-approximate contribution estimates — never part of the taxable totals
+ * above. An unconfigured/unverified rate returns `available: false` with a reason rather than a
+ * guessed number, per the design spec's "keep AHV estimates secondary and explicitly approximate". */
+export type AhvSelfEmployedEstimate =
+  | { available: true; rate: number; contribution: number; atMinimum: boolean }
+  | { available: false; reason: string }
+export type FakEstimate =
+  | { available: true; rate: number; contribution: number }
+  | { available: false; reason: string }
+
 export type YearEndReport = {
   year: number
   schemaVersion: number
@@ -121,6 +132,7 @@ export type YearEndReport = {
   bankBalanceCents: number
   receivablesEndCents: number | null
   supplierPayablesCents: number
+  secondaryEstimates: { ahv: AhvSelfEmployedEstimate; fak: FakEstimate }
   warnings: string[]
   finalisedAt: string | null
 }

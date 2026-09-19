@@ -126,6 +126,21 @@ export function registerSettingsHandlers(): void {
     ensureYearFolders(year)
   })
 
+  ipcMain.handle(
+    'settings:setFakConfig',
+    (_, config: { enabled: boolean; ratePercent: number | null }) => {
+      if (
+        config.ratePercent !== null &&
+        (!Number.isFinite(config.ratePercent) || config.ratePercent < 0 || config.ratePercent > 20)
+      ) {
+        throw new Error('FAK-Beitragssatz muss zwischen 0 und 20 Prozent liegen.')
+      }
+      const store = getSettingsStore()
+      store.set('app.fak_enabled', config.enabled)
+      store.set('app.fak_rate_percent', config.ratePercent)
+    }
+  )
+
   ipcMain.handle('settings:getCategories', () => {
     return getCategoriesStore().store.categories
   })
@@ -239,7 +254,10 @@ export function registerSettingsHandlers(): void {
           initStores(previousFolder)
           await initDB(previousFolder)
         } catch (restoreError) {
-          console.error('Failed to restore previous accounting folder after reset failure:', restoreError)
+          console.error(
+            'Failed to restore previous accounting folder after reset failure:',
+            restoreError
+          )
         }
       } else {
         resetAccountingFolder()
@@ -288,7 +306,7 @@ export function registerSettingsHandlers(): void {
       status: dbConnected ? 'connected' : 'disconnected',
       lastCheckTime: new Date().toISOString(),
       lastBackupDate,
-      backupCount,
+      backupCount
     }
   })
 }

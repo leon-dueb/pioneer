@@ -1,24 +1,31 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { PhCheckCircle, PhXCircle, PhWarning, PhInfo, PhX } from '@phosphor-icons/vue'
-import type { ToastType } from '../../composables/useToast'
+import type { ToastType, ToastAction } from '../../composables/useToast'
 
 const props = defineProps<{
   id: number
   type: ToastType
   message: string
+  action?: ToastAction
+  actionRunning?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'dismiss', id: number): void
+  (e: 'run-action', id: number): void
 }>()
 
 const config = computed(() => {
   switch (props.type) {
-    case 'success': return { icon: PhCheckCircle, class: 'text-success', bg: 'bg-success-bg border-success/30' }
-    case 'error':   return { icon: PhXCircle,     class: 'text-danger',  bg: 'bg-danger-bg border-danger/30' }
-    case 'warning': return { icon: PhWarning,     class: 'text-warning', bg: 'bg-warning-bg border-warning/30' }
-    default:        return { icon: PhInfo,        class: 'text-info',    bg: 'bg-info-bg border-info/30' }
+    case 'success':
+      return { icon: PhCheckCircle, class: 'text-success', bg: 'bg-success-bg border-success/30' }
+    case 'error':
+      return { icon: PhXCircle, class: 'text-danger', bg: 'bg-danger-bg border-danger/30' }
+    case 'warning':
+      return { icon: PhWarning, class: 'text-warning', bg: 'bg-warning-bg border-warning/30' }
+    default:
+      return { icon: PhInfo, class: 'text-info', bg: 'bg-info-bg border-info/30' }
   }
 })
 </script>
@@ -31,7 +38,7 @@ const config = computed(() => {
     :class="[
       'flex items-start gap-3 w-80 rounded-lg border px-4 py-3 shadow-lg',
       'bg-bg-elevated text-text-primary',
-      config.bg,
+      config.bg
     ]"
   >
     <component
@@ -40,6 +47,16 @@ const config = computed(() => {
       aria-hidden="true"
     />
     <p class="flex-1 text-sm leading-snug">{{ message }}</p>
+    <button
+      v-if="action"
+      type="button"
+      :disabled="actionRunning"
+      :aria-busy="actionRunning || undefined"
+      @click="emit('run-action', id)"
+      class="shrink-0 text-sm font-medium text-accent hover:underline disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded"
+    >
+      {{ action.label }}
+    </button>
     <button
       @click="emit('dismiss', id)"
       class="shrink-0 text-text-muted hover:text-text-primary transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded"

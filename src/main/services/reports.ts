@@ -7,6 +7,7 @@ import type {
   YearEndReportLine
 } from '../../shared/contracts'
 import { calculateDepreciation } from '../lib/depreciation'
+import { estimateAhvSelfEmployed, estimateFakThurgau, type FakConfig } from '../lib/ahv-rates'
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100
@@ -359,7 +360,8 @@ function getActiveYearEndReportRow(
 function buildLiveYearEndReport(
   db: Database.Database,
   year: number,
-  revision: number
+  revision: number,
+  fakConfig: FakConfig
 ): YearEndReport {
   const manual = readManualInputs(db, year)
   const figures = computeYearEndFigures(db, year, manual)
@@ -391,6 +393,10 @@ function buildLiveYearEndReport(
     bankBalanceCents: toCents(figures.bankBalance),
     receivablesEndCents: toCents(figures.receivablesEnd),
     supplierPayablesCents: toCents(figures.supplierPayables),
+    secondaryEstimates: {
+      ahv: estimateAhvSelfEmployed(year, figures.formularGewinn),
+      fak: estimateFakThurgau(year, figures.formularGewinn, fakConfig)
+    },
     warnings,
     finalisedAt: null
   }
@@ -400,12 +406,16 @@ function buildLiveYearEndReport(
  * Returns the frozen payload if the year is currently finalised, otherwise a live projection from
  * current data (`finalisedAt: null`, `sourceRevision: 0`). Never mutates anything.
  */
-export function buildYearEndReport(db: Database.Database, year: number): YearEndReport {
+export function buildYearEndReport(
+  db: Database.Database,
+  year: number,
+  fakConfig: FakConfig
+): YearEndReport {
   const active = getActiveYearEndReportRow(db, year)
   if (active) {
     return JSON.parse(active.payload_json) as YearEndReport
   }
-  return buildLiveYearEndReport(db, year, 0)
+  return buildLiveYearEndReport(db, year, 0, fakConfig)
 }
 
 /**
@@ -413,7 +423,11 @@ export function buildYearEndReport(db: Database.Database, year: number): YearEnd
  * active report for the year is marked superseded (never deleted), so re-finalising after a
  * reopen keeps the prior payload archived and reachable, not silently overwritten.
  */
-export function finalizeYearEndReport(db: Database.Database, year: number): YearEndReport {
+export function finalizeYearEndReport(
+  db: Database.Database,
+  year: number,
+  fakConfig: FakConfig
+): YearEndReport {
   return db.transaction((): YearEndReport => {
     const active = getActiveYearEndReportRow(db, year)
     if (active) {
@@ -428,7 +442,7 @@ export function finalizeYearEndReport(db: Database.Database, year: number): Year
       .get(year) as { maxRevision: number }
     const revision = maxRevisionRow.maxRevision + 1
 
-    const live = buildLiveYearEndReport(db, year, revision)
+    const live = buildLiveYearEndReport(db, year, revision, fakConfig)
     const finalised: YearEndReport = { ...live, finalisedAt: new Date().toISOString() }
 
     db.prepare('INSERT INTO year_end_reports (year, revision, payload_json) VALUES (?, ?, ?)').run(

@@ -54,7 +54,30 @@ test('ahv-rates: zero or negative profit owes nothing', () => {
   })
 })
 
-test('ahv-rates: FAK Thurgau is explicitly unavailable for every year given the unresolved source conflict', () => {
-  assert.equal(estimateFakThurgau(2026, 50000).available, false)
-  assert.equal(estimateFakThurgau(2025, 50000).available, false)
+test('ahv-rates: FAK is unavailable while disabled, regardless of a configured rate', () => {
+  const result = estimateFakThurgau(2026, 50000, { enabled: false, ratePercent: 1.4 })
+  assert.equal(result.available, false)
+})
+
+test('ahv-rates: FAK is unavailable when enabled but no rate has been configured yet', () => {
+  const result = estimateFakThurgau(2026, 50000, { enabled: true, ratePercent: null })
+  assert.equal(result.available, false)
+})
+
+test('ahv-rates: FAK computes from the exact configured rate once enabled and set', () => {
+  const result = estimateFakThurgau(2026, 50000, { enabled: true, ratePercent: 1.4 })
+  assert.deepEqual(result, { available: true, rate: 0.014, contribution: 700 })
+})
+
+test('ahv-rates: FAK owes nothing on zero or negative profit even when configured', () => {
+  assert.deepEqual(estimateFakThurgau(2026, 0, { enabled: true, ratePercent: 1.4 }), {
+    available: true,
+    rate: 0.014,
+    contribution: 0
+  })
+  assert.deepEqual(estimateFakThurgau(2026, -500, { enabled: true, ratePercent: 1.4 }), {
+    available: true,
+    rate: 0.014,
+    contribution: 0
+  })
 })

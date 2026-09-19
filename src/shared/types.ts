@@ -219,6 +219,10 @@ export interface Settings {
     language: string
     active_year: number
     auto_backup: boolean
+    /** Off by default until Leon confirms the current rate against his AK Thurgau statement. */
+    fak_enabled: boolean
+    /** Percent, e.g. 1.4 for 1.4%. Null means "enabled but not yet configured". */
+    fak_rate_percent: number | null
   }
 }
 

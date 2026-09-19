@@ -16,19 +16,8 @@
  * against the primary PDF itself; re-verify before relying on this for an actual filing.
  */
 
-export type AhvSelfEmployedEstimate =
-  | {
-      available: true
-      rate: number
-      contribution: number
-      /** True only when income sits below the sliding-scale floor and the flat minimum applies. */
-      atMinimum: boolean
-    }
-  | { available: false; reason: string }
-
-export type FakEstimate =
-  | { available: true; rate: number; contribution: number }
-  | { available: false; reason: string }
+export type { AhvSelfEmployedEstimate, FakEstimate } from '../../shared/contracts'
+import type { AhvSelfEmployedEstimate, FakEstimate } from '../../shared/contracts'
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100
@@ -96,30 +85,48 @@ export function estimateAhvSelfEmployed(
   return { available: true, rate, contribution: round2(annualProfit * rate), atMinimum: false }
 }
 
+export type FakConfig = {
+  /** User-controlled opt-out — some situations don't owe FAK, or Leon may prefer to track it
+   * separately. Off by default (see Settings.app.fak_enabled's own default). */
+  enabled: boolean
+  /** Percent, e.g. 1.4 for 1.4%. Null means "enabled but not yet configured". */
+  ratePercent: number | null
+}
+
 /**
- * FAK Thurgau (Familienausgleichskasse) contribution rate for self-employed persons.
+ * FAK Thurgau (Familienausgleichskasse) contribution estimate for self-employed persons.
  *
- * Deliberately left unavailable for every year: web research surfaced two conflicting figures
- * that could not be reconciled without primary-source access (blocked in this environment, see
- * module doc above) —
- *   - the Sozialversicherungszentrum Thurgau's own news page ("Beitragssätze der
- *     Familienausgleichskasse werden per 01.01.2026 gesenkt") states the 2026 rate is 1.4%, down
- *     from 1.5%;
- *   - a PDF rate sheet from a differently-numbered compensation fund ("FAK 89", published via
- *     ak-banken.ch) shows a rising trend reaching 1.30% for 2025/2026, and happens to match this
- *     app's pre-existing hardcoded 1.3% figure — but it is not clearly the same fund as the
- *     canton-run Ausgleichskasse Thurgau (SVZTG) that actually applies to a Thurgau sole
- *     proprietor.
- * Given real money is at stake and the two candidate numbers disagree in both magnitude and
- * direction of change, guessing between them would be worse than reporting unavailable. Resolve
- * by reading Leon's actual AK Thurgau Beitragssatz-Mitteilung, or the primary Merkblatt, once
- * this module can reach ahv-iv.ch / svztg.ch directly.
+ * The rate is NOT hardcoded: web research surfaced two conflicting figures for the canton-run
+ * Ausgleichskasse Thurgau (SVZTG) — 1.4% per the SVZTG's own news page vs. 1.3% from a
+ * differently-numbered fund's rate sheet — that could not be reconciled without primary-source
+ * access (blocked in this environment; see the module doc above for `estimateAhvSelfEmployed`).
+ * Given real money is at stake, guessing between them would be worse than asking Leon for the
+ * number off his actual AK Thurgau Beitragssatz-Mitteilung. `config.ratePercent` is that
+ * Leon-supplied value (via Settings); this function never invents one.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept for call-site symmetry with estimateAhvSelfEmployed(year, annualProfit)
-export function estimateFakThurgau(_year: number, _annualProfit: number): FakEstimate {
+export function estimateFakThurgau(
+  _year: number,
+  annualProfit: number,
+  config: FakConfig
+): FakEstimate {
+  if (!config.enabled) {
+    return { available: false, reason: 'FAK-Beitrag ist in den Einstellungen deaktiviert' }
+  }
+  if (config.ratePercent === null) {
+    return {
+      available: false,
+      reason: 'FAK-Beitragssatz noch nicht in den Einstellungen hinterlegt'
+    }
+  }
+  // Rounded to 6 decimals: a plain percent/100 division (e.g. 1.4/100) otherwise leaves binary
+  // floating-point noise (0.013999999999999999) in a value that gets displayed and persisted.
+  const rate = Math.round((config.ratePercent / 100) * 1e6) / 1e6
+  if (annualProfit <= 0) {
+    return { available: true, rate, contribution: 0 }
+  }
   return {
-    available: false,
-    reason:
-      'FAK-Satz Thurgau nicht verifiziert — widersprüchliche Angaben gefunden (1.4% laut SVZTG-Meldung vs. 1.3% laut anderer Ausgleichskasse); bitte AK-Thurgau-Bescheid oder Merkblatt direkt prüfen'
+    available: true,
+    rate,
+    contribution: round2(annualProfit * rate)
   }
 }

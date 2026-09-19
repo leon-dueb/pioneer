@@ -63,7 +63,12 @@ const DEFAULT_CATEGORIES: Category[] = [
  * Must be called after bootstrapStore provides the folder path.
  */
 export function initStores(accountingFolder: string): void {
-  if (initializedStoresFolder === accountingFolder && settingsStore && categoriesStore && projectsStore) {
+  if (
+    initializedStoresFolder === accountingFolder &&
+    settingsStore &&
+    categoriesStore &&
+    projectsStore
+  ) {
     return
   }
 
@@ -97,7 +102,9 @@ export function initStores(accountingFolder: string): void {
       app: {
         language: 'de',
         active_year: new Date().getFullYear(),
-        auto_backup: true
+        auto_backup: true,
+        fak_enabled: false,
+        fak_rate_percent: null
       }
     }
   })
@@ -124,12 +131,14 @@ export function initStores(accountingFolder: string): void {
   // Normalize accounts to exactly the two standard buckets.
   // Any legacy custom accounts are replaced by Geschäftskonto + Privatkonto.
   const currentAccounts = settingsStore.get('accounts') as Settings['accounts']
-  const hasGeschaeft = currentAccounts.some((a) => a.name === 'Geschäftskonto' && a.type === 'business')
+  const hasGeschaeft = currentAccounts.some(
+    (a) => a.name === 'Geschäftskonto' && a.type === 'business'
+  )
   const hasPrivat = currentAccounts.some((a) => a.name === 'Privatkonto' && a.type === 'private')
   if (!hasGeschaeft || !hasPrivat) {
     settingsStore.set('accounts', [
       { name: 'Geschäftskonto', type: 'business', is_default: true },
-      { name: 'Privatkonto',    type: 'private',  is_default: false },
+      { name: 'Privatkonto', type: 'private', is_default: false }
     ])
   }
 

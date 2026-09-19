@@ -47,6 +47,8 @@ const api = {
     setAccounts: (accounts: Settings['accounts']) =>
       ipcRenderer.invoke('settings:setAccounts', accounts),
     setActiveYear: (year: number) => ipcRenderer.invoke('settings:setActiveYear', year),
+    setFakConfig: (config: { enabled: boolean; ratePercent: number | null }) =>
+      ipcRenderer.invoke('settings:setFakConfig', config),
     resetFolder: () => ipcRenderer.invoke('settings:resetFolder'),
     getCategories: () => ipcRenderer.invoke('settings:getCategories'),
     getActiveCategories: () => ipcRenderer.invoke('settings:getActiveCategories'),

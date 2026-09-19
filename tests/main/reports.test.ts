@@ -9,6 +9,9 @@ import {
   finalizeYearEndReport,
   unfinalizeYearEndReport
 } from '../../src/main/services/reports'
+import type { FakConfig } from '../../src/main/lib/ahv-rates'
+
+const NO_FAK: FakConfig = { enabled: false, ratePercent: null }
 
 function seedTx(
   db: import('better-sqlite3').Database,
@@ -175,7 +178,7 @@ test('reports: buildOverviewReport.paidIncomeCents and buildYearEndReport.income
     seedTx(db, { type: 'income', amount: 750, date: '2026-08-01', payment_status: null })
 
     const overview = buildOverviewReport(db, 2026)
-    const yearEnd = buildYearEndReport(db, 2026)
+    const yearEnd = buildYearEndReport(db, 2026, NO_FAK)
     assert.equal(overview.paidIncomeCents, yearEnd.incomeCents)
   })
 })
@@ -185,26 +188,26 @@ test('reports: finalize freezes a versioned payload; unfinalize reopens without 
     migrateDatabase(db)
     seedTx(db, { type: 'income', amount: 1000, date: '2026-01-15', payment_status: null })
 
-    const live = buildYearEndReport(db, 2026)
+    const live = buildYearEndReport(db, 2026, NO_FAK)
     assert.equal(live.finalisedAt, null)
     assert.equal(live.sourceRevision, 0)
 
-    const finalised = finalizeYearEndReport(db, 2026)
+    const finalised = finalizeYearEndReport(db, 2026, NO_FAK)
     assert.notEqual(finalised.finalisedAt, null)
     assert.equal(finalised.sourceRevision, 1)
     assert.equal(finalised.formCents, live.formCents)
 
     // Reading again returns the exact frozen payload, not a fresh live recomputation.
-    const reread = buildYearEndReport(db, 2026)
+    const reread = buildYearEndReport(db, 2026, NO_FAK)
     assert.deepEqual(reread, finalised)
 
     // Mutating the books after finalisation must not change the frozen payload.
     seedTx(db, { type: 'income', amount: 999999, date: '2026-01-16', payment_status: null })
-    const stillFrozen = buildYearEndReport(db, 2026)
+    const stillFrozen = buildYearEndReport(db, 2026, NO_FAK)
     assert.deepEqual(stillFrozen, finalised)
 
     unfinalizeYearEndReport(db, 2026)
-    const reopened = buildYearEndReport(db, 2026)
+    const reopened = buildYearEndReport(db, 2026, NO_FAK)
     assert.equal(reopened.finalisedAt, null, 'reopening returns to a live projection')
     assert.notEqual(
       reopened.incomeCents,
@@ -212,7 +215,7 @@ test('reports: finalize freezes a versioned payload; unfinalize reopens without 
       'the live projection now reflects the income added after finalisation'
     )
 
-    const refinalised = finalizeYearEndReport(db, 2026)
+    const refinalised = finalizeYearEndReport(db, 2026, NO_FAK)
     assert.equal(
       refinalised.sourceRevision,
       2,
@@ -225,5 +228,37 @@ test('reports: finalize freezes a versioned payload; unfinalize reopens without 
     assert.ok(archivedFirstVersion, 'the first version must remain archived, not deleted')
     const archivedPayload = JSON.parse(archivedFirstVersion.payload_json) as { formCents: number }
     assert.equal(archivedPayload.formCents, finalised.formCents)
+  })
+})
+
+test('reports: secondaryEstimates is unavailable by default and reflects the configured FAK rate once set', async () => {
+  await withBooks(async ({ db }) => {
+    migrateDatabase(db)
+    seedTx(db, { type: 'income', amount: 10000, date: '2026-03-01', payment_status: null })
+
+    const withoutFak = buildYearEndReport(db, 2026, NO_FAK)
+    assert.equal(withoutFak.secondaryEstimates.fak.available, false)
+    // AHV has its own verified 2026 table regardless of the FAK setting.
+    assert.equal(withoutFak.secondaryEstimates.ahv.available, true)
+
+    const withFak = buildYearEndReport(db, 2026, { enabled: true, ratePercent: 1.4 })
+    assert.equal(withFak.secondaryEstimates.fak.available, true)
+    if (withFak.secondaryEstimates.fak.available) {
+      assert.equal(withFak.secondaryEstimates.fak.rate, 0.014)
+      assert.equal(
+        withFak.secondaryEstimates.fak.contribution,
+        Math.round((withFak.formCents / 100) * 0.014 * 100) / 100
+      )
+    }
+
+    // A finalised payload freezes whatever FAK config was active at finalize time.
+    const finalised = finalizeYearEndReport(db, 2026, { enabled: true, ratePercent: 1.4 })
+    assert.equal(finalised.secondaryEstimates.fak.available, true)
+    const stillFrozenAfterDisabling = buildYearEndReport(db, 2026, NO_FAK)
+    assert.equal(
+      stillFrozenAfterDisabling.secondaryEstimates.fak.available,
+      true,
+      'the frozen payload must not silently pick up a later settings change'
+    )
   })
 })
