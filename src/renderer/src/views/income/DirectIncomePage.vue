@@ -260,7 +260,7 @@ onBeforeRouteLeave(async () => {
                 : 'text-text-secondary hover:text-text-primary'
             "
             @click="
-              form.account_name = account.name
+              form.account_name = account.name;
               form.account_type = account.type
             "
           >

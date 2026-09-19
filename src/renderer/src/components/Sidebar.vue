@@ -13,7 +13,8 @@ import {
   PhGear,
   PhList,
   PhFilePdf,
-  PhCaretDown
+  PhCaretDown,
+  PhTrash
 } from '@phosphor-icons/vue'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -330,6 +331,21 @@ const navGroups = [
 
     <!-- Footer -->
     <div class="p-2 border-t border-border space-y-0.5 shrink-0">
+      <!-- Trash -->
+      <router-link
+        to="/trash"
+        :title="isCollapsed ? 'Papierkorb' : undefined"
+        :aria-current="route.path === '/trash' ? 'page' : undefined"
+        class="ui-noselect flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm transition-colors hover:bg-bg-hover hover:text-text-primary"
+        :class="
+          route.path === '/trash'
+            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-semibold border-l-accent'
+            : 'text-text-secondary border-l-transparent'
+        "
+      >
+        <PhTrash :size="17" class="shrink-0" />
+        <span v-if="!isCollapsed">Papierkorb</span>
+      </router-link>
       <!-- Settings -->
       <router-link
         to="/settings"

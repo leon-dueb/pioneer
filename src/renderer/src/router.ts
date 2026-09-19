@@ -19,9 +19,13 @@ const routes = [
   { path: '/invoices/new', component: () => import('./views/transactions/InvoiceTransactionWizardPage.vue') },
   { path: '/invoices/:id/edit', component: () => import('./views/transactions/InvoiceTransactionWizardPage.vue') },
   { path: '/invoice-templates', component: () => import('./views/InvoiceTemplates.vue') },
+  { path: '/income/import', component: () => import('./views/income/IncomeImportPage.vue') },
+  { path: '/income/new', component: () => import('./views/income/DirectIncomePage.vue') },
+  { path: '/income/:id/edit', component: () => import('./views/income/DirectIncomePage.vue') },
   { path: '/assets', component: () => import('./views/Assets.vue') },
   { path: '/customers', component: () => import('./views/Customers.vue') },
   { path: '/year-end', component: () => import('./views/year-end/YearEndPage.vue') },
+  { path: '/trash', component: () => import('./views/Trash.vue') },
   { path: '/settings', component: () => import('./views/Settings.vue') },
   { path: '/dev', component: () => import('./views/DevPage.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
