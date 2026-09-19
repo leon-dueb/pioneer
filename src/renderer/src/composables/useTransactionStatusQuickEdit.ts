@@ -1,23 +1,7 @@
 import { ref } from 'vue'
-import type { AccountType, PaymentStatus, Transaction } from '../../../shared/types'
+import type { PaymentStatus, Transaction } from '../../../shared/types'
 import { useFeedback } from './useFeedback'
-
-/** Mirrors PaymentDialog.vue's own defaulting chain: default-of-type, else first-of-type, else a
- * hardcoded fallback — used only for the quick-status-pill path, which stays a one-click action
- * rather than opening a form. */
-async function resolveDefaultBusinessAccount(): Promise<AccountType> {
-  try {
-    const settings = await window.api.settings.get()
-    const accounts = settings.accounts ?? []
-    const resolved =
-      accounts.find((account) => account.type === 'business' && account.is_default) ||
-      accounts.find((account) => account.type === 'business') ||
-      accounts[0]
-    return resolved?.type ?? 'business'
-  } catch {
-    return 'business'
-  }
-}
+import { resolveDefaultBusinessAccount } from '../lib/defaultAccount'
 
 export function useTransactionStatusQuickEdit(upsertLocal: (transaction: Transaction) => void): {
   isStatusSaving: (id: number) => boolean
@@ -42,6 +26,18 @@ export function useTransactionStatusQuickEdit(upsertLocal: (transaction: Transac
     const id = Number(row.id)
     if (!id) return
     const currentStatus = row.payment_status as string | null
+
+    // A legacy pre-Task-5 row with payment_status === null means "paid, unknown date" (see
+    // createExpenseService.recordPayment's own comment) and carries no payment date/account to
+    // revert from. Without this guard, clicking anything but "Bezahlt" on such a row would fall
+    // through to the generic update below and silently flip it to 'to_pay' — the exact
+    // "reinterpreted as unpaid" the design spec forbids for historical rows.
+    if (currentStatus === null && nextStatus !== 'paid') {
+      showError(
+        'Historische Buchung ohne Zahlungsdetails — der Status kann hier nicht geändert werden.'
+      )
+      return
+    }
 
     setStatusSaving(id, true)
     try {

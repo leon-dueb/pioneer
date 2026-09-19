@@ -14,13 +14,14 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/button/Button.vue'
 import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
-import PageHeader from '../components/PageHeader.vue'
+import PageShell from '../components/ui/PageShell.vue'
+import RecordList from '../components/ui/RecordList.vue'
 import TransactionDetailPanel from '../components/transactions/TransactionDetailPanel.vue'
 import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
 import type { Column } from '../components/ui/DataTable.vue'
 
 const router = useRouter()
-const { transactions, loading, upsertLocal, removeLocal } = useTransactions(activeYear)
+const { transactions, loading, error, load, upsertLocal, removeLocal } = useTransactions(activeYear)
 const isWideDetail = useMinWidth(1440)
 const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsertLocal)
 
@@ -46,7 +47,9 @@ onMounted(async () => {
 })
 
 const expenses = computed(() =>
-  transactions.value.filter((entry) => entry.type === 'expense' || entry.type === 'capital_expenditure')
+  transactions.value.filter(
+    (entry) => entry.type === 'expense' || entry.type === 'capital_expenditure'
+  )
 )
 
 const filteredExpenses = computed(() =>
@@ -72,14 +75,20 @@ const filteredExpenses = computed(() =>
 )
 
 const tableData = computed(() =>
-  filteredExpenses.value.map((entry) => ({
-    ...entry,
-    _projectName: projects.value.find((project) => project.id === entry.project_id)?.name || null,
-  } as Record<string, unknown>))
+  filteredExpenses.value.map(
+    (entry) =>
+      ({
+        ...entry,
+        _projectName:
+          projects.value.find((project) => project.id === entry.project_id)?.name || null
+      }) as Record<string, unknown>
+  )
 )
 
 const paidMetrics = computed(() => {
-  const paid = filteredExpenses.value.filter((e) => e.payment_status == null || e.payment_status === 'paid')
+  const paid = filteredExpenses.value.filter(
+    (e) => e.payment_status == null || e.payment_status === 'paid'
+  )
   const paidCount = paid.length
   const total = paid.reduce((sum, e) => sum + e.amount, 0)
   return { paidCount, total }
@@ -115,21 +124,25 @@ const openDetail = (row: Record<string, unknown>) => {
   }
 }
 
-watch([tableData, isWideDetail], ([rows, wide]) => {
-  if (rows.length === 0) {
-    selectedRow.value = null
-    isPanelOpen.value = false
-    return
-  }
+watch(
+  [tableData, isWideDetail],
+  ([rows, wide]) => {
+    if (rows.length === 0) {
+      selectedRow.value = null
+      isPanelOpen.value = false
+      return
+    }
 
-  const selectedId = selectedRow.value?.id as number | undefined
-  const freshRow = rows.find((row) => row.id === selectedId)
-  selectedRow.value = freshRow ?? rows[0]
+    const selectedId = selectedRow.value?.id as number | undefined
+    const freshRow = rows.find((row) => row.id === selectedId)
+    selectedRow.value = freshRow ?? rows[0]
 
-  if (wide) {
-    isPanelOpen.value = false
-  }
-}, { immediate: true })
+    if (wide) {
+      isPanelOpen.value = false
+    }
+  },
+  { immediate: true }
+)
 
 const columns: Column[] = [{ key: 'item', label: 'Ausgabe' }]
 
@@ -139,164 +152,187 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
 </script>
 
 <template>
-  <div class="h-full w-full flex flex-col p-8 space-y-4">
-    <PageHeader title="Ausgaben" :subtitle="`${activeYear}`">
-      <template #actions>
-        <Button variant="primary" class="md:min-w-[220px]" @click="openCreateExpense">
-          <PhFilePlus :size="16" aria-hidden="true" />
-          Neue Ausgabe
-        </Button>
-      </template>
-    </PageHeader>
+  <PageShell title="Ausgaben" :subtitle="`${activeYear}`">
+    <template #actions>
+      <Button variant="primary" class="md:min-w-[220px]" @click="openCreateExpense">
+        <PhFilePlus :size="16" aria-hidden="true" />
+        Neue Ausgabe
+      </Button>
+    </template>
 
-    <SearchFilterBar
-      v-model="filterSearch"
-      placeholder="Suche"
-      :has-active-filters="hasFilters"
-      :default-collapsed="true"
-      @reset="resetFilters"
-    >
-      <template #filters>
-        <FilterSelect
-          v-model="filterCategory"
-          :active="!!filterCategory"
-          aria-label="Nach Kategorie filtern"
-        >
-          <option value="">Kategorie</option>
-          <option v-for="cat in categories" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
-        </FilterSelect>
-
-        <FilterSelect
-          v-model="filterAccount"
-          :active="!!filterAccount"
-          aria-label="Nach Konto filtern"
-        >
-          <option value="">Konto</option>
-          <option v-for="acc in accounts" :key="acc.name" :value="acc.name">{{ acc.name }}</option>
-        </FilterSelect>
-
-        <FilterSelect
-          v-model="filterProject"
-          :active="!!filterProject"
-          aria-label="Nach Projekt filtern"
-        >
-          <option value="">Projekt</option>
-          <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
-        </FilterSelect>
-
-        <FilterSelect
-          v-model="filterPaymentStatus"
-          :active="!!filterPaymentStatus"
-          aria-label="Nach Zahlungsstatus filtern"
-        >
-          <option value="">Status</option>
-          <option value="open">Offen</option>
-          <option value="to_pay">Zu bezahlen</option>
-          <option value="overdue">Überfällig</option>
-          <option value="paid">Bezahlt</option>
-        </FilterSelect>
-
-        <button
-          @click="filterHasReceipt = !filterHasReceipt"
-          class="filter-toggle"
-          :class="filterHasReceipt ? 'filter-toggle--active' : ''"
-          aria-label="Nur Buchungen mit Beleg anzeigen"
-        >
-          <PhPaperclip :size="13" aria-hidden="true" />
-          Mit Beleg
-        </button>
-      </template>
-    </SearchFilterBar>
-
-    <ResponsiveListDetail
-      :is-wide="isWideDetail"
-      :panel-open="isPanelOpen"
-      panel-title="Ausgabe"
-      desktop-title="Ausgabendetails"
-      :has-selection="!!selectedRow"
-      empty-text="Wähle eine Ausgabe aus, um die Details zu sehen."
-      @close-panel="isPanelOpen = false"
-    >
-      <template #list>
-        <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0">
-          <EmptyState
-            v-if="!loading && expenses.length === 0"
-            :icon="PhWallet"
-            title="Keine Ausgaben vorhanden"
-            :description="`Für ${activeYear} wurden noch keine Ausgaben erfasst.`"
+    <div class="h-full min-h-0 flex flex-col space-y-4">
+      <SearchFilterBar
+        v-model="filterSearch"
+        placeholder="Suche"
+        :has-active-filters="hasFilters"
+        :default-collapsed="true"
+        @reset="resetFilters"
+      >
+        <template #filters>
+          <FilterSelect
+            v-model="filterCategory"
+            :active="!!filterCategory"
+            aria-label="Nach Kategorie filtern"
           >
-            <Button variant="primary" @click="openCreateExpense">
-              <PhFilePlus :size="16" aria-hidden="true" />
-              Erste Ausgabe erfassen
-            </Button>
-          </EmptyState>
+            <option value="">Kategorie</option>
+            <option v-for="cat in categories" :key="cat.name" :value="cat.name">
+              {{ cat.name }}
+            </option>
+          </FilterSelect>
 
-          <EmptyState
-            v-else-if="!loading && filteredExpenses.length === 0"
-            :icon="PhWallet"
-            title="Keine Treffer"
-            description="Die Filter liefern aktuell keine Ausgaben."
+          <FilterSelect
+            v-model="filterAccount"
+            :active="!!filterAccount"
+            aria-label="Nach Konto filtern"
           >
-            <Button variant="secondary" @click="resetFilters">Filter zurücksetzen</Button>
-          </EmptyState>
+            <option value="">Konto</option>
+            <option v-for="acc in accounts" :key="acc.name" :value="acc.name">
+              {{ acc.name }}
+            </option>
+          </FilterSelect>
 
-          <div v-else class="overflow-auto flex-1 flex flex-col">
-            <DataTable
-              :columns="columns"
-              :data="tableData"
+          <FilterSelect
+            v-model="filterProject"
+            :active="!!filterProject"
+            aria-label="Nach Projekt filtern"
+          >
+            <option value="">Projekt</option>
+            <option v-for="project in projects" :key="project.id" :value="project.id">
+              {{ project.name }}
+            </option>
+          </FilterSelect>
+
+          <FilterSelect
+            v-model="filterPaymentStatus"
+            :active="!!filterPaymentStatus"
+            aria-label="Nach Zahlungsstatus filtern"
+          >
+            <option value="">Status</option>
+            <option value="open">Offen</option>
+            <option value="to_pay">Zu bezahlen</option>
+            <option value="overdue">Überfällig</option>
+            <option value="paid">Bezahlt</option>
+          </FilterSelect>
+
+          <button
+            @click="filterHasReceipt = !filterHasReceipt"
+            class="filter-toggle"
+            :class="filterHasReceipt ? 'filter-toggle--active' : ''"
+            aria-label="Nur Buchungen mit Beleg anzeigen"
+          >
+            <PhPaperclip :size="13" aria-hidden="true" />
+            Mit Beleg
+          </button>
+        </template>
+      </SearchFilterBar>
+
+      <ResponsiveListDetail
+        :is-wide="isWideDetail"
+        :panel-open="isPanelOpen"
+        panel-title="Ausgabe"
+        desktop-title="Ausgabendetails"
+        :has-selection="!!selectedRow"
+        empty-text="Wähle eine Ausgabe aus, um die Details zu sehen."
+        @close-panel="isPanelOpen = false"
+      >
+        <template #list>
+          <div
+            class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0"
+          >
+            <RecordList
               :loading="loading"
-              row-key="id"
-              empty-text="Keine Ausgaben vorhanden."
-              @row-click="openDetail"
+              :error="error"
+              :empty="!loading && expenses.length === 0"
+              :filtered-empty="!loading && expenses.length > 0 && filteredExpenses.length === 0"
+              @retry="load"
+              @clear-filters="resetFilters"
             >
-              <template #cell-item="{ row }">
-                <BookingRowItem
-                  :row="row as Record<string, unknown>"
-                  :status-editable="true"
-                  :status-loading="isStatusSaving(row.id as number)"
-                  @status-change="updateRowStatus(row as Record<string, unknown>, $event)"
-                />
+              <template #empty>
+                <EmptyState
+                  :icon="PhWallet"
+                  title="Keine Ausgaben vorhanden"
+                  :description="`Für ${activeYear} wurden noch keine Ausgaben erfasst.`"
+                >
+                  <Button variant="primary" @click="openCreateExpense">
+                    <PhFilePlus :size="16" aria-hidden="true" />
+                    Erste Ausgabe erfassen
+                  </Button>
+                </EmptyState>
               </template>
-            </DataTable>
 
-            <div
-              v-if="tableData.length > 0"
-              class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
-            >
-              <span class="text-text-muted text-xs">{{ paidMetrics.paidCount }} Ausgaben (bezahlt)</span>
-              <span class="flex items-center gap-1.5 ml-auto">
-                <span class="text-text-muted text-xs">Total</span>
-                <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidMetrics.total) }}</span>
-              </span>
-            </div>
+              <template #filtered-empty>
+                <EmptyState
+                  :icon="PhWallet"
+                  title="Keine Treffer"
+                  description="Die Filter liefern aktuell keine Ausgaben."
+                >
+                  <Button variant="secondary" @click="resetFilters">Filter zurücksetzen</Button>
+                </EmptyState>
+              </template>
+
+              <div class="overflow-auto flex-1 flex flex-col">
+                <DataTable
+                  :columns="columns"
+                  :data="tableData"
+                  :loading="loading"
+                  row-key="id"
+                  empty-text="Keine Ausgaben vorhanden."
+                  @row-click="openDetail"
+                >
+                  <template #cell-item="{ row }">
+                    <BookingRowItem
+                      :row="row as Record<string, unknown>"
+                      :status-editable="true"
+                      :status-loading="isStatusSaving(row.id as number)"
+                      @status-change="updateRowStatus(row as Record<string, unknown>, $event)"
+                    />
+                  </template>
+                </DataTable>
+
+                <div
+                  v-if="tableData.length > 0"
+                  class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
+                >
+                  <span class="text-text-muted text-xs"
+                    >{{ paidMetrics.paidCount }} Ausgaben (bezahlt)</span
+                  >
+                  <span class="flex items-center gap-1.5 ml-auto">
+                    <span class="text-text-muted text-xs">Total</span>
+                    <span class="font-medium tabular-nums text-text-primary">{{
+                      formatCurrency(paidMetrics.total)
+                    }}</span>
+                  </span>
+                </div>
+              </div>
+            </RecordList>
           </div>
-        </div>
-      </template>
+        </template>
 
-      <template #desktop-detail>
-        <TransactionDetailPanel
-          v-if="selectedRow"
-          :transaction="selectedRow"
-          :categories="categories"
-          :projects="projects"
-          edit-route-base="expenses"
-          @deleted="removeLocal($event)"
-          @updated="handlePanelUpdated"
-        />
-      </template>
+        <template #desktop-detail>
+          <TransactionDetailPanel
+            v-if="selectedRow"
+            :transaction="selectedRow"
+            :categories="categories"
+            :projects="projects"
+            edit-route-base="expenses"
+            @deleted="removeLocal($event)"
+            @updated="handlePanelUpdated"
+          />
+        </template>
 
-      <template #mobile-detail>
-        <TransactionDetailPanel
-          v-if="selectedRow"
-          :transaction="selectedRow"
-          :categories="categories"
-          :projects="projects"
-          edit-route-base="expenses"
-          @close="isPanelOpen = false"
-          @deleted="removeLocal($event)"
-          @updated="handlePanelUpdated"
-        />
-      </template>
-    </ResponsiveListDetail>
-  </div>
+        <template #mobile-detail>
+          <TransactionDetailPanel
+            v-if="selectedRow"
+            :transaction="selectedRow"
+            :categories="categories"
+            :projects="projects"
+            edit-route-base="expenses"
+            @close="isPanelOpen = false"
+            @deleted="removeLocal($event)"
+            @updated="handlePanelUpdated"
+          />
+        </template>
+      </ResponsiveListDetail>
+    </div>
+  </PageShell>
 </template>

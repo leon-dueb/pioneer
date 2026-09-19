@@ -10,7 +10,15 @@ import PaymentStatusBadge from '../ui/PaymentStatusBadge.vue'
 import { formatCurrency, formatDate, PAYMENT_STATUS_OPTIONS } from '../../lib/formatters'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
-import type { AccountType, Category, Invoice, PaymentStatus, Project, Transaction } from '../../../../shared/types'
+import { resolveDefaultBusinessAccount } from '../../lib/defaultAccount'
+import type {
+  Category,
+  Invoice,
+  PaymentStatus,
+  Project,
+  Transaction
+} from '../../../../shared/types'
+import type { SaveExpenseInput } from '../../../../shared/contracts'
 
 const props = defineProps<{
   transaction: Record<string, unknown>
@@ -41,9 +49,24 @@ const amountDraft = ref(String(Number(localTransaction.value.amount ?? 0)))
 const type = computed(() => localTransaction.value.type as string)
 const amount = computed(() => Number(localTransaction.value.amount ?? 0))
 const dateLabel = computed(() => formatDate(localTransaction.value.date as string))
-const hasAttachment = computed(() => !!localTransaction.value.file_path || !!localTransaction.value.invoice_id)
+const hasAttachment = computed(
+  () => !!localTransaction.value.file_path || !!localTransaction.value.invoice_id
+)
 const canInlineEdit = computed(() => true)
-const canEditStatus = computed(() => type.value === 'expense' || type.value === 'capital_expenditure')
+const isExpenseLike = computed(
+  () => type.value === 'expense' || type.value === 'capital_expenditure'
+)
+// A legacy pre-Task-5 row with payment_status === null means "paid, unknown date" and has no
+// recorded payment date/account to revert from — recordPayment/undoPayment both reject it, and
+// the status control must not offer a switch away from paid for it either (see design spec:
+// "Save historical null status as paid, never reinterpret it as unpaid").
+const canEditStatus = computed(
+  () => isExpenseLike.value && localTransaction.value.payment_status !== null
+)
+// capital_expenditure rows never carry a category (is_deductible is forced to 0, category_name
+// stays NULL — see createExpenseService.saveExpense) and saveExpense's edit path ignores
+// category_name for them entirely, so there is nothing meaningful to show or edit here.
+const showCategoryControl = computed(() => type.value !== 'capital_expenditure')
 
 const title = computed(() => {
   const description = (localTransaction.value.description as string | null) || ''
@@ -91,14 +114,26 @@ const projectTag = computed(
 
 const statusOptions = computed<InlineSelectOption[]>(() => PAYMENT_STATUS_OPTIONS)
 
-const categoryOptions = computed<InlineSelectOption[]>(() => [
-  { value: '__none__', label: 'Keine Kategorie', variant: 'neutral' },
-  ...(props.categories ?? []).map((entry) => ({ value: entry.name, label: entry.name, variant: 'neutral' as const })),
-])
+const categoryOptions = computed<InlineSelectOption[]>(() => {
+  const base = (props.categories ?? []).map((entry) => ({
+    value: entry.name,
+    label: entry.name,
+    variant: 'neutral' as const
+  }))
+  // An ordinary expense requires a real category — saveExpense's edit path calls
+  // findCategoryOrThrow and throws on an empty/unknown name — so "Keine Kategorie" is only
+  // offered for income, which still goes through the generic transactions:update handler.
+  if (type.value === 'expense') return base
+  return [{ value: '__none__', label: 'Keine Kategorie', variant: 'neutral' }, ...base]
+})
 
 const projectOptions = computed<InlineSelectOption[]>(() => [
   { value: '__none__', label: 'Kein Projekt', variant: 'neutral' },
-  ...(props.projects ?? []).map((entry) => ({ value: entry.id, label: entry.name, variant: 'neutral' as const })),
+  ...(props.projects ?? []).map((entry) => ({
+    value: entry.id,
+    label: entry.name,
+    variant: 'neutral' as const
+  }))
 ])
 
 const selectedCategory = computed(() => localTransaction.value.category_name ?? '__none__')
@@ -107,7 +142,7 @@ const selectedProject = computed(() => localTransaction.value.project_id ?? '__n
 function setPending(field: string, pending: boolean) {
   pendingFields.value = {
     ...pendingFields.value,
-    [field]: pending,
+    [field]: pending
   }
 }
 
@@ -115,7 +150,11 @@ function isPending(field: string) {
   return !!pendingFields.value[field]
 }
 
-async function patchTransaction(patch: Partial<Transaction>, field: string, successMessage?: string) {
+async function patchTransaction(
+  patch: Partial<Transaction>,
+  field: string,
+  successMessage?: string
+) {
   const id = Number(localTransaction.value.id)
   if (!id) return
 
@@ -133,6 +172,51 @@ async function patchTransaction(patch: Partial<Transaction>, field: string, succ
   }
 }
 
+/** Expense/capital_expenditure metadata edits (amount, category, project) route through
+ * saveExpense — the exact same call ExpenseEditor.vue and the editor page use — instead of the
+ * generic transactions:update handler, so a category change here re-snapshots is_deductible
+ * identically no matter which screen triggered it. saveExpense's edit path needs the full row
+ * shape (it never treats a partial patch specially), so every unspecified field is carried over
+ * from the current row unchanged; due_date/payment are intentionally left untouched (edit-mode
+ * payment changes only ever go through the explicit recordPayment/undoPayment actions). */
+async function patchExpenseTransaction(
+  patch: { amount?: number; category_name?: string | null; project_id?: string | null },
+  field: string,
+  successMessage?: string
+) {
+  const current = localTransaction.value
+  const id = Number(current.id)
+  if (!id) return
+
+  setPending(field, true)
+  try {
+    const input: SaveExpenseInput = {
+      id,
+      // Legacy rows can have a null document_date; the booking/payment date is the only
+      // reliable fallback (matches ExpenseEditor's own formFromTransaction).
+      document_date: current.document_date ?? current.date,
+      due_date: null,
+      amount: patch.amount ?? current.amount,
+      description: current.description ?? '',
+      category_name:
+        (patch.category_name !== undefined ? patch.category_name : current.category_name) ?? '',
+      business_use_percent: current.business_use_percent,
+      project_id: patch.project_id !== undefined ? patch.project_id : current.project_id,
+      notes: current.notes,
+      payment: null
+    }
+    const updated = await window.api.transactions.saveExpense(input)
+    localTransaction.value = updated
+    amountDraft.value = String(Number(updated.amount ?? 0))
+    emit('updated', updated as unknown as Record<string, unknown>)
+    if (successMessage) showSuccess(successMessage)
+  } catch (error) {
+    showError(error instanceof Error ? error.message : 'Speichern fehlgeschlagen.')
+  } finally {
+    setPending(field, false)
+  }
+}
+
 async function saveAmount() {
   const nextAmount = Number(amountDraft.value)
   if (!Number.isFinite(nextAmount) || nextAmount <= 0) {
@@ -142,30 +226,27 @@ async function saveAmount() {
   if (Math.abs(nextAmount - Number(localTransaction.value.amount ?? 0)) < 0.0001) {
     return
   }
-  await patchTransaction({ amount: nextAmount }, 'amount', 'Betrag aktualisiert.')
-}
-
-/** Mirrors PaymentDialog.vue's own defaulting chain: default-of-type, else first-of-type, else a
- * hardcoded fallback. Used only for this lightweight status pill, which stays a one-click action
- * rather than opening a payment-capture form. */
-async function resolveDefaultBusinessAccount(): Promise<AccountType> {
-  try {
-    const settings = await window.api.settings.get()
-    const accounts = settings.accounts ?? []
-    const resolved =
-      accounts.find((account) => account.type === 'business' && account.is_default) ||
-      accounts.find((account) => account.type === 'business') ||
-      accounts[0]
-    return resolved?.type ?? 'business'
-  } catch {
-    return 'business'
+  if (isExpenseLike.value) {
+    await patchExpenseTransaction({ amount: nextAmount }, 'amount', 'Betrag aktualisiert.')
+    return
   }
+  await patchTransaction({ amount: nextAmount }, 'amount', 'Betrag aktualisiert.')
 }
 
 async function updateStatus(value: string) {
   const id = Number(localTransaction.value.id)
   if (!id) return
   const currentStatus = localTransaction.value.payment_status as string | null
+
+  // The InlineSelect that calls this is hidden for a legacy null-status row (canEditStatus), but
+  // guard here too rather than trust the template alone — a raw update to 'to_pay' would silently
+  // "un-pay" a historical row that never went through recordPayment.
+  if (currentStatus === null) {
+    showError(
+      'Historische Buchung ohne Zahlungsdetails — der Status kann hier nicht geändert werden.'
+    )
+    return
+  }
 
   setPending('payment_status', true)
   try {
@@ -175,7 +256,7 @@ async function updateStatus(value: string) {
       const account = await resolveDefaultBusinessAccount()
       updated = await window.api.transactions.recordPayment(id, {
         date: new Date().toISOString().slice(0, 10),
-        account,
+        account
       })
     } else if (currentStatus === 'paid') {
       updated = await window.api.transactions.undoPayment(id)
@@ -193,11 +274,21 @@ async function updateStatus(value: string) {
 }
 
 async function updateCategory(value: string) {
-  await patchTransaction({ category_name: value === '__none__' ? null : value }, 'category_name')
+  const nextCategory = value === '__none__' ? null : value
+  if (isExpenseLike.value) {
+    await patchExpenseTransaction({ category_name: nextCategory }, 'category_name')
+    return
+  }
+  await patchTransaction({ category_name: nextCategory }, 'category_name')
 }
 
 async function updateProject(value: string) {
-  await patchTransaction({ project_id: value === '__none__' ? null : value }, 'project_id')
+  const nextProject = value === '__none__' ? null : value
+  if (isExpenseLike.value) {
+    await patchExpenseTransaction({ project_id: nextProject }, 'project_id')
+    return
+  }
+  await patchTransaction({ project_id: nextProject }, 'project_id')
 }
 
 function openEdit() {
@@ -242,7 +333,7 @@ async function deleteTransaction() {
     message: 'Möchtest du diese Buchung wirklich löschen?',
     confirmText: 'Löschen',
     cancelText: 'Abbrechen',
-    variant: 'danger',
+    variant: 'danger'
   })
 
   if (!shouldDelete) return
@@ -313,9 +404,9 @@ watch(
     :status-label="statusLabel"
     :status-variant="statusVariant"
     :direction="direction"
-    :category-tag="(localTransaction.category_name as string | null)"
+    :category-tag="localTransaction.category_name as string | null"
     :project-tag="projectTag"
-    :account-type="(localTransaction.account_type as 'business' | 'private' | null)"
+    :account-type="localTransaction.account_type as 'business' | 'private' | null"
     :attachment-disabled="!hasAttachment"
     @open-attachment="openAttachment"
     @edit="openEdit"
@@ -333,8 +424,10 @@ watch(
           :disabled="isPending('amount')"
           @blur="saveAmount"
           @keydown.enter.prevent="saveAmount"
-        >
-        <span v-else class="text-3xl font-bold tabular-nums text-text-primary leading-tight">{{ formatCurrency(amount) }}</span>
+        />
+        <span v-else class="text-3xl font-bold tabular-nums text-text-primary leading-tight">{{
+          formatCurrency(amount)
+        }}</span>
       </div>
     </template>
 
@@ -350,19 +443,23 @@ watch(
         />
         <PaymentStatusBadge
           v-else
-          :payment-status="(localTransaction.payment_status as string | null)"
-          :transaction-type="(localTransaction.type as string)"
+          :payment-status="localTransaction.payment_status as string | null"
+          :transaction-type="localTransaction.type as string"
         />
 
-        <InlineSelect
-          v-if="canInlineEdit"
-          :model-value="selectedCategory"
-          :options="categoryOptions"
-          align="end"
-          :disabled="isPending('category_name')"
-          @update:model-value="updateCategory"
-        />
-        <Badge v-else-if="localTransaction.category_name" variant="neutral">{{ localTransaction.category_name }}</Badge>
+        <template v-if="showCategoryControl">
+          <InlineSelect
+            v-if="canInlineEdit"
+            :model-value="selectedCategory"
+            :options="categoryOptions"
+            align="end"
+            :disabled="isPending('category_name')"
+            @update:model-value="updateCategory"
+          />
+          <Badge v-else-if="localTransaction.category_name" variant="neutral">{{
+            localTransaction.category_name
+          }}</Badge>
+        </template>
 
         <InlineSelect
           v-if="canInlineEdit"
@@ -375,13 +472,18 @@ watch(
         <Badge v-else-if="projectTag" variant="neutral">{{ projectTag }}</Badge>
 
         <Badge v-if="localTransaction.account_type" variant="neutral">
-          {{ localTransaction.account_type === 'private' ? 'Privat bezahlt' : 'Geschäftlich bezahlt' }}
+          {{
+            localTransaction.account_type === 'private' ? 'Privat bezahlt' : 'Geschäftlich bezahlt'
+          }}
         </Badge>
       </div>
     </template>
 
     <template #addon>
-      <InvoiceDetailAddon v-if="linkedInvoice" :invoice="linkedInvoice as unknown as Record<string, unknown>" />
+      <InvoiceDetailAddon
+        v-if="linkedInvoice"
+        :invoice="linkedInvoice as unknown as Record<string, unknown>"
+      />
     </template>
 
     <template #pdf>
