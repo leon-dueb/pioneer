@@ -51,11 +51,17 @@ cancelled cancelled
 - paid: triggers income transaction, invoice locked
 - cancelled: from draft or sent only
 - overdue: computed live (sent + due_date < today), not a DB status
-- Delete (soft): only draft and cancelled
+- Delete (soft, via Papierkorb — `src/main/services/trash.ts::deleteInvoice`): any status except
+  `paid` (require an explicit payment reversal first); moves to trash with its own active line
+  items and any billed time-entry links, restorable exactly as removed (a line already deleted
+  before this batch stays deleted; a time entry re-billed elsewhere while trashed is never stolen
+  back on restore)
 
 **"Als bezahlt markieren":** Creates income transaction with invoice_id. Sets status='paid'.
 **"Zahlung rückgängig":** Soft-deletes the transaction. Sets status='sent'.
-**Cascade on manual transaction delete:** If remaining transaction SUM < invoice.total → status='sent'.
+**Cascade on manual transaction delete:** If remaining transaction SUM < invoice.total → status='sent'
+(and the reverse: restoring that transaction from trash flips a `sent` invoice back to `paid` once
+its recorded payments cover the total again — see `trash.ts::restoreTransaction`).
 
 ---
 
@@ -67,7 +73,15 @@ annual = ROUND(depreciable_base / useful_life_years, 2)
 ```
 
 - Purchase year: full annual depreciation (no proration)
-- Sale year: full annual depreciation
+- Sale year: **unresolved contradiction, not corrected in the 2026 refinement.** This document
+  says "full annual depreciation," but the actual implementation
+  (`src/main/lib/depreciation.ts::calculateDepreciation`) applies a **half-year** convention in
+  the sale year (`min(annualDepreciation / 2, remainingBase)`). Task 7 of the 2026 refinement was
+  asked to resolve this against Thurgau/ESTV guidance before changing either the code or this
+  line, but every relevant primary source (ahv-iv.ch, estv.admin.ch, steuerverwaltung.tg.ch,
+  steuerpraxis.tg.ch) was unreachable from that execution environment (network egress policy).
+  Left as-is rather than guessed at — do not treat either this line or the code as settled until
+  someone with primary-source access confirms one.
 - Post-sale: zero
 - Items < CHF 1'000: may be booked as direct expense instead of asset
 

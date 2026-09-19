@@ -7,6 +7,7 @@ import { getSettingsStore, getAccountingFolder } from '../stores'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
 import { assertYear } from '../lib/validation'
 import { createTrashService } from '../services/trash'
+import { assertYearOpen, yearOf } from '../services/period-guards'
 import type { Asset, AssetWithDepreciation } from '../../shared/types'
 
 type AssetCreateInput = Omit<
@@ -237,6 +238,11 @@ export function registerAssetHandlers(): void {
       if (price < 0) {
         throw new Error('Sale price cannot be negative')
       }
+
+      // A sale changes both the sale year's cash effect and the asset's own depreciation
+      // history back to its purchase year — both must be open.
+      assertYearOpen(db, yearOf(date))
+      assertYearOpen(db, yearOf(asset.purchase_date))
 
       // Get default account for transaction
       const defaultAccount = getSettingsDefaultAccount()

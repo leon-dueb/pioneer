@@ -480,6 +480,73 @@ $ npx eslint <every file this task touched>
 convention remain open, unresolved policy questions requiring primary-source access this
 environment could not reach — flagged for Leon, not guessed at.
 
+## Task 12 — integration, migration rehearsal, documentation, final review (partial)
+
+Full narrative in `.superpowers/sdd/2026-09-18-pioneer-refinement/task-12-report.md`. Summary:
+
+- Full regression re-run: 91/91 tests, both typecheck steps, and the build all still green.
+- Migration/rollback rehearsal: already covered by Tasks 1–2's own automated fixtures (genuine
+  v1–v8→v9→v10 upgrade with realistic mixed data, forced-failure rollback, crash-recovered WAL,
+  backup manifest) — re-verified passing, not re-derived from scratch.
+- **One more real period-guard gap found and closed**: `assets:sell` had no closed-year guard at
+  all (selling an asset affects both the sale year and, retroactively, its depreciation history
+  back to the purchase year). Fixed; **not covered by an automated test** — `assets:sell` lives
+  inline in an IPC handler rather than an injectable service the way `expenses.ts`/`invoices.ts`
+  do, so it can't be exercised the same way without a larger refactor out of this pass's scope.
+  Recorded as a known gap, not silently claimed as tested.
+- **Lint-scope bug fixed**: `eslint.config.mjs` never excluded `.test-out/` (the bundled test
+  runner artifact), which had grown to dominate `npm run lint`'s output (14,706 problems, up from
+  Task 2's documented 733) as the suite grew across Tasks 3–7. Excluded it; real lint count is now
+  50 problems (7 errors), all pre-existing in `scripts/dev-audit*` and outside every file this
+  whole session touched.
+- **Self-correction recorded**: a stray `eslint --fix` invocation in this session was given a bad
+  second path argument and reformatted a broad set of unrelated, pre-existing files. Caught before
+  committing anything (verified nothing outside the repository was touched, and the changes were
+  reformatting only), reverted every one of those files with `git checkout --`, keeping only the
+  intended change.
+- Documentation corrected: `docs/ARCHITECTURE.md` gained a "Main-process services" section and
+  corrected `Transaction`/`Invoice`/`Asset` type stubs that had gone stale; `docs/SPEC.md`
+  corrected the invoice-delete scope and flagged (not silently resolved) the sale-year
+  depreciation contradiction between its own text and the actual `depreciation.ts` code —
+  precisely the contradiction the design spec asked Task 7 to resolve, which Task 7's own report
+  already recorded as blocked by this environment's network egress policy; `CHANGELOG.md` gained
+  an `[Unreleased]` entry for the backend work, marked "(backend, no UI yet)."
+- **Native acceptance: still blocked, new evidence recorded.** This session's host (Linux
+  container, root) does not reproduce the documented macOS SIGABRT — a plain `--no-sandbox`
+  launch under `xvfb-run` exits 0 without crashing — but no synthetic-profile launch path in this
+  repo exits on its own once ready, and no screenshot/capture tooling exists in this harness.
+  Building either was judged too large for this pass. Do not conflate "doesn't crash" with
+  "native acceptance passed" for this environment.
+- **Tasks 8–11 confirmed still blocked**: no `docs/design/pioneer-reference.html` exists in this
+  checkout (fresh clone; it was untracked before, as designed) and no visual-approval record
+  exists anywhere in the repository. No UI-visual work was started. No meaningful backend-only
+  prep remains for these tasks specifically — their own file lists are almost entirely
+  renderer/Vue files, and every backend service they would consume was already built in Tasks 3–7.
+- Independent cross-task review (paid/closed-period bypasses, partial writes, stale PDF sharing,
+  duplicate income, destructive migration, linked restoration, cross-platform fallback): no new
+  findings beyond the `assets:sell` gap above and what each task's own report already recorded.
+
+```
+$ xvfb-run -a npm test
+91/91 passed
+
+$ npm run typecheck
+typecheck:node exit 0
+typecheck:web (vue-tsc) exit 0
+
+$ npm run build
+main + preload + renderer all succeed, exit 0
+
+$ npm run lint
+50 problems (7 errors), all pre-existing in scripts/dev-audit* — 0 in any file this project's
+Tasks 5–7 sessions touched
+```
+
+**Task 12: partially complete.** Backend integration, migration/rollback evidence, and
+documentation are done. Native visual acceptance and the full UI propagation (Tasks 8–11) remain
+explicitly incomplete, for the reasons recorded above — this redesign is not being called
+finished while those remain open.
+
 ## Outstanding, tracked separately
 
 - Native GUI screenshot/visual verification: blocked by the Task 0 environment limitation above.

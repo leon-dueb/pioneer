@@ -98,6 +98,12 @@ export function useTransactions(year: Ref<number>) {
 
 ## Database Initialization
 
+> The illustrative snippet below predates the 2026 refinement's real migration system. The actual
+> implementation lives in `src/main/migrations.ts` (`migrateDatabase`, currently schema version
+> 10, each step and its `user_version` bump inside one transaction) and `src/main/db.ts`
+> (`initDB`/`getDB`); WAL journals are preserved across restarts rather than deleted at startup,
+> and a pre-migration backup is taken via SQLite's backup API before any upgrade.
+
 ```typescript
 // src/main/db.ts
 import Database from 'better-sqlite3'
@@ -175,6 +181,28 @@ createWindow()
     Loads renderer (Vue app)
 ```
 
+## Main-process services (`src/main/services/`)
+
+The 2026 refinement (Tasks 3–7) extracted atomic domain operations out of the IPC handlers into
+services, constructed with an explicit `{db, folder, ...}` dependency object rather than reaching
+for the global `getDB()`/`getAccountingFolder()` singletons — this is what makes them testable in
+isolation against a temporary SQLite file (see `tests/main/*.test.ts`). IPC handlers in
+`src/main/ipc/*.ts` stay thin: construct the service, delegate, return.
+
+| Service | Owns |
+| --- | --- |
+| `documents.ts` | Current-PDF lifecycle: staged generation, history preservation, atomic promotion, crash reconciliation |
+| `invoices.ts` | Atomic invoice+line saves, `markPaid`/`undoPayment`, cancel/uncancel |
+| `income-import.ts` | Imported-PDF income: hash-based duplicate detection, IMP numbering, byte-preserved originals |
+| `expenses.ts` | `saveExpense`/`recordPayment`/`undoPayment` for expense and capital-expenditure transactions; an equipment purchase inserts its `capital_expenditure` transaction and linked `assets` row in one `db.transaction()` |
+| `trash.ts` | Persistent Papierkorb: one `delete*`/matching `restore*` per domain (invoice, transaction, asset, customer, timeEntry, template), backed by `deletion_batches` |
+| `reports.ts` | The one shared calculation path: `buildOverviewReport` (paid cash figures) and `computeYearEndFigures`/`buildYearEndReport`/`finalizeYearEndReport` (the Formular 14 profit chain, versioned against `year_end_reports`) |
+| `period-guards.ts` | `isYearClosed`/`assertYearOpen` — the one rule ("an active, non-superseded `year_end_reports` row closes that year") every mutation service checks |
+
+A payment/undo-payment command only ever guards the year the cash effect actually lands in — never
+the document's own year — so a closed December bill or invoice can still receive a legitimate
+January payment.
+
 ## File Naming Conventions
 
 ```
@@ -221,7 +249,9 @@ type AssetStatus = 'active' | 'sold' | 'disposed'
 
 interface Transaction {
   id: number
-  date: string
+  date: string // payment/bookkeeping date when paid; equals document_date while still open
+  document_date: string | null // the receipt/bill date — never changed by recordPayment
+  due_date: string | null
   amount: number
   type: TransactionType
   business_use_percent: number
@@ -234,6 +264,8 @@ interface Transaction {
   description: string | null
   notes: string | null
   file_path: string | null
+  payment_status: 'paid' | 'to_pay' | 'overdue' | null // NULL is a legacy pre-2026 row: means "paid, unknown date"
+  payment_date_inferred: number
   created_at: string
   deleted_at: string | null
 }
@@ -256,7 +288,7 @@ interface Customer {
 
 interface Invoice {
   id: number
-  number: string
+  number: string // INV-<year>-<seq> generated; IMP-<year>-<seq> imported (never consumes INV numbers)
   customer_id: number
   date: string
   due_date: string | null
@@ -266,6 +298,11 @@ interface Invoice {
   notes: string | null
   pdf_path: string | null
   project_id: string | null
+  source: 'generated' | 'imported'
+  external_number: string | null // the original invoice number on an imported document
+  file_sha256: string | null // dedupes repeated imports of the same PDF
+  content_revision: number // bumped on every line/metadata change; documents.ts regenerates on bump
+  pdf_revision: number | null
   created_at: string
   deleted_at: string | null
 }
@@ -292,7 +329,8 @@ interface Asset {
   status: AssetStatus
   sold_at: string | null
   sale_price: number | null
-  transaction_id: number | null
+  transaction_id: number | null // the SALE's income transaction (assets:sell) — NOT the purchase link
+  purchase_transaction_id: number | null // the capital_expenditure transaction that created this asset, if any
   created_at: string
   deleted_at: string | null
 }

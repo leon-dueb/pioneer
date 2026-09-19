@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - MIT license, contribution guide, security policy, and issue templates
 - Changelog
+- (backend, no UI yet) Atomic invoice, imported-income and expense/equipment-purchase services
+  with real durability and payment-command tests, replacing several fragmented, non-atomic write
+  paths
+- (backend, no UI yet) Persistent trash (`Papierkorb`) for invoices, transactions, assets,
+  customers, time entries and invoice templates, with explicit, conflict-checked restore
+- (backend, no UI yet) Shared, tested cash-flow and Formular-14 profit calculation used by both
+  the app and the exported year-end PDF, closing a real discrepancy where a business expense paid
+  privately from a non-deductible category could inflate the exported PDF's private-contributions
+  figure without appearing that way in the app
+- (backend, no UI yet) Closed-year (finalised year-end) guards on expense, invoice and invoice-line
+  mutations; a closed December bill or invoice can still legitimately receive a January payment
 
 ### Changed
 
@@ -19,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Releases now publish to this repository instead of a separate artifacts repository
 - Corrected the documented API key storage mechanism: keys are encrypted with
   Electron `safeStorage`, not stored directly in the macOS Keychain
+- Invoice template reads (list/detail) no longer silently rewrite the template file on disk
 
 ### Removed
 
