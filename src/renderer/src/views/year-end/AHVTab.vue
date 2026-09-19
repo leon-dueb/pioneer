@@ -1,87 +1,93 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+// Task 11 (Pioneer refinement): previously hand-computed AHV (hardcoded
+// sliding-scale rate table) and FAK (hardcoded 1.3%) independently in the
+// renderer — exactly the kind of duplicate calculation the plan requires
+// replacing. Now a pure display of `YearEndReport.secondaryEstimates`
+// (src/main/services/reports.ts / src/main/lib/ahv-rates.ts), which already
+// uses year-specific verified rate tables and the user's own configured FAK
+// rate (Settings → Buchhaltung), and honestly returns `available: false`
+// with a reason instead of a guessed number for an unverified year or an
+// unconfigured/disabled FAK. This component never invents a figure when
+// `available` is false — see the design spec's "keep AHV estimates
+// secondary and explicitly approximate" / "Hide AHV under secondary
+// estimate details".
+import { computed } from 'vue'
+import type { AhvSelfEmployedEstimate, FakEstimate } from '../../../../shared/contracts'
 import { formatCurrency } from '../../lib/formatters'
 
 const props = defineProps<{
-  formularGewinn: number
+  ahv: AhvSelfEmployedEstimate
+  fak: FakEstimate
 }>()
 
-const round2 = (v: number) => Math.round(v * 100) / 100
-
-const ahvProfitInput = ref<number | null>(null)
-
-const effectiveAhvProfit = computed(() => {
-  if (ahvProfitInput.value === null || Number.isNaN(ahvProfitInput.value)) {
-    return props.formularGewinn
-  }
-  return ahvProfitInput.value
+const ahvTotal = computed(() => (props.ahv.available ? props.ahv.contribution : null))
+const fakTotal = computed(() => (props.fak.available ? props.fak.contribution : null))
+const combinedTotal = computed(() => {
+  if (ahvTotal.value === null && fakTotal.value === null) return null
+  return (ahvTotal.value ?? 0) + (fakTotal.value ?? 0)
 })
-
-const ahvRate = computed(() => {
-  const income = effectiveAhvProfit.value
-  if (income <= 10100) return 0
-  if (income > 60500) return 0.1
-  const minRate = 0.05371
-  const maxRate = 0.1
-  const progress = (income - 10101) / (60500 - 10101)
-  return minRate + (maxRate - minRate) * progress
-})
-
-const ahvContribution = computed(() => {
-  const income = effectiveAhvProfit.value
-  if (income <= 10100) return 530
-  return round2(income * ahvRate.value)
-})
-
-const fakContribution = computed(() => round2(effectiveAhvProfit.value * 0.013))
-
-const ahvEstimatedTotal = computed(() => round2(ahvContribution.value + fakContribution.value))
 </script>
 
 <template>
   <div class="space-y-4">
     <div>
-      <h2 class="text-base font-semibold text-text-primary">AHV-Kalkulator</h2>
-      <p class="text-sm text-text-secondary mt-0.5">Provisorische Schätzung auf Basis Gewinn aus Tab 6</p>
+      <h2 class="text-base font-semibold text-text-primary">Sekundäre Schätzungen (AHV / FAK)</h2>
+      <p class="text-sm text-text-secondary mt-0.5">
+        Ausdrücklich approximativ — nicht Teil von Formular 14. Massgebend ist stets der Bescheid
+        der Ausgleichskasse.
+      </p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-text-primary">Gewinn (optional überschreiben)</label>
-        <input
-          v-model.number="ahvProfitInput"
-          type="number"
-          step="1"
-          placeholder="Wenn leer: Gewinn aus Tab 6"
-          class="h-9 w-full rounded-md px-3 py-2 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 transition-colors placeholder:text-text-muted font-mono tabular-nums"
-        />
-      </div>
       <div class="bg-bg-surface border border-border rounded-lg p-4">
-        <p class="text-sm text-text-secondary">Verwendeter Gewinn</p>
-        <p class="text-lg font-semibold mt-1 font-mono tabular-nums text-text-primary">
-          {{ formatCurrency(effectiveAhvProfit) }}
+        <p class="text-xs text-text-secondary">AHV-Beitrag (Selbständige)</p>
+        <p
+          v-if="ahv.available"
+          class="text-lg font-semibold mt-1 font-mono tabular-nums text-text-primary"
+        >
+          {{ formatCurrency(ahv.contribution) }}
+        </p>
+        <p v-else class="mt-1 text-sm text-warning">{{ ahv.reason }}</p>
+        <p v-if="ahv.available" class="text-xs text-text-muted mt-1">
+          Satz: {{ (ahv.rate * 100).toFixed(3) }}%<span v-if="ahv.atMinimum">
+            (Minimalbeitrag)</span
+          >
+        </p>
+      </div>
+
+      <div class="bg-bg-surface border border-border rounded-lg p-4">
+        <p class="text-xs text-text-secondary">FAK Thurgau</p>
+        <p
+          v-if="fak.available"
+          class="text-lg font-semibold mt-1 font-mono tabular-nums text-text-primary"
+        >
+          {{ formatCurrency(fak.contribution) }}
+        </p>
+        <p v-else class="mt-1 text-sm text-warning">{{ fak.reason }}</p>
+        <p v-if="fak.available" class="text-xs text-text-muted mt-1">
+          Satz: {{ fak.rate.toFixed(2) }}%
+        </p>
+        <p v-else class="text-xs text-text-muted mt-1">
+          Einstellbar unter Einstellungen → Buchhaltung.
         </p>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="bg-bg-surface border border-border rounded-lg p-4">
-        <p class="text-xs text-text-secondary">AHV-Beitrag</p>
-        <p class="text-lg font-semibold mt-1 font-mono tabular-nums text-text-primary">{{ formatCurrency(ahvContribution) }}</p>
-        <p class="text-xs text-text-muted mt-1">Satz: {{ (ahvRate * 100).toFixed(3) }}%</p>
-      </div>
-      <div class="bg-bg-surface border border-border rounded-lg p-4">
-        <p class="text-xs text-text-secondary">FAK Thurgau (1.30%)</p>
-        <p class="text-lg font-semibold mt-1 font-mono tabular-nums text-text-primary">{{ formatCurrency(fakContribution) }}</p>
-      </div>
-      <div class="bg-success-bg border border-success/30 rounded-lg p-4">
-        <p class="text-xs text-success">Total (ohne Verwaltungskosten)</p>
-        <p class="text-lg font-bold mt-1 font-mono tabular-nums text-success">{{ formatCurrency(ahvEstimatedTotal) }}</p>
-      </div>
+    <div
+      v-if="combinedTotal !== null"
+      class="rounded-lg border border-success/30 bg-success-bg p-4 flex items-center justify-between"
+    >
+      <span class="text-sm font-semibold text-success"
+        >Geschätztes Total (ohne Verwaltungskosten)</span
+      >
+      <span class="text-lg font-bold text-success font-mono tabular-nums">{{
+        formatCurrency(combinedTotal)
+      }}</span>
     </div>
 
     <div class="rounded-lg border border-warning/30 bg-warning-bg p-4 text-sm text-warning">
-      Provisorisch. Massgebend ist der Bescheid der Ausgleichskasse. Verwaltungskosten liegen je nach Kasse typischerweise bei ca. 3–5% auf dem AHV-Beitrag.
+      Provisorisch und sekundär. Verwaltungskosten liegen je nach Kasse typischerweise bei ca. 3–5%
+      auf dem AHV-Beitrag und sind hier nicht enthalten.
     </div>
   </div>
 </template>

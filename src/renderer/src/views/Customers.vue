@@ -6,8 +6,8 @@ import IconButton from '../components/ui/IconButton.vue'
 import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
 import Modal from '../components/ui/Modal.vue'
-import EmptyState from '../components/ui/EmptyState.vue'
-import PageHeader from '../components/PageHeader.vue'
+import PageShell from '../components/ui/PageShell.vue'
+import RecordList from '../components/ui/RecordList.vue'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
 import type { Customer } from '../../../shared/types'
@@ -85,7 +85,9 @@ const openEditDialog = (customer: Customer) => {
   isDialogOpen.value = true
 }
 
-const closeDialog = () => { isDialogOpen.value = false }
+const closeDialog = () => {
+  isDialogOpen.value = false
+}
 
 const saveCustomer = async () => {
   isSaving.value = true
@@ -106,6 +108,10 @@ const saveCustomer = async () => {
   }
 }
 
+const resetFilters = () => {
+  searchQuery.value = ''
+}
+
 const deleteCustomer = async (id: number) => {
   const confirmed = await dialog.confirm({
     title: 'Kunde löschen',
@@ -113,7 +119,7 @@ const deleteCustomer = async (id: number) => {
       'Möchtest du diesen Kunden wirklich löschen? Bestehende Rechnungen bleiben erhalten, aber der Kunde taucht nicht mehr in der Auswahl für neue Einträge auf.',
     confirmText: 'Löschen',
     cancelText: 'Abbrechen',
-    variant: 'danger',
+    variant: 'danger'
   })
   if (!confirmed) return
 
@@ -128,106 +134,133 @@ const deleteCustomer = async (id: number) => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-4">
-    <PageHeader
-      title="Kunden"
-      subtitle="Kontakte für die Rechnungsstellung — Name, Adresse und Kontaktdaten."
-    >
-      <template #actions>
-        <Button @click="openCreateDialog">
-          <PhPlus :size="16" aria-hidden="true" />
-          Kunde hinzufügen
-        </Button>
-      </template>
-    </PageHeader>
+  <PageShell
+    title="Kunden"
+    subtitle="Kontakte für die Rechnungsstellung — Name, Adresse und Kontaktdaten."
+  >
+    <template #actions>
+      <Button @click="openCreateDialog">
+        <PhPlus :size="16" aria-hidden="true" />
+        Kunde hinzufügen
+      </Button>
+    </template>
 
-    <!-- Search -->
-    <div class="relative max-w-sm">
-      <PhMagnifyingGlass :size="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" aria-hidden="true" />
-      <Input
-        v-model="searchQuery"
-        type="text"
-        placeholder="Suchen nach Name oder Email…"
-        class="pl-9"
-      />
-    </div>
-
-    <!-- Table -->
-    <div class="flex-1 bg-bg-surface border border-border-subtle ui-card rounded-lg overflow-hidden">
-      <!-- Load error -->
-      <div v-if="loadError" class="flex flex-col items-center justify-center gap-3 py-16 px-6 text-center">
-        <div class="max-w-md w-full rounded-lg border border-danger/40 bg-danger-bg p-5 text-left">
-          <h2 class="text-sm font-semibold text-danger mb-1">Kunden konnten nicht geladen werden</h2>
-          <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
-          <Button variant="secondary" size="sm" @click="loadCustomers">Erneut laden</Button>
-        </div>
+    <div class="flex h-full min-h-0 flex-col space-y-4">
+      <!-- Search -->
+      <div class="relative max-w-sm shrink-0">
+        <PhMagnifyingGlass
+          :size="16"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+          aria-hidden="true"
+        />
+        <Input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Suchen nach Name oder Email…"
+          class="pl-9"
+        />
       </div>
 
-      <!-- Empty state -->
-      <EmptyState
-        v-else-if="!isLoading && customers.length === 0"
-        :icon="PhUsers"
-        title="Keine Kunden vorhanden"
-        description="Füge deinen ersten Kunden hinzu."
+      <!-- Table -->
+      <div
+        class="flex-1 min-h-0 bg-bg-surface border border-border-subtle ui-card rounded-lg overflow-hidden"
       >
-        <Button @click="openCreateDialog">
-          <PhPlus :size="16" />
-          Kunde hinzufügen
-        </Button>
-      </EmptyState>
+        <RecordList
+          :loading="isLoading"
+          :error="loadError"
+          :empty="!isLoading && !loadError && customers.length === 0"
+          :filtered-empty="
+            !isLoading && !loadError && customers.length > 0 && filteredCustomers.length === 0
+          "
+          @retry="loadCustomers"
+          @clear-filters="resetFilters"
+        >
+          <template #empty>
+            <div class="flex flex-col items-center gap-3 text-center">
+              <PhUsers :size="28" class="text-text-muted" aria-hidden="true" />
+              <p class="text-sm font-medium text-text-primary">Keine Kunden vorhanden</p>
+              <p class="text-xs text-text-muted">Füge deinen ersten Kunden hinzu.</p>
+              <Button @click="openCreateDialog">
+                <PhPlus :size="16" />
+                Kunde hinzufügen
+              </Button>
+            </div>
+          </template>
 
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-sm border-collapse">
-          <thead class="sticky top-0 bg-bg-surface z-10">
-            <tr>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Name / Firma</th>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Email</th>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Telefon</th>
-              <th class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle">Ort</th>
-              <th class="px-4 py-2.5 text-center text-xs font-medium text-text-secondary border-b border-border-subtle">Rechnungen</th>
-              <th class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle">Aktionen</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-if="isLoading">
-              <tr v-for="i in 6" :key="`skeleton-${i}`" class="border-b border-border-subtle">
-                <td v-for="col in 5" :key="`skeleton-${i}-${col}`" class="px-4 py-3">
-                  <div class="h-4 bg-bg-hover rounded animate-pulse" />
-                </td>
-              </tr>
-            </template>
-            <tr
-              v-else
-              v-for="customer in filteredCustomers"
-              :key="customer.id"
-              class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100"
-            >
-              <td class="px-4 py-3 font-medium text-text-primary">{{ customer.name }}</td>
-              <td class="px-4 py-3 text-text-secondary">{{ customer.email || '—' }}</td>
-              <td class="px-4 py-3 text-text-secondary">{{ customer.phone || '—' }}</td>
-              <td class="px-4 py-3 text-text-secondary">
-                {{ customer.city ? `${customer.zip} ${customer.city}` : '—' }}
-              </td>
-              <td class="px-4 py-3 text-center text-text-secondary text-sm">
-                <span v-if="(invoiceCounts[customer.id] ?? 0) > 0" class="font-medium">
-                  {{ invoiceCounts[customer.id] }}
-                </span>
-                <span v-else class="text-text-muted">—</span>
-              </td>
-              <td class="px-4 py-3 text-right">
-                <div class="inline-flex items-center gap-1">
-                  <IconButton :icon="PhPencil" label="Kunden bearbeiten" @click="openEditDialog(customer)" />
-                  <IconButton :icon="PhTrash" label="Kunden löschen" variant="danger" @click="deleteCustomer(customer.id)" />
-                </div>
-              </td>
-            </tr>
-            <tr v-if="!isLoading && filteredCustomers.length === 0 && customers.length > 0">
-              <td colspan="6" class="px-4 py-12 text-center text-text-muted text-sm">
-                Keine Kunden für die aktuelle Suche gefunden.
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse">
+              <thead class="sticky top-0 bg-bg-surface z-10">
+                <tr>
+                  <th
+                    class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+                  >
+                    Name / Firma
+                  </th>
+                  <th
+                    class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+                  >
+                    Email
+                  </th>
+                  <th
+                    class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+                  >
+                    Telefon
+                  </th>
+                  <th
+                    class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+                  >
+                    Ort
+                  </th>
+                  <th
+                    class="px-4 py-2.5 text-center text-xs font-medium text-text-secondary border-b border-border-subtle"
+                  >
+                    Rechnungen
+                  </th>
+                  <th
+                    class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle"
+                  >
+                    Aktionen
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="customer in filteredCustomers"
+                  :key="customer.id"
+                  class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100"
+                >
+                  <td class="px-4 py-3 font-medium text-text-primary">{{ customer.name }}</td>
+                  <td class="px-4 py-3 text-text-secondary">{{ customer.email || '—' }}</td>
+                  <td class="px-4 py-3 text-text-secondary">{{ customer.phone || '—' }}</td>
+                  <td class="px-4 py-3 text-text-secondary">
+                    {{ customer.city ? `${customer.zip} ${customer.city}` : '—' }}
+                  </td>
+                  <td class="px-4 py-3 text-center text-text-secondary text-sm">
+                    <span v-if="(invoiceCounts[customer.id] ?? 0) > 0" class="font-medium">
+                      {{ invoiceCounts[customer.id] }}
+                    </span>
+                    <span v-else class="text-text-muted">—</span>
+                  </td>
+                  <td class="px-4 py-3 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <IconButton
+                        :icon="PhPencil"
+                        label="Kunden bearbeiten"
+                        @click="openEditDialog(customer)"
+                      />
+                      <IconButton
+                        :icon="PhTrash"
+                        label="Kunden löschen"
+                        variant="danger"
+                        @click="deleteCustomer(customer.id)"
+                      />
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </RecordList>
       </div>
     </div>
 
@@ -290,5 +323,5 @@ const deleteCustomer = async (id: number) => {
         </Button>
       </template>
     </Modal>
-  </div>
+  </PageShell>
 </template>

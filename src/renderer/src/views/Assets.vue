@@ -8,10 +8,10 @@ import { formatCurrency, formatDate } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
 import Badge from '../components/ui/Badge.vue'
-import EmptyState from '../components/ui/EmptyState.vue'
 import Input from '../components/ui/input/Input.vue'
 import CustomSelect from '../components/ui/CustomSelect.vue'
-import PageHeader from '../components/PageHeader.vue'
+import PageShell from '../components/ui/PageShell.vue'
+import RecordList from '../components/ui/RecordList.vue'
 import AssetDialog from '../components/assets/AssetDialog.vue'
 import AssetDetailModal from '../components/assets/AssetDetailModal.vue'
 import SellDialog from '../components/assets/SellDialog.vue'
@@ -43,12 +43,12 @@ const statusOptions = [
   { value: 'all', label: 'Alle Status' },
   { value: 'active', label: 'Aktiv' },
   { value: 'sold', label: 'Verkauft' },
-  { value: 'disposed', label: 'Ausgesondert' },
+  { value: 'disposed', label: 'Ausgesondert' }
 ]
 
 const yearOptions = computed(() => [
   { value: '', label: 'Alle Jahre' },
-  ...purchaseYears.value.map((year) => ({ value: year, label: String(year) })),
+  ...purchaseYears.value.map((year) => ({ value: year, label: String(year) }))
 ])
 
 // CustomSelect emits the widened `string | number | null`; narrow it back to the
@@ -70,7 +70,8 @@ const filteredAssets = computed(() =>
     }
     if (searchQuery.value) {
       const q = searchQuery.value.toLowerCase()
-      if (!asset.name.toLowerCase().includes(q) && !asset.description?.toLowerCase().includes(q)) return false
+      if (!asset.name.toLowerCase().includes(q) && !asset.description?.toLowerCase().includes(q))
+        return false
     }
     return true
   })
@@ -83,7 +84,11 @@ const statusBadgeVariant = (status: string) => {
 }
 
 const statusLabel = (status: string) => {
-  const labels: Record<string, string> = { active: 'Aktiv', sold: 'Verkauft', disposed: 'Ausgesondert' }
+  const labels: Record<string, string> = {
+    active: 'Aktiv',
+    sold: 'Verkauft',
+    disposed: 'Ausgesondert'
+  }
   return labels[status] || status
 }
 
@@ -134,7 +139,7 @@ const handleDeleteAsset = async (id: number) => {
     message: 'Anlage wirklich löschen?',
     confirmText: 'Löschen',
     cancelText: 'Abbrechen',
-    variant: 'danger',
+    variant: 'danger'
   })
   if (!shouldDelete) return
   await window.api.assets.softDelete(id)
@@ -147,147 +152,185 @@ const handleEditAsset = (asset: Asset) => {
   editingAsset.value = asset
   isAssetDialogOpen.value = true
 }
+
+const resetFilters = (): void => {
+  searchQuery.value = ''
+  filterStatus.value = 'all'
+  filterYear.value = ''
+}
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-4">
-    <PageHeader
-      title="Abschreibungen"
-      subtitle="Langlebige Wirtschaftsgüter über CHF 1'000, die über mehrere Jahre abgeschrieben werden."
-    >
-      <template #actions>
-        <Button @click="openCreateDialog">
-          <PhPlus :size="16" aria-hidden="true" />
-          Neue Anlage
-        </Button>
-      </template>
-    </PageHeader>
+  <PageShell
+    title="Abschreibungen"
+    subtitle="Langlebige Wirtschaftsgüter über CHF 1'000, die über mehrere Jahre abgeschrieben werden."
+  >
+    <template #actions>
+      <Button @click="openCreateDialog">
+        <PhPlus :size="16" aria-hidden="true" />
+        Neue Anlage
+      </Button>
+    </template>
 
-    <!-- Filter bar -->
-    <div class="flex flex-col sm:flex-row gap-3">
-      <Input
-        v-model="searchQuery"
-        type="text"
-        placeholder="Suche nach Name oder Beschreibung…"
-        class="flex-1"
-      />
-      <CustomSelect
-        :model-value="filterStatus"
-        :options="statusOptions"
-        class="w-full sm:w-44"
-        aria-label="Nach Status filtern"
-        @update:model-value="setFilterStatus"
-      />
-      <CustomSelect
-        :model-value="filterYear"
-        :options="yearOptions"
-        class="w-full sm:w-36"
-        aria-label="Nach Jahr filtern"
-        @update:model-value="setFilterYear"
-      />
-    </div>
-
-    <!-- Table -->
-    <div class="flex-1 flex flex-col bg-bg-surface border border-border rounded-lg overflow-hidden">
-      <!-- Load error -->
-      <div v-if="loadError" class="flex-1 flex flex-col items-center justify-center gap-3 py-16 px-6 text-center">
-        <div class="max-w-md w-full rounded-lg border border-danger/40 bg-danger-bg p-5 text-left">
-          <h2 class="text-sm font-semibold text-danger mb-1">Anlagen konnten nicht geladen werden</h2>
-          <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
-          <Button variant="secondary" size="sm" @click="load">Erneut laden</Button>
-        </div>
-      </div>
-
-      <!-- Loading -->
-      <div v-else-if="loading" class="overflow-x-auto flex-1">
-        <table class="w-full text-sm border-collapse">
-          <thead class="sticky top-0 bg-bg-surface z-10">
-            <tr>
-              <th v-for="i in 8" :key="`skeleton-head-${i}`" class="px-3 py-2.5 border-b border-border">
-                <div class="h-3 bg-bg-hover rounded animate-pulse" />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in 7" :key="`skeleton-row-${row}`" class="border-b border-border-subtle">
-              <td v-for="col in 8" :key="`skeleton-cell-${row}-${col}`" class="px-3 py-3">
-                <div class="h-4 bg-bg-hover rounded animate-pulse" />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Empty — no assets at all -->
-      <EmptyState
-        v-else-if="assets.length === 0"
-        :icon="PhTag"
-        title="Keine Anlagen vorhanden"
-        description="Erfasse Geräte, Fahrzeuge oder Möbel über CHF 1'000, die du dauerhaft geschäftlich nutzt."
-      >
-        <Button @click="openCreateDialog">
-          <PhPlus :size="16" />
-          Erste Anlage erfassen
-        </Button>
-      </EmptyState>
-
-      <!-- Empty — filter no results -->
-      <div
-        v-else-if="filteredAssets.length === 0"
-        class="flex-1 flex items-center justify-center py-16 text-sm text-text-muted"
-      >
-        Keine Anlagen für die aktuellen Filter.
+    <div class="flex h-full min-h-0 flex-col space-y-4">
+      <!-- Filter bar -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <Input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Suche nach Name oder Beschreibung…"
+          class="flex-1"
+        />
+        <CustomSelect
+          :model-value="filterStatus"
+          :options="statusOptions"
+          class="w-full sm:w-44"
+          aria-label="Nach Status filtern"
+          @update:model-value="setFilterStatus"
+        />
+        <CustomSelect
+          :model-value="filterYear"
+          :options="yearOptions"
+          class="w-full sm:w-36"
+          aria-label="Nach Jahr filtern"
+          @update:model-value="setFilterYear"
+        />
       </div>
 
       <!-- Table -->
-      <div v-else class="overflow-x-auto flex-1">
-        <table class="w-full text-sm border-collapse">
-          <thead class="sticky top-0 bg-bg-surface z-10">
-            <tr>
-              <th class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Name</th>
-              <th class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Kaufdatum</th>
-              <th class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Anschaffung</th>
-              <th class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Abschr. p.a.</th>
-              <th class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border">Buchwert</th>
-              <th class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border" title="Geschäftlicher Anteil in %">Gesch. %</th>
-              <th class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border">Status</th>
-              <th class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="asset in filteredAssets"
-              :key="asset.id"
-              class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100 cursor-pointer"
-              @click="openDetailModal(asset)"
-            >
-              <td class="px-3 py-2.5 font-medium text-text-primary">{{ asset.name }}</td>
-              <td class="px-3 py-2.5 text-text-secondary">{{ formatDate(asset.purchase_date) }}</td>
-              <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">{{ formatCurrency(asset.purchase_price) }}</td>
-              <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">{{ formatCurrency(asset.annual_depreciation) }}</td>
-              <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">{{ formatCurrency(asset.book_value) }}</td>
-              <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">{{ asset.business_use_percent }}%</td>
-              <td class="px-3 py-2.5">
-                <Badge :variant="statusBadgeVariant(asset.status)">
-                  {{ statusLabel(asset.status) }}
-                </Badge>
-              </td>
-              <td class="px-3 py-2.5" @click.stop>
-                <div class="flex items-center gap-1">
-                  <IconButton :icon="PhEye" label="Details anzeigen" variant="primary" @click="openDetailModal(asset)" />
-                  <IconButton :icon="PhPencil" label="Anlage bearbeiten" @click="handleEditAsset(asset)" />
-                  <IconButton
-                    v-if="asset.status === 'active'"
-                    :icon="PhArrowSquareOut"
-                    label="Anlage verkaufen"
-                    @click="openSellDialog(asset)"
-                  />
-                  <IconButton :icon="PhTrash" label="Anlage löschen" variant="danger" @click="handleDeleteAsset(asset.id)" />
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div
+        class="flex-1 min-h-0 flex flex-col bg-bg-surface border border-border rounded-lg overflow-hidden"
+      >
+        <RecordList
+          :loading="loading"
+          :error="loadError"
+          :empty="!loading && !loadError && assets.length === 0"
+          :filtered-empty="
+            !loading && !loadError && assets.length > 0 && filteredAssets.length === 0
+          "
+          @retry="load"
+          @clear-filters="resetFilters"
+        >
+          <template #empty>
+            <div class="flex flex-col items-center gap-3 text-center">
+              <PhTag :size="28" class="text-text-muted" aria-hidden="true" />
+              <p class="text-sm font-medium text-text-primary">Keine Anlagen vorhanden</p>
+              <p class="text-xs text-text-muted">
+                Erfasse Geräte, Fahrzeuge oder Möbel über CHF 1'000, die du dauerhaft geschäftlich
+                nutzt.
+              </p>
+              <Button @click="openCreateDialog">
+                <PhPlus :size="16" />
+                Erste Anlage erfassen
+              </Button>
+            </div>
+          </template>
+
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-sm border-collapse">
+              <thead class="sticky top-0 bg-bg-surface z-10">
+                <tr>
+                  <th
+                    class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Name
+                  </th>
+                  <th
+                    class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Kaufdatum
+                  </th>
+                  <th
+                    class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Anschaffung
+                  </th>
+                  <th
+                    class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Abschr. p.a.
+                  </th>
+                  <th
+                    class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Buchwert
+                  </th>
+                  <th
+                    class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border"
+                    title="Geschäftlicher Anteil in %"
+                  >
+                    Gesch. %
+                  </th>
+                  <th
+                    class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Status
+                  </th>
+                  <th
+                    class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"
+                  ></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="asset in filteredAssets"
+                  :key="asset.id"
+                  class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100 cursor-pointer"
+                  @click="openDetailModal(asset)"
+                >
+                  <td class="px-3 py-2.5 font-medium text-text-primary">{{ asset.name }}</td>
+                  <td class="px-3 py-2.5 text-text-secondary">
+                    {{ formatDate(asset.purchase_date) }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+                    {{ formatCurrency(asset.purchase_price) }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">
+                    {{ formatCurrency(asset.annual_depreciation) }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+                    {{ formatCurrency(asset.book_value) }}
+                  </td>
+                  <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">
+                    {{ asset.business_use_percent }}%
+                  </td>
+                  <td class="px-3 py-2.5">
+                    <Badge :variant="statusBadgeVariant(asset.status)">
+                      {{ statusLabel(asset.status) }}
+                    </Badge>
+                  </td>
+                  <td class="px-3 py-2.5" @click.stop>
+                    <div class="flex items-center gap-1">
+                      <IconButton
+                        :icon="PhEye"
+                        label="Details anzeigen"
+                        variant="primary"
+                        @click="openDetailModal(asset)"
+                      />
+                      <IconButton
+                        :icon="PhPencil"
+                        label="Anlage bearbeiten"
+                        @click="handleEditAsset(asset)"
+                      />
+                      <IconButton
+                        v-if="asset.status === 'active'"
+                        :icon="PhArrowSquareOut"
+                        label="Anlage verkaufen"
+                        @click="openSellDialog(asset)"
+                      />
+                      <IconButton
+                        :icon="PhTrash"
+                        label="Anlage löschen"
+                        variant="danger"
+                        @click="handleDeleteAsset(asset.id)"
+                      />
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </RecordList>
       </div>
     </div>
 
@@ -314,5 +357,5 @@ const handleEditAsset = (asset: Asset) => {
       @close="closeSellDialog"
       @sell="handleSellAsset"
     />
-  </div>
+  </PageShell>
 </template>

@@ -5,12 +5,12 @@ import {
   PhCheckCircle,
   PhXCircle,
   PhFolder,
-  PhDatabase,
-  PhCloudArrowUp,
-  PhWarning,
   PhBuildings,
   PhKey,
   PhHardDrives,
+  PhAddressBook,
+  PhCalculator,
+  PhCloudArrowUp
 } from '@phosphor-icons/vue'
 import { activeYear, updateActiveYear } from '../composables/useAppState'
 import { useFeedback } from '../composables/useFeedback'
@@ -23,13 +23,19 @@ import InputField from '../components/ui/InputField.vue'
 import CustomSelect from '../components/ui/CustomSelect.vue'
 import Icon from '../components/ui/Icon.vue'
 import ThemeToggle from '../components/ui/ThemeToggle.vue'
+import Tabs from '../components/ui/Tabs.vue'
+import CategoriesSection from '../components/settings/CategoriesSection.vue'
+import ProjectsSection from '../components/settings/ProjectsSection.vue'
+import FakSection from '../components/settings/FakSection.vue'
+import DiagnosticsSection from '../components/settings/DiagnosticsSection.vue'
 import type { AppUpdateState, Settings } from '../../../shared/types'
 
-type Tab = 'company' | 'api' | 'app' | 'updates'
+type Tab = 'company' | 'stammdaten' | 'buchhaltung' | 'api' | 'app' | 'updates'
 
 const route = useRoute()
 
 const activeTab = ref<Tab>('company')
+const stammdatenSubTab = ref<'categories' | 'projects'>('categories')
 const settings = ref<Settings | null>(null)
 const folderPath = ref<string>('')
 const loadError = ref<string | null>(null)
@@ -38,15 +44,13 @@ const geminiKeyInput = ref('')
 const geminiConfigured = ref(false)
 const geminiStatusMessage = ref('')
 const isGeminiBusy = ref(false)
-const appHealth = ref<{
-  folder: string | null
-  dbConnected: boolean
-  status: 'connected' | 'disconnected'
-  lastCheckTime: string
-  lastBackupDate?: string | null
-  backupCount?: number
-} | null>(null)
-const { state: updaterState, isChecking, isInstalling, checkForUpdates, installUpdate } = useUpdater()
+const {
+  state: updaterState,
+  isChecking,
+  isInstalling,
+  checkForUpdates,
+  installUpdate
+} = useUpdater()
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
 
@@ -57,13 +61,15 @@ const availableYears = computed(() => {
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: 'company', label: 'Firma', icon: PhBuildings },
+  { id: 'stammdaten', label: 'Stammdaten', icon: PhAddressBook },
+  { id: 'buchhaltung', label: 'Buchhaltung', icon: PhCalculator },
   { id: 'api', label: 'API & OCR', icon: PhKey },
   { id: 'app', label: 'App', icon: PhHardDrives },
   { id: 'updates', label: 'Updates', icon: PhCloudArrowUp }
 ]
 
-const isTab = (value: unknown): value is Tab =>
-  value === 'company' || value === 'api' || value === 'app' || value === 'updates'
+const TAB_IDS: Tab[] = ['company', 'stammdaten', 'buchhaltung', 'api', 'app', 'updates']
+const isTab = (value: unknown): value is Tab => TAB_IDS.includes(value as Tab)
 
 const updaterStatus = computed(() => {
   if (!updaterState.value) {
@@ -76,9 +82,18 @@ const updaterStatus = computed(() => {
     checking: { label: 'Suche läuft', className: 'bg-accent/10 text-accent border-accent/20' },
     available: { label: 'Verfügbar', className: 'bg-warning-bg text-warning border-warning/30' },
     downloading: { label: 'Wird geladen', className: 'bg-accent/10 text-accent border-accent/20' },
-    downloaded: { label: 'Bereit zum Neustart', className: 'bg-success-bg text-success border-success/30' },
-    installing: { label: 'Wird installiert', className: 'bg-accent/10 text-accent border-accent/20' },
-    'not-available': { label: 'Aktuell', className: 'bg-success-bg text-success border-success/30' },
+    downloaded: {
+      label: 'Bereit zum Neustart',
+      className: 'bg-success-bg text-success border-success/30'
+    },
+    installing: {
+      label: 'Wird installiert',
+      className: 'bg-accent/10 text-accent border-accent/20'
+    },
+    'not-available': {
+      label: 'Aktuell',
+      className: 'bg-success-bg text-success border-success/30'
+    },
     error: { label: 'Fehler', className: 'bg-danger-bg text-danger border-danger/30' }
   }
 
@@ -118,25 +133,31 @@ const loadSettingsData = async () => {
   loadError.value = null
   const api = getSettingsApi()
   folderPath.value = (await api.getFolder()) || 'Kein Ordner ausgewählt'
-  const [loadedSettings, health] = await Promise.all([api.get(), api.getAppHealth()])
-  settings.value = loadedSettings
-  appHealth.value = health
+  settings.value = await api.get()
   await refreshGeminiStatus()
 }
 
 onMounted(async () => {
-  try { await loadSettingsData() }
-  catch (error) { loadError.value = error instanceof Error ? error.message : String(error) }
+  try {
+    await loadSettingsData()
+  } catch (error) {
+    loadError.value = error instanceof Error ? error.message : String(error)
+  }
 })
 
 const refreshGeminiStatus = async () => {
   const status = await window.api.settings.getGeminiKeyStatus()
   geminiConfigured.value = status.configured
-  geminiStatusMessage.value = status.configured ? 'Gemini API Key ist hinterlegt.' : 'Kein Gemini API Key hinterlegt.'
+  geminiStatusMessage.value = status.configured
+    ? 'Gemini API Key ist hinterlegt.'
+    : 'Kein Gemini API Key hinterlegt.'
 }
 
 const saveGeminiKey = async () => {
-  if (!geminiKeyInput.value.trim()) { geminiStatusMessage.value = 'Bitte einen API Key eingeben.'; return }
+  if (!geminiKeyInput.value.trim()) {
+    geminiStatusMessage.value = 'Bitte einen API Key eingeben.'
+    return
+  }
   isGeminiBusy.value = true
   try {
     await window.api.settings.setGeminiKey(geminiKeyInput.value)
@@ -145,22 +166,35 @@ const saveGeminiKey = async () => {
     geminiStatusMessage.value = 'Gemini API Key erfolgreich gespeichert.'
   } catch (error) {
     geminiStatusMessage.value = `Speichern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`
-  } finally { isGeminiBusy.value = false }
+  } finally {
+    isGeminiBusy.value = false
+  }
 }
 
 const testGeminiKey = async () => {
-  if (!geminiKeyInput.value.trim()) { geminiStatusMessage.value = 'Bitte API Key eingeben.'; return }
+  if (!geminiKeyInput.value.trim()) {
+    geminiStatusMessage.value = 'Bitte API Key eingeben.'
+    return
+  }
   isGeminiBusy.value = true
   try {
     await window.api.settings.testGeminiKey(geminiKeyInput.value)
     geminiStatusMessage.value = 'API Key Test erfolgreich.'
   } catch (error) {
     geminiStatusMessage.value = `Test fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`
-  } finally { isGeminiBusy.value = false }
+  } finally {
+    isGeminiBusy.value = false
+  }
 }
 
 const removeGeminiKey = async () => {
-  const ok = await dialog.confirm({ title: 'Gemini API Key entfernen', message: 'API Key wirklich entfernen?', confirmText: 'Entfernen', cancelText: 'Abbrechen', variant: 'danger' })
+  const ok = await dialog.confirm({
+    title: 'Gemini API Key entfernen',
+    message: 'API Key wirklich entfernen?',
+    confirmText: 'Entfernen',
+    cancelText: 'Abbrechen',
+    variant: 'danger'
+  })
   if (!ok) return
   isGeminiBusy.value = true
   try {
@@ -169,7 +203,9 @@ const removeGeminiKey = async () => {
     showInfo('Gemini API Key wurde entfernt.')
   } catch (error) {
     showError(`Löschen fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
-  } finally { isGeminiBusy.value = false }
+  } finally {
+    isGeminiBusy.value = false
+  }
 }
 
 const saveCompanyInfo = async () => {
@@ -195,7 +231,13 @@ const yearOptions = computed(() =>
 )
 
 const resetFolder = async () => {
-  const ok = await dialog.confirm({ title: 'Buchhaltungsordner ändern', message: 'Bist du sicher, dass du den Ordner ändern möchtest?', confirmText: 'Ordner ändern', cancelText: 'Abbrechen', variant: 'danger' })
+  const ok = await dialog.confirm({
+    title: 'Buchhaltungsordner ändern',
+    message: 'Bist du sicher, dass du den Ordner ändern möchtest?',
+    confirmText: 'Ordner ändern',
+    cancelText: 'Abbrechen',
+    variant: 'danger'
+  })
   if (!ok) return
   try {
     const result = await getSettingsApi().resetFolder()
@@ -206,7 +248,9 @@ const resetFolder = async () => {
     showSuccess('Ordnerwechsel erfolgreich. App wird neu geladen.')
     window.location.reload()
   } catch (error) {
-    showError(`Ordnerwechsel fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
+    showError(
+      `Ordnerwechsel fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`
+    )
   }
 }
 
@@ -222,11 +266,16 @@ const restartAndInstallUpdate = async () => {
 <template>
   <div class="h-full overflow-y-auto">
     <div class="p-8 max-w-3xl mx-auto space-y-6 pb-20">
-      <PageHeader title="Einstellungen" subtitle="App-Konfiguration, Firmendaten, Konten und Integrationen." />
+      <PageHeader
+        title="Einstellungen"
+        subtitle="App-Konfiguration, Firmendaten, Konten und Integrationen."
+      />
 
       <!-- Load error -->
       <div v-if="loadError" class="rounded-lg border border-danger/40 bg-danger-bg p-5">
-        <h2 class="text-sm font-semibold text-danger mb-1">Einstellungen konnten nicht geladen werden</h2>
+        <h2 class="text-sm font-semibold text-danger mb-1">
+          Einstellungen konnten nicht geladen werden
+        </h2>
         <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
         <div class="flex gap-2">
           <Button variant="secondary" size="sm" @click="loadSettingsData">Erneut laden</Button>
@@ -253,10 +302,11 @@ const restartAndInstallUpdate = async () => {
       </div>
 
       <template v-if="settings">
-
         <!-- ── Firma tab ─────────────────────────────────────────────── -->
         <div v-if="activeTab === 'company'" class="space-y-5">
-          <p class="text-sm text-text-secondary">Diese Daten erscheinen auf Rechnungen und im Jahresabschluss.</p>
+          <p class="text-sm text-text-secondary">
+            Diese Daten erscheinen auf Rechnungen und im Jahresabschluss.
+          </p>
 
           <div class="grid grid-cols-2 gap-4">
             <div class="col-span-2">
@@ -284,15 +334,67 @@ const restartAndInstallUpdate = async () => {
             </InputField>
             <div class="col-span-2">
               <InputField label="IBAN">
-                <Input v-model="settings.company.iban" placeholder="CH93 0000 0000 0000 0000 0" class="font-mono tracking-widest" />
+                <Input
+                  v-model="settings.company.iban"
+                  placeholder="CH93 0000 0000 0000 0000 0"
+                  class="font-mono tracking-widest"
+                />
               </InputField>
             </div>
           </div>
 
           <div class="flex justify-end pt-2">
-            <Button variant="primary" @click="saveCompanyInfo" :disabled="isSaving" :loading="isSaving">
+            <Button
+              variant="primary"
+              @click="saveCompanyInfo"
+              :disabled="isSaving"
+              :loading="isSaving"
+            >
               Speichern
             </Button>
+          </div>
+        </div>
+
+        <!-- ── Stammdaten tab (categories + projects, moved from Organisation.vue) ──── -->
+        <div v-else-if="activeTab === 'stammdaten'" class="space-y-5">
+          <p class="text-sm text-text-secondary">
+            Kategorien für Ausgaben (steuerlich relevant) und Projekte für die Auswertung.
+            Archivierte Einträge bleiben auf bestehenden Buchungen sichtbar, stehen aber für neue
+            Einträge nicht mehr zur Auswahl.
+          </p>
+
+          <Tabs
+            :model-value="stammdatenSubTab"
+            :tabs="[
+              { id: 'categories', label: 'Kategorien' },
+              { id: 'projects', label: 'Projekte' }
+            ]"
+            @update:model-value="stammdatenSubTab = $event as 'categories' | 'projects'"
+          />
+
+          <CategoriesSection v-if="stammdatenSubTab === 'categories'" />
+          <ProjectsSection v-else />
+        </div>
+
+        <!-- ── Buchhaltung tab (FAK Thurgau config) ──────────────────── -->
+        <div v-else-if="activeTab === 'buchhaltung'" class="space-y-5">
+          <div>
+            <h3 class="text-sm font-semibold text-text-primary">FAK Thurgau</h3>
+            <p class="text-xs text-text-secondary mt-0.5">
+              Wirkt sich nur auf die sekundäre, ausdrücklich approximative Schätzung im
+              Jahresabschluss aus — nie auf die Formular-14-Zahlen selbst.
+            </p>
+          </div>
+          <FakSection />
+
+          <div class="rounded-lg border border-border bg-bg-surface p-4">
+            <p class="text-sm text-text-primary font-medium">Rechnungsvorlagen</p>
+            <p class="text-xs text-text-secondary mt-1">
+              Vorlagen für wiederkehrende Rechnungen liegen unter
+              <router-link to="/invoice-templates" class="text-accent hover:underline"
+                >Rechnungsvorlagen</router-link
+              >.
+            </p>
           </div>
         </div>
 
@@ -301,13 +403,19 @@ const restartAndInstallUpdate = async () => {
           <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
             <div>
               <h3 class="text-sm font-semibold text-text-primary">Gemini API Key</h3>
-              <p class="text-xs text-text-secondary mt-0.5">Für OCR-Beleganalyse (Gemini 2.5 Flash). Verschlüsselt gespeichert.</p>
+              <p class="text-xs text-text-secondary mt-0.5">
+                Für OCR-Beleganalyse (Gemini 2.5 Flash). Verschlüsselt gespeichert.
+              </p>
             </div>
 
             <div class="flex items-center gap-2">
               <span
                 class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border"
-                :class="geminiConfigured ? 'bg-success-bg text-success border-success/30' : 'bg-bg-hover text-text-muted border-border'"
+                :class="
+                  geminiConfigured
+                    ? 'bg-success-bg text-success border-success/30'
+                    : 'bg-bg-hover text-text-muted border-border'
+                "
               >
                 <Icon :icon="geminiConfigured ? PhCheckCircle : PhXCircle" :size="12" />
                 {{ geminiConfigured ? 'Konfiguriert' : 'Nicht konfiguriert' }}
@@ -315,16 +423,38 @@ const restartAndInstallUpdate = async () => {
             </div>
 
             <InputField label="Neuen Key eingeben">
-              <Input v-model="geminiKeyInput" type="password" autocomplete="off" placeholder="AIza…" />
+              <Input
+                v-model="geminiKeyInput"
+                type="password"
+                autocomplete="off"
+                placeholder="AIza…"
+              />
             </InputField>
 
             <div class="flex flex-wrap gap-2">
-              <Button size="sm" :disabled="isGeminiBusy" :loading="isGeminiBusy" @click="saveGeminiKey">Speichern</Button>
-              <Button variant="secondary" size="sm" :disabled="isGeminiBusy" @click="testGeminiKey">Testen</Button>
-              <Button v-if="geminiConfigured" variant="danger" size="sm" :disabled="isGeminiBusy" @click="removeGeminiKey">Entfernen</Button>
+              <Button
+                size="sm"
+                :disabled="isGeminiBusy"
+                :loading="isGeminiBusy"
+                @click="saveGeminiKey"
+                >Speichern</Button
+              >
+              <Button variant="secondary" size="sm" :disabled="isGeminiBusy" @click="testGeminiKey"
+                >Testen</Button
+              >
+              <Button
+                v-if="geminiConfigured"
+                variant="danger"
+                size="sm"
+                :disabled="isGeminiBusy"
+                @click="removeGeminiKey"
+                >Entfernen</Button
+              >
             </div>
 
-            <p v-if="geminiStatusMessage" class="text-xs text-text-secondary">{{ geminiStatusMessage }}</p>
+            <p v-if="geminiStatusMessage" class="text-xs text-text-secondary">
+              {{ geminiStatusMessage }}
+            </p>
           </div>
         </div>
 
@@ -375,7 +505,10 @@ const restartAndInstallUpdate = async () => {
               </div>
             </div>
 
-            <div v-if="updaterState?.status === 'downloading' && updaterState.progress" class="space-y-2">
+            <div
+              v-if="updaterState?.status === 'downloading' && updaterState.progress"
+              class="space-y-2"
+            >
               <div class="flex items-center justify-between text-xs text-text-secondary">
                 <span>Lädt im Hintergrund herunter</span>
                 <span>{{ Math.round(progressPercent) }}%</span>
@@ -428,48 +561,14 @@ const restartAndInstallUpdate = async () => {
               </Button>
             </div>
 
-            <p class="text-xs text-text-muted">
-              Status: {{ updaterState?.status || '—' }}
-            </p>
+            <p class="text-xs text-text-muted">Status: {{ updaterState?.status || '—' }}</p>
           </div>
         </div>
 
         <!-- ── App tab ───────────────────────────────────────────────── -->
         <div v-else-if="activeTab === 'app'" class="space-y-5">
-
-          <!-- Status -->
-          <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-3">
-            <h3 class="text-sm font-semibold text-text-primary">System-Status</h3>
-            <div class="grid grid-cols-2 gap-3">
-              <div class="flex items-start gap-2.5 p-3 rounded-lg border bg-bg"
-                :class="appHealth?.dbConnected ? 'border-border' : 'border-danger/40'">
-                <Icon :icon="PhDatabase" :size="16" class="text-text-muted mt-0.5 shrink-0" />
-                <div>
-                  <p class="text-xs text-text-secondary mb-0.5">Datenbank</p>
-                  <p class="text-sm font-semibold" :class="appHealth?.dbConnected ? 'text-success' : 'text-danger'">
-                    {{ appHealth?.dbConnected ? 'Verbunden' : 'Getrennt' }}
-                  </p>
-                </div>
-              </div>
-              <div class="flex items-start gap-2.5 p-3 rounded-lg border bg-bg"
-                :class="appHealth && (appHealth.backupCount ?? 1) === 0 ? 'border-warning/40' : 'border-border'">
-                <Icon
-                  :icon="appHealth && (appHealth.backupCount ?? 1) === 0 ? PhWarning : PhCloudArrowUp"
-                  :size="16"
-                  :class="appHealth && (appHealth.backupCount ?? 1) === 0 ? 'text-warning mt-0.5 shrink-0' : 'text-text-muted mt-0.5 shrink-0'"
-                />
-                <div>
-                  <p class="text-xs text-text-secondary mb-0.5">Letztes Backup</p>
-                  <p class="text-sm font-semibold" :class="appHealth?.lastBackupDate ? 'text-text-primary' : 'text-warning'">
-                    {{ appHealth?.lastBackupDate || (appHealth ? 'Kein Backup' : '—') }}
-                  </p>
-                  <p v-if="appHealth?.backupCount" class="text-xs text-text-muted mt-0.5">
-                    {{ appHealth.backupCount }} Backup{{ appHealth.backupCount !== 1 ? 's' : '' }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <!-- Diagnostics (Task 11: moved under a collapsible section) -->
+          <DiagnosticsSection />
 
           <!-- Active year + Theme -->
           <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
@@ -506,13 +605,16 @@ const restartAndInstallUpdate = async () => {
             <div class="flex items-start justify-between gap-4 pt-2 border-t border-border">
               <div>
                 <p class="text-sm font-medium text-text-primary">Speicherort ändern</p>
-                <p class="text-xs text-text-muted mt-0.5">Stelle sicher, dass der neue Ordner eine gültige accounting.db enthält.</p>
+                <p class="text-xs text-text-muted mt-0.5">
+                  Stelle sicher, dass der neue Ordner eine gültige accounting.db enthält.
+                </p>
               </div>
-              <Button variant="danger" size="sm" @click="resetFolder" class="shrink-0">Ordner ändern</Button>
+              <Button variant="danger" size="sm" @click="resetFolder" class="shrink-0"
+                >Ordner ändern</Button
+              >
             </div>
           </div>
         </div>
-
       </template>
 
       <!-- Loading skeleton -->
