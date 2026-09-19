@@ -13,7 +13,7 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-function toCents(value: number): number {
+export function toCents(value: number): number {
   return Math.round(value * 100)
 }
 

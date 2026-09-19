@@ -3,26 +3,13 @@ import { getDB } from '../db'
 import type { YearEndSnapshot } from '../../shared/types'
 import { getSnapshot, computeReceivables } from '../lib/year-end-utils'
 import { assertYear } from '../lib/validation'
-import { getSettingsStore } from '../stores'
-import type { FakConfig } from '../lib/ahv-rates'
+import { readFakConfig } from '../lib/fak-config'
 import {
   buildOverviewReport,
   buildYearEndReport,
   finalizeYearEndReport,
   unfinalizeYearEndReport
 } from '../services/reports'
-
-/** Reads with explicit fallbacks — electron-store does not deep-merge `defaults` into a settings
- * file that predates these keys, so a pre-existing `app` object could otherwise read back
- * `undefined` instead of the documented default. Reading the whole typed `app` object (rather than
- * a dotted-path `.get()`) keeps this a plain, correctly-typed object access. */
-function readFakConfig(): FakConfig {
-  const app = getSettingsStore().store.app
-  return {
-    enabled: app.fak_enabled ?? false,
-    ratePercent: app.fak_rate_percent ?? null
-  }
-}
 
 type YearEndUpsertInput = Partial<
   Pick<YearEndSnapshot, 'bank_balance' | 'receivables_end' | 'supplier_payables' | 'notes'>

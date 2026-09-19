@@ -10,7 +10,13 @@ import { calculateDepreciation } from '../lib/depreciation'
 import type { AssetDepreciation } from '../lib/depreciation'
 import { getSnapshot, computeReceivables } from '../lib/year-end-utils'
 import { assertYear } from '../lib/validation'
-import { computeYearEndFigures, type YearEndFigures } from '../services/reports'
+import { readFakConfig } from '../lib/fak-config'
+import {
+  computeYearEndFigures,
+  buildYearEndReport,
+  toCents,
+  type YearEndFigures
+} from '../services/reports'
 
 type TransactionWithEffective = Transaction & {
   amount_effective: number
@@ -497,6 +503,71 @@ function buildYearEndPdfHtml(params: {
 </html>`
 }
 
+/**
+ * Pure comparison, extracted so it is testable without Electron/DB/BrowserWindow plumbing (see
+ * tests/main/export-frozen-check.test.ts). `null` (not `[]`) means "nothing to check" — an
+ * unfinalised year has no frozen payload to compare against, which is a different case from "we
+ * checked and found no mismatches".
+ */
+export function detectFrozenMismatches(
+  figures: Pick<
+    YearEndFigures,
+    | 'incomeTotal'
+    | 'deductibleExpensesGross'
+    | 'privateNetMovement'
+    | 'depreciationTotal'
+    | 'formularGewinn'
+  >,
+  report: {
+    finalisedAt: string | null
+    incomeCents: number
+    expenseCents: number
+    privateCents: number
+    assetCents: number
+    formCents: number
+  }
+): string[] | null {
+  if (report.finalisedAt === null) return null
+
+  const mismatches: string[] = []
+  const check = (label: string, live: number, frozen: number): void => {
+    if (toCents(live) !== frozen)
+      mismatches.push(`${label}: live ${live} vs. eingefroren ${frozen / 100}`)
+  }
+  check('Einnahmen', figures.incomeTotal, report.incomeCents)
+  check('Ausgaben', figures.deductibleExpensesGross, report.expenseCents)
+  check('Privatbewegung', figures.privateNetMovement, report.privateCents)
+  check('Abschreibungen', figures.depreciationTotal, report.assetCents)
+  check('Gewinn', figures.formularGewinn, report.formCents)
+  return mismatches
+}
+
+/**
+ * `computeYearEndFigures` is called fresh here rather than reading the frozen `year_end_reports`
+ * payload directly — the PDF needs far more per-row detail (transaction list, per-asset
+ * depreciation breakdown, the explicit/implicit private-movement split) than the frozen
+ * `YearEndReport` contract carries. For a finalised year, period guards (assertYearOpen in
+ * expenses.ts/invoices.ts/invoice-items.ts/assets.ts) should make that live recomputation exactly
+ * reproduce the frozen headline totals, since none of the underlying rows can have changed since
+ * finalisation. This asserts that invariant rather than trusting it silently — the one way it
+ * could still legitimately differ is if the calculation code itself (e.g. a future depreciation
+ * fix) changed after this year was finalised, which is exactly the "frozen output stays stable"
+ * case the export must not silently violate.
+ */
+function assertMatchesFrozenReport(figures: YearEndFigures, year: number): void {
+  const db = getDB()
+  const report = buildYearEndReport(db, year, readFakConfig())
+  const mismatches = detectFrozenMismatches(figures, report)
+
+  if (mismatches && mismatches.length > 0) {
+    throw new Error(
+      `Export abgebrochen: Die aktuell berechneten Zahlen fuer ${year} weichen vom eingefrorenen ` +
+        `Jahresabschluss ab (${mismatches.join('; ')}). Das darf fuer ein finalisiertes Jahr nicht ` +
+        `vorkommen — bitte vor dem Export pruefen, statt widerspruechliche Werte zu exportieren.`
+    )
+  }
+}
+
 export function registerExportHandlers(): void {
   ipcMain.handle('exports:yearEndPdf', async (_event, year: number) => {
     assertYear(year)
@@ -528,6 +599,8 @@ export function registerExportHandlers(): void {
       previousReceivablesEnd: snapshotPrevious?.receivables_end ?? 0,
       previousSupplierPayables: snapshotPrevious?.supplier_payables ?? 0
     })
+
+    assertMatchesFrozenReport(figures, year)
 
     const html = buildYearEndPdfHtml({
       year,
