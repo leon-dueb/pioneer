@@ -12,11 +12,37 @@ export async function initAppState(): Promise<void> {
   activeYear.value = currentSettings.app.active_year
 }
 
+// Pure, dependency-free core of the year switch: given the currently
+// active year, the requested year and a save function, it never lets the
+// requested year "win" unless the save actually succeeds. Extracted so it
+// can be tested without a `window`/Vue runtime (see
+// tests/main/ui-state.test.ts) — the previous implementation set
+// activeYear.value = year BEFORE awaiting the save, so a failed save left
+// the UI silently showing an unsaved year forever (design spec: "Do not
+// reset state silently after failed setting saves").
+export async function resolveActiveYearChange(
+  currentYear: number,
+  requestedYear: number,
+  save: (year: number) => Promise<void>
+): Promise<{ year: number; error: unknown | null }> {
+  try {
+    await save(requestedYear)
+    return { year: requestedYear, error: null }
+  } catch (error) {
+    return { year: currentYear, error }
+  }
+}
+
 export async function updateActiveYear(year: number): Promise<void> {
-  activeYear.value = year
-  await window.api.settings.setActiveYear(year)
-  if (settingsState.value) {
-    settingsState.value.app.active_year = year
+  const result = await resolveActiveYearChange(activeYear.value, year, (y) =>
+    window.api.settings.setActiveYear(y)
+  )
+  activeYear.value = result.year
+  if (!result.error && settingsState.value) {
+    settingsState.value.app.active_year = result.year
+  }
+  if (result.error) {
+    throw result.error
   }
 }
 

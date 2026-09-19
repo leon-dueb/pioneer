@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { resolveInitialTheme } from './themeState'
 
 type UseThemeApi = {
   isDark: ReturnType<typeof ref<boolean>>
@@ -6,13 +7,13 @@ type UseThemeApi = {
   init: () => void
 }
 
-// Module-level reactive state — shared across all callers
+// Module-level reactive state — shared across all callers. Previously a
+// fresh install (no stored preference) fell back to
+// matchMedia('(prefers-color-scheme: dark)'); the design spec instead
+// wants dark as the default for new settings specifically — see
+// resolveInitialTheme in ./themeState.ts.
 const storedTheme = localStorage.getItem('pioneer-theme')
-const isDark = ref(
-  storedTheme !== null
-    ? storedTheme === 'dark'
-    : window.matchMedia('(prefers-color-scheme: dark)').matches
-)
+const isDark = ref(resolveInitialTheme(storedTheme))
 
 export function useTheme(): UseThemeApi {
   function toggle(): void {

@@ -32,19 +32,15 @@ const stepState = (index: number): 'complete' | 'active' | 'upcoming' => {
 
 <template>
   <ol class="w-full flex items-start">
-    <li
-      v-for="(step, index) in steps"
-      :key="step.id"
-      class="relative flex-1 min-w-0"
-    >
+    <li v-for="(step, index) in steps" :key="step.id" class="relative flex-1 min-w-0">
       <div class="flex items-center">
         <button
           type="button"
           class="relative z-10 h-11 w-11 rounded-full border-2 text-xl font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed"
           :class="{
-            'border-accent bg-accent text-white': stepState(index) === 'active',
+            'border-accent bg-accent text-accent-ink': stepState(index) === 'active',
             'border-accent bg-accent-bg text-accent': stepState(index) === 'complete',
-            'border-border-strong bg-bg-surface text-text-muted': stepState(index) === 'upcoming',
+            'border-border-strong bg-bg-surface text-text-muted': stepState(index) === 'upcoming'
           }"
           :disabled="!canGoTo(index)"
           @click="emit('go-to', index)"

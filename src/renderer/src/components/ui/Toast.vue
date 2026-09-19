@@ -28,12 +28,20 @@ const config = computed(() => {
       return { icon: PhInfo, class: 'text-info', bg: 'bg-info-bg border-info/30' }
   }
 })
+
+// Only errors are interruptive enough to warrant an assertive live region
+// (role="alert"); plain confirmations/info/warning toasts use a polite
+// status region so they don't cut off whatever the screen reader is
+// currently announcing. Previously every toast used role="alert"
+// aria-live="assertive" regardless of type.
+const liveRole = computed(() => (props.type === 'error' ? 'alert' : 'status'))
+const livePoliteness = computed(() => (props.type === 'error' ? 'assertive' : 'polite'))
 </script>
 
 <template>
   <div
-    role="alert"
-    aria-live="assertive"
+    :role="liveRole"
+    :aria-live="livePoliteness"
     aria-atomic="true"
     :class="[
       'flex items-start gap-3 w-80 rounded-lg border px-4 py-3 shadow-lg',

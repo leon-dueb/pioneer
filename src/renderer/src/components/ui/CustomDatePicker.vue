@@ -12,7 +12,7 @@ const props = withDefaults(
   {
     disabled: false,
     placeholder: 'Datum wählen…',
-    clearable: false,
+    clearable: false
   }
 )
 
@@ -29,8 +29,18 @@ const viewMonth = ref(new Date().getMonth()) // 0-11
 const todayIso = new Date().toISOString().split('T')[0]
 
 const MONTH_NAMES = [
-  'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
-  'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+  'Januar',
+  'Februar',
+  'März',
+  'April',
+  'Mai',
+  'Juni',
+  'Juli',
+  'August',
+  'September',
+  'Oktober',
+  'November',
+  'Dezember'
 ]
 const DAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
@@ -60,12 +70,16 @@ const calendarDays = computed(() => {
 })
 
 const prevMonth = () => {
-  if (viewMonth.value === 0) { viewMonth.value = 11; viewYear.value-- }
-  else viewMonth.value--
+  if (viewMonth.value === 0) {
+    viewMonth.value = 11
+    viewYear.value--
+  } else viewMonth.value--
 }
 const nextMonth = () => {
-  if (viewMonth.value === 11) { viewMonth.value = 0; viewYear.value++ }
-  else viewMonth.value++
+  if (viewMonth.value === 11) {
+    viewMonth.value = 0
+    viewYear.value++
+  } else viewMonth.value++
 }
 
 const selectDate = (date: string) => {
@@ -115,7 +129,7 @@ onUnmounted(() => {
         disabled
           ? 'opacity-50 cursor-not-allowed border-[var(--input-border)]'
           : 'cursor-pointer hover:border-border-strong border-[var(--input-border)]',
-        open ? 'ring-2 ring-accent border-accent' : '',
+        open ? 'ring-2 ring-accent border-accent' : ''
       ]"
       @click="openCalendar"
     >
@@ -181,10 +195,10 @@ onUnmounted(() => {
               class="w-full aspect-square flex items-center justify-center text-xs rounded-md transition-colors select-none"
               :class="[
                 cell.date === modelValue
-                  ? 'bg-accent text-white font-semibold'
+                  ? 'bg-accent text-accent-ink font-semibold'
                   : cell.date === todayIso
                     ? 'border border-accent text-accent font-medium hover:bg-accent-bg'
-                    : 'hover:bg-bg-hover text-text-primary',
+                    : 'hover:bg-bg-hover text-text-primary'
               ]"
             >
               {{ cell.day }}
@@ -210,7 +224,9 @@ onUnmounted(() => {
 
 <style scoped>
 .dropdown-enter-active {
-  transition: opacity 0.1s ease, transform 0.1s ease;
+  transition:
+    opacity 0.1s ease,
+    transform 0.1s ease;
 }
 .dropdown-leave-active {
   transition: opacity 0.08s ease;

@@ -29,7 +29,10 @@ async function main(): Promise<void> {
     import('./period-guards.test'),
     import('./ahv-rates.test'),
     import('./reports.test'),
-    import('./dev-audit.test')
+    import('./dev-audit.test'),
+    import('./ui-state.test'),
+    import('./record-list-state.test'),
+    import('./theme-state.test')
   ])
 
   const filterPosition = process.argv.indexOf('--filter')

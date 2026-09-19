@@ -13,7 +13,7 @@ const props = withDefaults(
   }>(),
   {
     emptyLabel: 'Keine Vorschau verfügbar.',
-    hideWhenUnavailable: true,
+    hideWhenUnavailable: true
   }
 )
 
@@ -37,7 +37,7 @@ const scaledCanvasStyle = computed(() => {
     width: `${100 / currentZoom}%`,
     height: `${100 / currentZoom}%`,
     transform: `scale(${currentZoom})`,
-    transformOrigin: 'top left',
+    transformOrigin: 'top left'
   }
 })
 
@@ -121,10 +121,10 @@ const zoomOut = () => {
 
     <div
       v-else
-      class="rounded-lg border border-border-subtle overflow-hidden bg-white"
+      class="rounded-lg border border-border-subtle overflow-hidden bg-paper"
       style="aspect-ratio: 210 / 297"
     >
-      <div class="w-full h-full overflow-auto bg-white">
+      <div class="w-full h-full overflow-auto bg-paper">
         <div class="preview-canvas" :style="scaledCanvasStyle">
           <iframe
             v-if="isPdf && iframeSrc"
@@ -132,7 +132,7 @@ const zoomOut = () => {
             title="PDF Vorschau"
             class="w-full h-full border-0 block"
           />
-          <div v-else class="w-full h-full flex items-center justify-center bg-white">
+          <div v-else class="w-full h-full flex items-center justify-center bg-paper">
             <img
               :src="dataUrl"
               alt="Anhang-Vorschau"

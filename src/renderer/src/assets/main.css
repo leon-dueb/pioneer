@@ -4,42 +4,61 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ─── Light theme tokens ─────────────────────────────────────── */
+/* Palette ported from the approved reference mockup
+   (docs/design/pioneer-reference.html, its <style> :root block). Warm,
+   desaturated off-white neutrals with a sage/forest-green accent — this
+   supersedes the design spec's earlier "proposed" violet tokens, which
+   the spec itself never confirmed as a preference. Token *names* are
+   kept stable so nothing downstream breaks; only values changed. */
 :root {
-  /* Backgrounds */
-  --bg: #ffffff;
-  --bg-surface: #faf8f5;
+  /* Backgrounds (mockup: --canvas / --surface / --surface-raised / --surface-subtle / --sidebar) */
+  --bg: #f7f7f4;
+  --bg-surface: #fcfcf9;
   --bg-elevated: #ffffff;
-  --bg-hover: #f4f1ec;
-  --bg-active: #ece7df;
-  --bg-sidebar: #ffffff;
+  --bg-hover: #f3f3ee;
+  --bg-active: #ebebe4;
+  --bg-sidebar: #efefe9;
 
-  /* Text */
-  --text-primary: #1f1f1f;
-  --text-secondary: #6b6b6b;
-  --text-muted: #9b9b9b;
-  --text-inverted: #ffffff;
+  /* Text (mockup: --ink / --ink-secondary / --ink-tertiary) */
+  --text-primary: #202622;
+  --text-secondary: #5b625d;
+  --text-muted: #6b726c;
+  --text-inverted: #f7fbf8;
 
-  /* Borders */
-  --border: #e5e4e2;
-  --border-subtle: #eeeeec;
-  --border-strong: #d4d3d1;
+  /* Borders (mockup: --line / --line-strong; --border-subtle is this app's
+     own third tier, blended between --line and --surface — the mockup
+     only defines two levels) */
+  --border: #d9dcd5;
+  --border-subtle: #eaece7;
+  --border-strong: #b8beb7;
 
-  /* Accent */
-  --accent: #2f7fba;
-  --accent-hover: #256895;
-  --accent-bg: #e7f2fb;
+  /* Accent (mockup: --accent / --accent-hover / --accent-wash / --accent-ink) */
+  --accent: #27614d;
+  --accent-hover: #1f503f;
+  --accent-bg: #e2ece6;
+  /* Ink-on-accent: the readable foreground for a solid accent (or other
+     saturated-surface) button. The mockup's own --accent-ink; new token,
+     since the app previously hardcoded `text-white` for this role, which
+     silently breaks once dark mode's accent turns light (see Button.vue). */
+  --accent-ink: #f7fbf8;
 
-  /* Semantic */
-  --success: #0f7b5f;
-  --success-bg: #e6f5ef;
-  --danger: #cf3030;
-  --danger-bg: #fce8e8;
-  --warning: #c27a1a;
-  --warning-bg: #fef3cd;
-  --info: #2383e2;
-  --info-bg: #e8f0fe;
+  /* Semantic (mockup: --positive / --positive-wash / --danger / --danger-wash / --warning / --warning-wash) */
+  --success: #2f6b4f;
+  --success-bg: #e6efe9;
+  --danger: #a0473f;
+  --danger-bg: #f6e6e2;
+  --warning: #8a6324;
+  --warning-bg: #f4ebd9;
+  /* The mockup has no separate "info" hue; it reuses the accent family for
+     neutral highlighted notices, so --info tracks --accent instead of the
+     old blue. */
+  --info: var(--accent);
+  --info-bg: var(--accent-bg);
 
-  /* Dashboard semantic cards */
+  /* Dashboard semantic cards — unchanged. These already avoid blue and are
+     owned by Task 11 (Dashboard.vue content is out of scope here); left
+     as-is deliberately rather than retinted against a view nobody has
+     visually verified yet. */
   --dashboard-income: #0f7b5f;
   --dashboard-income-bg: #eef8f4;
   --dashboard-income-ring: #cbe8dc;
@@ -53,12 +72,20 @@
   --dashboard-overdue-bg: #fce8e8;
   --dashboard-overdue-ring: #f1c4c4;
 
-  /* Specific */
-  --sidebar-active-bg: #f0efed;
-  --sidebar-active-text: #1f1f1f;
-  --input-bg: #ffffff;
-  --input-border: #d4d3d1;
-  --input-focus: #2383e2;
+  /* Specific (mockup: --selection / --ink / --surface / --line / --focus) */
+  --sidebar-active-bg: rgba(39, 97, 77, 0.07);
+  --sidebar-active-text: var(--text-primary);
+  --input-bg: var(--bg-surface);
+  --input-border: var(--border);
+  --input-focus: #36755f;
+
+  /* Paper: a document/PDF-preview surface that stays a near-white,
+     printable white in BOTH themes (mockup: --paper / --paper-ink). The
+     spec is explicit that generated PDFs "remain white, printable
+     documents irrespective of app theme" — this is that concept, which
+     the app's token set didn't previously have a name for. */
+  --paper: #ffffff;
+  --paper-ink: #242824;
 
   /* Typography */
   --font-sans:
@@ -66,13 +93,15 @@
     sans-serif;
   --font-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
 
-  /* Sizing rhythm */
+  /* Sizing rhythm. Body/heading sizes recomputed against the new 14px
+     root (see html{font-size} below) to match the mockup's actual
+     rendered pixel sizes: page title 22px, section heading 14px. */
   --radius-sm: 8px;
   --radius-md: 10px;
-  --radius-lg: 14px;
-  --text-display: 2.05rem;
-  --text-page-title: 1.7rem;
-  --text-section-title: 1.08rem;
+  --radius-lg: 12px;
+  --text-display: 2.2rem;
+  --text-page-title: 1.5714rem;
+  --text-section-title: 1rem;
 
   /* Z-index scale: modal < dropdown < toast. Dropdowns/popovers are teleported
      to <body> and can be triggered from WITHIN an open modal (e.g. a select
@@ -88,40 +117,47 @@
 /* ─── Dark theme tokens ──────────────────────────────────────── */
 .dark {
   /* Backgrounds */
-  --bg: #191919;
-  --bg-surface: #232426;
-  --bg-elevated: #262626;
-  --bg-hover: #2c2c2c;
-  --bg-active: #333333;
-  --bg-sidebar: #191919;
+  --bg: #191d1a;
+  --bg-surface: #1e231f;
+  --bg-elevated: #292f2a;
+  --bg-hover: #242a25;
+  --bg-active: #2b322c;
+  --bg-sidebar: #151916;
 
   /* Text */
-  --text-primary: #ececec;
-  --text-secondary: #999999;
-  --text-muted: #6b6b6b;
-  --text-inverted: #1f1f1f;
+  --text-primary: #eef1ec;
+  --text-secondary: #afb6af;
+  /* Nudged from the mockup's literal --ink-tertiary (#7f8981), which
+     measures 4.41:1 on --bg-surface — just under the 4.5:1 AA body-text
+     threshold. #858f87 clears it (4.77:1 on surface, 5.09:1 on canvas)
+     while staying visually within the same muted-sage family. */
+  --text-muted: #858f87;
+  --text-inverted: #13241c;
 
   /* Borders */
-  --border: #333333;
-  --border-subtle: #2a2a2a;
-  --border-strong: #444444;
+  --border: #343b35;
+  --border-subtle: #2a302b;
+  --border-strong: #505a52;
 
-  /* Accent */
-  --accent: #65b5f2;
-  --accent-hover: #4d9dd9;
-  --accent-bg: #1f3342;
+  /* Accent — note this INVERTS luminance vs. light mode (light: dark
+     saturated green; dark: pale sage). Anything pairing --accent with a
+     hardcoded `text-white` breaks here; use --accent-ink instead. */
+  --accent: #91b9a4;
+  --accent-hover: #a8c9b7;
+  --accent-bg: #253d31;
+  --accent-ink: #13241c;
 
   /* Semantic */
-  --success: #34c084;
-  --success-bg: #1a2e25;
-  --danger: #e85050;
-  --danger-bg: #351a1a;
-  --warning: #e8a840;
-  --warning-bg: #352a15;
-  --info: #4da3ff;
-  --info-bg: #1a2e45;
+  --success: #94c1a6;
+  --success-bg: #263a2f;
+  --danger: #dc958d;
+  --danger-bg: #432d2a;
+  --warning: #d3ad6b;
+  --warning-bg: #3c3323;
+  --info: var(--accent);
+  --info-bg: var(--accent-bg);
 
-  /* Dashboard semantic cards */
+  /* Dashboard semantic cards — unchanged, see light-theme comment above. */
   --dashboard-income: #4dcc9a;
   --dashboard-income-bg: #1a2f27;
   --dashboard-income-ring: #295340;
@@ -136,11 +172,16 @@
   --dashboard-overdue-ring: #613434;
 
   /* Specific */
-  --sidebar-active-bg: #2c2c2c;
-  --sidebar-active-text: #ececec;
-  --input-bg: #262626;
-  --input-border: #444444;
-  --input-focus: #4da3ff;
+  --sidebar-active-bg: rgba(145, 185, 164, 0.09);
+  --sidebar-active-text: var(--text-primary);
+  --input-bg: var(--bg-surface);
+  --input-border: var(--border);
+  --input-focus: #a8c9b7;
+
+  /* Paper stays near-white in dark mode on purpose — a document preview is
+     a printable page, not an app surface. */
+  --paper: #f6f5f0;
+  --paper-ink: #222722;
 }
 
 /* ─── Tailwind v4 color token registration ───────────────────── */
@@ -168,6 +209,7 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-bg: var(--accent-bg);
+  --color-accent-ink: var(--accent-ink);
 
   /* semantic colors */
   --color-success: var(--success);
@@ -192,29 +234,24 @@
   --color-dashboard-overdue: var(--dashboard-overdue);
   --color-dashboard-overdue-bg: var(--dashboard-overdue-bg);
   --color-dashboard-overdue-ring: var(--dashboard-overdue-ring);
+
+  /* paper (document/PDF-preview surface) → bg-paper, text-paper-ink */
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
 }
 
 /* ─── Typography utilities ───────────────────────────────────── */
 html {
-  font-size: 15px;
+  font-size: 14px;
 }
 
 body {
-  line-height: 1.62;
+  line-height: 1.45;
   font-family: var(--font-sans);
   color: var(--text-primary);
-  background:
-    radial-gradient(
-      circle at 6% -8%,
-      color-mix(in srgb, var(--accent) 10%, transparent),
-      transparent 34%
-    ),
-    radial-gradient(
-      circle at 92% 2%,
-      color-mix(in srgb, var(--warning) 8%, transparent),
-      transparent 28%
-    ),
-    var(--bg);
+  /* Flat canvas — no decorative gradients (design spec: "no decorative
+     gradients"; mockup's body is a flat var(--canvas)). */
+  background: var(--bg);
 }
 
 .currency {
@@ -316,5 +353,21 @@ body {
     border-color: var(--accent);
     background-color: var(--accent-bg);
     color: var(--accent);
+  }
+}
+
+/* ─── Reduced motion ──────────────────────────────────────────── */
+/* Ported from the mockup's own reduced-motion block, extended to also
+   freeze CSS animations (e.g. Button.vue's loading spinner uses Tailwind's
+   `animate-spin`, which is an animation, not a transition — the mockup's
+   own rule only names transitions/scroll). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

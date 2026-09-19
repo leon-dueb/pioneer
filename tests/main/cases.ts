@@ -1,3 +1,5 @@
+// NOTE: this file only defines the `test()` registry/`runCases()` runner —
+// the actual test files are imported by tests/main/runner.ts.
 export type TestCase = {
   name: string
   run: () => void | Promise<void>
