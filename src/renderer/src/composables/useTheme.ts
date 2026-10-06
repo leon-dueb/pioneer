@@ -1,30 +1,42 @@
-import { ref } from 'vue'
-import { resolveInitialTheme } from './themeState'
+import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import {
+  resolveTheme,
+  resolveThemeMode,
+  THEME_STORAGE_KEY,
+  type Theme,
+  type ThemeMode
+} from './themeState'
 
 type UseThemeApi = {
-  isDark: ReturnType<typeof ref<boolean>>
-  toggle: () => void
+  mode: Ref<ThemeMode>
+  theme: ComputedRef<Theme>
+  setMode: (mode: ThemeMode) => void
   init: () => void
 }
 
-// Module-level reactive state — shared across all callers. Previously a
-// fresh install (no stored preference) fell back to
-// matchMedia('(prefers-color-scheme: dark)'); the design spec instead
-// wants dark as the default for new settings specifically — see
-// resolveInitialTheme in ./themeState.ts.
-const storedTheme = localStorage.getItem('pioneer-theme')
-const isDark = ref(resolveInitialTheme(storedTheme))
+const systemQuery = window.matchMedia('(prefers-color-scheme: dark)')
+const mode = ref<ThemeMode>(resolveThemeMode(localStorage.getItem(THEME_STORAGE_KEY)))
+const systemPrefersDark = ref(systemQuery.matches)
+const theme = computed(() => resolveTheme(mode.value, systemPrefersDark.value))
+
+function apply(): void {
+  document.documentElement.setAttribute('data-theme', theme.value)
+}
 
 export function useTheme(): UseThemeApi {
-  function toggle(): void {
-    isDark.value = !isDark.value
-    localStorage.setItem('pioneer-theme', isDark.value ? 'dark' : 'light')
-    document.documentElement.classList.toggle('dark', isDark.value)
+  function setMode(next: ThemeMode): void {
+    mode.value = next
+    localStorage.setItem(THEME_STORAGE_KEY, next)
+    apply()
   }
 
   function init(): void {
-    document.documentElement.classList.toggle('dark', isDark.value)
+    systemQuery.addEventListener('change', (event) => {
+      systemPrefersDark.value = event.matches
+      apply()
+    })
+    apply()
   }
 
-  return { isDark, toggle, init }
+  return { mode, theme, setMode, init }
 }

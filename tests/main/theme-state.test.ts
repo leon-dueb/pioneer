@@ -1,20 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from './cases'
-import { resolveInitialTheme } from '../../src/renderer/src/composables/themeState'
+import { resolveTheme, resolveThemeMode } from '../../src/renderer/src/composables/themeState'
 
-// Design spec: "Make dark the default only for new settings, without
-// silently replacing a saved preference." A brand-new install (no stored
-// value) must default to dark; an existing saved preference — light OR
-// dark — must always win, never be silently overridden.
-
-test('resolveInitialTheme defaults a brand-new install (no stored preference) to dark', () => {
-  assert.equal(resolveInitialTheme(null), true)
+test('resolveThemeMode defaults a fresh install to dark', () => {
+  assert.equal(resolveThemeMode(null), 'dark')
 })
 
-test('resolveInitialTheme keeps an existing saved "light" preference', () => {
-  assert.equal(resolveInitialTheme('light'), false)
+test('resolveThemeMode keeps a saved light or system preference', () => {
+  assert.equal(resolveThemeMode('light'), 'light')
+  assert.equal(resolveThemeMode('system'), 'system')
 })
 
-test('resolveInitialTheme keeps an existing saved "dark" preference', () => {
-  assert.equal(resolveInitialTheme('dark'), true)
+test('resolveThemeMode ignores unknown stored values', () => {
+  assert.equal(resolveThemeMode('sepia'), 'dark')
+})
+
+test('resolveTheme follows the OS only in system mode', () => {
+  assert.equal(resolveTheme('system', true), 'dark')
+  assert.equal(resolveTheme('system', false), 'light')
+  assert.equal(resolveTheme('light', true), 'light')
+  assert.equal(resolveTheme('dark', false), 'dark')
 })

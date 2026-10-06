@@ -2,6 +2,7 @@ import { app, shell, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'path'
 import { existsSync, statSync } from 'node:fs'
 import icon from '../../resources/icon.png?asset'
+import designTokens from '../../docs/design/system/tokens.json'
 import { withTransientFsRetry } from './lib/fs-retry'
 
 type MainRuntime = typeof import('./stores') &
@@ -104,6 +105,11 @@ async function getRuntime(): Promise<MainRuntime> {
   return runtimePromise
 }
 
+// The window paints the dark canvas until the renderer has applied the stored theme.
+function windowBackground(): string {
+  return designTokens.color.tokens.find((token) => token.name === 'bg-canvas')?.value.dark ?? ''
+}
+
 function setupMenu(): void {
   app.setAboutPanelOptions({
     applicationName: 'Pioneer',
@@ -177,6 +183,7 @@ function createWindow(): BrowserWindow {
     minWidth: 1200,
     minHeight: 768,
     show: false,
+    backgroundColor: windowBackground(),
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
     ...(process.platform === 'darwin'

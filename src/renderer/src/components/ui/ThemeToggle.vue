@@ -1,17 +1,35 @@
 <script setup lang="ts">
-import { PhSun, PhMoon } from '@phosphor-icons/vue'
 import { useTheme } from '../../composables/useTheme'
+import type { ThemeMode } from '../../composables/themeState'
 
-const { isDark, toggle } = useTheme()
+const { mode, setMode } = useTheme()
+
+const options: { value: ThemeMode; label: string }[] = [
+  { value: 'dark', label: 'Dunkel' },
+  { value: 'light', label: 'Hell' },
+  { value: 'system', label: 'System' }
+]
 </script>
 
 <template>
-  <button
-    @click="toggle"
-    class="flex items-center justify-center w-8 h-8 rounded-md transition-colors hover:bg-bg-hover text-text-secondary hover:text-text-primary"
-    :aria-label="isDark ? 'Zum hellen Modus wechseln' : 'Zum dunklen Modus wechseln'"
+  <div
+    role="radiogroup"
+    aria-label="Darstellung"
+    class="inline-flex rounded-sm border border-line-control p-0.5"
   >
-    <PhSun v-if="isDark" class="w-4 h-4 transition-transform duration-150" />
-    <PhMoon v-else class="w-4 h-4 transition-transform duration-150" />
-  </button>
+    <button
+      v-for="option in options"
+      :key="option.value"
+      type="button"
+      role="radio"
+      :aria-checked="mode === option.value"
+      class="h-control-sm rounded-xs px-3 text-small transition-colors duration-hover"
+      :class="
+        mode === option.value ? 'bg-pressed text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink'
+      "
+      @click="setMode(option.value)"
+    >
+      {{ option.label }}
+    </button>
+  </div>
 </template>
