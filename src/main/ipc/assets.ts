@@ -7,7 +7,7 @@ import { getSettingsStore, getAccountingFolder } from '../stores'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
 import { assertYear } from '../lib/validation'
 import { createTrashService } from '../services/trash'
-import { assertYearOpen, yearOf } from '../services/period-guards'
+import { sellAsset } from '../services/assets'
 import type { Asset, AssetWithDepreciation } from '../../shared/types'
 
 type AssetCreateInput = Omit<
@@ -38,7 +38,7 @@ function getSettingsDefaultAccount(): { name: string; type: 'business' | 'privat
   const defaultAccount = accounts.find((acc) => acc.is_default)
 
   if (!defaultAccount) {
-    throw new Error('No default account configured in settings')
+    throw new Error('Kein Standardkonto festgelegt; lege es unter Einstellungen → Konten fest')
   }
 
   return {
@@ -219,96 +219,11 @@ export function registerAssetHandlers(): void {
   })
 
   /**
-   * Mark an asset as sold
-   * - Updates asset: status='sold', sold_at=date, sale_price=price
-   * - Auto-creates income transaction for the sale price
-   * - Links transaction_id back to asset
+   * Retire an asset (sold, scrapped or given away); a price above zero books the proceeds.
    */
-  ipcMain.handle('assets:sell', (_event, id: number, date: string, price: number) => {
-    const db = getDB()
-
-    const sellTx = db.transaction(() => {
-      const asset = getAssetOrThrow(id)
-
-      // Validate date and price
-      if (!date) {
-        throw new Error('Sale date is required')
-      }
-
-      if (price < 0) {
-        throw new Error('Sale price cannot be negative')
-      }
-
-      // A sale changes both the sale year's cash effect and the asset's own depreciation
-      // history back to its purchase year — both must be open.
-      assertYearOpen(db, yearOf(date))
-      assertYearOpen(db, yearOf(asset.purchase_date))
-
-      // Get default account for transaction
-      const defaultAccount = getSettingsDefaultAccount()
-      // Create income transaction for the sale
-      const txStmt = db.prepare(`
-        INSERT INTO transactions (
-          date,
-          amount,
-          type,
-          business_use_percent,
-          category_name,
-          is_deductible,
-          account_name,
-          account_type,
-          invoice_id,
-          project_id,
-          description,
-          notes,
-          file_path,
-          ocr_raw
-        )
-        VALUES (
-          @date,
-          @amount,
-          'income',
-          100,
-          NULL,
-          1,
-          @account_name,
-          @account_type,
-          NULL,
-          NULL,
-          @description,
-          NULL,
-          NULL,
-          NULL
-        )
-      `)
-
-      const txResult = txStmt.run({
-        date,
-        amount: price,
-        account_name: defaultAccount.name,
-        account_type: defaultAccount.type,
-        description: `Verkauf: ${asset.name}`
-      })
-
-      const transactionId = Number(txResult.lastInsertRowid)
-
-      // Update asset
-      db.prepare(
-        `
-        UPDATE assets
-        SET status = 'sold',
-            sold_at = ?,
-            sale_price = ?,
-            transaction_id = ?
-        WHERE id = ?
-      `
-      ).run(date, price, transactionId, id)
-
-      return getAssetOrThrow(id)
-    })
-
-    return sellTx()
-  })
+  ipcMain.handle('assets:sell', (_event, id: number, date: string, price: number) =>
+    sellAsset(getDB(), id, date, price, getSettingsDefaultAccount)
+  )
 
   /**
    * Save a file (base64) to {accountingFolder}/{year}/AST/{formatStr}
