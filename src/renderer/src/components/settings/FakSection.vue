@@ -14,6 +14,7 @@
 import { onMounted, ref } from 'vue'
 import { useFeedback } from '../../composables/useFeedback'
 import Button from '../ui/Button.vue'
+import Switch from '../ui/Switch.vue'
 
 const { showSuccess, showError } = useFeedback()
 
@@ -91,12 +92,10 @@ async function toggleEnabled(next: boolean): Promise<void> {
             Zeigt im Jahresabschluss eine sekundäre, ausdrücklich approximative Schätzung.
           </span>
         </span>
-        <input
-          type="checkbox"
-          :checked="enabled"
-          class="h-5 w-9 shrink-0 rounded-full border border-line bg-hover accent-signal"
+        <Switch
+          :model-value="enabled"
           aria-label="FAK-Beitrag berücksichtigen"
-          @change="toggleEnabled(($event.target as HTMLInputElement).checked)"
+          @update:model-value="toggleEnabled"
         />
       </label>
 
