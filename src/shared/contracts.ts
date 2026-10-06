@@ -99,6 +99,8 @@ export type OpenReportRow = {
   amountCents: number
   dueDate: string | null
 }
+/** One calendar month of paid cash figures; same inclusion rules as the yearly paid totals. */
+export type OverviewMonth = { month: number; incomeCents: number; expenseCents: number }
 export type OverviewReport = {
   year: number
   paidIncomeCents: number
@@ -108,6 +110,8 @@ export type OverviewReport = {
   openExpenseCents: number
   openIncome: OpenReportRow[]
   openExpenses: OpenReportRow[]
+  /** Always 12 entries, January (1) to December (12); months without data are 0. */
+  monthly: OverviewMonth[]
 }
 export type YearEndReportLine = { id: string; label: string; amountCents: number; detail?: string }
 

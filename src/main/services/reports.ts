@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3'
 import type { Asset, Transaction } from '../../shared/types'
 import type {
   OpenReportRow,
+  OverviewMonth,
   OverviewReport,
   YearEndReport,
   YearEndReportLine
@@ -47,6 +48,34 @@ export function listYearsWithData(db: Database.Database): number[] {
  * `date` (payment date for a paid row, document date for a still-open one — see Task 5), in
  * integer Rappen, excluding private transfers entirely so they never inflate business cash flow.
  */
+const PAID_INCOME_WHERE = `type = 'income' AND date >= ? AND date < ? AND deleted_at IS NULL`
+
+// NULL payment_status is a legacy pre-Task-5 row: migration 9 backfilled it to mean
+// "paid, unknown date" (see migrations.ts), so it counts as paid here too.
+const PAID_EXPENSE_WHERE = `type IN ('expense', 'capital_expenditure')
+         AND (payment_status = 'paid' OR payment_status IS NULL)
+         AND date >= ? AND date < ? AND deleted_at IS NULL`
+
+/** Sums per calendar month with the exact WHERE clause of the yearly total, so the 12 months
+ * always add up to it. */
+function monthlyCents(
+  db: Database.Database,
+  where: string,
+  yearStart: string,
+  yearEnd: string
+): Map<number, number> {
+  const rows = db
+    .prepare(
+      `SELECT CAST(substr(date, 6, 2) AS INTEGER) as month,
+              SUM(CAST(ROUND(amount * 100) AS INTEGER)) as cents
+       FROM transactions
+       WHERE ${where}
+       GROUP BY month`
+    )
+    .all(yearStart, yearEnd) as Array<{ month: number; cents: number }>
+  return new Map(rows.map((row) => [row.month, row.cents]))
+}
+
 export function buildOverviewReport(db: Database.Database, year: number): OverviewReport {
   const yearStart = `${year}-01-01`
   const yearEnd = `${year + 1}-01-01`
@@ -55,21 +84,25 @@ export function buildOverviewReport(db: Database.Database, year: number): Overvi
     .prepare(
       `SELECT COALESCE(SUM(CAST(ROUND(amount * 100) AS INTEGER)), 0) as cents
        FROM transactions
-       WHERE type = 'income' AND date >= ? AND date < ? AND deleted_at IS NULL`
+       WHERE ${PAID_INCOME_WHERE}`
     )
     .get(yearStart, yearEnd) as { cents: number }
 
-  // NULL payment_status is a legacy pre-Task-5 row: migration 9 backfilled it to mean
-  // "paid, unknown date" (see migrations.ts), so it counts as paid here too.
   const paidExpense = db
     .prepare(
       `SELECT COALESCE(SUM(CAST(ROUND(amount * 100) AS INTEGER)), 0) as cents
        FROM transactions
-       WHERE type IN ('expense', 'capital_expenditure')
-         AND (payment_status = 'paid' OR payment_status IS NULL)
-         AND date >= ? AND date < ? AND deleted_at IS NULL`
+       WHERE ${PAID_EXPENSE_WHERE}`
     )
     .get(yearStart, yearEnd) as { cents: number }
+
+  const incomeByMonth = monthlyCents(db, PAID_INCOME_WHERE, yearStart, yearEnd)
+  const expenseByMonth = monthlyCents(db, PAID_EXPENSE_WHERE, yearStart, yearEnd)
+  const monthly: OverviewMonth[] = Array.from({ length: 12 }, (_, index) => ({
+    month: index + 1,
+    incomeCents: incomeByMonth.get(index + 1) ?? 0,
+    expenseCents: expenseByMonth.get(index + 1) ?? 0
+  }))
 
   const openInvoiceRows = db
     .prepare(
@@ -125,7 +158,8 @@ export function buildOverviewReport(db: Database.Database, year: number): Overvi
     openIncomeCents: openIncome.reduce((sum, row) => sum + row.amountCents, 0),
     openExpenseCents: openExpenses.reduce((sum, row) => sum + row.amountCents, 0),
     openIncome,
-    openExpenses
+    openExpenses,
+    monthly
   }
 }
 

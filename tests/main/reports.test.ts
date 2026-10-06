@@ -94,6 +94,61 @@ test('reports: overview excludes unpaid expenses and open invoices from cash tot
   })
 })
 
+test('reports: overview monthly covers all 12 months and sums to the yearly paid totals', async () => {
+  await withBooks(async ({ db }) => {
+    migrateDatabase(db)
+    seedTx(db, { type: 'income', amount: 1000.05, date: '2026-01-01', payment_status: null })
+    seedTx(db, { type: 'income', amount: 250, date: '2026-12-31', payment_status: null })
+    seedTx(db, { type: 'income', amount: 300, date: '2026-03-15', payment_status: null })
+    seedTx(db, { type: 'expense', amount: 40.1, date: '2026-01-01' })
+    seedTx(db, { type: 'expense', amount: 60, date: '2026-12-31', account_type: 'private' })
+    seedTx(db, { type: 'capital_expenditure', amount: 1200, date: '2026-03-02' })
+    seedTx(db, { type: 'expense', amount: 15, date: '2026-07-01', payment_status: null })
+    // Excluded exactly as in the yearly totals.
+    seedTx(db, { type: 'expense', amount: 70, date: '2026-05-01', payment_status: 'to_pay' })
+    seedTx(db, { type: 'private_einlage', amount: 500, date: '2026-05-01', payment_status: null })
+    seedTx(db, { type: 'private_entnahme', amount: 80, date: '2026-05-01', payment_status: null })
+    seedTx(db, { type: 'income', amount: 999, date: '2025-12-31', payment_status: null })
+    seedTx(db, { type: 'expense', amount: 999, date: '2027-01-01' })
+    const deleted = seedTx(db, { type: 'income', amount: 777, date: '2026-05-01' })
+    db.prepare('UPDATE transactions SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?').run(deleted)
+
+    const r = buildOverviewReport(db, 2026)
+    assert.deepEqual(
+      r.monthly.map((m) => m.month),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    )
+    assert.equal(
+      r.monthly.reduce((sum, m) => sum + m.incomeCents, 0),
+      r.paidIncomeCents
+    )
+    assert.equal(
+      r.monthly.reduce((sum, m) => sum + m.expenseCents, 0),
+      r.paidExpenseCents
+    )
+    assert.equal(r.paidIncomeCents, 155005)
+    assert.equal(r.paidExpenseCents, 131510)
+
+    const byMonth = new Map(r.monthly.map((m) => [m.month, m]))
+    assert.deepEqual(byMonth.get(1), { month: 1, incomeCents: 100005, expenseCents: 4010 })
+    assert.deepEqual(byMonth.get(3), { month: 3, incomeCents: 30000, expenseCents: 120000 })
+    assert.deepEqual(byMonth.get(7), { month: 7, incomeCents: 0, expenseCents: 1500 })
+    assert.deepEqual(byMonth.get(12), { month: 12, incomeCents: 25000, expenseCents: 6000 })
+    for (const month of [2, 4, 5, 6, 8, 9, 10, 11]) {
+      assert.deepEqual(byMonth.get(month), { month, incomeCents: 0, expenseCents: 0 })
+    }
+  })
+})
+
+test('reports: overview monthly is all zeros for a year without data', async () => {
+  await withBooks(async ({ db }) => {
+    migrateDatabase(db)
+    const r = buildOverviewReport(db, 2026)
+    assert.equal(r.monthly.length, 12)
+    assert.ok(r.monthly.every((m) => m.incomeCents === 0 && m.expenseCents === 0))
+  })
+})
+
 test('reports: a legacy null payment_status expense counts as paid, matching expenses.ts', async () => {
   await withBooks(async ({ db }) => {
     migrateDatabase(db)
