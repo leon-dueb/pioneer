@@ -398,6 +398,16 @@ async function finalizeYear(): Promise<void> {
     showError(`Für ${previousYearRef.value} fehlt der Vorjahres-Snapshot. Leg ihn unter Prüfen an.`)
     return
   }
+  // What the copy promises is what the main process enforces: the period guards
+  // (assertYearOpen, isYearClosed) and unfinalizeYearEndReport, which keeps the old report.
+  const confirmed = await dialog.confirm({
+    title: `Jahr ${activeYear.value} abschliessen?`,
+    message: `Die Zahlen werden eingefroren. Rechnungen, Ausgaben, Zahlungen und Anlagenverkäufe aus ${activeYear.value} lassen sich danach nicht mehr ändern, löschen oder wiederherstellen, und die Abschlusswerte sind schreibgeschützt. Du kannst den Abschluss später aufheben; der eingefrorene Bericht bleibt dann als ältere Version erhalten.`,
+    confirmText: 'Jahr abschliessen',
+    cancelText: 'Abbrechen',
+    variant: 'danger'
+  })
+  if (!confirmed) return
   savingSnapshot.value = true
   try {
     await window.api.yearEnd.upsert(activeYear.value, snapshotPayload())
