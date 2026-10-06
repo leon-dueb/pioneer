@@ -1,338 +1,262 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { PhFilePlus, PhPaperclip, PhWallet } from '@phosphor-icons/vue'
 import { useRouter } from 'vue-router'
+import { PhPaperclip, PhPlus, PhWallet } from '@phosphor-icons/vue'
+import type { Category, Project, Transaction } from '../../../shared/types'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
-import { useTransactionStatusQuickEdit } from '../composables/useTransactionStatusQuickEdit'
-import { useMinWidth } from '../composables/useMinWidth'
-import type { Category, Project, Settings } from '../../../shared/types'
-import { formatCurrency } from '../lib/formatters'
-import BookingRowItem from '../components/transactions/BookingRowItem.vue'
-import DataTable from '../components/ui/DataTable.vue'
-import EmptyState from '../components/ui/EmptyState.vue'
+import { useListState } from '../composables/useListState'
+import { useSoftDelete } from '../composables/useSoftDelete'
+import { todayIso } from '../lib/dates'
+import { formatAmount, formatDate, paymentStatusPill } from '../lib/formatters'
+import { getPaymentDisplayStatus } from '../lib/due-status'
+import { statusOptions, toCents } from '../lib/list-state'
+import {
+  ASSET_CATEGORY,
+  EXPENSE_STATUS_LABELS,
+  expenseCategory,
+  expenseStatus,
+  isExpense,
+  matchesCategory,
+  type ExpenseStatus
+} from '../lib/expense-list'
 import Button from '../components/ui/Button.vue'
-import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
-import FilterSelect from '../components/ui/FilterSelect.vue'
+import EmptyState from '../components/ui/EmptyState.vue'
+import LedgerLayout from '../components/ui/LedgerLayout.vue'
+import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue'
+import ListToolbar from '../components/ui/ListToolbar.vue'
+import NoResults from '../components/ui/NoResults.vue'
 import PageShell from '../components/ui/PageShell.vue'
-import RecordList from '../components/ui/RecordList.vue'
+import Select from '../components/ui/Select.vue'
+import StatusPill from '../components/ui/StatusPill.vue'
 import TransactionDetailPanel from '../components/transactions/TransactionDetailPanel.vue'
-import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
-import type { Column } from '../components/ui/DataTable.vue'
 
 const router = useRouter()
 const { transactions, loading, error, load, upsertLocal, removeLocal } = useTransactions(activeYear)
-const isWideDetail = useMinWidth(1440)
-const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsertLocal)
+const { softDelete } = useSoftDelete()
 
-const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
 const projects = ref<Project[]>([])
 
-const filterCategory = ref('')
-const filterAccount = ref('')
-const filterProject = ref('')
-const filterSearch = ref('')
-const filterHasReceipt = ref(false)
-const filterPaymentStatus = ref('')
-
-const selectedRow = ref<Record<string, unknown> | null>(null)
-const isPanelOpen = ref(false)
-
 onMounted(async () => {
-  const settings = await window.api.settings.get()
-  accounts.value = settings.accounts
   categories.value = await window.api.settings.getActiveCategories()
   projects.value = await window.api.settings.getActiveProjects()
 })
 
-const expenses = computed(() =>
-  transactions.value.filter(
-    (entry) => entry.type === 'expense' || entry.type === 'capital_expenditure'
-  )
-)
+const today = todayIso()
+const expenses = computed(() => transactions.value.filter(isExpense))
 
-const filteredExpenses = computed(() =>
-  expenses.value.filter((entry) => {
-    if (filterCategory.value && entry.category_name !== filterCategory.value) return false
-    if (filterAccount.value && entry.account_name !== filterAccount.value) return false
-    if (filterProject.value && entry.project_id !== filterProject.value) return false
-    if (filterHasReceipt.value && !entry.file_path) return false
-    if (filterPaymentStatus.value) {
-      const status = entry.payment_status ?? 'paid'
-      if (status !== filterPaymentStatus.value) return false
-    }
+const projectName = (row: Transaction): string | null =>
+  projects.value.find((project) => project.id === row.project_id)?.name ?? null
 
-    if (filterSearch.value.trim()) {
-      const search = filterSearch.value.toLowerCase()
-      const desc = entry.description?.toLowerCase() || ''
-      const notes = entry.notes?.toLowerCase() || ''
-      if (!desc.includes(search) && !notes.includes(search)) return false
-    }
-
-    return true
-  })
-)
-
-const tableData = computed(() =>
-  filteredExpenses.value.map(
-    (entry) =>
-      ({
-        ...entry,
-        _projectName:
-          projects.value.find((project) => project.id === entry.project_id)?.name || null
-      }) as Record<string, unknown>
-  )
-)
-
-const paidMetrics = computed(() => {
-  const paid = filteredExpenses.value.filter(
-    (e) => e.payment_status == null || e.payment_status === 'paid'
-  )
-  const paidCount = paid.length
-  const total = paid.reduce((sum, e) => sum + e.amount, 0)
-  return { paidCount, total }
+// Active categories plus any still used by a row (archived ones), then asset purchases.
+const categoryFilterOptions = computed(() => {
+  const names = new Set(categories.value.map((category) => category.name))
+  for (const row of expenses.value) if (row.category_name) names.add(row.category_name)
+  const sorted = [...names].sort((a, b) => a.localeCompare(b, 'de-CH'))
+  return [
+    { value: null, label: 'Alle Kategorien' },
+    ...sorted.map((name) => ({ value: name, label: name })),
+    { value: ASSET_CATEGORY, label: 'Anlagen' }
+  ]
 })
 
-const hasFilters = computed(
-  () =>
-    !!filterCategory.value ||
-    !!filterAccount.value ||
-    !!filterProject.value ||
-    !!filterSearch.value.trim() ||
-    filterHasReceipt.value ||
-    !!filterPaymentStatus.value
-)
-
-const resetFilters = () => {
-  filterCategory.value = ''
-  filterAccount.value = ''
-  filterProject.value = ''
-  filterSearch.value = ''
-  filterHasReceipt.value = false
-  filterPaymentStatus.value = ''
-}
-
-const openCreateExpense = async () => {
-  await router.push('/expenses/new')
-}
-
-const openDetail = (row: Record<string, unknown>) => {
-  selectedRow.value = row
-  if (!isWideDetail.value) {
-    isPanelOpen.value = true
+const list = useListState(
+  'expenses',
+  { sort: { key: 'date', dir: 'desc' }, filters: { category: null } },
+  {
+    status: EXPENSE_STATUS_LABELS,
+    filters: {
+      category: {
+        name: 'Kategorie',
+        value: (value) => (value === ASSET_CATEGORY ? 'Anlagen' : String(value))
+      }
+    }
   }
-}
-
-watch(
-  [tableData, isWideDetail],
-  ([rows, wide]) => {
-    if (rows.length === 0) {
-      selectedRow.value = null
-      isPanelOpen.value = false
-      return
-    }
-
-    const selectedId = selectedRow.value?.id as number | undefined
-    const freshRow = rows.find((row) => row.id === selectedId)
-    selectedRow.value = freshRow ?? rows[0]
-
-    if (wide) {
-      isPanelOpen.value = false
-    }
-  },
-  { immediate: true }
 )
 
-const columns: Column[] = [{ key: 'item', label: 'Ausgabe' }]
+const STATUS_ORDER: Record<ExpenseStatus, number> = { overdue: 0, to_pay: 1, paid: 2 }
 
-const handlePanelUpdated = (row: Record<string, unknown>) => {
-  upsertLocal(row as any)
+const result = list.apply(expenses, {
+  search: ['description', 'notes', expenseCategory, projectName],
+  amount: (row) => toCents(row.amount),
+  date: (row) => row.date,
+  status: (row) => expenseStatus(row, today),
+  filters: { category: (row, value) => matchesCategory(row, value) },
+  sort: {
+    date: (row) => row.date,
+    description: (row) => row.description ?? '',
+    status: (row) => STATUS_ORDER[expenseStatus(row, today)],
+    amount: (row) => toCents(row.amount)
+  }
+})
+
+const statusFilterOptions = computed(() =>
+  statusOptions(EXPENSE_STATUS_LABELS, result.value.counts)
+)
+
+const columns: LedgerColumn<Transaction>[] = [
+  { key: 'date', label: 'Datum', kind: 'date', width: '5.25rem', sortable: true },
+  { key: 'description', label: 'Beschreibung', sortable: true },
+  { key: 'status', label: 'Status', width: '7.5rem', sortable: true },
+  {
+    key: 'amount',
+    label: 'Betrag',
+    unit: 'CHF',
+    kind: 'amount',
+    width: '7rem',
+    sortable: true,
+    value: (row) => toCents(row.amount)
+  }
+]
+
+const unpaidCents = computed(() =>
+  result.value.visible
+    .filter((row) => expenseStatus(row, today) !== 'paid')
+    .reduce((sum, row) => sum + toCents(row.amount), 0)
+)
+
+// Everything shown, paid or not; the note names the unpaid part.
+const total = computed(() => ({
+  label: 'Total',
+  note: unpaidCents.value > 0 ? `davon unbezahlt ${formatAmount(unpaidCents.value / 100)}` : '',
+  cents: result.value.totalCents
+}))
+
+// The list is one year, so the year is noise here; the month rows and the inspector carry it.
+const shortDate = (iso: string): string => formatDate(iso).slice(0, 6)
+
+const statusPill = (row: Transaction): ReturnType<typeof paymentStatusPill> =>
+  paymentStatusPill(getPaymentDisplayStatus(row, today), row.type)
+
+const selectedId = ref<number | null>(null)
+const selected = computed(
+  () => result.value.visible.find((row) => row.id === selectedId.value) ?? null
+)
+
+// A row filtered out of view is no longer selected.
+watch(selected, (row) => {
+  if (!row && selectedId.value !== null && !loading.value) selectedId.value = null
+})
+
+function openEditor(row: Transaction): void {
+  void router.push(`/expenses/${row.id}/edit`)
+}
+
+function createExpense(): void {
+  void router.push('/expenses/new')
+}
+
+async function deleteExpense(row: Transaction): Promise<void> {
+  const rows = result.value.visible
+  const index = rows.findIndex((entry) => entry.id === row.id)
+  const next = rows[index + 1] ?? rows[index - 1] ?? null
+  await softDelete({
+    run: () => window.api.transactions.softDelete(row.id),
+    label: row.type === 'capital_expenditure' ? 'Investition' : 'Ausgabe',
+    onDone: () => {
+      removeLocal(row.id)
+      if (selectedId.value === row.id) selectedId.value = next?.id ?? null
+    },
+    onRestored: load
+  })
 }
 </script>
 
 <template>
-  <PageShell title="Ausgaben" :subtitle="`${activeYear}`">
+  <PageShell title="Ausgaben" :subtitle="`${activeYear}`" fill>
     <template #actions>
-      <Button variant="signal" class="md:min-w-[220px]" @click="openCreateExpense">
-        <PhFilePlus :size="16" aria-hidden="true" />
-        Neue Ausgabe
-      </Button>
+      <Button variant="signal" :icon="PhPlus" @click="createExpense">Ausgabe erfassen</Button>
     </template>
 
-    <div class="h-full min-h-0 flex flex-col space-y-4">
-      <SearchFilterBar
-        v-model="filterSearch"
-        placeholder="Suche"
-        :has-active-filters="hasFilters"
-        :default-collapsed="true"
-        @reset="resetFilters"
+    <LedgerLayout>
+      <template #toolbar>
+        <ListToolbar
+          v-model:search="list.state.search"
+          v-model:status="list.state.status"
+          v-model:period="list.state.period"
+          :status-options="statusFilterOptions"
+          :chips="list.activeChips"
+          :shown="result.visible.length"
+          :total="result.total"
+          :total-cents="result.totalCents"
+          search-placeholder="Suchen"
+          @clear="list.reset()"
+        >
+          <template #filters>
+            <div class="w-44">
+              <Select
+                :model-value="list.state.filters.category"
+                :options="categoryFilterOptions"
+                aria-label="Kategorie"
+                @update:model-value="list.setFilter('category', $event)"
+              />
+            </div>
+          </template>
+        </ListToolbar>
+      </template>
+
+      <LedgerTable
+        v-model:sort="list.state.sort"
+        v-model:selected-key="selectedId"
+        :columns="columns"
+        :rows="result.visible"
+        row-key="id"
+        label="Ausgaben"
+        :group-by="list.state.sort.key === 'date' ? (row) => row.date : undefined"
+        :group-total="(rows) => rows.reduce((sum, row) => sum + toCents(row.amount), 0)"
+        :total="total"
+        :loading="loading"
+        @open="openEditor"
+        @delete="deleteExpense"
       >
-        <template #filters>
-          <FilterSelect
-            v-model="filterCategory"
-            :active="!!filterCategory"
-            aria-label="Nach Kategorie filtern"
-          >
-            <option value="">Kategorie</option>
-            <option v-for="cat in categories" :key="cat.name" :value="cat.name">
-              {{ cat.name }}
-            </option>
-          </FilterSelect>
-
-          <FilterSelect
-            v-model="filterAccount"
-            :active="!!filterAccount"
-            aria-label="Nach Konto filtern"
-          >
-            <option value="">Konto</option>
-            <option v-for="acc in accounts" :key="acc.name" :value="acc.name">
-              {{ acc.name }}
-            </option>
-          </FilterSelect>
-
-          <FilterSelect
-            v-model="filterProject"
-            :active="!!filterProject"
-            aria-label="Nach Projekt filtern"
-          >
-            <option value="">Projekt</option>
-            <option v-for="project in projects" :key="project.id" :value="project.id">
-              {{ project.name }}
-            </option>
-          </FilterSelect>
-
-          <FilterSelect
-            v-model="filterPaymentStatus"
-            :active="!!filterPaymentStatus"
-            aria-label="Nach Zahlungsstatus filtern"
-          >
-            <option value="">Status</option>
-            <option value="open">Offen</option>
-            <option value="to_pay">Zu bezahlen</option>
-            <option value="overdue">Überfällig</option>
-            <option value="paid">Bezahlt</option>
-          </FilterSelect>
-
-          <button
-            @click="filterHasReceipt = !filterHasReceipt"
-            class="filter-toggle"
-            :class="filterHasReceipt ? 'filter-toggle--active' : ''"
-            aria-label="Nur Buchungen mit Beleg anzeigen"
-          >
-            <PhPaperclip :size="13" aria-hidden="true" />
-            Mit Beleg
-          </button>
+        <template #cell-date="{ row }">
+          <time :datetime="row.date">{{ shortDate(row.date) }}</time>
         </template>
-      </SearchFilterBar>
-
-      <ResponsiveListDetail
-        :is-wide="isWideDetail"
-        :panel-open="isPanelOpen"
-        panel-title="Ausgabe"
-        desktop-title="Ausgabendetails"
-        :has-selection="!!selectedRow"
-        empty-text="Wähle eine Ausgabe aus, um die Details zu sehen."
-        @close-panel="isPanelOpen = false"
-      >
-        <template #list>
-          <div
-            class="bg-surface border border-line-subtle rounded-md overflow-hidden flex-1 flex flex-col min-h-0"
-          >
-            <RecordList
-              :loading="loading"
-              :error="error"
-              :empty="!loading && expenses.length === 0"
-              :filtered-empty="!loading && expenses.length > 0 && filteredExpenses.length === 0"
-              @retry="load"
-              @clear-filters="resetFilters"
-            >
-              <template #empty>
-                <EmptyState
-                  :icon="PhWallet"
-                  title="Keine Ausgaben vorhanden"
-                  :description="`Für ${activeYear} wurden noch keine Ausgaben erfasst.`"
-                >
-                  <Button @click="openCreateExpense">
-                    <PhFilePlus :size="16" aria-hidden="true" />
-                    Erste Ausgabe erfassen
-                  </Button>
-                </EmptyState>
-              </template>
-
-              <template #filtered-empty>
-                <EmptyState
-                  :icon="PhWallet"
-                  title="Keine Treffer"
-                  description="Die Filter liefern aktuell keine Ausgaben."
-                >
-                  <Button @click="resetFilters">Filter zurücksetzen</Button>
-                </EmptyState>
-              </template>
-
-              <div class="overflow-auto flex-1 flex flex-col">
-                <DataTable
-                  :columns="columns"
-                  :data="tableData"
-                  :loading="loading"
-                  row-key="id"
-                  empty-text="Keine Ausgaben vorhanden."
-                  @row-click="openDetail"
-                >
-                  <template #cell-item="{ row }">
-                    <BookingRowItem
-                      :row="row as Record<string, unknown>"
-                      :status-editable="true"
-                      :status-loading="isStatusSaving(row.id as number)"
-                      @status-change="updateRowStatus(row as Record<string, unknown>, $event)"
-                    />
-                  </template>
-                </DataTable>
-
-                <div
-                  v-if="tableData.length > 0"
-                  class="border-t border-line-subtle flex items-center gap-4 px-4 py-2.5 text-small bg-raised shrink-0 mt-auto"
-                >
-                  <span class="text-ink-3 text-label"
-                    >{{ paidMetrics.paidCount }} Ausgaben (bezahlt)</span
-                  >
-                  <span class="flex items-center gap-1.5 ml-auto">
-                    <span class="text-ink-3 text-label">Total</span>
-                    <span class="font-medium tabular-nums text-ink">{{
-                      formatCurrency(paidMetrics.total)
-                    }}</span>
-                  </span>
-                </div>
-              </div>
-            </RecordList>
+        <template #cell-description="{ row }">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="min-w-0 truncate">{{ row.description || 'Ohne Beschreibung' }}</span>
+            <span v-if="expenseCategory(row)" class="min-w-0 shrink-100 truncate text-ink-3">
+              {{ expenseCategory(row) }}
+            </span>
+            <PhPaperclip
+              v-if="row.file_path"
+              class="size-icon-dense shrink-0 text-ink-3"
+              aria-label="Mit Beleg"
+            />
+          </span>
+        </template>
+        <template #cell-status="{ row }">
+          <StatusPill :variant="statusPill(row).variant">{{ statusPill(row).label }}</StatusPill>
+        </template>
+        <template #empty>
+          <div v-if="error" class="flex flex-col items-center gap-3 px-4 py-12 text-center">
+            <p class="text-body text-ink-2">Die Ausgaben liessen sich nicht laden: {{ error }}</p>
+            <Button size="sm" @click="load">Erneut laden</Button>
           </div>
+          <EmptyState
+            v-else-if="expenses.length === 0"
+            :icon="PhWallet"
+            title="Noch keine Ausgaben"
+            :description="`Für ${activeYear} ist noch nichts erfasst. Der erste Beleg ist der leichteste.`"
+          />
+          <NoResults v-else @clear="list.reset()" />
         </template>
+      </LedgerTable>
 
-        <template #desktop-detail>
+      <template #inspector>
+        <div class="w-inspector shrink-0 overflow-y-auto border-l border-line">
           <TransactionDetailPanel
-            v-if="selectedRow"
-            :transaction="selectedRow"
+            v-if="selected"
+            :transaction="selected as unknown as Record<string, unknown>"
             :categories="categories"
             :projects="projects"
             edit-route-base="expenses"
             @deleted="removeLocal($event)"
-            @updated="handlePanelUpdated"
+            @updated="upsertLocal($event as unknown as Transaction)"
           />
-        </template>
-
-        <template #mobile-detail>
-          <TransactionDetailPanel
-            v-if="selectedRow"
-            :transaction="selectedRow"
-            :categories="categories"
-            :projects="projects"
-            edit-route-base="expenses"
-            @close="isPanelOpen = false"
-            @deleted="removeLocal($event)"
-            @updated="handlePanelUpdated"
-          />
-        </template>
-      </ResponsiveListDetail>
-    </div>
+        </div>
+      </template>
+    </LedgerLayout>
   </PageShell>
 </template>
