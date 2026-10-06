@@ -114,7 +114,10 @@ declare global {
           baseName: string,
           payload: { base64: string; ext: string }
         ) => Promise<string>
+        /** Shows the receipt in Finder. */
         openReceipt: (relativePath: string) => Promise<void>
+        /** Opens the receipt in its default app. */
+        openReceiptFile: (relativePath: string) => Promise<void>
         getReceiptPreview: (relativePath: string) => Promise<{ dataUrl: string; mimeType: string }>
         saveExpense: (input: SaveExpenseInput) => Promise<Transaction>
         recordPayment: (id: number, input: PaymentInput) => Promise<Transaction>

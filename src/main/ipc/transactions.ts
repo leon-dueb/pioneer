@@ -334,25 +334,30 @@ export function registerTransactionHandlers(): void {
     }
   )
 
-  ipcMain.handle('transactions:openReceipt', (_event, relativePath: string) => {
-    try {
-      const accountingFolder = getAccountingFolder()
-      if (!accountingFolder) throw new Error('No accounting folder configured')
-
-      assertSafeRelativePath(relativePath)
-      const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
-      assertPathWithin(accountingFolder, absolutePath)
-      if (!existsSync(absolutePath)) {
-        throw new Error('Receipt file was not found on disk')
-      }
-
-      shell.showItemInFolder(absolutePath)
-      return { success: true }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      return { error: message }
+  function existingReceiptPath(relativePath: string): string {
+    const accountingFolder = getAccountingFolder()
+    if (!accountingFolder) throw new Error('Kein Buchhaltungsordner eingerichtet.')
+    assertSafeRelativePath(relativePath)
+    const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
+    assertPathWithin(accountingFolder, absolutePath)
+    if (!existsSync(absolutePath)) {
+      throw new Error('Die Belegdatei fehlt im Buchhaltungsordner.')
     }
+    return absolutePath
+  }
+
+  // Shows the receipt in Finder. Throws, so the caller's error toast says why it didn't work.
+  ipcMain.handle('transactions:openReceipt', (_event, relativePath: string): void => {
+    shell.showItemInFolder(existingReceiptPath(relativePath))
   })
+
+  ipcMain.handle(
+    'transactions:openReceiptFile',
+    async (_event, relativePath: string): Promise<void> => {
+      const error = await shell.openPath(existingReceiptPath(relativePath))
+      if (error) throw new Error(`Der Beleg liess sich nicht öffnen: ${error}`)
+    }
+  )
 
   ipcMain.handle('transactions:getReceiptPreview', (_event, relativePath: string) => {
     try {

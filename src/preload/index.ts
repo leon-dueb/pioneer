@@ -91,6 +91,8 @@ const api = {
       ipcRenderer.invoke('transactions:saveReceiptBuffer', year, baseName, payload),
     openReceipt: (relativePath: string) =>
       ipcRenderer.invoke('transactions:openReceipt', relativePath),
+    openReceiptFile: (relativePath: string): Promise<void> =>
+      ipcRenderer.invoke('transactions:openReceiptFile', relativePath),
     getReceiptPreview: (relativePath: string) =>
       ipcRenderer.invoke('transactions:getReceiptPreview', relativePath),
     saveExpense: (input: SaveExpenseInput): Promise<Transaction> =>
