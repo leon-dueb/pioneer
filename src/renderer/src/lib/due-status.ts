@@ -39,16 +39,18 @@ export function getInvoiceDisplayStatus(
 }
 
 /**
- * The payment status an expense shows in a pill: the stored status (null means legacy paid), or
- * 'due_soon' while it is still unpaid and due within the week. A stored 'overdue' always wins.
+ * The payment status an expense shows in a pill: the stored status (null means legacy paid). An
+ * unpaid expense past its due date shows 'overdue', like an invoice, and one due within the week
+ * 'due_soon'. A stored 'overdue' always wins.
  */
 export function getPaymentDisplayStatus(
   transaction: { payment_status?: string | null; due_date?: string | null },
   todayIso: string = localToday()
 ): string {
   const status = transaction.payment_status || 'paid'
-  if ((status === 'to_pay' || status === 'open') && isDueSoon(transaction.due_date, todayIso)) {
-    return 'due_soon'
+  if (status === 'to_pay' || status === 'open') {
+    if (transaction.due_date && transaction.due_date < todayIso) return 'overdue'
+    if (isDueSoon(transaction.due_date, todayIso)) return 'due_soon'
   }
   return status
 }

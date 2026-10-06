@@ -71,3 +71,22 @@ test('getPaymentDisplayStatus keeps overdue, paid and legacy null as they are', 
   )
   assert.equal(getPaymentDisplayStatus({ payment_status: null, due_date: null }, today), 'paid')
 })
+
+test('getPaymentDisplayStatus marks unpaid expenses past their due date as overdue', () => {
+  assert.equal(
+    getPaymentDisplayStatus({ payment_status: 'to_pay', due_date: '2026-10-05' }, today),
+    'overdue'
+  )
+  assert.equal(
+    getPaymentDisplayStatus({ payment_status: 'open', due_date: '2026-01-31' }, today),
+    'overdue'
+  )
+  assert.equal(
+    getPaymentDisplayStatus({ payment_status: 'to_pay', due_date: today }, today),
+    'due_soon'
+  )
+  assert.equal(
+    getPaymentDisplayStatus({ payment_status: 'paid', due_date: '2026-10-05' }, today),
+    'paid'
+  )
+})
