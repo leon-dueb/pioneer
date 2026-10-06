@@ -14,6 +14,7 @@ import { useDialog } from '../../composables/useDialog'
 import Button from '../../components/ui/Button.vue'
 import PageShell from '../../components/ui/PageShell.vue'
 import ExpenseEditor from '../../components/transactions/ExpenseEditor.vue'
+import { useShortcut } from '../../composables/useShortcuts'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
 type ExpenseEditorInstance = InstanceType<typeof ExpenseEditor>
@@ -124,6 +125,9 @@ onBeforeRouteLeave(async () => {
     variant: 'danger'
   })
 })
+
+useShortcut('save', () => void submit())
+useShortcut('back', () => void cancel())
 </script>
 
 <template>

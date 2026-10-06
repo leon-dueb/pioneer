@@ -34,6 +34,7 @@ import IconButton from '../ui/IconButton.vue'
 import Collapsible from '../ui/Collapsible.vue'
 import CustomerCreateModal from './CustomerCreateModal.vue'
 import type { SelectOption } from '../ui/Select.vue'
+import { useShortcut } from '../../composables/useShortcuts'
 
 const props = defineProps<{
   /** null = create a new invoice. */
@@ -345,6 +346,8 @@ onBeforeRouteLeave(async () => {
     variant: 'danger'
   })
 })
+
+useShortcut('save', () => void save())
 </script>
 
 <template>

@@ -24,6 +24,7 @@ import Field from '../../components/ui/Field.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
 import DropZone from '../../components/ui/DropZone.vue'
+import { useShortcut } from '../../composables/useShortcuts'
 
 const route = useRoute()
 const router = useRouter()
@@ -225,6 +226,9 @@ onBeforeRouteLeave(async () => {
     variant: 'danger'
   })
 })
+
+useShortcut('save', () => void save())
+useShortcut('back', () => void onCancel())
 </script>
 
 <template>

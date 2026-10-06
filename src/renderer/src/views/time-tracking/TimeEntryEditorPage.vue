@@ -15,6 +15,7 @@ import Field from '../../components/ui/Field.vue'
 import Input from '../../components/ui/Input.vue'
 import PageShell from '../../components/ui/PageShell.vue'
 import Textarea from '../../components/ui/Textarea.vue'
+import { useShortcut } from '../../composables/useShortcuts'
 
 const route = useRoute()
 const router = useRouter()
@@ -92,6 +93,7 @@ const loadEntry = async () => {
 }
 
 const saveEntry = async () => {
+  if (saving.value) return
   if (!canSave.value) {
     showError('Bitte Datum, Projekt und gültige Minuten angeben.')
     return
@@ -171,6 +173,9 @@ onBeforeRouteLeave(async () => {
     variant: 'danger'
   })
 })
+
+useShortcut('save', () => void saveEntry())
+useShortcut('back', () => void router.push('/time-tracking'))
 </script>
 
 <template>

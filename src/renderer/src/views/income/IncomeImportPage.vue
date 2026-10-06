@@ -30,6 +30,7 @@ import SegmentedControl from '../../components/ui/SegmentedControl.vue'
 import DropZone from '../../components/ui/DropZone.vue'
 import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.vue'
 import type { SelectOption } from '../../components/ui/Select.vue'
+import { useShortcut } from '../../composables/useShortcuts'
 
 const router = useRouter()
 const { showError, showSuccess } = useFeedback()
@@ -226,6 +227,9 @@ const accountOptions: { value: 'business' | 'private'; label: string }[] = [
   { value: 'business', label: 'Geschäftskonto' },
   { value: 'private', label: 'Privatkonto' }
 ]
+
+useShortcut('save', () => void submit())
+useShortcut('back', () => void onCancel())
 </script>
 
 <template>

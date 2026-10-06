@@ -7,6 +7,7 @@ import type { Invoice } from '../../../../shared/types'
 import PageShell from '../../components/ui/PageShell.vue'
 import Button from '../../components/ui/Button.vue'
 import InvoiceEditor from '../../components/invoices/InvoiceEditor.vue'
+import { useShortcut } from '../../composables/useShortcuts'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
 
@@ -60,6 +61,8 @@ const onSaved = (invoice: Invoice) => {
   }
   router.push(backTarget.value)
 }
+
+useShortcut('back', onCancel)
 </script>
 
 <template>

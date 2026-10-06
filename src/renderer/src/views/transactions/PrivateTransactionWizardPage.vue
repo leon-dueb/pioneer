@@ -21,6 +21,7 @@ import Input from '../../components/ui/Input.vue'
 import Select from '../../components/ui/Select.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
 import Textarea from '../../components/ui/Textarea.vue'
+import { useShortcut } from '../../composables/useShortcuts'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
 type PrivateDirection = 'einlage' | 'entnahme'
@@ -137,6 +138,9 @@ onBeforeRouteLeave(async () => {
     variant: 'danger'
   })
 })
+
+useShortcut('save', () => void save())
+useShortcut('back', () => void cancel())
 </script>
 
 <template>
