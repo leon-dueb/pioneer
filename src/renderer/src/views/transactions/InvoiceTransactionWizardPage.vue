@@ -1,86 +1,66 @@
 <script setup lang="ts">
-// Thin route wrapper around InvoiceEditor.vue (the actual one-page editor) for /invoices/new and
-// /invoices/:id/edit.
+// Route wrapper around InvoiceEditor.vue for /invoices/new and /invoices/:id/edit: reads the
+// route and decides where the editor returns to.
+//
+// /invoices/new?customer=<id> preselects the customer. Billing time entries (TimeTracking.vue)
+// arrives with ?timeDraft=<sessionStorage key> (and ?source=time-tracking); that editor returns
+// to /time-tracking whether the invoice was saved or not. Everything else returns to the
+// Einnahmen list, selecting the saved invoice.
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import type { Invoice } from '../../../../shared/types'
-import PageShell from '../../components/ui/PageShell.vue'
-import Button from '../../components/ui/Button.vue'
 import InvoiceEditor from '../../components/invoices/InvoiceEditor.vue'
-import { useShortcut } from '../../composables/useShortcuts'
-
-type SourceType = 'transactions' | 'invoices' | 'expenses' | 'time-tracking'
 
 const route = useRoute()
 const router = useRouter()
 
-const invoiceId = computed(() => {
-  const raw = route.params.id
-  if (!raw) return null
-  const id = Number(raw)
-  return Number.isFinite(id) ? id : null
-})
+function queryNumber(value: unknown): number | null {
+  const id = typeof value === 'string' ? Number(value) : NaN
+  return Number.isInteger(id) && id > 0 ? id : null
+}
 
-const isEditMode = computed(() => invoiceId.value !== null)
+const invoiceId = computed(() => queryNumber(route.params.id))
 
-const timeDraftKey = computed(() => {
-  if (isEditMode.value) return null
-  return typeof route.query.timeDraft === 'string' ? route.query.timeDraft : null
-})
+const timeDraftKey = computed(() =>
+  invoiceId.value === null && typeof route.query.timeDraft === 'string'
+    ? route.query.timeDraft
+    : null
+)
+const customerId = computed(() => queryNumber(route.query.customer))
 
-// Callers may pass ?source=... to control where "Zurück"/"Abbrechen" and the post-save redirect
-// land; without it the page returns to the invoice list.
-const source = computed<SourceType>(() => {
-  // Billing time entries starts here from Zeiterfassung, which is where it should end.
-  if (timeDraftKey.value || route.query.source === 'time-tracking') return 'time-tracking'
-  const querySource = route.query.source
-  if (querySource === 'invoices') return 'invoices'
-  if (querySource === 'expenses') return 'expenses'
-  if (isEditMode.value) return 'invoices'
-  if (route.path.startsWith('/invoices')) return 'invoices'
-  return 'transactions'
-})
+const fromTimeTracking = computed(
+  () => route.query.source === 'time-tracking' || timeDraftKey.value !== null
+)
 
-const backTarget = computed(() => {
-  if (source.value === 'time-tracking') return '/time-tracking'
-  if (source.value === 'expenses') return '/expenses'
-  if (source.value === 'transactions') return '/transactions'
+const back = computed<RouteLocationRaw>(() => {
+  if (fromTimeTracking.value) return '/time-tracking'
+  if (invoiceId.value !== null) {
+    return { path: '/invoices', query: { select: `invoice-${invoiceId.value}` } }
+  }
   return '/invoices'
 })
 
-const onCancel = () => {
-  router.push(backTarget.value)
-}
-
-// Return to the saved record: when the
-// destination is the invoice list, carry the saved invoice's id as ?select= so Invoices.vue can
-// re-select it instead of just landing on an unfocused list.
-const onSaved = (invoice: Invoice) => {
-  if (backTarget.value === '/invoices') {
-    router.push({ path: '/invoices', query: { select: `invoice-${invoice.id}` } })
+function onSaved(invoice: Invoice): void {
+  if (fromTimeTracking.value) {
+    void router.push('/time-tracking')
     return
   }
-  router.push(backTarget.value)
+  void router.push({ path: '/invoices', query: { select: `invoice-${invoice.id}` } })
 }
 
-useShortcut('back', onCancel)
+// Imported invoices are edited in the import form, next to their PDF.
+function onImported(id: number): void {
+  void router.replace({ path: '/income/import', query: { invoice: String(id) } })
+}
 </script>
 
 <template>
-  <PageShell
-    :title="isEditMode ? 'Rechnung bearbeiten' : 'Neue Rechnung'"
-    subtitle="Kunde, Rechnungsdaten und Positionen auf einer Seite."
-    narrow
-  >
-    <template #actions>
-      <Button @click="onCancel">Zurück</Button>
-    </template>
-
-    <InvoiceEditor
-      :invoice-id="invoiceId"
-      :time-draft-key="timeDraftKey"
-      @saved="onSaved"
-      @cancel="onCancel"
-    />
-  </PageShell>
+  <InvoiceEditor
+    :invoice-id="invoiceId"
+    :time-draft-key="timeDraftKey"
+    :customer-id="customerId"
+    :back="back"
+    @saved="onSaved"
+    @imported="onImported"
+  />
 </template>
