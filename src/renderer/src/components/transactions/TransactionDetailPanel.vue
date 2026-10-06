@@ -116,22 +116,20 @@ const statusOptions = computed<InlineSelectOption[]>(() => PAYMENT_STATUS_OPTION
 const categoryOptions = computed<InlineSelectOption[]>(() => {
   const base = (props.categories ?? []).map((entry) => ({
     value: entry.name,
-    label: entry.name,
-    variant: 'neutral' as const
+    label: entry.name
   }))
   // An ordinary expense requires a real category — saveExpense's edit path calls
   // findCategoryOrThrow and throws on an empty/unknown name — so "Keine Kategorie" is only
   // offered for income, which still goes through the generic transactions:update handler.
   if (type.value === 'expense') return base
-  return [{ value: '__none__', label: 'Keine Kategorie', variant: 'neutral' }, ...base]
+  return [{ value: '__none__', label: 'Keine Kategorie' }, ...base]
 })
 
 const projectOptions = computed<InlineSelectOption[]>(() => [
-  { value: '__none__', label: 'Kein Projekt', variant: 'neutral' },
+  { value: '__none__', label: 'Kein Projekt' },
   ...(props.projects ?? []).map((entry) => ({
     value: entry.id,
-    label: entry.name,
-    variant: 'neutral' as const
+    label: entry.name
   }))
 ])
 

@@ -81,11 +81,10 @@ const canEdit = computed(
 const canDelete = computed(() => baseStatus.value === 'draft' || baseStatus.value === 'cancelled')
 
 const projectOptions = computed<InlineSelectOption[]>(() => [
-  { value: '__none__', label: 'Kein Projekt', variant: 'neutral' },
+  { value: '__none__', label: 'Kein Projekt' },
   ...(props.projects ?? []).map((entry) => ({
     value: entry.id,
-    label: entry.name,
-    variant: 'neutral' as const
+    label: entry.name
   }))
 ])
 const selectedProject = computed(() => (props.invoice?.project_id as string | null) ?? '__none__')

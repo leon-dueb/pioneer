@@ -1,12 +1,23 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, watch, onUnmounted } from 'vue'
-import { PhCheck } from '@phosphor-icons/vue'
+import { computed } from 'vue'
+import {
+  DropdownMenuContent,
+  DropdownMenuItemIndicator,
+  DropdownMenuPortal,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuRoot,
+  DropdownMenuTrigger
+} from 'reka-ui'
+import { PhCaretDown, PhCheck } from '@phosphor-icons/vue'
 import StatusPill from './StatusPill.vue'
+import Tag from './Tag.vue'
 import type { StatusVariant } from '../../lib/formatters'
 
 export interface InlineSelectOption {
   value: string
   label: string
+  /** Set for states; the trigger then looks like a StatusPill. Without it, a plain Tag. */
   variant?: StatusVariant
 }
 
@@ -23,144 +34,88 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
 }>()
 
-const isOpen = ref(false)
-const triggerRef = ref<HTMLElement | null>(null)
-const popoverRef = ref<HTMLElement | null>(null)
-const popoverStyle = ref<Record<string, string>>({})
-const listboxId = `inline-select-${Math.random().toString(36).slice(2)}`
-
 const currentOption = computed(
   () => props.options.find((o) => o.value === props.modelValue) ?? props.options[0]
 )
+const triggerLabel = computed(() => props.display?.label ?? currentOption.value?.label ?? '—')
+const triggerVariant = computed(() => props.display?.variant ?? currentOption.value?.variant)
 
-function open() {
-  if (props.disabled) return
-  isOpen.value = true
-  nextTick(() => {
-    if (!triggerRef.value) return
-    const rect = triggerRef.value.getBoundingClientRect()
-    const estWidth = Math.max(rect.width, 160)
-    const estHeight = props.options.length * 36 + 8
-    const flipUp = rect.bottom + estHeight + 4 > window.innerHeight
-
-    const preferredLeft = props.align === 'end' ? rect.right - estWidth : rect.left
-    const maxLeft = Math.max(8, window.innerWidth - estWidth - 8)
-    const clampedLeft = Math.min(Math.max(8, preferredLeft), maxLeft)
-
-    popoverStyle.value = flipUp
-      ? {
-          top: `${rect.top - estHeight - 4}px`,
-          left: `${clampedLeft}px`,
-          minWidth: `${estWidth}px`
-        }
-      : { top: `${rect.bottom + 4}px`, left: `${clampedLeft}px`, minWidth: `${estWidth}px` }
-  })
-}
-
-function select(value: string) {
-  emit('update:modelValue', value)
-  isOpen.value = false
-}
-
-function onClickOutside(e: MouseEvent) {
-  const target = e.target as Node
-  if (triggerRef.value && triggerRef.value.contains(target)) return
-  if (popoverRef.value && popoverRef.value.contains(target)) return
-  if (triggerRef.value || popoverRef.value) {
-    isOpen.value = false
-  }
-}
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') isOpen.value = false
-}
-
-watch(isOpen, (val) => {
-  if (val) {
-    document.addEventListener('click', onClickOutside)
-    document.addEventListener('keydown', onKeydown)
-  } else {
-    document.removeEventListener('click', onClickOutside)
-    document.removeEventListener('keydown', onKeydown)
-  }
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', onClickOutside)
-  document.removeEventListener('keydown', onKeydown)
-})
-
-const dotColorClass: Record<string, string> = {
+const dotClass: Record<StatusVariant, string> = {
   positive: 'bg-positive',
-  negative: 'bg-negative',
   caution: 'bg-caution',
+  negative: 'bg-negative',
   neutral: 'bg-ink-3'
+}
+
+function onSelect(value: unknown): void {
+  if (typeof value !== 'string') return
+  if (value !== props.modelValue) emit('update:modelValue', value)
 }
 </script>
 
 <template>
-  <div class="inline-block">
-    <button
-      ref="triggerRef"
-      type="button"
-      class="cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg rounded-md"
-      :class="disabled ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-80'"
-      aria-haspopup="listbox"
-      :aria-expanded="isOpen"
-      :aria-controls="listboxId"
-      @click.stop="isOpen ? (isOpen = false) : open()"
-    >
-      <StatusPill :variant="display?.variant ?? currentOption?.variant ?? 'neutral'">
-        {{ display?.label ?? currentOption?.label ?? '—' }}
-      </StatusPill>
-    </button>
+  <!-- Rows that host this are clickable themselves; the trigger must not open them too. -->
+  <span class="inline-flex" @click.stop @keydown.enter.stop @keydown.space.stop>
+    <DropdownMenuRoot :modal="false">
+      <DropdownMenuTrigger
+        :disabled="disabled"
+        :class="triggerVariant ? 'rounded-full' : 'rounded-xs'"
+        class="inline-flex cursor-pointer items-center transition-opacity duration-hover hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <StatusPill v-if="triggerVariant" :variant="triggerVariant">
+          {{ triggerLabel }}
+          <PhCaretDown class="size-3" aria-hidden="true" />
+        </StatusPill>
+        <Tag v-else>
+          {{ triggerLabel }}
+          <PhCaretDown class="size-3" aria-hidden="true" />
+        </Tag>
+      </DropdownMenuTrigger>
 
-    <Teleport to="body">
-      <Transition name="inline-popover">
-        <div
-          v-if="isOpen"
-          :id="listboxId"
-          ref="popoverRef"
-          role="listbox"
-          class="fixed z-popover bg-raised border border-line rounded-md shadow-float py-1"
-          :style="popoverStyle"
-          @click.stop
+      <DropdownMenuPortal>
+        <DropdownMenuContent
+          :align="align ?? 'start'"
+          :side-offset="4"
+          :collision-padding="8"
+          class="inline-select-panel z-popover min-w-40 rounded-md bg-raised p-1 shadow-float"
         >
-          <button
-            v-for="opt in options"
-            :key="opt.value"
-            type="button"
-            role="option"
-            :aria-selected="opt.value === modelValue"
-            class="w-full flex items-center gap-2.5 px-3 py-2 text-small text-left hover:bg-hover transition-colors"
-            :class="opt.value === modelValue ? 'text-ink font-medium' : 'text-ink-2'"
-            @click.stop="select(opt.value)"
+          <DropdownMenuRadioGroup
+            :model-value="modelValue ?? undefined"
+            @update:model-value="onSelect"
           >
-            <span
-              class="w-2 h-2 rounded-full shrink-0"
-              :class="dotColorClass[opt.variant ?? 'neutral'] ?? 'bg-ink-3'"
-            />
-            <span class="flex-1">{{ opt.label }}</span>
-            <PhCheck v-if="opt.value === modelValue" :size="13" class="text-signal-text shrink-0" />
-          </button>
-        </div>
-      </Transition>
-    </Teleport>
-  </div>
+            <DropdownMenuRadioItem
+              v-for="opt in options"
+              :key="opt.value"
+              :value="opt.value"
+              class="flex h-row cursor-pointer items-center gap-2 rounded-sm px-2 text-small text-ink-2 outline-none select-none data-[highlighted]:bg-hover data-[highlighted]:text-ink data-[state=checked]:text-ink"
+            >
+              <span
+                v-if="opt.variant"
+                class="size-1.5 shrink-0 rounded-full"
+                :class="dotClass[opt.variant]"
+                aria-hidden="true"
+              />
+              <span class="flex-1 truncate">{{ opt.label }}</span>
+              <DropdownMenuItemIndicator class="inline-flex text-ink-2">
+                <PhCheck class="size-icon-dense" aria-hidden="true" />
+              </DropdownMenuItemIndicator>
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenuPortal>
+    </DropdownMenuRoot>
+  </span>
 </template>
 
-<style scoped>
-.inline-popover-enter-active {
-  transition:
-    opacity 0.1s ease,
-    transform 0.1s ease;
+<style>
+.inline-select-panel[data-state='open'] {
+  animation: inline-select-in var(--duration-reveal) var(--ease-out);
 }
-.inline-popover-leave-active {
-  transition: opacity 0.08s ease;
-}
-.inline-popover-enter-from,
-.inline-popover-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
+
+@keyframes inline-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--space-1) * -1));
+  }
 }
 </style>
