@@ -39,6 +39,12 @@ function assertValidMinutes(minutes: number): void {
   }
 }
 
+/** 2026-08-03 → 03.08.2026, the way the date reads on a Swiss invoice. */
+function swissDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-')
+  return day && month && year ? `${day}.${month}.${year}` : isoDate
+}
+
 function roundHoursToQuarter(minutes: number): number {
   return Math.ceil(minutes / 15) / 4
 }
@@ -179,7 +185,7 @@ export function registerTimeTrackingHandlers(): void {
 
       const notePart = row.note?.trim() ? `: ${row.note.trim()}` : ''
       return {
-        description: `Zeiterfassung ${row.date}${notePart}`,
+        description: `Zeiterfassung ${swissDate(row.date)}${notePart}`,
         quantity,
         unit: 'h',
         unit_price: rate
