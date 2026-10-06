@@ -3,7 +3,8 @@ import { RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import { useField } from './field'
 
 defineProps<{
-  options: { value: T; label: string }[]
+  /** `count` shows a live tally after the label, e.g. "Überfällig 2". */
+  options: { value: T; label: string; count?: number }[]
   disabled?: boolean
   /** Stretch across the available width, options sharing it equally. */
   fill?: boolean
@@ -33,6 +34,9 @@ const field = useField()
       :class="fill && 'flex-1'"
     >
       {{ option.label }}
+      <span v-if="option.count !== undefined" class="ml-1 text-ink-3 tabular">{{
+        option.count
+      }}</span>
     </RadioGroupItem>
   </RadioGroupRoot>
 </template>
