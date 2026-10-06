@@ -179,6 +179,7 @@ const resetFilters = (): void => {
           v-model="searchQuery"
           type="text"
           placeholder="Suche nach Name oder Beschreibung…"
+          data-search
           class="flex-1"
         />
         <Select

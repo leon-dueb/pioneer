@@ -8,6 +8,7 @@ import ToastContainer from './components/ui/ToastContainer.vue'
 import DialogHost from './components/ui/DialogHost.vue'
 import { useAppBootstrap } from './composables/useAppBootstrap'
 import { useTheme } from './composables/useTheme'
+import { installShortcuts } from './composables/useShortcuts'
 
 const router = useRouter()
 const { init: initTheme } = useTheme()
@@ -16,6 +17,7 @@ const { state, isReady, folderPath, reason, errorMessage, busy, start, retry, se
 
 onMounted(async () => {
   initTheme()
+  installShortcuts()
   await start()
   window.appShell.onNavigate((path) => router.push(path))
 })

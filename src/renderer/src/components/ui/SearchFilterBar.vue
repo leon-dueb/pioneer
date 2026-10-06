@@ -38,6 +38,7 @@ const clearSearch = () => emit('update:modelValue', '')
         <input
           :value="modelValue"
           type="text"
+          data-search
           :placeholder="placeholder"
           class="h-9 w-full rounded-md pl-9 pr-9 text-small bg-surface border border-line focus:border-signal-text focus:outline-none focus:ring-1 focus:ring-focus-ring placeholder:text-ink-3 transition-colors text-ink"
           @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"

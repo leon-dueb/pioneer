@@ -157,6 +157,7 @@ const deleteCustomer = async (id: number) => {
           v-model="searchQuery"
           type="text"
           placeholder="Suchen nach Name oder Email…"
+          data-search
           class="pl-9"
         />
       </div>
