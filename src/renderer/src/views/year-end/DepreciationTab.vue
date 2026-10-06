@@ -12,7 +12,8 @@ defineProps<{
 <template>
   <section class="flex flex-col gap-4">
     <p class="max-w-measure text-small text-ink-2">
-      Aktive und verkaufte Anlagen, gerechnet für {{ activeYear }}.
+      Aktive und verkaufte Anlagen, gerechnet für {{ activeYear }}. Linear über die Nutzungsdauer:
+      im Kaufjahr die volle Jahresabschreibung, im Verkaufsjahr die Hälfte.
     </p>
 
     <div class="overflow-x-auto">

@@ -63,7 +63,7 @@ defineProps<{
           label="+ Abschreibungen"
           :amount="depreciationTotal"
           whole
-          help="Lineare Abschreibung auf Anlagevermögen (> CHF 1’000). Volle Jahresabschreibung im Kauf- und Verkaufsjahr, keine Proration."
+          help="Lineare Abschreibung auf Anlagen über CHF 1’000. Im Kaufjahr zählt die volle Jahresabschreibung, im Verkaufsjahr die Hälfte."
         />
         <FigureRow
           label="± Differenz Lieferantenverbindlichkeiten"
