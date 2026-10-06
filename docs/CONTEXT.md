@@ -22,17 +22,17 @@ Tax output was developed and verified against **Canton Thurgau's** requirements.
 
 ## Tech Stack
 
-| Layer       | Choice                       |
-| ----------- | ---------------------------- |
-| Shell       | Electron (electron-vite)     |
-| Frontend    | Vue.js 3 + Vite              |
-| Styling     | Tailwind CSS v4 + shadcn/vue |
-| Database    | SQLite via better-sqlite3    |
-| Config      | electron-store (JSON files)  |
-| QR Invoice  | swissqrbill v4 + PDFKit      |
-| OCR         | Google Gemini 2.5 Flash      |
-| PDF Reports | Electron printToPDF()        |
-| Excel       | SheetJS (xlsx)               |
+| Layer       | Choice                      |
+| ----------- | --------------------------- |
+| Shell       | Electron (electron-vite)    |
+| Frontend    | Vue.js 3 + Vite             |
+| Styling     | Tailwind CSS v4 + reka-ui   |
+| Database    | SQLite via better-sqlite3   |
+| Config      | electron-store (JSON files) |
+| QR Invoice  | swissqrbill v4 + PDFKit     |
+| OCR         | Google Gemini 2.5 Flash     |
+| PDF Reports | Electron printToPDF()       |
+| Excel       | SheetJS (xlsx)              |
 
 ## Key Architecture Rules
 

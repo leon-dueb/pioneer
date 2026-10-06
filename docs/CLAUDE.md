@@ -4,7 +4,7 @@ Local-first accounting app for Swiss sole proprietorships. Electron + Vue.js + S
 
 ## Quick Reference
 
-- **Stack:** electron-vite, Vue 3, Tailwind v4, shadcn/vue, better-sqlite3, electron-store
+- **Stack:** electron-vite, Vue 3, Tailwind v4 on the design tokens (docs/design/system), reka-ui, better-sqlite3, electron-store
 - **DB Schema:** `docs/DB_SCHEMA.sql`
 - **Full Spec:** `docs/SPEC.md` (includes Formular 14 tax logic)
 - **Architecture:** `docs/ARCHITECTURE.md`
