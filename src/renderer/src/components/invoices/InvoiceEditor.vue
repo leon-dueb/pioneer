@@ -26,7 +26,7 @@ import Button from '../ui/button/Button.vue'
 import Input from '../ui/input/Input.vue'
 import InputField from '../ui/InputField.vue'
 import Textarea from '../ui/Textarea.vue'
-import CustomSelect from '../ui/CustomSelect.vue'
+import Combobox from '../ui/Combobox.vue'
 import Select from '../ui/Select.vue'
 import CustomDatePicker from '../ui/CustomDatePicker.vue'
 import IconButton from '../ui/IconButton.vue'
@@ -367,11 +367,10 @@ onBeforeRouteLeave(async () => {
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="Kunde" required>
-            <CustomSelect
+            <Combobox
               v-model="form.customer_id"
               :options="customerOptions"
               placeholder="Kunde auswählen…"
-              :searchable="customerOptions.length > 5"
               add-label="Neuer Kunde…"
               :disabled="isReadOnly"
               @add="showCustomerModal = true"

@@ -22,7 +22,7 @@ import PageShell from '../../components/ui/PageShell.vue'
 import Button from '../../components/ui/button/Button.vue'
 import InputField from '../../components/ui/InputField.vue'
 import Input from '../../components/ui/input/Input.vue'
-import CustomSelect from '../../components/ui/CustomSelect.vue'
+import Combobox from '../../components/ui/Combobox.vue'
 import CustomDatePicker from '../../components/ui/CustomDatePicker.vue'
 import DropZone from '../../components/ui/DropZone.vue'
 import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.vue'
@@ -262,11 +262,10 @@ const onCancel = () => router.push('/invoices')
         <h2 class="text-small font-semibold text-ink">Angaben</h2>
 
         <InputField label="Kunde / Name" required>
-          <CustomSelect
+          <Combobox
             v-model="form.customer_id"
             :options="customerOptions"
             placeholder="Kunde auswählen…"
-            :searchable="customerOptions.length > 5"
             add-label="Neuer Kunde…"
             @add="showCustomerModal = true"
           />

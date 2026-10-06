@@ -27,7 +27,7 @@ import PaymentFields from './PaymentFields.vue'
 import DropZone from '../ui/DropZone.vue'
 import InputField from '../ui/InputField.vue'
 import Input from '../ui/input/Input.vue'
-import CustomSelect from '../ui/CustomSelect.vue'
+import Combobox from '../ui/Combobox.vue'
 import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
 import Button from '../ui/button/Button.vue'
@@ -652,11 +652,10 @@ onMounted(async () => {
       </InputField>
 
       <InputField v-if="!form.isAsset" label="Kategorie" required>
-        <CustomSelect
+        <Combobox
           :model-value="form.categoryName || null"
           :options="categoryOptions"
           placeholder="Kategorie wählen…"
-          searchable
           @update:model-value="setCategory"
         />
       </InputField>

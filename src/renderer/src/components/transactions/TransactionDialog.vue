@@ -20,7 +20,7 @@ import Input from '../ui/input/Input.vue'
 import Button from '../ui/button/Button.vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
-import CustomSelect from '../ui/CustomSelect.vue'
+import Combobox from '../ui/Combobox.vue'
 import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
 
@@ -90,7 +90,7 @@ const projectOptions = computed(() => [
     .map((p) => ({ value: p.id, label: p.name }))
 ])
 
-// CustomSelect emits the widened `string | number | null`; narrow back to the
+// Combobox and Select emit the widened `string | number | null`; narrow back to the
 // shapes Partial<Transaction> actually declares.
 //
 // Note the templates bind `form.category_name || null`, not `?? null`: the form
@@ -312,10 +312,9 @@ const save = async () => {
           </div>
 
           <InputField label="Kategorie (optional)">
-            <CustomSelect
+            <Combobox
               :model-value="form.category_name || null"
               :options="categoryOptionsWithNone"
-              searchable
               @update:model-value="setCategory"
             />
           </InputField>

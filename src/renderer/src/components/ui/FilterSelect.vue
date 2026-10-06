@@ -32,8 +32,8 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-/* Compact control for filter bars (32px), distinct from the h-10 CustomSelect
-   used in forms. Native <select> on purpose: the OS renders the option list, so
+/* Compact control for filter bars (32px), distinct from the Select used in
+   forms. Native <select> on purpose: the OS renders the option list, so
    it can never clip inside a scroll container and needs no teleport. */
 .filter-select-wrap {
   position: relative;
