@@ -19,6 +19,7 @@ import { useDialog } from '../../composables/useDialog'
 import { useShortcut } from '../../composables/useShortcuts'
 import { todayIso } from '../../lib/dates'
 import { formatAmount } from '../../lib/formatters'
+import { selectableCustomers } from '../../lib/customer-options'
 import {
   canSaveInvoiceEditor,
   cleanInvoiceLines,
@@ -117,9 +118,10 @@ const title = computed(() => {
 })
 
 const customerOptions = computed<SelectOption[]>(() =>
-  [...customers.value]
-    .sort((a, b) => a.name.localeCompare(b.name, 'de-CH'))
-    .map((customer) => ({ value: customer.id, label: customer.name }))
+  selectableCustomers(customers.value, currentInvoice.value?.customer_id).map((customer) => ({
+    value: customer.id,
+    label: customer.name
+  }))
 )
 const projectOptions = computed<SelectOption[]>(() => [
   { value: '', label: 'Kein Projekt' },

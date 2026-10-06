@@ -8,7 +8,8 @@ import {
   incomeStatusPill,
   toIncomeRows
 } from '../../src/renderer/src/lib/income-list'
-import type { Invoice, Transaction } from '../../src/shared/types'
+import { selectableCustomers } from '../../src/renderer/src/lib/customer-options'
+import type { Customer, Invoice, Transaction } from '../../src/shared/types'
 
 function invoice(overrides: Partial<Invoice>): Invoice {
   return {
@@ -190,4 +191,18 @@ test('income-list: rows carry the customer name and an imported invoice shows it
   assert.equal(rows[0].imported, true)
   assert.equal(rows[1].number, 'INV-2026-004')
   assert.equal(rows[1].customer, 'Unbekannter Kunde')
+})
+
+test('customer options: archived customers are hidden unless the document already uses one', () => {
+  const customer = (id: number, name: string, is_active: number): Customer =>
+    ({ id, name, is_active }) as Customer
+  const all = [customer(1, 'Zeta AG', 1), customer(2, 'Alt GmbH', 0), customer(3, 'Äbi', 1)]
+  assert.deepEqual(
+    selectableCustomers(all, null).map((c) => c.id),
+    [3, 1]
+  )
+  assert.deepEqual(
+    selectableCustomers(all, 2).map((c) => c.id),
+    [3, 2, 1]
+  )
 })
