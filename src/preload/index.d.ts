@@ -35,14 +35,17 @@ import type {
   OverviewReport,
   YearEndReport,
   InvoiceCreateInput,
-  TransactionCreateInput
+  TransactionCreateInput,
+  AppCommand
 } from '../shared/contracts'
 
 declare global {
   interface Window {
     electron: ElectronAPI
-    appEvents: {
+    appShell: {
+      platform: NodeJS.Platform
       onNavigate: (callback: (path: string) => void) => void
+      onCommand: (callback: (command: AppCommand) => void) => void
     }
     api: {
       settings: {

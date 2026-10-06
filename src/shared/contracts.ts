@@ -1,6 +1,8 @@
 import type { Invoice, InvoiceSource, Transaction } from './types'
 
 export type { InvoiceSource } from './types'
+/** Application-menu commands the main process forwards to the renderer. */
+export type AppCommand = 'capture' | 'search' | 'save'
 export type AccountChoice = 'business' | 'private'
 
 /** The legacy generic invoice writer predates the new PDF/source metadata; it does not set it. */

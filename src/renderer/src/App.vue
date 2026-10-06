@@ -17,7 +17,7 @@ const { state, isReady, folderPath, reason, errorMessage, busy, start, retry, se
 onMounted(async () => {
   initTheme()
   await start()
-  window.appEvents.onNavigate((path) => router.push(path))
+  window.appShell.onNavigate((path) => router.push(path))
 })
 </script>
 

@@ -33,7 +33,8 @@ import type {
   OverviewReport,
   YearEndReport,
   InvoiceCreateInput,
-  TransactionCreateInput
+  TransactionCreateInput,
+  AppCommand
 } from '../shared/contracts'
 
 // Custom APIs for renderer
@@ -240,9 +241,16 @@ const api = {
   }
 }
 
-// ── App-level events (main → renderer) ───────────────────────────
-const onNavigate = (callback: (path: string) => void): void => {
-  ipcRenderer.on('app:navigate', (_event, path: string) => callback(path))
+// ── App shell: platform and main → renderer events ───────────────
+const appShell = {
+  platform: process.platform,
+  onNavigate: (callback: (path: string) => void): void => {
+    ipcRenderer.on('app:navigate', (_event, path: string) => callback(path))
+  },
+  // Commands from the application menu, whose accelerators (⌘N, ⌘F, ⌘S) win over keydown.
+  onCommand: (callback: (command: AppCommand) => void): void => {
+    ipcRenderer.on('app:command', (_event, command: AppCommand) => callback(command))
+  }
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to the renderer.
@@ -251,7 +259,7 @@ if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('electron', electronAPI)
     contextBridge.exposeInMainWorld('api', api)
-    contextBridge.exposeInMainWorld('appEvents', { onNavigate })
+    contextBridge.exposeInMainWorld('appShell', appShell)
   } catch (error) {
     console.error(error)
   }
