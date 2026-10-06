@@ -185,7 +185,7 @@ const navGroups = [
 <template>
   <aside
     :class="[
-      'flex flex-col h-full bg-sidebar border-r border-line text-ink-2 transition-all duration-200 ease-in-out shrink-0',
+      'flex flex-col h-full bg-sidebar border-r border-line text-ink-2 transition-all duration-travel ease-travel shrink-0',
       isCollapsed ? 'w-14' : 'w-56'
     ]"
   >
