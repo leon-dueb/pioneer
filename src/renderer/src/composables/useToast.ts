@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { errorMessage } from '../lib/error-message'
 
 /** `milestone` is the earned moment (paid, closed): the logo mark instead of an icon. */
 export type ToastType = 'success' | 'error' | 'info' | 'warning' | 'milestone'
@@ -141,7 +142,7 @@ export function useToast(): UseToastApi {
     } catch (err) {
       toast.actionRunning = false
       resume(id)
-      show('error', err instanceof Error ? err.message : 'Aktion fehlgeschlagen')
+      show('error', errorMessage(err, 'Aktion fehlgeschlagen'))
     }
   }
 

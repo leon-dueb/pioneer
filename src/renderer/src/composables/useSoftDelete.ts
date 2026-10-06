@@ -1,5 +1,6 @@
 // Delete without asking, then offer to undo: soft deletes land in the Papierkorb as one batch,
 // and the toast's "Rückgängig" restores exactly that batch.
+import { errorMessage } from '../lib/error-message'
 import { refreshTrashCount } from './useTrashCount'
 import { useToast } from './useToast'
 
@@ -14,10 +15,6 @@ export interface SoftDeleteOptions {
   onRestored?: () => void | Promise<void>
 }
 
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 export function useSoftDelete(): { softDelete: (options: SoftDeleteOptions) => Promise<boolean> } {
   const toast = useToast()
 
@@ -27,7 +24,7 @@ export function useSoftDelete(): { softDelete: (options: SoftDeleteOptions) => P
     try {
       ;({ batchId } = await options.run())
     } catch (error) {
-      toast.error(`${options.label} konnte nicht gelöscht werden: ${message(error)}`)
+      toast.error(`${options.label} konnte nicht gelöscht werden: ${errorMessage(error)}`)
       return false
     }
     void refreshTrashCount()
