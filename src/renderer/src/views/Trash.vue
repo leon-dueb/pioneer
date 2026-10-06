@@ -24,6 +24,7 @@ import PageShell from '../components/ui/PageShell.vue'
 import RecordList from '../components/ui/RecordList.vue'
 import Button from '../components/ui/button/Button.vue'
 import Badge from '../components/ui/Badge.vue'
+import StatusPill from '../components/ui/StatusPill.vue'
 import Icon from '../components/ui/Icon.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
 import { formatDateTime } from '../lib/formatters'
@@ -143,7 +144,7 @@ async function restoreRow(item: TrashItem): Promise<void> {
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
                 <Badge variant="neutral">{{ KIND_LABELS[item.kind] }}</Badge>
-                <Badge v-if="item.legacy" variant="warning">Alte Löschung</Badge>
+                <StatusPill v-if="item.legacy" variant="caution">Alte Löschung</StatusPill>
                 <span class="truncate text-small font-medium text-ink">{{ item.label }}</span>
               </div>
               <p class="mt-1 text-label text-ink-3">

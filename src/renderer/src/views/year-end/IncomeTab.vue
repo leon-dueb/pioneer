@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Badge from '../../components/ui/Badge.vue'
+import StatusPill from '../../components/ui/StatusPill.vue'
 import { formatCurrency } from '../../lib/formatters'
 
 defineProps<{
@@ -27,9 +27,9 @@ defineProps<{
       <div class="bg-surface border border-line rounded-md p-4">
         <p class="text-small text-ink-2">Finalisierungsstatus</p>
         <div class="mt-2">
-          <Badge :variant="isFinalized ? 'success' : 'warning'">
+          <StatusPill :variant="isFinalized ? 'positive' : 'caution'">
             {{ isFinalized ? 'Finalisiert' : 'Offen (bearbeitbar)' }}
-          </Badge>
+          </StatusPill>
         </div>
       </div>
     </div>

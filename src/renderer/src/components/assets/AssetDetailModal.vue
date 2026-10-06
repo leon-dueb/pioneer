@@ -6,7 +6,7 @@ import type { Asset, AssetWithDepreciation } from '../../../../shared/types'
 import { formatCurrency, formatDate } from '../../lib/formatters'
 import Modal from '../ui/Modal.vue'
 import Button from '../ui/button/Button.vue'
-import Badge from '../ui/Badge.vue'
+import StatusPill from '../ui/StatusPill.vue'
 
 interface Props {
   open: boolean
@@ -103,9 +103,9 @@ const depreciationSchedule = computed(() => {
   return schedule
 })
 
-const statusBadgeVariant = (status: string) => {
-  if (status === 'sold') return 'warning' as const
-  if (status === 'disposed') return 'danger' as const
+const statusPillVariant = (status: string) => {
+  if (status === 'sold') return 'caution' as const
+  if (status === 'disposed') return 'negative' as const
   return 'neutral' as const
 }
 
@@ -163,9 +163,9 @@ const statusLabel = (status: string) => {
           </div>
           <div class="flex items-center justify-between py-1.5 border-b border-line-subtle">
             <span class="text-ink-2">Status</span>
-            <Badge :variant="statusBadgeVariant(asset.status)">{{
+            <StatusPill :variant="statusPillVariant(asset.status)">{{
               statusLabel(asset.status)
-            }}</Badge>
+            }}</StatusPill>
           </div>
           <div
             v-if="asset.status === 'sold'"

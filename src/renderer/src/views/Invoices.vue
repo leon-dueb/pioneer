@@ -21,7 +21,7 @@ import { formatCurrency, formatDate } from '../lib/formatters'
 import { getEffectiveInvoiceStatus } from '../lib/invoice-status'
 import { buildIncomeRows, type IncomeListEntry } from '../lib/income-list'
 import Button from '../components/ui/button/Button.vue'
-import Badge from '../components/ui/Badge.vue'
+import StatusPill from '../components/ui/StatusPill.vue'
 import PageShell from '../components/ui/PageShell.vue'
 import RecordList from '../components/ui/RecordList.vue'
 import RecordDetail from '../components/ui/RecordDetail.vue'
@@ -387,7 +387,7 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
                       <p class="text-small font-semibold tabular-nums text-ink">
                         {{ formatCurrency(row.amount as number) }}
                       </p>
-                      <Badge variant="success" class="mt-1">Bezahlt</Badge>
+                      <StatusPill variant="positive" class="mt-1">Bezahlt</StatusPill>
                     </div>
                   </div>
                 </button>
@@ -438,7 +438,7 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
                 <span class="text-title font-semibold tabular-nums text-ink">{{
                   formatCurrency(selectedRow.amount as number)
                 }}</span>
-                <Badge variant="success">Bezahlt</Badge>
+                <StatusPill variant="positive">Bezahlt</StatusPill>
                 <span class="ml-auto text-label text-ink-3 tabular-nums">{{
                   formatDate(selectedRow.date as string)
                 }}</span>
@@ -492,7 +492,7 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
                 <span class="text-title font-semibold tabular-nums text-ink">{{
                   formatCurrency(selectedRow.amount as number)
                 }}</span>
-                <Badge variant="success">Bezahlt</Badge>
+                <StatusPill variant="positive">Bezahlt</StatusPill>
                 <span class="ml-auto text-label text-ink-3 tabular-nums">{{
                   formatDate(selectedRow.date as string)
                 }}</span>

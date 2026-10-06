@@ -83,7 +83,7 @@ export function formatTransactionType(type: string): string {
   return transactionTypeLabel[type] ?? type
 }
 
-export type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'neutral'
+export type StatusVariant = 'positive' | 'caution' | 'negative' | 'neutral'
 
 export const transactionTypeLabel: Record<string, string> = {
   income: 'Einnahme',
@@ -93,33 +93,50 @@ export const transactionTypeLabel: Record<string, string> = {
   private_entnahme: 'Privatentnahme'
 }
 
-export const transactionTypeColor: Record<string, BadgeVariant> = {
-  income: 'success',
-  expense: 'danger',
-  capital_expenditure: 'info',
+export const transactionTypeColor: Record<string, StatusVariant> = {
+  income: 'positive',
+  expense: 'negative',
+  capital_expenditure: 'neutral',
   private_einlage: 'neutral',
   private_entnahme: 'neutral'
 }
 
-export const PAYMENT_STATUS_OPTIONS: { value: string; label: string; variant: BadgeVariant }[] = [
+export const PAYMENT_STATUS_OPTIONS: { value: string; label: string; variant: StatusVariant }[] = [
   { value: 'open', label: 'Offen', variant: 'neutral' },
-  { value: 'to_pay', label: 'Zu bezahlen', variant: 'warning' },
-  { value: 'overdue', label: 'Überfällig', variant: 'danger' },
-  { value: 'paid', label: 'Bezahlt', variant: 'success' }
+  { value: 'to_pay', label: 'Zu bezahlen', variant: 'caution' },
+  { value: 'overdue', label: 'Überfällig', variant: 'negative' },
+  { value: 'paid', label: 'Bezahlt', variant: 'positive' }
 ]
+
+/** The pill for an expense's payment status; `status` may be the derived 'due_soon'. */
+export function paymentStatusPill(
+  status: string,
+  transactionType?: string | null
+): { label: string; variant: StatusVariant } {
+  if (transactionType === 'private_einlage' || transactionType === 'private_entnahme') {
+    return { label: 'Privat', variant: 'neutral' }
+  }
+  if (status === 'due_soon') return { label: 'Fällig bald', variant: 'caution' }
+  const option = PAYMENT_STATUS_OPTIONS.find((entry) => entry.value === status)
+  return option
+    ? { label: option.label, variant: option.variant }
+    : { label: 'Bezahlt', variant: 'positive' }
+}
 
 export const invoiceStatusLabel: Record<string, string> = {
   draft: 'Entwurf',
   sent: 'Offen',
+  due_soon: 'Fällig bald',
   overdue: 'Überfällig',
   paid: 'Bezahlt',
   cancelled: 'Storniert'
 }
 
-export const invoiceStatusVariant: Record<string, BadgeVariant> = {
+export const invoiceStatusVariant: Record<string, StatusVariant> = {
   draft: 'neutral',
-  sent: 'info',
-  overdue: 'danger',
-  paid: 'success',
+  sent: 'neutral',
+  due_soon: 'caution',
+  overdue: 'negative',
+  paid: 'positive',
   cancelled: 'neutral'
 }

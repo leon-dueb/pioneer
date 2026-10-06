@@ -6,12 +6,14 @@
 import { computed } from 'vue'
 import { PhTrayArrowDown, PhSuitcase } from '@phosphor-icons/vue'
 import Badge from '../ui/Badge.vue'
+import StatusPill from '../ui/StatusPill.vue'
 import {
   formatCurrency,
   formatDate,
   invoiceStatusLabel,
   invoiceStatusVariant
 } from '../../lib/formatters'
+import { getInvoiceDisplayStatus } from '../../lib/due-status'
 
 const props = defineProps<{
   row: Record<string, unknown>
@@ -19,6 +21,13 @@ const props = defineProps<{
 
 const effectiveStatus = computed(
   () => (props.row._effectiveStatus as string) || (props.row.status as string)
+)
+// _effectiveStatus already carries overdue; due_soon is added on top for display only.
+const displayStatus = computed(() =>
+  getInvoiceDisplayStatus({
+    status: effectiveStatus.value,
+    due_date: props.row.due_date as string | null
+  })
 )
 const isImported = computed(() => props.row.source === 'imported')
 </script>
@@ -56,9 +65,9 @@ const isImported = computed(() => props.row.source === 'imported')
         </div>
         <div class="flex items-center justify-end gap-1.5 mt-2 flex-wrap">
           <Badge v-if="row._projectName" variant="neutral">{{ row._projectName as string }}</Badge>
-          <Badge :variant="invoiceStatusVariant[effectiveStatus] ?? 'neutral'">
-            {{ invoiceStatusLabel[effectiveStatus] ?? effectiveStatus }}
-          </Badge>
+          <StatusPill :variant="invoiceStatusVariant[displayStatus] ?? 'neutral'">
+            {{ invoiceStatusLabel[displayStatus] ?? displayStatus }}
+          </StatusPill>
         </div>
       </div>
     </div>

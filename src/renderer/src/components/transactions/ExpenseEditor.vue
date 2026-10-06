@@ -21,7 +21,8 @@ import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import { resolveDefaultBusinessAccountType } from '../../lib/defaultAccount'
 import { buildSaveExpenseInput, type ExpenseFormState } from '../../lib/expenseForm'
-import { formatDate } from '../../lib/formatters'
+import { formatDate, paymentStatusPill } from '../../lib/formatters'
+import { getPaymentDisplayStatus } from '../../lib/due-status'
 import PaymentFields from './PaymentFields.vue'
 import DropZone from '../ui/DropZone.vue'
 import InputField from '../ui/InputField.vue'
@@ -29,7 +30,7 @@ import Input from '../ui/input/Input.vue'
 import CustomSelect from '../ui/CustomSelect.vue'
 import Textarea from '../ui/Textarea.vue'
 import Button from '../ui/button/Button.vue'
-import PaymentStatusBadge from '../ui/PaymentStatusBadge.vue'
+import StatusPill from '../ui/StatusPill.vue'
 
 const props = defineProps<{
   mode: 'create' | 'edit'
@@ -318,6 +319,13 @@ const recordPaymentAccount = ref<AccountType>('business')
 
 const isLegacyPaid = computed(() => localTransaction.value?.payment_status === null)
 const currentPaymentStatus = computed(() => localTransaction.value?.payment_status ?? 'paid')
+const paymentPill = computed(() =>
+  paymentStatusPill(
+    getPaymentDisplayStatus(localTransaction.value ?? {}),
+    localTransaction.value?.type ?? null
+  )
+)
+
 const dueDateDisplay = computed(() =>
   localTransaction.value?.due_date ? formatDate(localTransaction.value.due_date) : null
 )
@@ -700,10 +708,7 @@ onMounted(async () => {
 
         <div v-else class="space-y-3">
           <div class="flex flex-wrap items-center gap-2">
-            <PaymentStatusBadge
-              :payment-status="localTransaction?.payment_status ?? null"
-              :transaction-type="localTransaction?.type ?? null"
-            />
+            <StatusPill :variant="paymentPill.variant">{{ paymentPill.label }}</StatusPill>
             <span v-if="dueDateDisplay" class="text-label text-ink-3"
               >Fällig am {{ dueDateDisplay }}</span
             >

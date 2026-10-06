@@ -30,7 +30,7 @@ import { useYearEndReport, centsToChf, resolveYearEndStatus } from '../../compos
 import type { AssetWithDepreciation, YearEndSnapshot } from '../../../../shared/types'
 import { formatCurrency, formatDateTime } from '../../lib/formatters'
 import Tabs from '../../components/ui/Tabs.vue'
-import Badge from '../../components/ui/Badge.vue'
+import StatusPill from '../../components/ui/StatusPill.vue'
 import Button from '../../components/ui/button/Button.vue'
 import PageShell from '../../components/ui/PageShell.vue'
 import IncomeTab from './IncomeTab.vue'
@@ -469,11 +469,11 @@ watch(activeYear, async (year) => {
   >
     <template #actions>
       <div class="text-right">
-        <Badge :variant="isFinalized ? (isLegacy ? 'warning' : 'success') : 'warning'">
+        <StatusPill :variant="isFinalized ? (isLegacy ? 'caution' : 'positive') : 'caution'">
           <template v-if="isLegacy">Alter Abschluss</template>
           <template v-else-if="isFinalized">Finalisiert</template>
           <template v-else>Offen</template>
-        </Badge>
+        </StatusPill>
         <p v-if="currentSnapshot?.finalized_at" class="text-label text-ink-3 mt-1">
           {{ formatDateTime(currentSnapshot.finalized_at) }}
         </p>

@@ -11,6 +11,8 @@ import {
   PhUser
 } from '@phosphor-icons/vue'
 import Badge from './Badge.vue'
+import StatusPill from './StatusPill.vue'
+import type { StatusVariant } from '../../lib/formatters'
 import IconButton from './IconButton.vue'
 
 const props = withDefaults(
@@ -19,7 +21,7 @@ const props = withDefaults(
     amountLabel: string
     dateLabel: string
     statusLabel: string
-    statusVariant?: 'success' | 'danger' | 'warning' | 'info' | 'neutral'
+    statusVariant?: StatusVariant
     direction?: 'in' | 'out' | 'neutral'
     categoryTag?: string | null
     projectTag?: string | null
@@ -94,7 +96,7 @@ const accountIcon = computed<Component | null>(() => {
 
     <slot name="meta">
       <div class="flex flex-wrap items-center gap-2">
-        <Badge :variant="statusVariant">{{ statusLabel }}</Badge>
+        <StatusPill :variant="statusVariant">{{ statusLabel }}</StatusPill>
         <Badge v-if="categoryTag" variant="neutral">{{ categoryTag }}</Badge>
         <Badge v-if="projectTag" variant="neutral">{{ projectTag }}</Badge>
         <Badge v-if="accountIcon" variant="neutral">

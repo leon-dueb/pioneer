@@ -12,7 +12,7 @@ import RecordDetail from '../ui/RecordDetail.vue'
 import InvoiceDocumentActions from './InvoiceDocumentActions.vue'
 import InvoiceDetailAddon from './InvoiceDetailAddon.vue'
 import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
-import Badge from '../ui/Badge.vue'
+import StatusPill from '../ui/StatusPill.vue'
 import Button from '../ui/button/Button.vue'
 import PaymentDialog from './PaymentDialog.vue'
 import {
@@ -22,6 +22,7 @@ import {
   invoiceStatusVariant
 } from '../../lib/formatters'
 import { getEffectiveInvoiceStatus } from '../../lib/invoice-status'
+import { getInvoiceDisplayStatus } from '../../lib/due-status'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
 import type { Invoice, Project } from '../../../../shared/types'
@@ -66,6 +67,13 @@ const effectiveStatus = computed(() => {
     todayIso
   )
 })
+
+const displayStatus = computed(() =>
+  getInvoiceDisplayStatus(
+    { status: baseStatus.value, due_date: props.invoice?.due_date as string | null },
+    todayIso
+  )
+)
 
 const canEdit = computed(
   () => baseStatus.value !== 'paid' && baseStatus.value !== 'cancelled' && !isImported.value
@@ -329,9 +337,9 @@ const invoiceForDocuments = computed<Invoice | null>(() => {
         <span class="text-title font-semibold tabular-nums text-ink">{{
           formatCurrency(invoice.total as number)
         }}</span>
-        <Badge :variant="invoiceStatusVariant[effectiveStatus] ?? 'neutral'">
-          {{ invoiceStatusLabel[effectiveStatus] ?? effectiveStatus }}
-        </Badge>
+        <StatusPill :variant="invoiceStatusVariant[displayStatus] ?? 'neutral'">
+          {{ invoiceStatusLabel[displayStatus] ?? displayStatus }}
+        </StatusPill>
         <span v-if="isImported" class="text-label text-ink-3">Importierte PDF</span>
         <span class="ml-auto text-label text-ink-3 tabular-nums">{{
           formatDate(invoice.date as string)

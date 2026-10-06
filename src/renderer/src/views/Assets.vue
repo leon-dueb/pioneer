@@ -7,7 +7,7 @@ import type { Asset, AssetWithDepreciation } from '../../../shared/types'
 import { formatCurrency, formatDate } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
-import Badge from '../components/ui/Badge.vue'
+import StatusPill from '../components/ui/StatusPill.vue'
 import Input from '../components/ui/input/Input.vue'
 import CustomSelect from '../components/ui/CustomSelect.vue'
 import PageShell from '../components/ui/PageShell.vue'
@@ -77,9 +77,9 @@ const filteredAssets = computed(() =>
   })
 )
 
-const statusBadgeVariant = (status: string) => {
-  if (status === 'sold') return 'warning'
-  if (status === 'disposed') return 'danger'
+const statusPillVariant = (status: string) => {
+  if (status === 'sold') return 'caution'
+  if (status === 'disposed') return 'negative'
   return 'neutral'
 }
 
@@ -295,9 +295,9 @@ const resetFilters = (): void => {
                     {{ asset.business_use_percent }}%
                   </td>
                   <td class="px-3 py-2.5">
-                    <Badge :variant="statusBadgeVariant(asset.status)">
+                    <StatusPill :variant="statusPillVariant(asset.status)">
                       {{ statusLabel(asset.status) }}
-                    </Badge>
+                    </StatusPill>
                   </td>
                   <td class="px-3 py-2.5" @click.stop>
                     <div class="flex items-center gap-1">

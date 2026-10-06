@@ -6,8 +6,15 @@ import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
 import InvoiceDetailAddon from '../invoices/InvoiceDetailAddon.vue'
 import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
 import Badge from '../ui/Badge.vue'
-import PaymentStatusBadge from '../ui/PaymentStatusBadge.vue'
-import { formatCurrency, formatDate, PAYMENT_STATUS_OPTIONS } from '../../lib/formatters'
+import StatusPill from '../ui/StatusPill.vue'
+import {
+  formatCurrency,
+  formatDate,
+  paymentStatusPill,
+  PAYMENT_STATUS_OPTIONS,
+  type StatusVariant
+} from '../../lib/formatters'
+import { getPaymentDisplayStatus } from '../../lib/due-status'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
 import { resolveDefaultBusinessAccount } from '../../lib/defaultAccount'
@@ -87,23 +94,15 @@ const statusKey = computed(() => {
   return raw || 'paid'
 })
 
-const statusLabel = computed(() => {
-  if (type.value === 'income') return 'Einnahme'
-  if (type.value === 'private_einlage' || type.value === 'private_entnahme') return 'Privat'
-  if (statusKey.value === 'to_pay') return 'Zu bezahlen'
-  if (statusKey.value === 'overdue') return 'Überfällig'
-  if (statusKey.value === 'open') return 'Offen'
-  return 'Bezahlt'
-})
+const paymentPill = computed(() =>
+  paymentStatusPill(getPaymentDisplayStatus(localTransaction.value), localTransaction.value.type)
+)
 
-const statusVariant = computed<'success' | 'warning' | 'danger' | 'neutral'>(() => {
-  if (type.value === 'income') return 'success'
-  if (type.value === 'private_einlage' || type.value === 'private_entnahme') return 'neutral'
-  if (statusKey.value === 'to_pay') return 'warning'
-  if (statusKey.value === 'overdue') return 'danger'
-  if (statusKey.value === 'open') return 'neutral'
-  return 'success'
-})
+const statusLabel = computed(() => (type.value === 'income' ? 'Einnahme' : paymentPill.value.label))
+
+const statusVariant = computed<StatusVariant>(() =>
+  type.value === 'income' ? 'positive' : paymentPill.value.variant
+)
 
 const projectTag = computed(
   () =>
@@ -438,14 +437,11 @@ watch(
           :model-value="statusKey"
           :options="statusOptions"
           align="end"
+          :display="paymentPill"
           :disabled="isPending('payment_status')"
           @update:model-value="updateStatus"
         />
-        <PaymentStatusBadge
-          v-else
-          :payment-status="localTransaction.payment_status as string | null"
-          :transaction-type="localTransaction.type as string"
-        />
+        <StatusPill v-else :variant="paymentPill.variant">{{ paymentPill.label }}</StatusPill>
 
         <template v-if="showCategoryControl">
           <InlineSelect

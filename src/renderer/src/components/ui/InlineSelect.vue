@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch, onUnmounted } from 'vue'
 import { PhCheck } from '@phosphor-icons/vue'
-import Badge from './Badge.vue'
+import StatusPill from './StatusPill.vue'
+import type { StatusVariant } from '../../lib/formatters'
 
 export interface InlineSelectOption {
   value: string
   label: string
-  variant?: 'success' | 'danger' | 'warning' | 'neutral' | 'info'
+  variant?: StatusVariant
 }
 
 const props = defineProps<{
@@ -14,6 +15,8 @@ const props = defineProps<{
   options: InlineSelectOption[]
   disabled?: boolean
   align?: 'start' | 'end'
+  /** Shown on the trigger instead of the selected option, for a derived state like "Fällig bald". */
+  display?: { label: string; variant: StatusVariant }
 }>()
 
 const emit = defineEmits<{
@@ -88,10 +91,9 @@ onUnmounted(() => {
 })
 
 const dotColorClass: Record<string, string> = {
-  success: 'bg-positive',
-  danger: 'bg-negative',
-  warning: 'bg-caution',
-  info: 'bg-ink-2',
+  positive: 'bg-positive',
+  negative: 'bg-negative',
+  caution: 'bg-caution',
   neutral: 'bg-ink-3'
 }
 </script>
@@ -108,9 +110,9 @@ const dotColorClass: Record<string, string> = {
       :aria-controls="listboxId"
       @click.stop="isOpen ? (isOpen = false) : open()"
     >
-      <Badge :variant="currentOption?.variant ?? 'neutral'">
-        {{ currentOption?.label ?? '—' }}
-      </Badge>
+      <StatusPill :variant="display?.variant ?? currentOption?.variant ?? 'neutral'">
+        {{ display?.label ?? currentOption?.label ?? '—' }}
+      </StatusPill>
     </button>
 
     <Teleport to="body">

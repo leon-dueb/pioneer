@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { PhTrayArrowDown, PhTrayArrowUp, PhUser, PhSuitcase } from '@phosphor-icons/vue'
 import Badge from '../ui/Badge.vue'
-import PaymentStatusBadge from '../ui/PaymentStatusBadge.vue'
+import StatusPill from '../ui/StatusPill.vue'
 import InlineSelect from '../ui/InlineSelect.vue'
-import { formatCurrency, formatDate, PAYMENT_STATUS_OPTIONS } from '../../lib/formatters'
+import {
+  formatCurrency,
+  formatDate,
+  paymentStatusPill,
+  PAYMENT_STATUS_OPTIONS
+} from '../../lib/formatters'
+import { getPaymentDisplayStatus } from '../../lib/due-status'
 
 const props = defineProps<{
   row: Record<string, unknown>
@@ -23,6 +29,15 @@ const canEditStatus = () => {
 }
 
 const currentStatus = () => (props.row.payment_status as string | null) || 'paid'
+
+const statusPill = () =>
+  paymentStatusPill(
+    getPaymentDisplayStatus({
+      payment_status: props.row.payment_status as string | null,
+      due_date: props.row.due_date as string | null
+    }),
+    props.row.type as string
+  )
 
 const handleStatusChange = (value: string) => {
   emit('status-change', value)
@@ -76,14 +91,11 @@ const getDirectionIcon = (type: string) => {
             :model-value="currentStatus()"
             :options="statusOptions"
             align="end"
+            :display="statusPill()"
             :disabled="statusLoading"
             @update:model-value="handleStatusChange"
           />
-          <PaymentStatusBadge
-            v-else
-            :payment-status="row.payment_status as string | null"
-            :transaction-type="row.type as string"
-          />
+          <StatusPill v-else :variant="statusPill().variant">{{ statusPill().label }}</StatusPill>
         </div>
       </div>
     </div>
