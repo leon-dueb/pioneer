@@ -1,631 +1,226 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { PhPencilSimple, PhPlus, PhTrash } from '@phosphor-icons/vue'
-import type {
-  Customer,
-  InvoiceTemplateCreateInput,
-  InvoiceTemplateItemInput,
-  InvoiceTemplateListItem,
-  Project
-} from '../../../shared/types'
+// Einnahmen › Vorlagen: templates that prefill new invoices. A plain ledger; a template opens in a
+// sheet (small record), ⌫ moves it to the trash with an undo.
+import { computed, onMounted, ref } from 'vue'
+import { PhPlus } from '@phosphor-icons/vue'
+import type { Customer, InvoiceTemplateListItem, Project } from '../../../shared/types'
 import { useInvoiceTemplates } from '../composables/useInvoiceTemplates'
 import { useFeedback } from '../composables/useFeedback'
-import { useDialog } from '../composables/useDialog'
-import { formatCurrency } from '../lib/formatters'
-import Button from '../components/ui/Button.vue'
-import Dialog from '../components/ui/Dialog.vue'
+import { useListState } from '../composables/useListState'
+import { useSoftDelete } from '../composables/useSoftDelete'
+import { toCents } from '../lib/list-state'
 import PageShell from '../components/ui/PageShell.vue'
+import LedgerLayout from '../components/ui/LedgerLayout.vue'
+import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue'
+import ListToolbar from '../components/ui/ListToolbar.vue'
+import NoResults from '../components/ui/NoResults.vue'
+import EmptyState from '../components/ui/EmptyState.vue'
+import Button from '../components/ui/Button.vue'
 import IncomeTabs from '../components/invoices/IncomeTabs.vue'
-import Select from '../components/ui/Select.vue'
-import type { SelectOption } from '../components/ui/Select.vue'
-import { refreshTrashCount } from '../composables/useTrashCount'
+import TemplateSheet from '../components/invoices/TemplateSheet.vue'
 
-const { templates, loading, load } = useInvoiceTemplates()
-const { showError, showSuccess, showInfo } = useFeedback()
-const dialog = useDialog()
+const { templates, loading, error, load } = useInvoiceTemplates()
+const { showError } = useFeedback()
+const { softDelete } = useSoftDelete()
 
-const projects = ref<Project[]>([])
 const customers = ref<Customer[]>([])
-const selectedFile = ref<string | null>(null)
-const isModalOpen = ref(false)
-const editingFileName = ref<string | null>(null)
+const projects = ref<Project[]>([])
+const selectedKey = ref<string | null>(null)
+const sheetOpen = ref(false)
+const editing = ref<InvoiceTemplateListItem | null>(null)
 
-const form = ref<InvoiceTemplateCreateInput>({
-  name: '',
-  description: null,
-  defaults: {
-    title: null,
-    notes: null,
-    paymentTermDays: 30,
-    currency: 'CHF',
-    project_id: null,
-    customer_id: null
-  },
-  lineItems: [{ description: '', quantity: 1, unit: 'h', unit_price: 0 }]
-})
-
-const customerById = computed(() => {
-  const map = new Map<number, Customer>()
-  for (const customer of customers.value) map.set(customer.id, customer)
-  return map
-})
-
-const customerOptions = computed<SelectOption[]>(() =>
-  customers.value.map((customer) => ({ value: customer.id, label: customer.name }))
-)
-const projectOptions = computed<SelectOption[]>(() => [
-  { value: null, label: 'Kein Projekt' },
-  ...projects.value.map((project) => ({ value: project.id, label: project.name }))
-])
-
-// Select emits the widened `string | number | null`; narrow back to the defaults' types.
-const setCustomer = (value: string | number | null): void => {
-  form.value.defaults.customer_id = value === null ? null : Number(value)
-}
-const setProject = (value: string | number | null): void => {
-  form.value.defaults.project_id = value === null ? null : String(value)
+interface TemplateRow {
+  fileName: string
+  name: string
+  customer: string
+  lines: number
+  terms: number
+  amount: number
+  entry: InvoiceTemplateListItem
 }
 
-const validTemplates = computed(() =>
-  templates.value.filter((entry) => entry.valid && entry.template)
-)
-const invalidTemplates = computed(() => templates.value.filter((entry) => !entry.valid))
-const templatesWithCustomer = computed(
-  () => validTemplates.value.filter((entry) => entry.template?.defaults.customer_id).length
-)
-const selectedTemplate = computed(
-  () => validTemplates.value.find((entry) => entry.fileName === selectedFile.value) ?? null
-)
+const customerNames = computed(() => new Map(customers.value.map((c) => [c.id, c.name])))
 
-const resetForm = (): void => {
-  editingFileName.value = null
-  form.value = {
-    name: '',
-    description: null,
-    defaults: {
-      title: null,
-      notes: null,
-      paymentTermDays: 30,
-      currency: 'CHF',
-      project_id: null,
-      customer_id: null
-    },
-    lineItems: [{ description: '', quantity: 1, unit: 'h', unit_price: 0 }]
-  }
-}
-
-const openCreate = (): void => {
-  resetForm()
-  isModalOpen.value = true
-}
-
-const openEdit = (entry: InvoiceTemplateListItem): void => {
-  if (!entry.template) return
-
-  editingFileName.value = entry.fileName
-  form.value = {
-    name: entry.template.name,
-    description: entry.template.description,
-    defaults: {
-      title: entry.template.defaults.title,
-      notes: entry.template.defaults.notes,
-      paymentTermDays: entry.template.defaults.paymentTermDays,
-      currency: entry.template.defaults.currency,
-      project_id: entry.template.defaults.project_id,
-      customer_id: entry.template.defaults.customer_id
-    },
-    lineItems:
-      entry.template.lineItems.length > 0
-        ? entry.template.lineItems.map((item) => ({ ...item }))
-        : [{ description: '', quantity: 1, unit: 'h', unit_price: 0 }]
-  }
-  isModalOpen.value = true
-}
-
-const addLine = (): void => {
-  form.value.lineItems.push({ description: '', quantity: 1, unit: 'h', unit_price: 0 })
-}
-
-const removeLine = (index: number): void => {
-  if (form.value.lineItems.length === 1) {
-    form.value.lineItems[0] = { description: '', quantity: 1, unit: 'h', unit_price: 0 }
-    return
-  }
-  form.value.lineItems.splice(index, 1)
-}
-
-const normalizedPayload = computed<InvoiceTemplateCreateInput>(() => {
-  const lineItems: InvoiceTemplateItemInput[] = form.value.lineItems
-    .map((line) => ({
-      description: line.description.trim(),
-      quantity: Number(line.quantity),
-      unit: line.unit ? String(line.unit) : null,
-      unit_price: Number(line.unit_price)
-    }))
-    .filter((line) => line.description.length > 0)
-
-  return {
-    name: form.value.name.trim(),
-    description: form.value.description?.trim() || null,
-    defaults: {
-      title: form.value.defaults.title?.trim() || null,
-      notes: form.value.defaults.notes?.trim() || null,
-      paymentTermDays: Number(form.value.defaults.paymentTermDays) || 30,
-      currency: form.value.defaults.currency || 'CHF',
-      project_id: form.value.defaults.project_id || null,
-      customer_id: form.value.defaults.customer_id || null
-    },
-    lineItems
-  }
-})
-
-const saveTemplate = async (): Promise<void> => {
-  if (!normalizedPayload.value.name) {
-    showError('Name ist erforderlich.')
-    return
-  }
-
-  if (!normalizedPayload.value.defaults.customer_id) {
-    showError('Bitte einen Kunden für die Vorlage wählen.')
-    return
-  }
-
-  try {
-    if (editingFileName.value) {
-      await window.api.invoiceTemplates.update(editingFileName.value, normalizedPayload.value)
-      showSuccess('Vorlage aktualisiert.')
-    } else {
-      const created = await window.api.invoiceTemplates.create(normalizedPayload.value)
-      selectedFile.value = created.fileName
-      showSuccess('Vorlage erstellt.')
-    }
-
-    isModalOpen.value = false
-    resetForm()
-    await load()
-  } catch (error) {
-    showError(error instanceof Error ? error.message : String(error))
-  }
-}
-
-const deleteTemplate = async (fileName: string): Promise<void> => {
-  const confirmed = await dialog.confirm({
-    title: 'Vorlage löschen',
-    message: 'Soll die Vorlage wirklich gelöscht werden?',
-    confirmText: 'Löschen',
-    cancelText: 'Abbrechen',
-    variant: 'danger'
+const rows = computed<TemplateRow[]>(() =>
+  templates.value.flatMap((entry) => {
+    const template = entry.template
+    if (!entry.valid || !template) return []
+    const customerId = template.defaults.customer_id
+    return [
+      {
+        fileName: entry.fileName,
+        name: template.name,
+        customer: customerId ? (customerNames.value.get(customerId) ?? 'Unbekannter Kunde') : '',
+        lines: template.lineItems.length,
+        terms: template.defaults.paymentTermDays,
+        amount: template.lineItems.reduce((sum, line) => sum + line.quantity * line.unit_price, 0),
+        entry
+      }
+    ]
   })
-  if (!confirmed) return
+)
+const invalid = computed(() => templates.value.filter((entry) => !entry.valid))
 
-  try {
-    await window.api.invoiceTemplates.delete(fileName)
-    void refreshTrashCount()
-    if (selectedFile.value === fileName) {
-      selectedFile.value = null
-    }
-    showInfo('Vorlage gelöscht.')
-    await load()
-  } catch (error) {
-    showError(error instanceof Error ? error.message : String(error))
+const list = useListState('invoice-templates', { sort: { key: 'name', dir: 'asc' } })
+const result = list.apply(rows, {
+  search: ['name', 'customer'],
+  amount: (row) => toCents(row.amount),
+  sort: {
+    name: (row) => row.name,
+    customer: (row) => row.customer,
+    lines: (row) => row.lines,
+    amount: (row) => toCents(row.amount)
   }
+})
+
+const columns: LedgerColumn<TemplateRow>[] = [
+  { key: 'name', label: 'Name', sortable: true },
+  { key: 'customer', label: 'Kunde', sortable: true },
+  { key: 'lines', label: 'Positionen', width: '7rem', align: 'end', sortable: true },
+  {
+    key: 'terms',
+    label: 'Zahlungsfrist',
+    width: '8rem',
+    align: 'end',
+    value: (row) => `${row.terms} Tage`
+  },
+  {
+    key: 'amount',
+    label: 'Betrag',
+    unit: 'CHF',
+    kind: 'amount',
+    width: '8rem',
+    sortable: true,
+    value: (row) => toCents(row.amount)
+  }
+]
+
+function openSheet(entry: InvoiceTemplateListItem | null): void {
+  editing.value = entry
+  sheetOpen.value = true
+}
+
+async function onSaved(fileName: string): Promise<void> {
+  await load()
+  selectedKey.value = fileName
+}
+
+async function deleteTemplate(entry: InvoiceTemplateListItem): Promise<void> {
+  sheetOpen.value = false
+  const index = result.value.visible.findIndex((row) => row.fileName === entry.fileName)
+  const neighbour = result.value.visible[index + 1] ?? result.value.visible[index - 1] ?? null
+  await softDelete({
+    run: () => window.api.invoiceTemplates.delete(entry.fileName),
+    label: `Vorlage «${entry.template?.name ?? entry.fileName}»`,
+    onDone: async () => {
+      await load()
+      selectedKey.value = neighbour?.fileName ?? null
+    },
+    onRestored: load
+  })
 }
 
 onMounted(async () => {
   try {
-    projects.value = await window.api.settings.getProjects()
-    customers.value = await window.api.customers.list()
-  } catch (error) {
+    ;[projects.value, customers.value] = await Promise.all([
+      window.api.settings.getProjects(),
+      window.api.customers.list()
+    ])
+  } catch (e) {
     showError(
-      `Stammdaten konnten nicht geladen werden: ${error instanceof Error ? error.message : String(error)}`
+      `Kunden und Projekte konnten nicht geladen werden: ${e instanceof Error ? e.message : String(e)}`
     )
   }
 })
-
-watch(
-  validTemplates,
-  (entries) => {
-    if (!selectedFile.value && entries.length > 0) {
-      selectedFile.value = entries[0].fileName
-    }
-  },
-  { immediate: true }
-)
 </script>
 
 <template>
-  <PageShell
-    title="Einnahmen"
-    subtitle="Bausteine für wiederkehrende Rechnungen mit Kunde, Standardtexten und Positionen."
-  >
+  <PageShell title="Einnahmen" fill>
     <template #tabs>
       <IncomeTabs />
     </template>
     <template #actions>
-      <Button variant="signal" @click="openCreate">
-        <PhPlus :size="15" class="mr-1" />
-        Neue Vorlage
-      </Button>
+      <Button variant="signal" :icon="PhPlus" @click="openSheet(null)">Vorlage erstellen</Button>
     </template>
 
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
-      <div class="metric-card">
-        <div class="metric-label">Gültige Vorlagen</div>
-        <div class="metric-value">{{ validTemplates.length }}</div>
-      </div>
-      <div class="metric-card">
-        <div class="metric-label">Mit Kunde verknüpft</div>
-        <div class="metric-value">{{ templatesWithCustomer }}</div>
-      </div>
-      <div class="metric-card danger">
-        <div class="metric-label">Ungültige Dateien</div>
-        <div class="metric-value">{{ invalidTemplates.length }}</div>
-      </div>
-    </section>
+    <LedgerLayout>
+      <template #toolbar>
+        <ListToolbar
+          v-model:search="list.state.search"
+          :chips="list.activeChips"
+          :shown="result.visible.length"
+          :total="result.total"
+          search-placeholder="Name, Kunde, Betrag"
+          @clear="list.reset()"
+        />
+        <p
+          v-if="invalid.length > 0"
+          class="rounded-sm bg-caution-wash px-3 py-2 text-small text-caution"
+          role="status"
+        >
+          {{
+            invalid.length === 1
+              ? 'Eine Vorlagendatei lässt sich nicht lesen:'
+              : `${invalid.length} Vorlagendateien lassen sich nicht lesen:`
+          }}
+          <template v-for="(entry, index) in invalid" :key="entry.fileName">
+            {{ index > 0 ? '; ' : '' }}<span class="font-mono">{{ entry.fileName }}</span> ({{
+              entry.error
+            }})
+          </template>
+        </p>
+      </template>
 
-    <section class="grid grid-cols-1 xl:grid-cols-[340px_1fr] gap-6 min-h-[420px]">
-      <div class="bg-surface border border-line rounded-md p-3">
-        <div class="text-label text-ink-3 px-2 pb-2">Vorlagenliste</div>
-        <div class="space-y-1 max-h-[620px] overflow-y-auto pr-1">
+      <LedgerTable
+        v-model:sort="list.state.sort"
+        v-model:selected-key="selectedKey"
+        :columns="columns"
+        :rows="result.visible"
+        row-key="fileName"
+        label="Vorlagen"
+        :loading="loading"
+        @open="openSheet($event.entry)"
+        @delete="deleteTemplate($event.entry)"
+      >
+        <template #cell-name="{ row }">
           <button
-            v-for="entry in validTemplates"
-            :key="entry.fileName"
-            class="w-full text-left rounded-md border px-3 py-2.5 transition-colors"
-            :class="
-              entry.fileName === selectedFile
-                ? 'border-signal-text bg-signal-wash'
-                : 'border-line-subtle hover:border-line'
-            "
-            @click="selectedFile = entry.fileName"
+            type="button"
+            class="max-w-full truncate text-left text-ink hover:underline"
+            tabindex="-1"
+            @click="openSheet(row.entry)"
           >
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="text-small font-semibold text-ink">
-                  {{ entry.template?.name }}
-                </div>
-                <div class="text-label text-ink-3">{{ entry.fileName }}</div>
-              </div>
-              <div class="text-label text-ink-3">
-                {{ entry.template?.lineItems.length || 0 }} Pos.
-              </div>
-            </div>
-            <div class="mt-1.5 text-label text-ink-2">
-              Kunde:
-              {{
-                entry.template?.defaults.customer_id
-                  ? customerById.get(entry.template?.defaults.customer_id)?.name || 'Unbekannt'
-                  : 'Fehlt'
-              }}
-            </div>
+            {{ row.name }}
           </button>
-          <div
-            v-if="!loading && validTemplates.length === 0"
-            class="text-small text-ink-3 px-2 py-6"
-          >
-            Noch keine gültigen Vorlagen vorhanden.
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-surface border border-line rounded-md p-5">
-        <template v-if="selectedTemplate?.template">
-          <div class="flex items-start justify-between gap-3 pb-4 border-b border-line-subtle">
-            <div>
-              <h2 class="text-heading font-semibold text-ink">
-                {{ selectedTemplate.template.name }}
-              </h2>
-              <p class="text-small text-ink-2 mt-1">
-                {{ selectedTemplate.template.description || 'Keine Beschreibung.' }}
-              </p>
-            </div>
-            <div class="inline-flex items-center gap-1">
-              <Button variant="ghost" size="sm" @click="openEdit(selectedTemplate)">
-                <PhPencilSimple :size="14" class="mr-1" />
-                Bearbeiten
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                class="text-negative"
-                @click="deleteTemplate(selectedTemplate.fileName)"
-              >
-                <PhTrash :size="14" class="mr-1" />
-                Löschen
-              </Button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
-            <div class="detail-box">
-              <div class="detail-label">Kunde</div>
-              <div class="detail-value">
-                {{
-                  selectedTemplate.template.defaults.customer_id
-                    ? customerById.get(selectedTemplate.template.defaults.customer_id)?.name ||
-                      'Unbekannt'
-                    : 'Nicht gesetzt'
-                }}
-              </div>
-            </div>
-            <div class="detail-box">
-              <div class="detail-label">Projekt</div>
-              <div class="detail-value">
-                {{ selectedTemplate.template.defaults.project_id || 'Kein Projekt' }}
-              </div>
-            </div>
-            <div class="detail-box">
-              <div class="detail-label">Zahlungsfrist</div>
-              <div class="detail-value">
-                {{ selectedTemplate.template.defaults.paymentTermDays }} Tage
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-5 space-y-2">
-            <div class="text-label text-ink-3">Positionen</div>
-            <div class="border border-line-subtle rounded-md overflow-hidden">
-              <table class="w-full text-small">
-                <thead class="bg-hover">
-                  <tr>
-                    <th class="th">Beschreibung</th>
-                    <th class="th text-right">Menge</th>
-                    <th class="th">Einheit</th>
-                    <th class="th text-right">Preis</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    v-for="(line, idx) in selectedTemplate.template.lineItems"
-                    :key="idx"
-                    class="border-b border-line-subtle last:border-b-0"
-                  >
-                    <td class="td">{{ line.description }}</td>
-                    <td class="td text-right tabular-nums">{{ line.quantity }}</td>
-                    <td class="td">{{ line.unit || '—' }}</td>
-                    <td class="td text-right tabular-nums">
-                      {{ formatCurrency(line.unit_price) }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
         </template>
+        <template #cell-customer="{ row }">
+          <span :class="row.customer ? 'text-ink-2' : 'text-ink-3'">
+            {{ row.customer || 'Kein Kunde' }}
+          </span>
+        </template>
+        <template #empty>
+          <div v-if="error" class="flex flex-col items-center gap-3 px-4 py-12 text-center">
+            <p class="text-body text-ink-2">Vorlagen konnten nicht geladen werden: {{ error }}</p>
+            <Button size="sm" @click="load">Erneut laden</Button>
+          </div>
+          <EmptyState
+            v-else-if="result.total === 0"
+            title="Noch keine Vorlagen."
+            description="Wer jeden Monat dieselbe Rechnung schreibt, schreibt sie besser nur einmal."
+          >
+            <Button @click="openSheet(null)">Vorlage erstellen</Button>
+          </EmptyState>
+          <NoResults v-else @clear="list.reset()" />
+        </template>
+      </LedgerTable>
+    </LedgerLayout>
 
-        <div v-else class="h-full flex items-center justify-center text-small text-ink-3">
-          Vorlage links auswählen, um Details zu sehen.
-        </div>
-      </div>
-    </section>
-
-    <section
-      v-if="invalidTemplates.length > 0"
-      class="bg-caution-wash border border-caution/30 rounded-md p-4"
-    >
-      <h3 class="text-small font-semibold text-caution mb-2">Ungültige Vorlagendateien</h3>
-      <ul class="space-y-1 text-label text-caution">
-        <li v-for="entry in invalidTemplates" :key="entry.fileName">
-          {{ entry.fileName }}: {{ entry.error }}
-        </li>
-      </ul>
-    </section>
-
-    <Dialog
-      :open="isModalOpen"
-      :title="editingFileName ? 'Vorlage bearbeiten' : 'Neue Vorlage'"
-      size="lg"
-      @close="isModalOpen = false"
-    >
-      <template #body>
-        <div class="space-y-5">
-          <section>
-            <h3 class="section-title">Basis</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label class="label">Name *</label>
-                <input
-                  v-model="form.name"
-                  class="input-base"
-                  placeholder="z.B. Monatliche Betreuung"
-                />
-              </div>
-              <div>
-                <label class="label" for="template-customer">Kunde *</label>
-                <Select
-                  id="template-customer"
-                  :model-value="form.defaults.customer_id"
-                  :options="customerOptions"
-                  placeholder="Kunde wählen"
-                  @update:model-value="setCustomer"
-                />
-              </div>
-              <div class="md:col-span-2">
-                <label class="label">Beschreibung</label>
-                <input
-                  v-model="form.description"
-                  class="input-base"
-                  placeholder="Wofür diese Vorlage gedacht ist"
-                />
-              </div>
-            </div>
-          </section>
-
-          <section>
-            <h3 class="section-title">Rechnungs-Defaults</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label class="label">Titel</label>
-                <input v-model="form.defaults.title" class="input-base" />
-              </div>
-              <div>
-                <label class="label">Währung</label>
-                <input v-model="form.defaults.currency" class="input-base" />
-              </div>
-              <div>
-                <label class="label">Zahlungsfrist (Tage)</label>
-                <input
-                  v-model.number="form.defaults.paymentTermDays"
-                  type="number"
-                  min="1"
-                  class="input-base"
-                />
-              </div>
-              <div>
-                <label class="label" for="template-project">Projekt (optional)</label>
-                <Select
-                  id="template-project"
-                  :model-value="form.defaults.project_id"
-                  :options="projectOptions"
-                  @update:model-value="setProject"
-                />
-              </div>
-              <div class="md:col-span-2">
-                <label class="label">Standard-Notiz</label>
-                <textarea v-model="form.defaults.notes" rows="3" class="input-base w-full" />
-              </div>
-            </div>
-          </section>
-
-          <section>
-            <div class="flex justify-between items-center mb-2">
-              <h3 class="section-title mb-0">Positionen</h3>
-              <Button variant="ghost" size="sm" @click="addLine">
-                <PhPlus :size="14" class="mr-1" />
-                Position
-              </Button>
-            </div>
-            <div class="space-y-2">
-              <div
-                v-for="(line, idx) in form.lineItems"
-                :key="idx"
-                class="grid grid-cols-12 gap-2 items-center"
-              >
-                <input
-                  v-model="line.description"
-                  class="input-base col-span-5"
-                  placeholder="Beschreibung"
-                />
-                <input
-                  v-model.number="line.quantity"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  class="input-base col-span-2"
-                  placeholder="Menge"
-                />
-                <input v-model="line.unit" class="input-base col-span-2" placeholder="Einheit" />
-                <input
-                  v-model.number="line.unit_price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  class="input-base col-span-2"
-                  placeholder="Preis"
-                />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  class="col-span-1 text-negative"
-                  @click="removeLine(idx)"
-                >
-                  <PhTrash :size="14" />
-                </Button>
-              </div>
-            </div>
-          </section>
-        </div>
-      </template>
-      <template #footer>
-        <Button variant="ghost" @click="isModalOpen = false">Abbrechen</Button>
-        <Button variant="signal" @click="saveTemplate">Speichern</Button>
-      </template>
-    </Dialog>
+    <TemplateSheet
+      v-model:open="sheetOpen"
+      :entry="editing"
+      :customers="customers"
+      :projects="projects"
+      @saved="onSaved"
+      @delete="deleteTemplate"
+    />
   </PageShell>
 </template>
-
-<style scoped>
-.metric-card {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
-  background: var(--bg-surface);
-}
-
-.metric-card.danger {
-  border-color: color-mix(in srgb, var(--negative) 25%, var(--line));
-}
-
-.metric-label {
-  font-size: 12px;
-  color: var(--ink-2);
-}
-
-.metric-value {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.15;
-}
-
-.detail-box {
-  border: 1px solid var(--line-subtle);
-  border-radius: 10px;
-  padding: 10px 12px;
-  background: var(--bg-canvas);
-}
-
-.detail-label {
-  font-size: 11px;
-  letter-spacing: 0.03em;
-  color: var(--ink-3);
-}
-
-.detail-value {
-  margin-top: 3px;
-  font-size: 13px;
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.th {
-  padding: 10px 12px;
-  text-align: left;
-  font-size: 12px;
-  color: var(--ink-2);
-  border-bottom: 1px solid var(--line);
-}
-
-.td {
-  padding: 10px 12px;
-}
-
-.section-title {
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--ink-3);
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.label {
-  display: block;
-  font-size: 12px;
-  color: var(--ink-2);
-  margin-bottom: 4px;
-}
-
-.input-base {
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg-surface);
-  color: var(--ink);
-  padding: 0 10px;
-  width: 100%;
-}
-
-textarea.input-base {
-  height: auto;
-  padding: 8px 10px;
-}
-</style>
