@@ -31,43 +31,43 @@ const combinedTotal = computed(() => {
 <template>
   <div class="space-y-4">
     <div>
-      <h2 class="text-base font-semibold text-text-primary">Sekundäre Schätzungen (AHV / FAK)</h2>
-      <p class="text-sm text-text-secondary mt-0.5">
+      <h2 class="text-body font-semibold text-ink">Sekundäre Schätzungen (AHV / FAK)</h2>
+      <p class="text-small text-ink-2 mt-0.5">
         Ausdrücklich approximativ — nicht Teil von Formular 14. Massgebend ist stets der Bescheid
         der Ausgleichskasse.
       </p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="bg-bg-surface border border-border rounded-lg p-4">
-        <p class="text-xs text-text-secondary">AHV-Beitrag (Selbständige)</p>
+      <div class="bg-surface border border-line rounded-md p-4">
+        <p class="text-label text-ink-2">AHV-Beitrag (Selbständige)</p>
         <p
           v-if="ahv.available"
-          class="text-lg font-semibold mt-1 font-mono tabular-nums text-text-primary"
+          class="text-heading font-semibold mt-1 font-mono tabular-nums text-ink"
         >
           {{ formatCurrency(ahv.contribution) }}
         </p>
-        <p v-else class="mt-1 text-sm text-warning">{{ ahv.reason }}</p>
-        <p v-if="ahv.available" class="text-xs text-text-muted mt-1">
+        <p v-else class="mt-1 text-small text-caution">{{ ahv.reason }}</p>
+        <p v-if="ahv.available" class="text-label text-ink-3 mt-1">
           Satz: {{ (ahv.rate * 100).toFixed(3) }}%<span v-if="ahv.atMinimum">
             (Minimalbeitrag)</span
           >
         </p>
       </div>
 
-      <div class="bg-bg-surface border border-border rounded-lg p-4">
-        <p class="text-xs text-text-secondary">FAK Thurgau</p>
+      <div class="bg-surface border border-line rounded-md p-4">
+        <p class="text-label text-ink-2">FAK Thurgau</p>
         <p
           v-if="fak.available"
-          class="text-lg font-semibold mt-1 font-mono tabular-nums text-text-primary"
+          class="text-heading font-semibold mt-1 font-mono tabular-nums text-ink"
         >
           {{ formatCurrency(fak.contribution) }}
         </p>
-        <p v-else class="mt-1 text-sm text-warning">{{ fak.reason }}</p>
-        <p v-if="fak.available" class="text-xs text-text-muted mt-1">
+        <p v-else class="mt-1 text-small text-caution">{{ fak.reason }}</p>
+        <p v-if="fak.available" class="text-label text-ink-3 mt-1">
           Satz: {{ fak.rate.toFixed(2) }}%
         </p>
-        <p v-else class="text-xs text-text-muted mt-1">
+        <p v-else class="text-label text-ink-3 mt-1">
           Einstellbar unter Einstellungen → Buchhaltung.
         </p>
       </div>
@@ -75,17 +75,17 @@ const combinedTotal = computed(() => {
 
     <div
       v-if="combinedTotal !== null"
-      class="rounded-lg border border-success/30 bg-success-bg p-4 flex items-center justify-between"
+      class="rounded-md border border-positive/30 bg-positive-wash p-4 flex items-center justify-between"
     >
-      <span class="text-sm font-semibold text-success"
+      <span class="text-small font-semibold text-positive"
         >Geschätztes Total (ohne Verwaltungskosten)</span
       >
-      <span class="text-lg font-bold text-success font-mono tabular-nums">{{
+      <span class="text-heading font-semibold text-positive font-mono tabular-nums">{{
         formatCurrency(combinedTotal)
       }}</span>
     </div>
 
-    <div class="rounded-lg border border-warning/30 bg-warning-bg p-4 text-sm text-warning">
+    <div class="rounded-md border border-caution/30 bg-caution-wash p-4 text-small text-caution">
       Provisorisch und sekundär. Verwaltungskosten liegen je nach Kasse typischerweise bei ca. 3–5%
       auf dem AHV-Beitrag und sind hier nicht enthalten.
     </div>

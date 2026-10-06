@@ -42,7 +42,7 @@ watch(
   font-size: 0.58em;
   font-weight: 500;
   letter-spacing: 0.01em;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
 
 .rolling-value {

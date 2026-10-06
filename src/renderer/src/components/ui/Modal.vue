@@ -148,7 +148,7 @@ onUnmounted(() => {
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-5"
+        class="fixed inset-0 z-dialog flex items-center justify-center p-5"
         style="background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(2px)"
         @click.self="props.closeOnBackdrop === false ? null : emit('close')"
       >
@@ -167,22 +167,22 @@ onUnmounted(() => {
             aria-modal="true"
             :aria-labelledby="title ? titleId : undefined"
             :class="[
-              'relative w-full bg-bg-elevated ui-card shadow-xl',
+              'relative w-full bg-raised rounded-md shadow-float',
               'flex flex-col max-h-[90vh]',
               maxWidth
             ]"
           >
             <!-- Header -->
             <div
-              class="flex items-center justify-between px-6 py-4 border-b border-border-subtle shrink-0"
+              class="flex items-center justify-between px-6 py-4 border-b border-line-subtle shrink-0"
             >
-              <h2 v-if="title" :id="titleId" class="text-base font-semibold text-text-primary">
+              <h2 v-if="title" :id="titleId" class="text-body font-semibold text-ink">
                 {{ title }}
               </h2>
               <slot v-else name="title" />
               <button
                 @click="emit('close')"
-                class="ml-auto flex items-center justify-center w-7 h-7 rounded-md text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                class="ml-auto flex items-center justify-center w-7 h-7 rounded-md text-ink-3 hover:text-ink hover:bg-hover transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 aria-label="Dialog schliessen"
               >
                 <PhX :size="16" aria-hidden="true" />
@@ -199,7 +199,7 @@ onUnmounted(() => {
             <!-- Footer -->
             <div
               v-if="$slots.footer"
-              class="flex items-center justify-end gap-3 px-6 py-4 border-t border-border-subtle shrink-0"
+              class="flex items-center justify-end gap-3 px-6 py-4 border-t border-line-subtle shrink-0"
             >
               <slot name="footer" />
             </div>

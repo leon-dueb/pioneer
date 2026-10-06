@@ -326,14 +326,14 @@ const invoiceForDocuments = computed<Invoice | null>(() => {
 
     <div class="space-y-5">
       <div class="flex flex-wrap items-center gap-3">
-        <span class="text-2xl font-bold tabular-nums text-text-primary">{{
+        <span class="text-title font-semibold tabular-nums text-ink">{{
           formatCurrency(invoice.total as number)
         }}</span>
         <Badge :variant="invoiceStatusVariant[effectiveStatus] ?? 'neutral'">
           {{ invoiceStatusLabel[effectiveStatus] ?? effectiveStatus }}
         </Badge>
-        <span v-if="isImported" class="text-xs text-text-muted">Importierte PDF</span>
-        <span class="ml-auto text-xs text-text-muted tabular-nums">{{
+        <span v-if="isImported" class="text-label text-ink-3">Importierte PDF</span>
+        <span class="ml-auto text-label text-ink-3 tabular-nums">{{
           formatDate(invoice.date as string)
         }}</span>
       </div>
@@ -348,11 +348,11 @@ const invoiceForDocuments = computed<Invoice | null>(() => {
         />
       </div>
 
-      <div class="border-t border-border-subtle" />
+      <div class="border-t border-line-subtle" />
 
       <InvoiceDetailAddon :invoice="invoice" />
 
-      <div class="border-t border-border-subtle" />
+      <div class="border-t border-line-subtle" />
 
       <InvoiceDocumentActions v-if="invoiceForDocuments" :invoice="invoiceForDocuments" />
     </div>

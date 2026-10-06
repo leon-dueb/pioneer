@@ -77,13 +77,13 @@ const handleConfirm = () => {
       <form id="payment-dialog-form" @submit.prevent="handleConfirm">
         <div class="space-y-5">
           <div
-            class="rounded-lg border border-border-subtle bg-bg-surface px-4 py-3 text-sm text-text-secondary"
+            class="rounded-md border border-line-subtle bg-surface px-4 py-3 text-small text-ink-2"
           >
-            <span class="font-medium text-text-primary">{{ invoiceNumber }}</span>
+            <span class="font-medium text-ink">{{ invoiceNumber }}</span>
             <span class="mx-1">·</span>
             <span>{{ customerName }}</span>
             <span class="mx-1">·</span>
-            <span class="font-medium text-text-primary">{{ formatCurrency(invoiceTotal) }}</span>
+            <span class="font-medium text-ink">{{ formatCurrency(invoiceTotal) }}</span>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -93,7 +93,7 @@ const handleConfirm = () => {
 
             <InputField label="Betrag (CHF)">
               <div
-                class="flex h-10 w-full items-center rounded-lg border border-border-subtle bg-bg-surface px-3 text-sm font-medium text-text-primary"
+                class="flex h-10 w-full items-center rounded-md border border-line-subtle bg-surface px-3 text-small font-medium text-ink"
               >
                 {{ formatCurrency(invoiceTotal) }}
               </div>
@@ -102,15 +102,15 @@ const handleConfirm = () => {
 
           <InputField label="Konto">
             <div
-              class="flex rounded-lg border border-border overflow-hidden h-10 bg-bg-surface p-0.5 gap-1"
+              class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1"
             >
               <button
                 type="button"
-                class="flex-1 rounded-md text-sm font-medium transition-colors"
+                class="flex-1 rounded-md text-small font-medium transition-colors"
                 :class="
                   accountType === 'business'
-                    ? 'bg-accent text-accent-ink'
-                    : 'border border-border-subtle text-text-secondary hover:text-text-primary'
+                    ? 'bg-signal text-on-signal'
+                    : 'border border-line-subtle text-ink-2 hover:text-ink'
                 "
                 @click="accountType = 'business'"
               >
@@ -118,11 +118,11 @@ const handleConfirm = () => {
               </button>
               <button
                 type="button"
-                class="flex-1 rounded-md text-sm font-medium transition-colors"
+                class="flex-1 rounded-md text-small font-medium transition-colors"
                 :class="
                   accountType === 'private'
-                    ? 'bg-accent text-accent-ink'
-                    : 'border border-border-subtle text-text-secondary hover:text-text-primary'
+                    ? 'bg-signal text-on-signal'
+                    : 'border border-line-subtle text-ink-2 hover:text-ink'
                 "
                 @click="accountType = 'private'"
               >

@@ -150,7 +150,7 @@ const deleteCustomer = async (id: number) => {
       <div class="relative max-w-sm shrink-0">
         <PhMagnifyingGlass
           :size="16"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none"
           aria-hidden="true"
         />
         <Input
@@ -163,7 +163,7 @@ const deleteCustomer = async (id: number) => {
 
       <!-- Table -->
       <div
-        class="flex-1 min-h-0 bg-bg-surface border border-border-subtle ui-card rounded-lg overflow-hidden"
+        class="flex-1 min-h-0 bg-surface border border-line-subtle rounded-md rounded-md overflow-hidden"
       >
         <RecordList
           :loading="isLoading"
@@ -177,9 +177,9 @@ const deleteCustomer = async (id: number) => {
         >
           <template #empty>
             <div class="flex flex-col items-center gap-3 text-center">
-              <PhUsers :size="28" class="text-text-muted" aria-hidden="true" />
-              <p class="text-sm font-medium text-text-primary">Keine Kunden vorhanden</p>
-              <p class="text-xs text-text-muted">Füge deinen ersten Kunden hinzu.</p>
+              <PhUsers :size="28" class="text-ink-3" aria-hidden="true" />
+              <p class="text-small font-medium text-ink">Keine Kunden vorhanden</p>
+              <p class="text-label text-ink-3">Füge deinen ersten Kunden hinzu.</p>
               <Button @click="openCreateDialog">
                 <PhPlus :size="16" />
                 Kunde hinzufügen
@@ -188,36 +188,36 @@ const deleteCustomer = async (id: number) => {
           </template>
 
           <div class="overflow-x-auto">
-            <table class="w-full text-sm border-collapse">
-              <thead class="sticky top-0 bg-bg-surface z-10">
+            <table class="w-full text-small border-collapse">
+              <thead class="sticky top-0 bg-surface z-10">
                 <tr>
                   <th
-                    class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+                    class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
                   >
                     Name / Firma
                   </th>
                   <th
-                    class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+                    class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
                   >
                     Email
                   </th>
                   <th
-                    class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+                    class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
                   >
                     Telefon
                   </th>
                   <th
-                    class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+                    class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
                   >
                     Ort
                   </th>
                   <th
-                    class="px-4 py-2.5 text-center text-xs font-medium text-text-secondary border-b border-border-subtle"
+                    class="px-4 py-2.5 text-center text-label font-medium text-ink-2 border-b border-line-subtle"
                   >
                     Rechnungen
                   </th>
                   <th
-                    class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle"
+                    class="px-4 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line-subtle"
                   >
                     Aktionen
                   </th>
@@ -227,19 +227,19 @@ const deleteCustomer = async (id: number) => {
                 <tr
                   v-for="customer in filteredCustomers"
                   :key="customer.id"
-                  class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100"
+                  class="border-b border-line-subtle hover:bg-hover transition-colors duration-100"
                 >
-                  <td class="px-4 py-3 font-medium text-text-primary">{{ customer.name }}</td>
-                  <td class="px-4 py-3 text-text-secondary">{{ customer.email || '—' }}</td>
-                  <td class="px-4 py-3 text-text-secondary">{{ customer.phone || '—' }}</td>
-                  <td class="px-4 py-3 text-text-secondary">
+                  <td class="px-4 py-3 font-medium text-ink">{{ customer.name }}</td>
+                  <td class="px-4 py-3 text-ink-2">{{ customer.email || '—' }}</td>
+                  <td class="px-4 py-3 text-ink-2">{{ customer.phone || '—' }}</td>
+                  <td class="px-4 py-3 text-ink-2">
                     {{ customer.city ? `${customer.zip} ${customer.city}` : '—' }}
                   </td>
-                  <td class="px-4 py-3 text-center text-text-secondary text-sm">
+                  <td class="px-4 py-3 text-center text-ink-2 text-small">
                     <span v-if="(invoiceCounts[customer.id] ?? 0) > 0" class="font-medium">
                       {{ invoiceCounts[customer.id] }}
                     </span>
-                    <span v-else class="text-text-muted">—</span>
+                    <span v-else class="text-ink-3">—</span>
                   </td>
                   <td class="px-4 py-3 text-right">
                     <div class="inline-flex items-center gap-1">
@@ -273,7 +273,7 @@ const deleteCustomer = async (id: number) => {
     >
       <template #body>
         <div class="space-y-5">
-          <p class="text-sm text-text-secondary -mt-1">
+          <p class="text-small text-ink-2 -mt-1">
             Gib hier die Kundendaten ein. Diese werden für die QR-Rechnungen verwendet.
           </p>
 

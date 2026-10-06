@@ -199,7 +199,7 @@ const resetFilters = (): void => {
 
       <!-- Table -->
       <div
-        class="flex-1 min-h-0 flex flex-col bg-bg-surface border border-border rounded-lg overflow-hidden"
+        class="flex-1 min-h-0 flex flex-col bg-surface border border-line rounded-md overflow-hidden"
       >
         <RecordList
           :loading="loading"
@@ -213,9 +213,9 @@ const resetFilters = (): void => {
         >
           <template #empty>
             <div class="flex flex-col items-center gap-3 text-center">
-              <PhTag :size="28" class="text-text-muted" aria-hidden="true" />
-              <p class="text-sm font-medium text-text-primary">Keine Anlagen vorhanden</p>
-              <p class="text-xs text-text-muted">
+              <PhTag :size="28" class="text-ink-3" aria-hidden="true" />
+              <p class="text-small font-medium text-ink">Keine Anlagen vorhanden</p>
+              <p class="text-label text-ink-3">
                 Erfasse Geräte, Fahrzeuge oder Möbel über CHF 1’000, die du dauerhaft geschäftlich
                 nutzt.
               </p>
@@ -227,47 +227,47 @@ const resetFilters = (): void => {
           </template>
 
           <div class="overflow-x-auto flex-1">
-            <table class="w-full text-sm border-collapse">
-              <thead class="sticky top-0 bg-bg-surface z-10">
+            <table class="w-full text-small border-collapse">
+              <thead class="sticky top-0 bg-surface z-10">
                 <tr>
                   <th
-                    class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"
+                    class="px-3 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line"
                   >
                     Name
                   </th>
                   <th
-                    class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"
+                    class="px-3 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line"
                   >
                     Kaufdatum
                   </th>
                   <th
-                    class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border"
+                    class="px-3 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line"
                   >
                     Anschaffung
                   </th>
                   <th
-                    class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border"
+                    class="px-3 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line"
                   >
                     Abschr. p.a.
                   </th>
                   <th
-                    class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border"
+                    class="px-3 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line"
                   >
                     Buchwert
                   </th>
                   <th
-                    class="px-3 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border"
+                    class="px-3 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line"
                     title="Geschäftlicher Anteil in %"
                   >
                     Gesch. %
                   </th>
                   <th
-                    class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"
+                    class="px-3 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line"
                   >
                     Status
                   </th>
                   <th
-                    class="px-3 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border"
+                    class="px-3 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line"
                   ></th>
                 </tr>
               </thead>
@@ -275,23 +275,23 @@ const resetFilters = (): void => {
                 <tr
                   v-for="asset in filteredAssets"
                   :key="asset.id"
-                  class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100 cursor-pointer"
+                  class="border-b border-line-subtle hover:bg-hover transition-colors duration-100 cursor-pointer"
                   @click="openDetailModal(asset)"
                 >
-                  <td class="px-3 py-2.5 font-medium text-text-primary">{{ asset.name }}</td>
-                  <td class="px-3 py-2.5 text-text-secondary">
+                  <td class="px-3 py-2.5 font-medium text-ink">{{ asset.name }}</td>
+                  <td class="px-3 py-2.5 text-ink-2">
                     {{ formatDate(asset.purchase_date) }}
                   </td>
-                  <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+                  <td class="px-3 py-2.5 text-right text-ink font-mono tabular-nums">
                     {{ formatCurrency(asset.purchase_price) }}
                   </td>
-                  <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">
+                  <td class="px-3 py-2.5 text-right text-ink-2 font-mono tabular-nums">
                     {{ formatCurrency(asset.annual_depreciation) }}
                   </td>
-                  <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+                  <td class="px-3 py-2.5 text-right text-ink font-mono tabular-nums">
                     {{ formatCurrency(asset.book_value) }}
                   </td>
-                  <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">
+                  <td class="px-3 py-2.5 text-right text-ink-2 font-mono tabular-nums">
                     {{ asset.business_use_percent }}%
                   </td>
                   <td class="px-3 py-2.5">

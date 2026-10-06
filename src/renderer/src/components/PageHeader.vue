@@ -26,7 +26,7 @@ const emit = defineEmits<{
 
 <template>
   <header
-    class="app-drag flex flex-col gap-4 border-b border-border-subtle pb-5 md:flex-row md:items-start md:justify-between"
+    class="app-drag flex flex-col gap-4 border-b border-line-subtle pb-5 md:flex-row md:items-start md:justify-between"
   >
     <div class="flex items-start gap-3">
       <Button
@@ -41,14 +41,11 @@ const emit = defineEmits<{
       </Button>
 
       <div>
-        <p
-          v-if="props.eyebrow"
-          class="ui-noselect text-xs font-semibold uppercase tracking-wide text-text-muted mb-0.5"
-        >
+        <p v-if="props.eyebrow" class="select-none text-label font-semibold text-ink-3 mb-0.5">
           {{ props.eyebrow }}
         </p>
-        <h1 class="ui-page-title text-text-primary">{{ props.title }}</h1>
-        <p v-if="props.subtitle" class="text-sm text-text-secondary mt-0.5">{{ props.subtitle }}</p>
+        <h1 class="text-title font-semibold select-none text-ink">{{ props.title }}</h1>
+        <p v-if="props.subtitle" class="text-small text-ink-2 mt-0.5">{{ props.subtitle }}</p>
       </div>
     </div>
 

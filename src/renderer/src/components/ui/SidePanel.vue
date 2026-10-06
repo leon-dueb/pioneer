@@ -99,7 +99,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="fixed inset-0 z-[var(--z-modal)]" @click="emit('close')" />
+    <div v-if="open" class="fixed inset-0 z-dialog" @click="emit('close')" />
     <Transition name="slide-panel">
       <div
         v-if="open"
@@ -109,20 +109,22 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
         :aria-labelledby="title ? titleId : undefined"
         tabindex="-1"
         :class="[
-          'fixed top-0 right-0 bottom-0 bg-bg-elevated border-l border-border-subtle ui-card flex flex-col overflow-hidden',
-          'shadow-lg',
+          'fixed top-0 right-0 bottom-0 bg-raised border-l border-line-subtle rounded-md flex flex-col overflow-hidden',
+          'shadow-float',
           panelWidth
         ]"
-        style="z-index: calc(var(--z-modal) + 1)"
+        style="z-index: calc(var(--layer-dialog) + 1)"
       >
         <!-- Header -->
         <div
-          class="flex items-center justify-between h-14 px-6 border-b border-border-subtle shrink-0"
+          class="flex items-center justify-between h-14 px-6 border-b border-line-subtle shrink-0"
         >
-          <span :id="titleId" class="ui-section-title text-text-primary">{{ title }}</span>
+          <span :id="titleId" class="text-heading font-semibold select-none text-ink">{{
+            title
+          }}</span>
           <button
             type="button"
-            class="h-10 w-10 flex items-center justify-center rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            class="h-10 w-10 flex items-center justify-center rounded-md text-ink-3 hover:text-ink hover:bg-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label="Panel schliessen"
             @click="emit('close')"
           >

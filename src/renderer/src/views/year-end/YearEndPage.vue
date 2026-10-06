@@ -474,7 +474,7 @@ watch(activeYear, async (year) => {
           <template v-else-if="isFinalized">Finalisiert</template>
           <template v-else>Offen</template>
         </Badge>
-        <p v-if="currentSnapshot?.finalized_at" class="text-xs text-text-muted mt-1">
+        <p v-if="currentSnapshot?.finalized_at" class="text-label text-ink-3 mt-1">
           {{ formatDateTime(currentSnapshot.finalized_at) }}
         </p>
       </div>
@@ -484,10 +484,10 @@ watch(activeYear, async (year) => {
       <!-- First-year setup banner -->
       <div
         v-if="requiresFirstYearSetup"
-        class="rounded-lg border border-danger/30 bg-danger-bg p-4"
+        class="rounded-md border border-negative/30 bg-negative-wash p-4"
       >
-        <p class="text-sm font-semibold text-danger mb-1">Vorjahres-Snapshot erforderlich</p>
-        <p class="text-sm text-danger/80 mb-3">
+        <p class="text-small font-semibold text-negative mb-1">Vorjahres-Snapshot erforderlich</p>
+        <p class="text-small text-negative/80 mb-3">
           Für {{ previousYearRef }} existiert kein Snapshot. Damit Umsatz/Vermögenslage korrekt
           berechnet werden können, muss zuerst ein Vorjahres-Snapshot angelegt werden.
         </p>
@@ -502,11 +502,11 @@ watch(activeYear, async (year) => {
       </div>
 
       <!-- Legacy banner -->
-      <div v-if="isLegacy" class="rounded-lg border border-warning/30 bg-warning-bg p-4">
-        <p class="text-sm font-semibold text-warning mb-1">
+      <div v-if="isLegacy" class="rounded-md border border-caution/30 bg-caution-wash p-4">
+        <p class="text-small font-semibold text-caution mb-1">
           Alter Abschluss – nicht vollständig eingefroren
         </p>
-        <p class="text-sm text-warning/90">
+        <p class="text-small text-caution/90">
           Dieses Jahr wurde vor der Einführung des vollständigen, reproduzierbaren
           Jahresabschluss-Berichts finalisiert. Die unten gezeigten Zahlen sind eine aktuelle
           Live-Berechnung, nicht der ursprünglich eingereichte Bericht. Prüfe die Zahlen und
@@ -518,20 +518,20 @@ watch(activeYear, async (year) => {
       <Tabs v-model="currentStep" :tabs="steps" />
 
       <!-- Load error -->
-      <div v-if="loadError" class="rounded-lg border border-danger/40 bg-danger-bg p-5">
-        <h2 class="text-sm font-semibold text-danger mb-1">
+      <div v-if="loadError" class="rounded-md border border-negative/40 bg-negative-wash p-5">
+        <h2 class="text-small font-semibold text-negative mb-1">
           Jahresabschluss-Daten konnten nicht geladen werden
         </h2>
-        <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
+        <p class="text-label text-negative/70 mb-4 break-all">{{ loadError }}</p>
         <Button variant="secondary" size="sm" @click="reloadAll">Erneut laden</Button>
       </div>
 
       <!-- Loading -->
       <div v-else-if="loading" class="space-y-4" aria-label="Jahresabschluss wird geladen">
-        <div class="rounded-lg border border-border p-5 space-y-3">
-          <div class="h-5 w-56 bg-bg-hover rounded animate-pulse" />
-          <div class="h-4 w-full bg-bg-hover rounded animate-pulse" />
-          <div class="h-4 w-2/3 bg-bg-hover rounded animate-pulse" />
+        <div class="rounded-md border border-line p-5 space-y-3">
+          <div class="h-5 w-56 bg-hover rounded-sm animate-pulse" />
+          <div class="h-4 w-full bg-hover rounded-sm animate-pulse" />
+          <div class="h-4 w-2/3 bg-hover rounded-sm animate-pulse" />
         </div>
       </div>
 
@@ -539,16 +539,16 @@ watch(activeYear, async (year) => {
       <div v-else-if="currentStep === 'pruefen'" class="space-y-5">
         <div
           v-if="report && report.warnings.length > 0"
-          class="rounded-lg border border-warning/30 bg-warning-bg p-4 space-y-1"
+          class="rounded-md border border-caution/30 bg-caution-wash p-4 space-y-1"
         >
-          <p class="text-sm font-semibold text-warning">Hinweise zur Vollständigkeit</p>
-          <ul class="list-disc list-inside text-sm text-warning/90">
+          <p class="text-small font-semibold text-caution">Hinweise zur Vollständigkeit</p>
+          <ul class="list-disc list-inside text-small text-caution/90">
             <li v-for="(warning, idx) in report.warnings" :key="idx">{{ warning }}</li>
           </ul>
         </div>
         <div
           v-else
-          class="rounded-lg border border-success/30 bg-success-bg p-4 text-sm text-success"
+          class="rounded-md border border-positive/30 bg-positive-wash p-4 text-small text-positive"
         >
           Keine offenen Vollständigkeits-Hinweise.
         </div>
@@ -622,13 +622,9 @@ watch(activeYear, async (year) => {
              is the report's own figure for the last SAVED closing balances, so the two can
              legitimately differ while editing. Same label on both would look like a contradiction
              (found and fixed during this task's own route/nav audit). -->
-        <div
-          class="bg-bg-surface border border-border rounded-lg p-4 flex items-center justify-between"
-        >
-          <span class="text-sm text-text-secondary"
-            >Vermögenslage (letzter gespeicherter Stand)</span
-          >
-          <span class="text-lg font-semibold font-mono tabular-nums text-text-primary">{{
+        <div class="bg-surface border border-line rounded-md p-4 flex items-center justify-between">
+          <span class="text-small text-ink-2">Vermögenslage (letzter gespeicherter Stand)</span>
+          <span class="text-heading font-semibold font-mono tabular-nums text-ink">{{
             formatCurrency(netWorth)
           }}</span>
         </div>
@@ -642,10 +638,10 @@ watch(activeYear, async (year) => {
 
       <!-- ── Step 3: Exportieren ────────────────────────────────────── -->
       <div v-else class="space-y-5">
-        <div class="bg-bg-surface border border-border rounded-lg p-5 space-y-4">
+        <div class="bg-surface border border-line rounded-md p-5 space-y-4">
           <div>
-            <h2 class="text-base font-semibold text-text-primary">Export</h2>
-            <p class="text-sm text-text-secondary mt-0.5">
+            <h2 class="text-body font-semibold text-ink">Export</h2>
+            <p class="text-small text-ink-2 mt-0.5">
               PDF-Beilagen und Excel-Export für {{ activeYear }}.
               <template v-if="isFinalized && !isLegacy">
                 Basiert auf dem finalisierten, versionierten Bericht vom
@@ -677,7 +673,7 @@ watch(activeYear, async (year) => {
             </Button>
           </div>
 
-          <p class="text-xs text-text-muted">
+          <p class="text-label text-ink-3">
             Hinweis: Die Export-Dateien werden bei jedem Export neu aus den aktuellen Buchungsdaten
             berechnet — sie lesen nicht direkt aus dem oben gezeigten, eingefrorenen Bericht. Für
             ein finalisiertes Jahr sollten beide Werte übereinstimmen, solange keine nachträglichen

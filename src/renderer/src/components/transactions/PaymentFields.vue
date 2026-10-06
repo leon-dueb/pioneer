@@ -47,16 +47,16 @@ const resolvedAccountName = computed(() => {
 })
 
 const toggleClass = (active: boolean): string =>
-  active ? 'bg-accent text-accent-ink' : 'bg-bg-surface text-text-secondary hover:text-text-primary'
+  active ? 'bg-signal text-on-signal' : 'bg-surface text-ink-2 hover:text-ink'
 </script>
 
 <template>
   <div class="space-y-4">
     <InputField v-if="showStatusToggle" label="Status">
-      <div class="flex rounded-lg border border-border overflow-hidden h-9">
+      <div class="flex rounded-md border border-line overflow-hidden h-9">
         <button
           type="button"
-          class="flex-1 text-sm font-medium transition-colors"
+          class="flex-1 text-small font-medium transition-colors"
           :class="toggleClass(status === 'to_pay')"
           :disabled="disabled"
           @click="emit('update:status', 'to_pay')"
@@ -65,7 +65,7 @@ const toggleClass = (active: boolean): string =>
         </button>
         <button
           type="button"
-          class="flex-1 text-sm font-medium transition-colors border-l border-border"
+          class="flex-1 text-small font-medium transition-colors border-l border-line"
           :class="toggleClass(status === 'paid')"
           :disabled="disabled"
           @click="emit('update:status', 'paid')"
@@ -86,10 +86,10 @@ const toggleClass = (active: boolean): string =>
       </InputField>
 
       <InputField label="Konto">
-        <div class="flex rounded-lg border border-border overflow-hidden h-9">
+        <div class="flex rounded-md border border-line overflow-hidden h-9">
           <button
             type="button"
-            class="flex-1 text-sm font-medium transition-colors"
+            class="flex-1 text-small font-medium transition-colors"
             :class="toggleClass(account === 'business')"
             :disabled="disabled"
             @click="emit('update:account', 'business')"
@@ -98,7 +98,7 @@ const toggleClass = (active: boolean): string =>
           </button>
           <button
             type="button"
-            class="flex-1 text-sm font-medium transition-colors border-l border-border"
+            class="flex-1 text-small font-medium transition-colors border-l border-line"
             :class="toggleClass(account === 'private')"
             :disabled="disabled"
             @click="emit('update:account', 'private')"
@@ -106,7 +106,7 @@ const toggleClass = (active: boolean): string =>
             Privat
           </button>
         </div>
-        <p v-if="resolvedAccountName" class="text-xs text-text-muted mt-1">
+        <p v-if="resolvedAccountName" class="text-label text-ink-3 mt-1">
           Wird verbucht auf: {{ resolvedAccountName }}
         </p>
       </InputField>

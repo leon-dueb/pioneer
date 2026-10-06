@@ -60,28 +60,26 @@ function applyComputedReceivables() {
 <template>
   <div class="space-y-4">
     <div>
-      <h2 class="text-base font-semibold text-text-primary">
-        Vermögenslage per 31.12.{{ activeYear }}
-      </h2>
+      <h2 class="text-body font-semibold text-ink">Vermögenslage per 31.12.{{ activeYear }}</h2>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-text-primary">Bankguthaben</label>
+        <label class="text-small font-medium text-ink">Bankguthaben</label>
         <input
           v-model.number="form.bank_balance"
           type="number"
           step="0.01"
           :disabled="isFinalized"
-          class="h-9 w-full rounded-md px-3 py-2 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono tabular-nums"
+          class="h-9 w-full rounded-md px-3 py-2 text-small bg-surface text-ink border border-line-control focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono tabular-nums"
         />
       </div>
 
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
-          <label class="text-sm font-medium text-text-primary">Kundenguthaben Ende Jahr</label>
+          <label class="text-small font-medium text-ink">Kundenguthaben Ende Jahr</label>
           <button
-            class="text-xs text-accent hover:underline disabled:opacity-50"
+            class="text-label text-signal-text hover:underline disabled:opacity-50"
             :disabled="isFinalized"
             @click="applyComputedReceivables"
           >
@@ -93,42 +91,42 @@ function applyComputedReceivables() {
           type="number"
           step="0.01"
           :disabled="isFinalized"
-          class="h-9 w-full rounded-md px-3 py-2 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono tabular-nums"
+          class="h-9 w-full rounded-md px-3 py-2 text-small bg-surface text-ink border border-line-control focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono tabular-nums"
         />
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-text-primary">Lieferantenverbindlichkeiten</label>
+        <label class="text-small font-medium text-ink">Lieferantenverbindlichkeiten</label>
         <input
           v-model.number="form.supplier_payables"
           type="number"
           step="0.01"
           :disabled="isFinalized"
-          class="h-9 w-full rounded-md px-3 py-2 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono tabular-nums"
+          class="h-9 w-full rounded-md px-3 py-2 text-small bg-surface text-ink border border-line-control focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono tabular-nums"
         />
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-text-primary">Notizen</label>
+        <label class="text-small font-medium text-ink">Notizen</label>
         <textarea
           v-model="form.notes"
           rows="3"
           :disabled="isFinalized"
-          class="w-full rounded-md px-3 py-2 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed resize-y min-h-[80px] max-h-[200px]"
+          class="w-full rounded-md px-3 py-2 text-small bg-surface text-ink border border-line-control focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed resize-y min-h-[80px] max-h-[200px]"
         />
       </div>
     </div>
 
-    <div class="bg-bg-surface border border-border rounded-lg p-4 space-y-2">
-      <div class="flex items-center justify-between text-sm">
-        <span class="text-text-secondary">Aktive Anlagen (Buchwert)</span>
-        <span class="font-mono tabular-nums text-text-primary">{{
+    <div class="bg-surface border border-line rounded-md p-4 space-y-2">
+      <div class="flex items-center justify-between text-small">
+        <span class="text-ink-2">Aktive Anlagen (Buchwert)</span>
+        <span class="font-mono tabular-nums text-ink">{{
           formatCurrency(assetBookValueActive)
         }}</span>
       </div>
-      <div class="flex items-center justify-between border-t border-border-subtle pt-2">
-        <span class="text-sm text-text-secondary">Geschäftsvermögen netto</span>
-        <span class="text-lg font-semibold font-mono tabular-nums text-text-primary">{{
+      <div class="flex items-center justify-between border-t border-line-subtle pt-2">
+        <span class="text-small text-ink-2">Geschäftsvermögen netto</span>
+        <span class="text-heading font-semibold font-mono tabular-nums text-ink">{{
           formatCurrency(businessNetWorth)
         }}</span>
       </div>

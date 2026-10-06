@@ -40,17 +40,17 @@ const getDirectionIcon = (type: string) => {
     <component
       :is="getDirectionIcon(row.type as string)"
       :size="18"
-      class="text-text-muted shrink-0 self-center"
+      class="text-ink-3 shrink-0 self-center"
     />
 
     <div class="min-w-0 flex-1 flex items-start justify-between gap-4">
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2 min-w-0 flex-wrap">
-          <span class="text-sm font-semibold text-text-primary truncate">
+          <span class="text-small font-semibold text-ink truncate">
             {{ (row.description as string) || 'Ohne Beschreibung' }}
           </span>
         </div>
-        <div class="text-xs text-text-muted tabular-nums mt-1">
+        <div class="text-label text-ink-3 tabular-nums mt-1">
           {{ formatDate(row.date as string) }}
         </div>
       </div>
@@ -60,9 +60,9 @@ const getDirectionIcon = (type: string) => {
           <component
             :is="row.account_type === 'private' ? PhUser : PhSuitcase"
             :size="15"
-            class="text-text-muted"
+            class="text-ink-3"
           />
-          <span class="text-sm font-semibold tabular-nums text-text-primary">
+          <span class="text-small font-semibold tabular-nums text-ink">
             {{ formatCurrency(row.amount as number) }}
           </span>
         </div>

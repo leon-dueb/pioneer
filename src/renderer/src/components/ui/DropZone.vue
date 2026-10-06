@@ -50,14 +50,14 @@ function openFilePicker() {
     <!-- Has file state -->
     <div
       v-if="modelValue"
-      class="flex items-center gap-3 px-4 py-3 rounded-md border border-border bg-bg-surface"
+      class="flex items-center gap-3 px-4 py-3 rounded-md border border-line bg-surface"
     >
-      <PhFile :size="16" class="text-text-secondary shrink-0" aria-hidden="true" />
-      <span class="flex-1 text-sm text-text-primary truncate">{{ modelValue.name }}</span>
+      <PhFile :size="16" class="text-ink-2 shrink-0" aria-hidden="true" />
+      <span class="flex-1 text-small text-ink truncate">{{ modelValue.name }}</span>
       <button
         type="button"
         @click="removeFile"
-        class="shrink-0 text-text-muted hover:text-danger transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded"
+        class="shrink-0 text-ink-3 hover:text-negative transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus-ring rounded-sm"
         aria-label="Datei entfernen"
       >
         <PhX :size="16" aria-hidden="true" />
@@ -73,10 +73,10 @@ function openFilePicker() {
       :class="[
         'flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed',
         'px-6 py-8 text-center cursor-pointer transition-colors duration-100',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2',
         isDragOver
-          ? 'border-accent bg-accent-bg text-accent'
-          : 'border-border text-text-muted hover:border-border-strong hover:text-text-secondary'
+          ? 'border-signal-text bg-signal-wash text-signal-text'
+          : 'border-line text-ink-3 hover:border-line-control hover:text-ink-2'
       ]"
       @click="openFilePicker"
       @keydown.enter.space.prevent="openFilePicker"
@@ -86,8 +86,8 @@ function openFilePicker() {
     >
       <PhUploadSimple :size="24" aria-hidden="true" />
       <div>
-        <p class="text-sm font-medium">Datei hierher ziehen</p>
-        <p class="text-xs mt-0.5">oder klicken zum Auswählen</p>
+        <p class="text-small font-medium">Datei hierher ziehen</p>
+        <p class="text-label mt-0.5">oder klicken zum Auswählen</p>
       </div>
     </div>
 

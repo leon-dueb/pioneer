@@ -388,7 +388,7 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
 
       <template #list>
         <div
-          class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0"
+          class="bg-surface border border-line-subtle rounded-md overflow-hidden flex-1 flex flex-col min-h-0"
         >
           <EmptyState
             v-if="!loading && transactions.length === 0"
@@ -434,14 +434,14 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
 
             <div
               v-if="tableData.length > 0"
-              class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
+              class="border-t border-line-subtle flex items-center gap-4 px-4 py-2.5 text-small bg-raised shrink-0 mt-auto"
             >
-              <span class="text-text-muted text-xs"
+              <span class="text-ink-3 text-label"
                 >{{ paidMetrics.paidCount }} Buchungen (bezahlt)</span
               >
               <span v-if="paidMetrics.income > 0" class="flex items-center gap-1.5 ml-auto">
-                <span class="text-text-muted text-xs">Einnahmen</span>
-                <span class="font-medium tabular-nums text-text-primary">{{
+                <span class="text-ink-3 text-label">Einnahmen</span>
+                <span class="font-medium tabular-nums text-ink">{{
                   formatCurrency(paidMetrics.income)
                 }}</span>
               </span>
@@ -450,8 +450,8 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
                 class="flex items-center gap-1.5"
                 :class="paidMetrics.income === 0 ? 'ml-auto' : ''"
               >
-                <span class="text-text-muted text-xs">Ausgaben</span>
-                <span class="font-medium tabular-nums text-text-primary">{{
+                <span class="text-ink-3 text-label">Ausgaben</span>
+                <span class="font-medium tabular-nums text-ink">{{
                   formatCurrency(paidMetrics.expenses)
                 }}</span>
               </span>

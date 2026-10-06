@@ -25,48 +25,48 @@ defineProps<{
 <template>
   <div class="space-y-4">
     <div>
-      <h2 class="text-base font-semibold text-text-primary">Formular 14 Sektion B</h2>
-      <p class="text-sm text-text-secondary mt-0.5">Anzeige in ganzen CHF (gerundet)</p>
+      <h2 class="text-body font-semibold text-ink">Formular 14 Sektion B</h2>
+      <p class="text-small text-ink-2 mt-0.5">Anzeige in ganzen CHF (gerundet)</p>
     </div>
 
     <div
       v-if="requiresFirstYearSetup"
-      class="rounded-lg border border-danger/30 bg-danger-bg p-4 text-sm text-danger"
+      class="rounded-md border border-negative/30 bg-negative-wash p-4 text-small text-negative"
     >
       Formular 14 ist gesperrt, bis ein Vorjahres-Snapshot vorhanden ist.
     </div>
 
     <template v-else>
       <!-- Umsatz -->
-      <div class="bg-bg-surface border border-border rounded-lg p-4 space-y-2">
-        <h3 class="text-sm font-semibold text-text-primary flex items-center gap-1.5">
+      <div class="bg-surface border border-line rounded-md p-4 space-y-2">
+        <h3 class="text-small font-semibold text-ink flex items-center gap-1.5">
           Umsatz (Ziffer 1)
           <HelpTooltip
             text="Einnahmen + offene Forderungen Ende Jahr − offene Forderungen Vorjahr. Entspricht dem Rechnungs-Umsatz (Ist-Methode)."
           />
         </h3>
         <div class="space-y-1.5">
-          <div class="flex justify-between text-sm">
-            <span class="text-text-secondary">1c Einnahmen auf Bankkonto</span>
-            <span class="font-mono tabular-nums text-text-primary">{{
+          <div class="flex justify-between text-small">
+            <span class="text-ink-2">1c Einnahmen auf Bankkonto</span>
+            <span class="font-mono tabular-nums text-ink">{{
               formatCurrencyWhole(incomeTotal)
             }}</span>
           </div>
-          <div class="flex justify-between text-sm">
-            <span class="text-text-secondary">+ Kundenguthaben Ende {{ activeYear }}</span>
-            <span class="font-mono tabular-nums text-text-primary">{{
+          <div class="flex justify-between text-small">
+            <span class="text-ink-2">+ Kundenguthaben Ende {{ activeYear }}</span>
+            <span class="font-mono tabular-nums text-ink">{{
               formatCurrencyWhole(receivablesEnd)
             }}</span>
           </div>
-          <div class="flex justify-between text-sm">
-            <span class="text-text-secondary">- Kundenguthaben Anfang {{ activeYear }}</span>
-            <span class="font-mono tabular-nums text-text-primary">{{
+          <div class="flex justify-between text-small">
+            <span class="text-ink-2">- Kundenguthaben Anfang {{ activeYear }}</span>
+            <span class="font-mono tabular-nums text-ink">{{
               formatCurrencyWhole(previousReceivablesEnd)
             }}</span>
           </div>
-          <div class="flex justify-between text-sm font-semibold border-t border-border pt-2">
-            <span class="text-text-primary">Umsatz</span>
-            <span class="font-mono tabular-nums text-text-primary">{{
+          <div class="flex justify-between text-small font-semibold border-t border-line pt-2">
+            <span class="text-ink">Umsatz</span>
+            <span class="font-mono tabular-nums text-ink">{{
               formatCurrencyWhole(formularUmsatz)
             }}</span>
           </div>
@@ -74,18 +74,16 @@ defineProps<{
       </div>
 
       <!-- Bruttogewinn -->
-      <div class="bg-bg-surface border border-border rounded-lg p-4 space-y-2">
-        <h3 class="text-sm font-semibold text-text-primary">Bruttogewinn (Ziffer 3)</h3>
+      <div class="bg-surface border border-line rounded-md p-4 space-y-2">
+        <h3 class="text-small font-semibold text-ink">Bruttogewinn (Ziffer 3)</h3>
         <div class="space-y-1.5">
-          <div class="flex justify-between text-sm">
-            <span class="text-text-secondary">Warenaufwand (Ziffer 2)</span>
-            <span class="font-mono tabular-nums text-text-primary">{{
-              formatCurrencyWhole(0)
-            }}</span>
+          <div class="flex justify-between text-small">
+            <span class="text-ink-2">Warenaufwand (Ziffer 2)</span>
+            <span class="font-mono tabular-nums text-ink">{{ formatCurrencyWhole(0) }}</span>
           </div>
-          <div class="flex justify-between text-sm font-semibold border-t border-border pt-2">
-            <span class="text-text-primary">Bruttogewinn</span>
-            <span class="font-mono tabular-nums text-text-primary">{{
+          <div class="flex justify-between text-small font-semibold border-t border-line pt-2">
+            <span class="text-ink">Bruttogewinn</span>
+            <span class="font-mono tabular-nums text-ink">{{
               formatCurrencyWhole(formularBruttogewinn)
             }}</span>
           </div>
@@ -93,46 +91,46 @@ defineProps<{
       </div>
 
       <!-- Geschäftsausgaben -->
-      <div class="bg-bg-surface border border-border rounded-lg p-4 space-y-2">
-        <h3 class="text-sm font-semibold text-text-primary">Geschäftsausgaben (Ziffer 4f)</h3>
+      <div class="bg-surface border border-line rounded-md p-4 space-y-2">
+        <h3 class="text-small font-semibold text-ink">Geschäftsausgaben (Ziffer 4f)</h3>
         <div class="space-y-1.5">
-          <div class="flex justify-between text-sm">
-            <span class="text-text-secondary">Laufende Ausgaben brutto</span>
-            <span class="font-mono tabular-nums text-text-primary">{{
+          <div class="flex justify-between text-small">
+            <span class="text-ink-2">Laufende Ausgaben brutto</span>
+            <span class="font-mono tabular-nums text-ink">{{
               formatCurrencyWhole(deductibleExpensesGross)
             }}</span>
           </div>
-          <div class="flex justify-between text-sm">
-            <span class="text-text-secondary flex items-center gap-1">
+          <div class="flex justify-between text-small">
+            <span class="text-ink-2 flex items-center gap-1">
               + Abschreibungen
               <HelpTooltip
                 text="Lineare Abschreibung auf Anlagevermögen (> CHF 1’000). Volle Jahresabschreibung im Kauf- und Verkaufsjahr, keine Proration."
               />
             </span>
-            <span class="font-mono tabular-nums text-text-primary">{{
+            <span class="font-mono tabular-nums text-ink">{{
               formatCurrencyWhole(depreciationTotal)
             }}</span>
           </div>
-          <div class="flex justify-between text-sm">
-            <span class="text-text-secondary">+/- Lieferantenverbindlichkeiten Differenz</span>
-            <span class="font-mono tabular-nums text-text-primary">{{
+          <div class="flex justify-between text-small">
+            <span class="text-ink-2">+/- Lieferantenverbindlichkeiten Differenz</span>
+            <span class="font-mono tabular-nums text-ink">{{
               formatCurrencyWhole(supplierPayablesDiff)
             }}</span>
           </div>
-          <div class="flex justify-between text-sm">
-            <span class="text-text-secondary flex items-center gap-1">
+          <div class="flex justify-between text-small">
+            <span class="text-ink-2 flex items-center gap-1">
               davon Privatanteile (Abzug)
               <HelpTooltip
                 text="Anteil der abzugsfähigen Ausgaben der privat genutzt wurde. Z.B. Autokosten mit 20% Privatanteil. Wird von den Geschäftsausgaben abgezogen."
               />
             </span>
-            <span class="font-mono tabular-nums text-warning">{{
+            <span class="font-mono tabular-nums text-caution">{{
               formatCurrencyWhole(formularPrivatanteileAbzug)
             }}</span>
           </div>
-          <div class="flex justify-between text-sm font-semibold border-t border-border pt-2">
-            <span class="text-text-primary">Verbleibende Geschäftsunkosten</span>
-            <span class="font-mono tabular-nums text-text-primary">{{
+          <div class="flex justify-between text-small font-semibold border-t border-line pt-2">
+            <span class="text-ink">Verbleibende Geschäftsunkosten</span>
+            <span class="font-mono tabular-nums text-ink">{{
               formatCurrencyWhole(formularGeschaeftsunkosten)
             }}</span>
           </div>
@@ -141,15 +139,15 @@ defineProps<{
 
       <!-- Gewinn -->
       <div
-        class="bg-success-bg border border-success/30 rounded-lg p-4 flex items-center justify-between"
+        class="bg-positive-wash border border-positive/30 rounded-md p-4 flex items-center justify-between"
       >
-        <span class="text-base font-semibold text-text-primary flex items-center gap-1.5">
+        <span class="text-body font-semibold text-ink flex items-center gap-1.5">
           Gewinn (Ziffer 5)
           <HelpTooltip
             text="Umsatz − Geschäftsausgaben (nach Abzug Privatanteile). Basis für AHV-Beiträge und Steuererklärung Formular 14."
           />
         </span>
-        <span class="text-xl font-bold text-success font-mono tabular-nums">{{
+        <span class="text-heading font-semibold text-positive font-mono tabular-nums">{{
           formatCurrencyWhole(formularGewinn)
         }}</span>
       </div>
@@ -157,7 +155,7 @@ defineProps<{
       <!-- Supplier payables note -->
       <div
         v-if="currentSupplierPayables > 0 || previousSupplierPayables > 0"
-        class="rounded-lg border border-info/30 bg-info-bg p-4 text-sm text-info"
+        class="rounded-md border border-line/30 bg-hover p-4 text-small text-ink-2"
       >
         In Ziffer 4f enthalten: Korrektur Lieferantenverbindlichkeiten Ende {{ activeYear }}
         {{ formatCurrencyWhole(currentSupplierPayables) }} / Ende {{ previousYearRef }}

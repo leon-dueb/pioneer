@@ -150,33 +150,33 @@ onBeforeRouteLeave(async () => {
       </template>
     </PageHeader>
 
-    <section class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-5">
+    <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-5">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <button
           type="button"
-          class="text-left rounded-lg border px-4 py-3 transition-colors"
+          class="text-left rounded-md border px-4 py-3 transition-colors"
           :class="
             form.direction === 'einlage'
-              ? 'border-accent bg-accent-bg'
-              : 'border-border-subtle hover:border-border'
+              ? 'border-signal-text bg-signal-wash'
+              : 'border-line-subtle hover:border-line'
           "
           @click="form.direction = 'einlage'"
         >
-          <p class="text-sm font-semibold text-text-primary">Privateinlage</p>
-          <p class="text-xs text-text-secondary mt-1">Du legst privates Geld ins Geschäft ein.</p>
+          <p class="text-small font-semibold text-ink">Privateinlage</p>
+          <p class="text-label text-ink-2 mt-1">Du legst privates Geld ins Geschäft ein.</p>
         </button>
         <button
           type="button"
-          class="text-left rounded-lg border px-4 py-3 transition-colors"
+          class="text-left rounded-md border px-4 py-3 transition-colors"
           :class="
             form.direction === 'entnahme'
-              ? 'border-accent bg-accent-bg'
-              : 'border-border-subtle hover:border-border'
+              ? 'border-signal-text bg-signal-wash'
+              : 'border-line-subtle hover:border-line'
           "
           @click="form.direction = 'entnahme'"
         >
-          <p class="text-sm font-semibold text-text-primary">Privatentnahme</p>
-          <p class="text-xs text-text-secondary mt-1">Du entnimmst Geld aus dem Geschäft privat.</p>
+          <p class="text-small font-semibold text-ink">Privatentnahme</p>
+          <p class="text-label text-ink-2 mt-1">Du entnimmst Geld aus dem Geschäft privat.</p>
         </button>
       </div>
 

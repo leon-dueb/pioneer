@@ -48,13 +48,13 @@ const panelPositionClass = computed(() => {
         v-if="isOpen && (title || text)"
         role="tooltip"
         :class="[
-          'pointer-events-none absolute z-[var(--z-dropdown)] w-max rounded-lg border border-border-strong bg-bg-elevated px-3 py-2 shadow-lg',
+          'pointer-events-none absolute z-popover w-max rounded-md border border-line-control bg-raised px-3 py-2 shadow-float',
           panelPositionClass,
           maxWidthClass
         ]"
       >
-        <p v-if="title" class="ui-label text-xs text-text-primary">{{ title }}</p>
-        <p class="text-xs leading-snug text-text-secondary" :class="title ? 'mt-1' : ''">
+        <p v-if="title" class="font-medium select-none text-label text-ink">{{ title }}</p>
+        <p class="text-label leading-snug text-ink-2" :class="title ? 'mt-1' : ''">
           {{ text }}
         </p>
       </div>

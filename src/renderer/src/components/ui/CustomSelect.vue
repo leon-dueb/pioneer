@@ -181,29 +181,26 @@ onUnmounted(() => {
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-controls="listboxId"
-      class="inline-flex h-10 items-center gap-2 w-full px-3 py-2 bg-[var(--input-bg)] border rounded-lg text-sm text-left transition-colors focus:outline-none focus-visible:ring-2"
+      class="inline-flex h-10 items-center gap-2 w-full px-3 py-2 bg-surface border rounded-md text-small text-left transition-colors focus:outline-none focus-visible:ring-2"
       :class="[
         disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
         error
-          ? 'border-danger focus-visible:ring-danger'
-          : 'border-[var(--input-border)] focus-visible:ring-accent',
-        !disabled && !error ? 'hover:border-border-strong' : '',
+          ? 'border-negative focus-visible:ring-negative'
+          : 'border-line-control focus-visible:ring-focus-ring',
+        !disabled && !error ? 'hover:border-line-control' : '',
         open
           ? error
-            ? 'ring-2 ring-danger border-danger'
-            : 'ring-2 ring-accent border-accent'
+            ? 'ring-2 ring-negative border-negative'
+            : 'ring-2 ring-focus-ring border-signal-text'
           : ''
       ]"
     >
-      <span
-        class="flex-1 truncate"
-        :class="selectedOption ? 'text-text-primary' : 'text-text-muted'"
-      >
+      <span class="flex-1 truncate" :class="selectedOption ? 'text-ink' : 'text-ink-3'">
         {{ selectedOption?.label ?? placeholder }}
       </span>
       <PhCaretDown
         :size="13"
-        class="shrink-0 text-text-muted transition-transform duration-150"
+        class="shrink-0 text-ink-3 transition-transform duration-150"
         :class="open ? 'rotate-180' : ''"
       />
     </button>
@@ -216,22 +213,22 @@ onUnmounted(() => {
           :id="listboxId"
           ref="popoverRef"
           role="listbox"
-          class="fixed z-[var(--z-dropdown)] bg-bg-elevated border border-border rounded-lg shadow-lg overflow-hidden"
+          class="fixed z-popover bg-raised border border-line rounded-md shadow-float overflow-hidden"
           :style="popoverStyle"
         >
           <!-- Search input -->
-          <div v-if="searchable" class="p-2 border-b border-border">
+          <div v-if="searchable" class="p-2 border-b border-line">
             <div class="relative">
               <PhMagnifyingGlass
                 :size="13"
-                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none"
               />
               <input
                 ref="searchInputRef"
                 v-model="searchQuery"
                 type="text"
                 placeholder="Suchen…"
-                class="w-full pl-7 pr-3 py-1.5 text-sm bg-bg border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-accent text-text-primary placeholder:text-text-muted"
+                class="w-full pl-7 pr-3 py-1.5 text-small bg-canvas border border-line rounded-md focus:outline-none focus:ring-1 focus:ring-focus-ring text-ink placeholder:text-ink-3"
               />
             </div>
           </div>
@@ -246,20 +243,20 @@ onUnmounted(() => {
               :aria-selected="option.value === modelValue"
               @click="selectOption(option.value)"
               @mouseenter="activeIndex = index"
-              class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left transition-colors hover:bg-bg-hover"
+              class="w-full flex items-center gap-2.5 px-3 py-2 text-small text-left transition-colors hover:bg-hover"
               :class="[
-                option.value === modelValue ? 'bg-bg-hover' : '',
-                activeIndex === index ? 'ring-1 ring-inset ring-accent' : ''
+                option.value === modelValue ? 'bg-hover' : '',
+                activeIndex === index ? 'ring-1 ring-inset ring-focus-ring' : ''
               ]"
             >
               <PhCheck
                 :size="13"
-                class="shrink-0 text-accent"
+                class="shrink-0 text-signal-text"
                 :class="option.value === modelValue ? 'opacity-100' : 'opacity-0'"
               />
               <div class="flex-1 min-w-0">
-                <div class="truncate text-text-primary">{{ option.label }}</div>
-                <div v-if="option.description" class="text-xs text-text-muted truncate">
+                <div class="truncate text-ink">{{ option.label }}</div>
+                <div v-if="option.description" class="text-label text-ink-3 truncate">
                   {{ option.description }}
                 </div>
               </div>
@@ -267,18 +264,18 @@ onUnmounted(() => {
 
             <p
               v-if="filteredOptions.length === 0"
-              class="px-3 py-3 text-sm text-text-muted italic text-center"
+              class="px-3 py-3 text-small text-ink-3 italic text-center"
             >
               {{ emptyText }}
             </p>
           </div>
 
           <!-- Add new -->
-          <div v-if="addLabel" class="border-t border-border py-1">
+          <div v-if="addLabel" class="border-t border-line py-1">
             <button
               type="button"
               @click="handleAdd"
-              class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-accent hover:bg-accent-bg transition-colors"
+              class="w-full flex items-center gap-2.5 px-3 py-2 text-small text-signal-text hover:bg-signal-wash transition-colors"
             >
               <PhPlus :size="14" class="shrink-0" />
               <span>{{ addLabel }}</span>

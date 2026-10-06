@@ -126,7 +126,7 @@ onMounted(loadCategories)
 <template>
   <div class="space-y-4">
     <div class="flex items-center justify-between">
-      <p class="text-sm text-text-secondary">
+      <p class="text-small text-ink-2">
         Abziehbare Kategorien fliessen in den Jahresabschluss ein.
       </p>
       <Button variant="secondary" size="sm" @click="openNewCategory">
@@ -135,22 +135,22 @@ onMounted(loadCategories)
       </Button>
     </div>
 
-    <div class="bg-bg-surface border border-border-subtle ui-card rounded-lg overflow-hidden">
-      <table class="w-full text-sm border-collapse">
+    <div class="bg-surface border border-line-subtle rounded-md rounded-md overflow-hidden">
+      <table class="w-full text-small border-collapse">
         <thead>
           <tr>
             <th
-              class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+              class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
             >
               Name
             </th>
             <th
-              class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+              class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
             >
               Steuer
             </th>
             <th
-              class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle"
+              class="px-4 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line-subtle"
             >
               Aktionen
             </th>
@@ -160,17 +160,17 @@ onMounted(loadCategories)
           <tr
             v-for="(cat, index) in activeCategories"
             :key="cat.name"
-            class="border-b border-border-subtle last:border-0 hover:bg-bg-hover transition-colors"
+            class="border-b border-line-subtle last:border-0 hover:bg-hover transition-colors"
           >
-            <td class="px-4 py-3 font-medium text-text-primary">{{ cat.name }}</td>
+            <td class="px-4 py-3 font-medium text-ink">{{ cat.name }}</td>
             <td class="px-4 py-3">
               <button
                 type="button"
-                class="text-xs px-2.5 py-1 rounded-full border transition-colors"
+                class="text-label px-2.5 py-1 rounded-full border transition-colors"
                 :class="
                   cat.is_deductible
-                    ? 'bg-success-bg text-success border-success/30 hover:opacity-75'
-                    : 'bg-bg text-text-muted border-border hover:text-text-primary'
+                    ? 'bg-positive-wash text-positive border-positive/30 hover:opacity-75'
+                    : 'bg-canvas text-ink-3 border-line hover:text-ink'
                 "
                 @click="toggleDeductible(index)"
               >
@@ -194,7 +194,7 @@ onMounted(loadCategories)
             </td>
           </tr>
           <tr v-if="activeCategories.length === 0">
-            <td colspan="3" class="px-4 py-10 text-center text-text-muted text-sm">
+            <td colspan="3" class="px-4 py-10 text-center text-ink-3 text-small">
               Noch keine Kategorien vorhanden.
             </td>
           </tr>
@@ -205,7 +205,7 @@ onMounted(loadCategories)
     <div v-if="archivedCategories.length > 0">
       <button
         type="button"
-        class="text-xs text-text-muted hover:text-text-primary transition-colors"
+        class="text-label text-ink-3 hover:text-ink transition-colors"
         @click="showArchived = !showArchived"
       >
         {{
@@ -216,16 +216,16 @@ onMounted(loadCategories)
       </button>
       <div
         v-if="showArchived"
-        class="mt-2 bg-bg-surface border border-border-subtle rounded-lg overflow-hidden"
+        class="mt-2 bg-surface border border-line-subtle rounded-md overflow-hidden"
       >
-        <table class="w-full text-sm border-collapse">
+        <table class="w-full text-small border-collapse">
           <tbody>
             <tr
               v-for="cat in archivedCategories"
               :key="cat.name"
-              class="border-b border-border-subtle last:border-0"
+              class="border-b border-line-subtle last:border-0"
             >
-              <td class="px-4 py-2.5 text-text-muted">{{ cat.name }}</td>
+              <td class="px-4 py-2.5 text-ink-3">{{ cat.name }}</td>
               <td class="px-4 py-2.5 text-right">
                 <Button variant="ghost" size="sm" @click="unarchiveCategory(cat)">
                   <PhArrowCounterClockwise :size="14" class="mr-1" />
@@ -254,9 +254,9 @@ onMounted(loadCategories)
             <input
               v-model="newCategoryForm.is_deductible"
               type="checkbox"
-              class="rounded border-border text-accent focus:ring-accent"
+              class="rounded-sm border-line text-signal-text focus:ring-focus-ring"
             />
-            <span class="text-sm text-text-primary">Steuerlich abziehbar</span>
+            <span class="text-small text-ink">Steuerlich abziehbar</span>
           </label>
         </div>
       </template>

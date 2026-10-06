@@ -450,17 +450,17 @@ onMounted(async () => {
   <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,320px)_1fr] gap-6">
     <!-- Receipt column -->
     <section class="space-y-3">
-      <h3 class="text-sm font-semibold text-text-primary">Beleg</h3>
+      <h3 class="text-small font-semibold text-ink">Beleg</h3>
 
       <div
         v-if="
           props.mode === 'edit' && localTransaction?.file_path && !selectedFile && !replacingReceipt
         "
-        class="rounded-lg border border-border-subtle bg-bg p-3 space-y-3"
+        class="rounded-md border border-line-subtle bg-canvas p-3 space-y-3"
       >
-        <p class="text-sm text-text-secondary">
+        <p class="text-small text-ink-2">
           Aktueller Beleg:
-          <span class="font-medium text-text-primary">{{
+          <span class="font-medium text-ink">{{
             localTransaction.file_path.split('/').pop()
           }}</span>
         </p>
@@ -468,7 +468,7 @@ onMounted(async () => {
           <iframe
             v-if="existingReceiptPreview.mimeType === 'application/pdf'"
             :src="existingReceiptPreview.dataUrl"
-            class="w-full rounded-lg border border-border-subtle bg-white"
+            class="w-full rounded-md border border-line-subtle bg-white"
             style="aspect-ratio: 210/297"
             title="Beleg Vorschau"
           />
@@ -476,7 +476,7 @@ onMounted(async () => {
             v-else
             :src="existingReceiptPreview.dataUrl"
             alt="Beleg Vorschau"
-            class="w-full object-contain rounded-lg border border-border-subtle bg-white"
+            class="w-full object-contain rounded-md border border-line-subtle bg-white"
             style="aspect-ratio: 210/297"
           />
         </div>
@@ -489,12 +489,12 @@ onMounted(async () => {
 
       <div
         v-if="selectedFile && filePreviewUrl"
-        class="rounded-lg border border-border-subtle bg-bg p-2"
+        class="rounded-md border border-line-subtle bg-canvas p-2"
       >
         <iframe
           v-if="selectedFile.type === 'application/pdf'"
           :src="filePreviewUrl"
-          class="w-full rounded border border-border-subtle bg-white"
+          class="w-full rounded-sm border border-line-subtle bg-white"
           style="aspect-ratio: 210/297"
           title="Beleg Vorschau"
         />
@@ -502,20 +502,20 @@ onMounted(async () => {
           v-else
           :src="filePreviewUrl"
           alt="Beleg Vorschau"
-          class="w-full object-contain rounded border border-border-subtle bg-white"
+          class="w-full object-contain rounded-sm border border-line-subtle bg-white"
           style="aspect-ratio: 210/297"
         />
       </div>
 
       <p
         v-if="geminiConfigured === false && hasReceiptToScan"
-        class="text-xs text-text-muted rounded-lg border border-border-subtle bg-bg p-3"
+        class="text-label text-ink-3 rounded-md border border-line-subtle bg-canvas p-3"
       >
         Kein Gemini-API-Schlüssel hinterlegt — Belege können ohne automatische Erkennung erfasst
         werden.
         <button
           type="button"
-          class="text-accent font-medium ml-1"
+          class="text-signal-text font-medium ml-1"
           @click="router.push('/settings')"
         >
           Zu den Einstellungen
@@ -532,12 +532,12 @@ onMounted(async () => {
         {{ isOCRScanning ? 'Erkennt…' : 'Beleg erkennen (OCR)' }}
       </Button>
 
-      <p v-if="ocrError" class="text-sm text-danger">{{ ocrError }}</p>
-      <p v-if="ocrInfo" class="text-sm text-success">{{ ocrInfo }}</p>
+      <p v-if="ocrError" class="text-small text-negative">{{ ocrError }}</p>
+      <p v-if="ocrInfo" class="text-small text-positive">{{ ocrInfo }}</p>
 
       <div
         v-if="ocrSuggestion?.foreignCurrency"
-        class="rounded-lg border border-warning bg-warning-bg px-3 py-2 text-sm text-warning"
+        class="rounded-md border border-caution bg-caution-wash px-3 py-2 text-small text-caution"
       >
         Fremdwährung erkannt ({{ ocrSuggestion.currency || 'unbekannt' }}). Bitte den CHF-Betrag
         manuell prüfen — die Erkennung übernimmt keine Umrechnung.
@@ -545,23 +545,23 @@ onMounted(async () => {
 
       <div
         v-if="ocrSuggestion"
-        class="rounded-lg border border-border-subtle bg-bg p-3 space-y-2 text-sm"
+        class="rounded-md border border-line-subtle bg-canvas p-3 space-y-2 text-small"
       >
         <div class="flex items-center justify-between">
-          <p class="font-semibold text-text-primary">OCR-Vorschlag</p>
-          <button type="button" class="text-xs text-accent" @click="ocrSuggestion = null">
+          <p class="font-semibold text-ink">OCR-Vorschlag</p>
+          <button type="button" class="text-label text-signal-text" @click="ocrSuggestion = null">
             Verwerfen
           </button>
         </div>
-        <dl class="grid grid-cols-2 gap-1.5 text-xs">
-          <dt class="text-text-muted">Datum</dt>
-          <dd class="text-text-primary">{{ ocrSuggestion.date || '—' }}</dd>
-          <dt class="text-text-muted">Betrag</dt>
-          <dd class="text-text-primary tabular-nums">{{ ocrSuggestion.amount ?? '—' }}</dd>
-          <dt class="text-text-muted">Anbieter</dt>
-          <dd class="text-text-primary">{{ ocrSuggestion.vendor || '—' }}</dd>
-          <dt class="text-text-muted">Kategorie</dt>
-          <dd class="text-text-primary">{{ ocrSuggestion.category_suggestion || '—' }}</dd>
+        <dl class="grid grid-cols-2 gap-1.5 text-label">
+          <dt class="text-ink-3">Datum</dt>
+          <dd class="text-ink">{{ ocrSuggestion.date || '—' }}</dd>
+          <dt class="text-ink-3">Betrag</dt>
+          <dd class="text-ink tabular-nums">{{ ocrSuggestion.amount ?? '—' }}</dd>
+          <dt class="text-ink-3">Anbieter</dt>
+          <dd class="text-ink">{{ ocrSuggestion.vendor || '—' }}</dd>
+          <dt class="text-ink-3">Kategorie</dt>
+          <dd class="text-ink">{{ ocrSuggestion.category_suggestion || '—' }}</dd>
         </dl>
         <Button
           variant="secondary"
@@ -576,23 +576,20 @@ onMounted(async () => {
 
     <!-- Form column -->
     <section class="space-y-4">
-      <h3 class="text-sm font-semibold text-text-primary">{{ kindLabel }}</h3>
+      <h3 class="text-small font-semibold text-ink">{{ kindLabel }}</h3>
 
-      <label
-        v-if="props.mode === 'create'"
-        class="flex items-center gap-2 text-sm text-text-primary"
-      >
+      <label v-if="props.mode === 'create'" class="flex items-center gap-2 text-small text-ink">
         <input
           v-model="form.isAsset"
           type="checkbox"
-          class="h-4 w-4 rounded border-border-subtle accent-[var(--accent)]"
+          class="h-4 w-4 rounded-sm border-line-subtle accent-signal"
         />
         Als Anlage erfassen (Investition über CHF 1’000 — wird abgeschrieben statt sofort abgezogen)
       </label>
 
       <div
         v-else-if="localTransaction?.type === 'capital_expenditure'"
-        class="rounded-lg border border-[var(--info)] bg-info-bg px-3.5 py-3 text-sm text-info leading-relaxed flex items-center justify-between gap-3"
+        class="rounded-md border border-ink-2 bg-hover px-3.5 py-3 text-small text-ink-2 leading-relaxed flex items-center justify-between gap-3"
       >
         <span
           >Diese Buchung ist als Anlage erfasst und zählt nicht zusätzlich als abzugsfähige
@@ -691,7 +688,7 @@ onMounted(async () => {
       </InputField>
 
       <!-- Payment: create-time toggle+fields, or edit-time explicit actions -->
-      <div class="rounded-lg border border-border-subtle bg-bg p-3">
+      <div class="rounded-md border border-line-subtle bg-canvas p-3">
         <PaymentFields
           v-if="props.mode === 'create'"
           v-model:status="form.paymentStatus"
@@ -707,12 +704,12 @@ onMounted(async () => {
               :payment-status="localTransaction?.payment_status ?? null"
               :transaction-type="localTransaction?.type ?? null"
             />
-            <span v-if="dueDateDisplay" class="text-xs text-text-muted"
+            <span v-if="dueDateDisplay" class="text-label text-ink-3"
               >Fällig am {{ dueDateDisplay }}</span
             >
           </div>
 
-          <p v-if="isLegacyPaid" class="text-xs text-text-muted">
+          <p v-if="isLegacyPaid" class="text-label text-ink-3">
             Historische Buchung ohne Zahlungsdetails — gilt als bezahlt (Altbestand) und kann hier
             nicht auf offen gesetzt werden.
           </p>
@@ -736,7 +733,7 @@ onMounted(async () => {
             >
               Zahlung erfassen
             </Button>
-            <div v-else class="rounded-lg border border-border-subtle bg-bg-surface p-3 space-y-3">
+            <div v-else class="rounded-md border border-line-subtle bg-surface p-3 space-y-3">
               <PaymentFields
                 :status="'paid'"
                 :show-status-toggle="false"

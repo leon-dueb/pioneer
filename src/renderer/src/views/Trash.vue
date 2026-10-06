@@ -114,7 +114,7 @@ async function restoreRow(item: TrashItem): Promise<void> {
       </FilterSelect>
     </div>
 
-    <div class="rounded-lg border border-border-subtle bg-bg-surface" style="min-height: 320px">
+    <div class="rounded-md border border-line-subtle bg-surface" style="min-height: 320px">
       <RecordList
         :loading="loading"
         :error="loadError"
@@ -125,16 +125,16 @@ async function restoreRow(item: TrashItem): Promise<void> {
       >
         <template #empty>
           <div class="flex flex-col items-center gap-2 py-16 text-center">
-            <Icon :icon="PhTrash" :size="28" class="text-text-muted" />
-            <p class="text-sm font-medium text-text-primary">Papierkorb ist leer</p>
-            <p class="text-xs text-text-muted">
+            <Icon :icon="PhTrash" :size="28" class="text-ink-3" />
+            <p class="text-small font-medium text-ink">Papierkorb ist leer</p>
+            <p class="text-label text-ink-3">
               Gelöschte Rechnungen, Buchungen, Anlagen, Kunden, Zeiteinträge und Vorlagen erscheinen
               hier.
             </p>
           </div>
         </template>
 
-        <ul class="divide-y divide-border-subtle">
+        <ul class="divide-y divide-line-subtle">
           <li
             v-for="item in filteredItems"
             :key="item.batchId"
@@ -144,12 +144,12 @@ async function restoreRow(item: TrashItem): Promise<void> {
               <div class="flex items-center gap-2">
                 <Badge variant="neutral">{{ KIND_LABELS[item.kind] }}</Badge>
                 <Badge v-if="item.legacy" variant="warning">Alte Löschung</Badge>
-                <span class="truncate text-sm font-medium text-text-primary">{{ item.label }}</span>
+                <span class="truncate text-small font-medium text-ink">{{ item.label }}</span>
               </div>
-              <p class="mt-1 text-xs text-text-muted">
+              <p class="mt-1 text-label text-ink-3">
                 Gelöscht am {{ formatDateTime(item.deletedAt) }}
               </p>
-              <p v-if="failureReasons[item.batchId]" class="mt-1 text-xs text-danger">
+              <p v-if="failureReasons[item.batchId]" class="mt-1 text-label text-negative">
                 {{ failureReasons[item.batchId] }}
               </p>
             </div>

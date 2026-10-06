@@ -77,7 +77,7 @@ const zoomOut = () => {
 <template>
   <section v-if="shouldRender" class="space-y-3">
     <div class="flex items-center justify-between gap-2">
-      <h4 class="text-sm font-semibold text-text-primary">PDF-Vorschau</h4>
+      <h4 class="text-small font-semibold text-ink">PDF-Vorschau</h4>
       <div class="inline-flex items-center gap-1">
         <IconButton
           :icon="PhMagnifyingGlassMinus"
@@ -105,23 +105,23 @@ const zoomOut = () => {
 
     <div
       v-if="loading"
-      class="rounded-lg border border-border-subtle bg-bg-surface flex items-center justify-center"
+      class="rounded-md border border-line-subtle bg-surface flex items-center justify-center"
       style="aspect-ratio: 210 / 297"
     >
-      <span class="text-sm text-text-muted animate-pulse">Vorschau wird geladen…</span>
+      <span class="text-small text-ink-3 animate-pulse">Vorschau wird geladen…</span>
     </div>
 
     <div
       v-else-if="!dataUrl"
-      class="rounded-lg border border-border-subtle bg-bg-surface flex items-center justify-center"
+      class="rounded-md border border-line-subtle bg-surface flex items-center justify-center"
       style="aspect-ratio: 210 / 297"
     >
-      <span class="text-sm text-text-muted">{{ emptyLabel }}</span>
+      <span class="text-small text-ink-3">{{ emptyLabel }}</span>
     </div>
 
     <div
       v-else
-      class="rounded-lg border border-border-subtle overflow-hidden bg-paper"
+      class="rounded-md border border-line-subtle overflow-hidden bg-paper"
       style="aspect-ratio: 210 / 297"
     >
       <div class="w-full h-full overflow-auto bg-paper">

@@ -255,18 +255,18 @@ const save = async () => {
   >
     <template #body>
       <!-- Type tabs — full bleed across modal body -->
-      <div class="-mx-6 -mt-5 mb-5 border-b border-border overflow-x-auto">
+      <div class="-mx-6 -mt-5 mb-5 border-b border-line overflow-x-auto">
         <div class="flex">
           <button
             v-for="tab in TYPE_META"
             :key="tab.value"
             type="button"
             @click="setType(tab.value)"
-            class="flex-shrink-0 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap"
+            class="flex-shrink-0 px-4 py-2.5 text-small font-medium border-b-2 transition-colors whitespace-nowrap"
             :class="
               form.type === tab.value
-                ? 'border-accent text-accent'
-                : 'border-transparent text-text-secondary hover:text-text-primary'
+                ? 'border-signal-text text-signal-text'
+                : 'border-transparent text-ink-2 hover:text-ink'
             "
           >
             {{ tab.label }}
@@ -276,18 +276,18 @@ const save = async () => {
 
       <!-- Type description -->
       <p
-        class="mb-5 text-sm text-text-secondary bg-bg-surface border border-border-subtle rounded-lg px-3.5 py-2.5 leading-relaxed"
+        class="mb-5 text-small text-ink-2 bg-surface border border-line-subtle rounded-md px-3.5 py-2.5 leading-relaxed"
       >
         {{ currentTypeMeta.description }}
       </p>
 
       <!-- ===== EXPENSE / CAPITAL EXPENDITURE hand-off ===== -->
       <div v-if="isExpenseLike" class="max-w-md mx-auto space-y-4 py-4 text-center">
-        <p class="text-sm text-text-secondary leading-relaxed">
+        <p class="text-small text-ink-2 leading-relaxed">
           Ausgaben und Investitionen werden im dafür vorgesehenen Editor bearbeitet — mit Beleg,
           OCR, Geschäftsanteil und Zahlungsstatus an einem Ort.
         </p>
-        <p v-if="isReclassifying" class="text-xs text-warning leading-relaxed">
+        <p v-if="isReclassifying" class="text-label text-caution leading-relaxed">
           Diese Buchung ist aktuell keine Ausgabe/Investition. Der Editor öffnet eine neue
           Ausgabenerfassung — die hier eingegebenen Daten für „{{ currentTypeMeta.label }}" werden
           nicht übernommen.
@@ -320,14 +320,14 @@ const save = async () => {
           </InputField>
 
           <InputField label="Konto">
-            <div class="flex rounded-lg border border-border overflow-hidden h-9">
+            <div class="flex rounded-md border border-line overflow-hidden h-9">
               <button
                 type="button"
-                class="flex-1 text-sm font-medium transition-colors"
+                class="flex-1 text-small font-medium transition-colors"
                 :class="
                   form.account_type === 'business'
-                    ? 'bg-accent text-accent-ink'
-                    : 'bg-bg-surface text-text-secondary hover:text-text-primary'
+                    ? 'bg-signal text-on-signal'
+                    : 'bg-surface text-ink-2 hover:text-ink'
                 "
                 @click="setAccount('business')"
               >
@@ -335,11 +335,11 @@ const save = async () => {
               </button>
               <button
                 type="button"
-                class="flex-1 text-sm font-medium transition-colors border-l border-border"
+                class="flex-1 text-small font-medium transition-colors border-l border-line"
                 :class="
                   form.account_type === 'private'
-                    ? 'bg-accent text-accent-ink'
-                    : 'bg-bg-surface text-text-secondary hover:text-text-primary'
+                    ? 'bg-signal text-on-signal'
+                    : 'bg-surface text-ink-2 hover:text-ink'
                 "
                 @click="setAccount('private')"
               >
@@ -385,7 +385,7 @@ const save = async () => {
         </div>
 
         <div
-          class="rounded-md border border-border-subtle bg-bg px-3.5 py-3 text-sm text-text-secondary leading-relaxed"
+          class="rounded-md border border-line-subtle bg-canvas px-3.5 py-3 text-small text-ink-2 leading-relaxed"
         >
           {{
             form.type === 'private_einlage'

@@ -30,7 +30,7 @@ const reasonText: Record<string, string> = {
     <template #body>
       <div class="space-y-4">
         <div v-if="state === 'loading' || state === 'initializing'" class="space-y-2">
-          <p class="text-sm text-text-secondary">
+          <p class="text-small text-ink-2">
             {{
               state === 'loading'
                 ? 'Systemprüfung läuft...'
@@ -40,24 +40,24 @@ const reasonText: Record<string, string> = {
         </div>
 
         <div v-else-if="state === 'needs-folder'" class="space-y-3">
-          <p class="text-sm text-text-secondary">
+          <p class="text-small text-ink-2">
             {{
               reason
                 ? reasonText[reason] || reason
                 : 'Ein gültiger Buchhaltungsordner wird benötigt.'
             }}
           </p>
-          <p v-if="folderPath" class="text-xs text-text-muted break-all">
+          <p v-if="folderPath" class="text-label text-ink-3 break-all">
             Aktueller Pfad: {{ folderPath }}
           </p>
-          <p v-if="errorMessage" class="text-xs text-text-muted break-all">
+          <p v-if="errorMessage" class="text-label text-ink-3 break-all">
             Detail: {{ errorMessage }}
           </p>
         </div>
 
         <div v-else-if="state === 'error'" class="space-y-3">
-          <p class="text-sm text-danger">Initialisierung fehlgeschlagen.</p>
-          <p v-if="errorMessage" class="text-xs text-text-muted break-all">{{ errorMessage }}</p>
+          <p class="text-small text-negative">Initialisierung fehlgeschlagen.</p>
+          <p v-if="errorMessage" class="text-label text-ink-3 break-all">{{ errorMessage }}</p>
         </div>
       </div>
     </template>

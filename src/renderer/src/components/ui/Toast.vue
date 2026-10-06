@@ -19,13 +19,17 @@ const emit = defineEmits<{
 const config = computed(() => {
   switch (props.type) {
     case 'success':
-      return { icon: PhCheckCircle, class: 'text-success', bg: 'bg-success-bg border-success/30' }
+      return {
+        icon: PhCheckCircle,
+        class: 'text-positive',
+        bg: 'bg-positive-wash border-positive/30'
+      }
     case 'error':
-      return { icon: PhXCircle, class: 'text-danger', bg: 'bg-danger-bg border-danger/30' }
+      return { icon: PhXCircle, class: 'text-negative', bg: 'bg-negative-wash border-negative/30' }
     case 'warning':
-      return { icon: PhWarning, class: 'text-warning', bg: 'bg-warning-bg border-warning/30' }
+      return { icon: PhWarning, class: 'text-caution', bg: 'bg-caution-wash border-caution/30' }
     default:
-      return { icon: PhInfo, class: 'text-info', bg: 'bg-info-bg border-info/30' }
+      return { icon: PhInfo, class: 'text-ink-2', bg: 'bg-hover border-line/30' }
   }
 })
 
@@ -44,8 +48,8 @@ const livePoliteness = computed(() => (props.type === 'error' ? 'assertive' : 'p
     :aria-live="livePoliteness"
     aria-atomic="true"
     :class="[
-      'flex items-start gap-3 w-80 rounded-lg border px-4 py-3 shadow-lg',
-      'bg-bg-elevated text-text-primary',
+      'flex items-start gap-3 w-80 rounded-md border px-4 py-3 shadow-float',
+      'bg-raised text-ink',
       config.bg
     ]"
   >
@@ -54,20 +58,20 @@ const livePoliteness = computed(() => (props.type === 'error' ? 'assertive' : 'p
       :class="['w-4 h-4 mt-0.5 shrink-0', config.class]"
       aria-hidden="true"
     />
-    <p class="flex-1 text-sm leading-snug">{{ message }}</p>
+    <p class="flex-1 text-small leading-snug">{{ message }}</p>
     <button
       v-if="action"
       type="button"
       :disabled="actionRunning"
       :aria-busy="actionRunning || undefined"
       @click="emit('run-action', id)"
-      class="shrink-0 text-sm font-medium text-accent hover:underline disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded"
+      class="shrink-0 text-small font-medium text-signal-text hover:underline disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus-ring rounded-sm"
     >
       {{ action.label }}
     </button>
     <button
       @click="emit('dismiss', id)"
-      class="shrink-0 text-text-muted hover:text-text-primary transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent rounded"
+      class="shrink-0 text-ink-3 hover:text-ink transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus-ring rounded-sm"
       aria-label="Benachrichtigung schliessen"
     >
       <PhX class="w-4 h-4" aria-hidden="true" />

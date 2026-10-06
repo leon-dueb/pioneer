@@ -8,15 +8,15 @@ const props = defineProps<{
 const classes = computed(() => {
   switch (props.variant) {
     case 'success':
-      return 'bg-success-bg text-success'
+      return 'bg-positive-wash text-positive'
     case 'danger':
-      return 'bg-danger-bg text-danger'
+      return 'bg-negative-wash text-negative'
     case 'warning':
-      return 'bg-warning-bg text-warning'
+      return 'bg-caution-wash text-caution'
     case 'info':
-      return 'bg-info-bg text-info'
+      return 'bg-hover text-ink-2'
     default:
-      return 'bg-bg-hover text-text-secondary'
+      return 'bg-hover text-ink-2'
   }
 })
 </script>
@@ -24,8 +24,8 @@ const classes = computed(() => {
 <template>
   <span
     :class="[
-      'inline-flex items-center gap-1 ui-card rounded-lg',
-      'px-2.5 py-1 text-xs font-semibold leading-none',
+      'inline-flex items-center gap-1 rounded-md rounded-md',
+      'px-2.5 py-1 text-label font-semibold leading-none',
       classes
     ]"
   >

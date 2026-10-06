@@ -49,17 +49,17 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
 
 <template>
   <div class="w-full overflow-x-auto">
-    <table class="w-full text-sm border-collapse">
-      <thead class="sticky top-0 bg-bg-surface z-10">
+    <table class="w-full text-small border-collapse">
+      <thead class="sticky top-0 bg-surface z-10">
         <tr>
           <th
             v-for="col in columns"
             :key="col.key"
             :class="[
-              'px-4 py-3 text-xs font-medium text-text-secondary border-b border-border',
+              'px-4 py-3 text-label font-medium text-ink-2 border-b border-line',
               alignClass(col),
               col.headerClass,
-              col.sortable ? 'cursor-pointer select-none hover:text-text-primary' : ''
+              col.sortable ? 'cursor-pointer select-none hover:text-ink' : ''
             ]"
             @click="handleSort(col)"
             :aria-sort="
@@ -78,13 +78,13 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
                 <PhCaretUp
                   v-if="sortKey === col.key && sortDir === 'asc'"
                   :size="12"
-                  class="text-accent"
+                  class="text-signal-text"
                   aria-hidden="true"
                 />
                 <PhCaretDown
                   v-else-if="sortKey === col.key && sortDir === 'desc'"
                   :size="12"
-                  class="text-accent"
+                  class="text-signal-text"
                   aria-hidden="true"
                 />
                 <PhCaretUpDown v-else :size="12" class="opacity-40" aria-hidden="true" />
@@ -98,19 +98,15 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
         <!-- Loading skeleton -->
         <template v-if="loading">
           <tr v-for="i in 5" :key="i">
-            <td
-              v-for="col in columns"
-              :key="col.key"
-              class="px-4 py-4 border-b border-border-subtle"
-            >
-              <div class="h-4 bg-bg-hover rounded animate-pulse" />
+            <td v-for="col in columns" :key="col.key" class="px-4 py-4 border-b border-line-subtle">
+              <div class="h-4 bg-hover rounded-sm animate-pulse" />
             </td>
           </tr>
         </template>
 
         <!-- Empty state -->
         <tr v-else-if="isEmpty">
-          <td :colspan="columns.length" class="px-3 py-12 text-center text-text-muted">
+          <td :colspan="columns.length" class="px-3 py-12 text-center text-ink-3">
             {{ emptyText ?? 'Keine Einträge vorhanden' }}
           </td>
         </tr>
@@ -120,7 +116,7 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
           v-else
           v-for="(row, rowIndex) in data"
           :key="rowKey ? String(row[rowKey]) : rowIndex"
-          class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100 cursor-pointer"
+          class="border-b border-line-subtle hover:bg-hover transition-colors duration-100 cursor-pointer"
           tabindex="0"
           @click="emit('row-click', row)"
           @keydown.enter="emit('row-click', row)"
@@ -129,7 +125,7 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
           <td
             v-for="col in columns"
             :key="col.key"
-            :class="['px-4 py-4 text-text-primary', alignClass(col), col.class]"
+            :class="['px-4 py-4 text-ink', alignClass(col), col.class]"
           >
             <slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]">
               {{ row[col.key] ?? '—' }}

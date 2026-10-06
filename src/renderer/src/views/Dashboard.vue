@@ -97,12 +97,14 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
     </template>
 
     <div v-if="loading" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div v-for="n in 3" :key="n" class="h-32 animate-pulse rounded-lg bg-bg-hover" />
+      <div v-for="n in 3" :key="n" class="h-32 animate-pulse rounded-md bg-hover" />
     </div>
 
-    <div v-else-if="reportError" class="rounded-lg border border-danger/40 bg-danger-bg p-5">
-      <h2 class="text-sm font-semibold text-danger mb-1">Übersicht konnte nicht geladen werden</h2>
-      <p class="text-xs text-danger/70 mb-4 break-all">{{ reportError }}</p>
+    <div v-else-if="reportError" class="rounded-md border border-negative/40 bg-negative-wash p-5">
+      <h2 class="text-small font-semibold text-negative mb-1">
+        Übersicht konnte nicht geladen werden
+      </h2>
+      <p class="text-label text-negative/70 mb-4 break-all">{{ reportError }}</p>
       <Button variant="secondary" size="sm" @click="loadReport">Erneut laden</Button>
     </div>
 
@@ -123,14 +125,14 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <article class="metric-card">
             <p class="metric-label">Einnahmen bezahlt</p>
-            <p class="metric-value text-success">
+            <p class="metric-value text-positive">
               <RollingCurrency :value="centsToChf(report!.paidIncomeCents)" />
             </p>
             <p class="metric-sub"><PhArrowCircleUp :size="14" /> Zahlungseingang im Jahr</p>
           </article>
           <article class="metric-card">
             <p class="metric-label">Ausgaben bezahlt</p>
-            <p class="metric-value text-danger">
+            <p class="metric-value text-negative">
               <RollingCurrency :value="centsToChf(report!.paidExpenseCents)" />
             </p>
             <p class="metric-sub"><PhArrowCircleDown :size="14" /> Zahlungsausgang im Jahr</p>
@@ -139,14 +141,14 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
             <p class="metric-label">Netto-Geldfluss</p>
             <p
               class="metric-value"
-              :class="report!.netCashCents >= 0 ? 'text-success' : 'text-danger'"
+              :class="report!.netCashCents >= 0 ? 'text-positive' : 'text-negative'"
             >
               <RollingCurrency :value="centsToChf(report!.netCashCents)" />
             </p>
             <p class="metric-sub">Einnahmen minus Ausgaben, bezahlt</p>
           </article>
         </div>
-        <p class="mt-2 text-xs text-text-muted">
+        <p class="mt-2 text-label text-ink-3">
           Erfasste Geschäftsvorgänge, beide Konten — keine Bankguthaben. Private Ein-/Auszahlungen
           sind hier ausgeschlossen (siehe Journal / Privatkonto).
         </p>
@@ -166,32 +168,32 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
             <li
               v-for="item in openItems"
               :key="item.id"
-              class="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-bg px-3 py-2.5"
+              class="flex items-center justify-between gap-3 rounded-md border border-line-subtle bg-canvas px-3 py-2.5"
             >
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <span
-                    class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                    class="inline-flex items-center rounded-full px-2 py-0.5 text-label font-medium"
                     :class="
                       item.kind === 'income'
-                        ? 'bg-success-bg text-success'
-                        : 'bg-danger-bg text-danger'
+                        ? 'bg-positive-wash text-positive'
+                        : 'bg-negative-wash text-negative'
                     "
                   >
                     {{ item.kind === 'income' ? 'Einnahme' : 'Ausgabe' }}
                   </span>
-                  <span class="truncate text-sm text-text-primary">{{ item.label }}</span>
+                  <span class="truncate text-small text-ink">{{ item.label }}</span>
                 </div>
-                <p v-if="item.dueDate" class="mt-0.5 text-xs text-text-muted">
+                <p v-if="item.dueDate" class="mt-0.5 text-label text-ink-3">
                   Fällig {{ formatDate(item.dueDate) }}
                 </p>
               </div>
-              <span class="shrink-0 text-sm font-medium tabular-nums text-text-primary">
+              <span class="shrink-0 text-small font-medium tabular-nums text-ink">
                 {{ formatCurrency(centsToChf(item.amountCents)) }}
               </span>
             </li>
           </ul>
-          <p v-else class="text-sm text-text-muted">Keine offenen Posten.</p>
+          <p v-else class="text-small text-ink-3">Keine offenen Posten.</p>
         </article>
 
         <article class="chart-card">
@@ -204,30 +206,30 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
             <li
               v-for="entry in recentActivity"
               :key="entry.id"
-              class="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-bg px-3 py-2.5"
+              class="flex items-center justify-between gap-3 rounded-md border border-line-subtle bg-canvas px-3 py-2.5"
             >
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <Icon
                     :icon="PhClipboardText"
                     :size="13"
-                    class="text-text-muted shrink-0"
+                    class="text-ink-3 shrink-0"
                     aria-hidden="true"
                   />
-                  <span class="truncate text-sm text-text-primary">{{
+                  <span class="truncate text-small text-ink">{{
                     entry.description || activityLabel(entry.type)
                   }}</span>
                 </div>
-                <p class="mt-0.5 text-xs text-text-muted">
+                <p class="mt-0.5 text-label text-ink-3">
                   {{ formatDate(entry.date) }} · {{ activityLabel(entry.type) }}
                 </p>
               </div>
-              <span class="shrink-0 text-sm font-medium tabular-nums text-text-primary">
+              <span class="shrink-0 text-small font-medium tabular-nums text-ink">
                 {{ formatCurrency(entry.amount) }}
               </span>
             </li>
           </ul>
-          <p v-else class="text-sm text-text-muted">Noch keine Buchungen im gewählten Jahr.</p>
+          <p v-else class="text-small text-ink-3">Noch keine Buchungen im gewählten Jahr.</p>
         </article>
       </div>
     </div>
@@ -236,7 +238,7 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
 
 <style scoped>
 .metric-card {
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--line-subtle);
   background: var(--bg-surface);
   border-radius: 10px;
   padding: 16px;
@@ -244,7 +246,7 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
 
 .metric-label {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
 
 .metric-value {
@@ -265,11 +267,11 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 
 .chart-card {
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--line-subtle);
   background: var(--bg-surface);
   border-radius: 12px;
   padding: 14px;
@@ -282,12 +284,12 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
 .chart-head h2 {
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 .chart-head p {
   margin-top: 2px;
   font-size: 12px;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 </style>

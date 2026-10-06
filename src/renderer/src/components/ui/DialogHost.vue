@@ -57,10 +57,10 @@ function onClose() {
   <Modal :open="isOpen" :title="title" size="sm" @close="onClose">
     <template #body>
       <div v-if="activeDialog" class="space-y-4">
-        <p class="text-sm text-text-secondary leading-relaxed">{{ message }}</p>
+        <p class="text-small text-ink-2 leading-relaxed">{{ message }}</p>
 
         <div v-if="activeDialog.kind === 'prompt'" class="space-y-2">
-          <label class="text-sm text-text-primary font-medium" for="dialog-host-input">
+          <label class="text-small text-ink font-medium" for="dialog-host-input">
             {{ inputLabel }}
           </label>
           <Input

@@ -191,7 +191,7 @@ const handleSave = async () => {
       <div class="space-y-4">
         <div
           v-if="errors._submit"
-          class="rounded-md border border-danger/30 bg-danger-bg px-3 py-2.5 text-sm text-danger"
+          class="rounded-md border border-negative/30 bg-negative-wash px-3 py-2.5 text-small text-negative"
         >
           {{ errors._submit }}
         </div>
@@ -199,7 +199,7 @@ const handleSave = async () => {
         <!-- Intro hint for new assets -->
         <div
           v-if="!asset"
-          class="rounded-md bg-bg border border-border px-3 py-2.5 text-xs text-text-secondary leading-relaxed"
+          class="rounded-md bg-canvas border border-line px-3 py-2.5 text-label text-ink-2 leading-relaxed"
         >
           Anlagen sind Gegenstände, die du dauerhaft für dein Geschäft nutzt (z.B. Laptop, Kamera,
           Fahrzeug). Sie werden nicht sofort abgezogen, sondern über ihre Nutzungsdauer
@@ -278,10 +278,10 @@ const handleSave = async () => {
         <!-- Live depreciation preview -->
         <div
           v-if="annualDepreciation !== null"
-          class="rounded-md bg-bg border border-border px-3 py-2 text-sm flex items-center justify-between"
+          class="rounded-md bg-canvas border border-line px-3 py-2 text-small flex items-center justify-between"
         >
-          <span class="text-text-secondary">Jährliche Abschreibung (abzugsfähig)</span>
-          <span class="font-semibold tabular-nums text-text-primary">
+          <span class="text-ink-2">Jährliche Abschreibung (abzugsfähig)</span>
+          <span class="font-semibold tabular-nums text-ink">
             {{ formatCurrency(annualDepreciation) }}
           </span>
         </div>
@@ -301,16 +301,14 @@ const handleSave = async () => {
           <!-- Existing saved file -->
           <div
             v-if="asset?.file_path && !selectedFile && !clearExistingFile"
-            class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-bg-surface border border-border text-sm mb-2"
+            class="flex items-center gap-2 px-3 py-2.5 rounded-md bg-surface border border-line text-small mb-2"
           >
-            <PhFile :size="16" class="shrink-0 text-text-muted" />
-            <span class="flex-1 truncate text-text-primary">{{
-              asset.file_path.split('/').pop()
-            }}</span>
+            <PhFile :size="16" class="shrink-0 text-ink-3" />
+            <span class="flex-1 truncate text-ink">{{ asset.file_path.split('/').pop() }}</span>
             <button
               type="button"
               @click="openExistingFile"
-              class="flex items-center gap-1 text-xs text-text-secondary hover:text-text-primary transition-colors"
+              class="flex items-center gap-1 text-label text-ink-2 hover:text-ink transition-colors"
               title="In Finder öffnen"
             >
               <PhFolderOpen :size="14" />
@@ -319,7 +317,7 @@ const handleSave = async () => {
             <button
               type="button"
               @click="clearExistingFile = true"
-              class="text-text-muted hover:text-danger transition-colors ml-1"
+              class="text-ink-3 hover:text-negative transition-colors ml-1"
               title="Datei entfernen"
             >
               <PhX :size="14" />
@@ -329,13 +327,13 @@ const handleSave = async () => {
           <!-- Cleared indicator -->
           <div
             v-else-if="clearExistingFile && !selectedFile"
-            class="flex items-center gap-2 px-3 py-2 rounded-md bg-danger-bg border border-danger text-sm mb-2"
+            class="flex items-center gap-2 px-3 py-2 rounded-md bg-negative-wash border border-negative text-small mb-2"
           >
-            <span class="flex-1 text-danger text-xs">Datei wird beim Speichern entfernt.</span>
+            <span class="flex-1 text-negative text-label">Datei wird beim Speichern entfernt.</span>
             <button
               type="button"
               @click="clearExistingFile = false"
-              class="text-danger hover:text-text-primary"
+              class="text-negative hover:text-ink"
             >
               <PhX :size="13" />
             </button>

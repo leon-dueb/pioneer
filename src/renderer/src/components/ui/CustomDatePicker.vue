@@ -118,51 +118,51 @@ onUnmounted(() => {
   <div class="relative w-full" ref="containerRef">
     <!-- Input trigger -->
     <div
-      class="flex h-10 items-center gap-2 w-full px-3 py-2 bg-[var(--input-bg)] border rounded-lg text-sm transition-colors"
+      class="flex h-10 items-center gap-2 w-full px-3 py-2 bg-surface border rounded-md text-small transition-colors"
       :class="[
         disabled
-          ? 'opacity-50 cursor-not-allowed border-[var(--input-border)]'
-          : 'cursor-pointer hover:border-border-strong border-[var(--input-border)]',
-        open ? 'ring-2 ring-accent border-accent' : ''
+          ? 'opacity-50 cursor-not-allowed border-line-control'
+          : 'cursor-pointer hover:border-line-control border-line-control',
+        open ? 'ring-2 ring-focus-ring border-signal-text' : ''
       ]"
       @click="openCalendar"
     >
-      <span class="flex-1" :class="displayValue ? 'text-text-primary' : 'text-text-muted'">
+      <span class="flex-1" :class="displayValue ? 'text-ink' : 'text-ink-3'">
         {{ displayValue || placeholder }}
       </span>
       <button
         v-if="clearable && modelValue"
         type="button"
         @click.stop="emit('update:modelValue', '')"
-        class="text-text-muted hover:text-text-primary transition-colors"
+        class="text-ink-3 hover:text-ink transition-colors"
       >
         <PhX :size="13" />
       </button>
-      <PhCalendar :size="14" class="text-text-muted shrink-0" />
+      <PhCalendar :size="14" class="text-ink-3 shrink-0" />
     </div>
 
     <!-- Calendar popover -->
     <Transition name="dropdown">
       <div
         v-if="open"
-        class="absolute z-50 mt-1 bg-bg-elevated border border-border rounded-lg shadow-lg p-3 w-64 left-0"
+        class="absolute z-50 mt-1 bg-raised border border-line rounded-md shadow-float p-3 w-64 left-0"
       >
         <!-- Month navigation -->
         <div class="flex items-center justify-between mb-3">
           <button
             type="button"
             @click="prevMonth"
-            class="p-1.5 rounded-md hover:bg-bg-hover text-text-secondary transition-colors"
+            class="p-1.5 rounded-md hover:bg-hover text-ink-2 transition-colors"
           >
             <PhCaretLeft :size="13" />
           </button>
-          <span class="text-sm font-medium text-text-primary select-none">
+          <span class="text-small font-medium text-ink select-none">
             {{ MONTH_NAMES[viewMonth] }} {{ viewYear }}
           </span>
           <button
             type="button"
             @click="nextMonth"
-            class="p-1.5 rounded-md hover:bg-bg-hover text-text-secondary transition-colors"
+            class="p-1.5 rounded-md hover:bg-hover text-ink-2 transition-colors"
           >
             <PhCaretRight :size="13" />
           </button>
@@ -173,7 +173,7 @@ onUnmounted(() => {
           <span
             v-for="d in DAY_NAMES"
             :key="d"
-            class="text-center text-xs text-text-muted py-1 font-medium select-none"
+            class="text-center text-label text-ink-3 py-1 font-medium select-none"
           >
             {{ d }}
           </span>
@@ -186,13 +186,13 @@ onUnmounted(() => {
               v-if="cell.date"
               type="button"
               @click="selectDate(cell.date)"
-              class="w-full aspect-square flex items-center justify-center text-xs rounded-md transition-colors select-none"
+              class="w-full aspect-square flex items-center justify-center text-label rounded-md transition-colors select-none"
               :class="[
                 cell.date === modelValue
-                  ? 'bg-accent text-accent-ink font-semibold'
+                  ? 'bg-signal text-on-signal font-semibold'
                   : cell.date === todayIso
-                    ? 'border border-accent text-accent font-medium hover:bg-accent-bg'
-                    : 'hover:bg-bg-hover text-text-primary'
+                    ? 'border border-signal-text text-signal-text font-medium hover:bg-signal-wash'
+                    : 'hover:bg-hover text-ink'
               ]"
             >
               {{ cell.day }}
@@ -202,11 +202,11 @@ onUnmounted(() => {
         </div>
 
         <!-- Today button -->
-        <div class="mt-3 pt-2 border-t border-border">
+        <div class="mt-3 pt-2 border-t border-line">
           <button
             type="button"
             @click="goToToday"
-            class="w-full text-xs text-center text-accent hover:text-accent-hover py-1 rounded-md hover:bg-accent-bg transition-colors"
+            class="w-full text-label text-center text-signal-text hover:text-signal-text py-1 rounded-md hover:bg-signal-wash transition-colors"
           >
             Heute
           </button>

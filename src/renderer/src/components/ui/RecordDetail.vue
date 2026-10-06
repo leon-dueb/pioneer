@@ -35,7 +35,7 @@ defineEmits<{
 <template>
   <article class="flex h-full min-h-0 flex-col">
     <header
-      class="flex shrink-0 flex-wrap items-start justify-between gap-4 border-b border-border-subtle px-6 py-5"
+      class="flex shrink-0 flex-wrap items-start justify-between gap-4 border-b border-line-subtle px-6 py-5"
     >
       <div class="flex min-w-0 items-start gap-3">
         <Button
@@ -50,9 +50,9 @@ defineEmits<{
         </Button>
 
         <div class="min-w-0">
-          <p v-if="eyebrow" class="ui-noselect mb-0.5 text-xs text-text-muted">{{ eyebrow }}</p>
-          <h2 class="truncate text-lg font-semibold text-text-primary">{{ title }}</h2>
-          <p v-if="subtitle" class="mt-0.5 text-sm text-text-secondary">{{ subtitle }}</p>
+          <p v-if="eyebrow" class="select-none mb-0.5 text-label text-ink-3">{{ eyebrow }}</p>
+          <h2 class="truncate text-heading font-semibold text-ink">{{ title }}</h2>
+          <p v-if="subtitle" class="mt-0.5 text-small text-ink-2">{{ subtitle }}</p>
         </div>
       </div>
 

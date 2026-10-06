@@ -88,11 +88,11 @@ onUnmounted(() => {
 })
 
 const dotColorClass: Record<string, string> = {
-  success: 'bg-success',
-  danger: 'bg-danger',
-  warning: 'bg-warning',
-  info: 'bg-info',
-  neutral: 'bg-text-muted'
+  success: 'bg-positive',
+  danger: 'bg-negative',
+  warning: 'bg-caution',
+  info: 'bg-ink-2',
+  neutral: 'bg-ink-3'
 }
 </script>
 
@@ -101,7 +101,7 @@ const dotColorClass: Record<string, string> = {
     <button
       ref="triggerRef"
       type="button"
-      class="cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg rounded-md"
+      class="cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg rounded-md"
       :class="disabled ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-80'"
       aria-haspopup="listbox"
       :aria-expanded="isOpen"
@@ -120,7 +120,7 @@ const dotColorClass: Record<string, string> = {
           :id="listboxId"
           ref="popoverRef"
           role="listbox"
-          class="fixed z-[var(--z-dropdown)] bg-bg-elevated border border-border rounded-lg shadow-lg py-1"
+          class="fixed z-popover bg-raised border border-line rounded-md shadow-float py-1"
           :style="popoverStyle"
           @click.stop
         >
@@ -130,18 +130,16 @@ const dotColorClass: Record<string, string> = {
             type="button"
             role="option"
             :aria-selected="opt.value === modelValue"
-            class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left hover:bg-bg-hover transition-colors"
-            :class="
-              opt.value === modelValue ? 'text-text-primary font-medium' : 'text-text-secondary'
-            "
+            class="w-full flex items-center gap-2.5 px-3 py-2 text-small text-left hover:bg-hover transition-colors"
+            :class="opt.value === modelValue ? 'text-ink font-medium' : 'text-ink-2'"
             @click.stop="select(opt.value)"
           >
             <span
               class="w-2 h-2 rounded-full shrink-0"
-              :class="dotColorClass[opt.variant ?? 'neutral'] ?? 'bg-text-muted'"
+              :class="dotColorClass[opt.variant ?? 'neutral'] ?? 'bg-ink-3'"
             />
             <span class="flex-1">{{ opt.label }}</span>
-            <PhCheck v-if="opt.value === modelValue" :size="13" class="text-accent shrink-0" />
+            <PhCheck v-if="opt.value === modelValue" :size="13" class="text-signal-text shrink-0" />
           </button>
         </div>
       </Transition>

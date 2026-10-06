@@ -163,7 +163,7 @@ async function exportPdf(): Promise<void> {
 
     <div
       v-if="stale"
-      class="flex items-center justify-between gap-3 rounded-lg border border-warning bg-warning-bg px-3 py-2 text-xs text-warning"
+      class="flex items-center justify-between gap-3 rounded-md border border-caution bg-caution-wash px-3 py-2 text-label text-caution"
     >
       <span
         >PDF konnte nicht aktualisiert werden{{ staleMessage ? `: ${staleMessage}` : '' }}. Es wird

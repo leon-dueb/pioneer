@@ -35,7 +35,7 @@ const emit = defineEmits<{
           <slot v-if="hasSelection" name="desktop-detail" />
           <div
             v-else
-            class="h-full flex items-center justify-center text-sm text-text-muted px-6 text-center"
+            class="h-full flex items-center justify-center text-small text-ink-3 px-6 text-center"
           >
             {{ emptyText }}
           </div>
@@ -62,9 +62,9 @@ const emit = defineEmits<{
 
 .detail-shell {
   height: 100%;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--line-subtle);
   border-radius: 0.5rem;
-  background: var(--bg-elevated);
+  background: var(--bg-raised);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -77,10 +77,10 @@ const emit = defineEmits<{
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--line-subtle);
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 .detail-head-title {

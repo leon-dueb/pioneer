@@ -18,16 +18,19 @@ defineProps<{
     <label v-if="label || $slots.label" class="flex flex-col gap-2.5">
       <slot name="label">
         <span
-          :class="['ui-label text-sm leading-none', error ? 'text-danger' : 'text-text-primary']"
+          :class="[
+            'font-medium select-none text-small leading-none',
+            error ? 'text-negative' : 'text-ink'
+          ]"
         >
           {{ label }}
-          <span v-if="required" class="text-danger ml-0.5" aria-hidden="true">*</span>
+          <span v-if="required" class="text-negative ml-0.5" aria-hidden="true">*</span>
         </span>
       </slot>
       <slot />
     </label>
     <slot v-else />
-    <p v-if="hint && !error" class="text-xs text-text-muted">{{ hint }}</p>
-    <p v-if="error" class="text-xs text-danger" role="alert">{{ error }}</p>
+    <p v-if="hint && !error" class="text-label text-ink-3">{{ hint }}</p>
+    <p v-if="error" class="text-label text-negative" role="alert">{{ error }}</p>
   </div>
 </template>

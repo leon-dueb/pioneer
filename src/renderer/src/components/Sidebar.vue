@@ -185,19 +185,19 @@ const navGroups = [
 <template>
   <aside
     :class="[
-      'flex flex-col h-full bg-bg-sidebar border-r border-border text-text-secondary transition-all duration-200 ease-in-out shrink-0',
+      'flex flex-col h-full bg-sidebar border-r border-line text-ink-2 transition-all duration-200 ease-in-out shrink-0',
       isCollapsed ? 'w-14' : 'w-56'
     ]"
   >
     <!-- Header / drag region -->
     <div
-      class="border-b border-border shrink-0 select-none flex items-end pt-9 pb-2 min-h-[56px]"
+      class="border-b border-line shrink-0 select-none flex items-end pt-9 pb-2 min-h-[56px]"
       :class="isCollapsed ? 'justify-center px-2' : 'justify-start px-3'"
       style="-webkit-app-region: drag"
     >
       <button
         @click="toggle"
-        class="p-1.5 rounded-md hover:bg-bg-hover text-text-muted hover:text-text-primary transition-colors"
+        class="p-1.5 rounded-md hover:bg-hover text-ink-3 hover:text-ink transition-colors"
         :title="isCollapsed ? 'Navigation öffnen' : 'Navigation schließen'"
         style="-webkit-app-region: no-drag"
       >
@@ -208,13 +208,13 @@ const navGroups = [
     <!-- Year switcher -->
     <div
       v-if="!isCollapsed"
-      class="relative px-3 pt-2 pb-1 shrink-0 border-b border-border-subtle"
+      class="relative px-3 pt-2 pb-1 shrink-0 border-b border-line-subtle"
       style="-webkit-app-region: no-drag"
     >
       <button
         ref="yearTriggerRef"
         type="button"
-        class="ui-noselect inline-flex items-center gap-1.5 h-7 px-1.5 -mx-1.5 rounded-md text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-bg-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        class="select-none inline-flex items-center gap-1.5 h-7 px-1.5 -mx-1.5 rounded-md text-small font-medium text-ink-2 hover:text-ink hover:bg-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         aria-haspopup="true"
         :aria-expanded="yearMenuOpen"
         :aria-controls="yearMenuId"
@@ -224,7 +224,7 @@ const navGroups = [
         <PhCaretDown
           :size="12"
           :class="yearMenuOpen ? 'rotate-180' : ''"
-          class="transition-transform text-text-muted"
+          class="transition-transform text-ink-3"
         />
       </button>
 
@@ -232,19 +232,19 @@ const navGroups = [
         v-if="yearMenuOpen"
         :id="yearMenuId"
         ref="yearMenuRef"
-        class="absolute left-2 top-full mt-1 z-[var(--z-dropdown)] w-52 bg-bg-elevated border border-border rounded-lg shadow-lg p-2"
+        class="absolute left-2 top-full mt-1 z-popover w-52 bg-raised border border-line rounded-md shadow-float p-2"
       >
-        <p class="px-1 pb-1.5 text-[11px] uppercase tracking-wide text-text-muted">Geschäftsjahr</p>
+        <p class="px-1 pb-1.5 text-label text-ink-3">Geschäftsjahr</p>
         <div class="grid grid-cols-3 gap-1 mb-2">
           <button
             v-for="year in yearOptions"
             :key="year"
             type="button"
-            class="h-8 rounded-md text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            class="h-8 rounded-md text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             :class="
               year === activeYear
-                ? 'bg-accent text-accent-ink font-semibold'
-                : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'
+                ? 'bg-signal text-on-signal font-semibold'
+                : 'text-ink-2 hover:bg-hover hover:text-ink'
             "
             @click="chooseYear(year)"
           >
@@ -252,7 +252,7 @@ const navGroups = [
           </button>
         </div>
         <form
-          class="flex items-center gap-1.5 border-t border-border-subtle pt-2"
+          class="flex items-center gap-1.5 border-t border-line-subtle pt-2"
           @submit.prevent="submitCustomYear"
         >
           <label class="sr-only" for="sidebar-year-custom-input">Anderes Jahr eingeben</label>
@@ -262,11 +262,11 @@ const navGroups = [
             type="text"
             inputmode="numeric"
             placeholder="Anderes Jahr"
-            class="flex-1 h-8 min-w-0 px-2 text-sm rounded-md border border-[var(--input-border)] bg-[var(--input-bg)] text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+            class="flex-1 h-8 min-w-0 px-2 text-small rounded-md border border-line-control bg-surface text-ink focus:outline-none focus:ring-2 focus:ring-focus-ring"
           />
           <button
             type="submit"
-            class="h-8 px-2.5 rounded-md text-sm font-medium bg-accent text-accent-ink hover:bg-accent-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            class="h-8 px-2.5 rounded-md text-small font-medium bg-signal text-on-signal hover:bg-signal-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             OK
           </button>
@@ -277,7 +277,7 @@ const navGroups = [
     <!-- Navigation -->
     <nav class="flex-1 p-2 overflow-y-auto overflow-x-hidden" aria-label="Hauptnavigation">
       <template v-for="(group, gi) in navGroups" :key="gi">
-        <div v-if="gi > 0" class="my-1 border-t border-border-subtle" />
+        <div v-if="gi > 0" class="my-1 border-t border-line-subtle" />
         <div class="space-y-0.5">
           <router-link
             v-for="item in group.items"
@@ -285,11 +285,11 @@ const navGroups = [
             :to="item.path"
             :title="isCollapsed ? item.name : undefined"
             :aria-current="isRouteActive(item.path) ? 'page' : undefined"
-            class="ui-noselect flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm transition-colors hover:bg-bg-hover hover:text-text-primary min-w-0"
+            class="select-none flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-small transition-colors hover:bg-hover hover:text-ink min-w-0"
             :class="
               isRouteActive(item.path)
-                ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-semibold border-l-accent'
-                : 'text-text-secondary border-l-transparent'
+                ? 'bg-pressed text-signal-text font-semibold border-l-transparent'
+                : 'text-ink-2 border-l-transparent'
             "
           >
             <component :is="item.icon" :size="17" class="shrink-0" />
@@ -305,9 +305,9 @@ const navGroups = [
         @dragover="onDropZoneDragOver"
         @dragleave="onDropZoneDragLeave"
         @drop="onDropZoneDrop"
-        class="rounded-lg border border-dashed transition-colors cursor-default"
+        class="rounded-md border border-dashed transition-colors cursor-default"
         :class="
-          isDragOver ? 'border-accent bg-accent-bg' : 'border-border-subtle hover:border-border'
+          isDragOver ? 'border-signal-text bg-signal-wash' : 'border-line-subtle hover:border-line'
         "
         :title="isCollapsed ? 'PDF ablegen → Neue Ausgabe' : undefined"
       >
@@ -315,32 +315,32 @@ const navGroups = [
           v-if="!isCollapsed"
           class="flex flex-col items-center gap-1 py-3 px-2 text-center pointer-events-none"
         >
-          <PhFilePdf :size="18" class="text-text-muted" :class="isDragOver ? 'text-accent' : ''" />
+          <PhFilePdf :size="18" class="text-ink-3" :class="isDragOver ? 'text-signal-text' : ''" />
           <span
-            class="text-xs text-text-muted leading-tight"
-            :class="isDragOver ? 'text-accent' : ''"
+            class="text-label text-ink-3 leading-tight"
+            :class="isDragOver ? 'text-signal-text' : ''"
           >
             PDF ablegen
           </span>
         </div>
         <div v-else class="flex items-center justify-center py-2 pointer-events-none">
-          <PhFilePdf :size="16" class="text-text-muted" :class="isDragOver ? 'text-accent' : ''" />
+          <PhFilePdf :size="16" class="text-ink-3" :class="isDragOver ? 'text-signal-text' : ''" />
         </div>
       </div>
     </div>
 
     <!-- Footer -->
-    <div class="p-2 border-t border-border space-y-0.5 shrink-0">
+    <div class="p-2 border-t border-line space-y-0.5 shrink-0">
       <!-- Trash -->
       <router-link
         to="/trash"
         :title="isCollapsed ? 'Papierkorb' : undefined"
         :aria-current="route.path === '/trash' ? 'page' : undefined"
-        class="ui-noselect flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm transition-colors hover:bg-bg-hover hover:text-text-primary"
+        class="select-none flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-small transition-colors hover:bg-hover hover:text-ink"
         :class="
           route.path === '/trash'
-            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-semibold border-l-accent'
-            : 'text-text-secondary border-l-transparent'
+            ? 'bg-pressed text-signal-text font-semibold border-l-transparent'
+            : 'text-ink-2 border-l-transparent'
         "
       >
         <PhTrash :size="17" class="shrink-0" />
@@ -351,11 +351,11 @@ const navGroups = [
         to="/settings"
         :title="isCollapsed ? 'Einstellungen' : undefined"
         :aria-current="route.path === '/settings' ? 'page' : undefined"
-        class="ui-noselect flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-sm transition-colors hover:bg-bg-hover hover:text-text-primary"
+        class="select-none flex h-10 items-center gap-2.5 px-2.5 rounded-md border-l-[3px] text-small transition-colors hover:bg-hover hover:text-ink"
         :class="
           route.path === '/settings'
-            ? 'bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-text)] font-semibold border-l-accent'
-            : 'text-text-secondary border-l-transparent'
+            ? 'bg-pressed text-signal-text font-semibold border-l-transparent'
+            : 'text-ink-2 border-l-transparent'
         "
       >
         <PhGear :size="17" class="shrink-0" />

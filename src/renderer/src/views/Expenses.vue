@@ -237,7 +237,7 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
       >
         <template #list>
           <div
-            class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0"
+            class="bg-surface border border-line-subtle rounded-md overflow-hidden flex-1 flex flex-col min-h-0"
           >
             <RecordList
               :loading="loading"
@@ -291,14 +291,14 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
 
                 <div
                   v-if="tableData.length > 0"
-                  class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
+                  class="border-t border-line-subtle flex items-center gap-4 px-4 py-2.5 text-small bg-raised shrink-0 mt-auto"
                 >
-                  <span class="text-text-muted text-xs"
+                  <span class="text-ink-3 text-label"
                     >{{ paidMetrics.paidCount }} Ausgaben (bezahlt)</span
                   >
                   <span class="flex items-center gap-1.5 ml-auto">
-                    <span class="text-text-muted text-xs">Total</span>
-                    <span class="font-medium tabular-nums text-text-primary">{{
+                    <span class="text-ink-3 text-label">Total</span>
+                    <span class="font-medium tabular-nums text-ink">{{
                       formatCurrency(paidMetrics.total)
                     }}</span>
                   </span>

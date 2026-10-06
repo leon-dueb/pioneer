@@ -125,88 +125,88 @@ const statusLabel = (status: string) => {
       <div v-if="asset" class="space-y-6">
         <!-- Summary cards -->
         <div class="grid grid-cols-2 gap-4">
-          <div class="bg-bg-surface border border-border rounded-lg p-4">
-            <p class="text-sm text-text-secondary">Anschaffungswert</p>
-            <p class="text-xl font-bold text-text-primary mt-1 font-mono tabular-nums">
+          <div class="bg-surface border border-line rounded-md p-4">
+            <p class="text-small text-ink-2">Anschaffungswert</p>
+            <p class="text-heading font-semibold text-ink mt-1 font-mono tabular-nums">
               {{ formatCurrency(asset.purchase_price) }}
             </p>
           </div>
-          <div class="bg-bg-surface border border-border rounded-lg p-4">
-            <p class="text-sm text-text-secondary">Nutzungsdauer</p>
-            <p class="text-xl font-bold text-text-primary mt-1">
+          <div class="bg-surface border border-line rounded-md p-4">
+            <p class="text-small text-ink-2">Nutzungsdauer</p>
+            <p class="text-heading font-semibold text-ink mt-1">
               {{ asset.useful_life_years }} Jahre
             </p>
           </div>
-          <div class="bg-bg-surface border border-border rounded-lg p-4">
-            <p class="text-sm text-text-secondary">Abschreibung p.a. (linear)</p>
-            <p class="text-xl font-bold text-text-primary mt-1 font-mono tabular-nums">
+          <div class="bg-surface border border-line rounded-md p-4">
+            <p class="text-small text-ink-2">Abschreibung p.a. (linear)</p>
+            <p class="text-heading font-semibold text-ink mt-1 font-mono tabular-nums">
               {{ formatCurrency(asset.annual_depreciation) }}
             </p>
           </div>
-          <div class="bg-accent-bg border border-accent/20 rounded-lg p-4">
-            <p class="text-sm text-accent">Aktueller Buchwert</p>
-            <p class="text-xl font-bold text-accent mt-1 font-mono tabular-nums">
+          <div class="bg-signal-wash border border-line rounded-md p-4">
+            <p class="text-small text-signal-text">Aktueller Buchwert</p>
+            <p class="text-heading font-semibold text-signal-text mt-1 font-mono tabular-nums">
               {{ formatCurrency(asset.book_value) }}
             </p>
           </div>
         </div>
 
         <!-- Asset metadata -->
-        <div class="space-y-2 text-sm">
-          <div class="flex items-center justify-between py-1.5 border-b border-border-subtle">
-            <span class="text-text-secondary">Kaufdatum</span>
-            <span class="text-text-primary">{{ formatDate(asset.purchase_date) }}</span>
+        <div class="space-y-2 text-small">
+          <div class="flex items-center justify-between py-1.5 border-b border-line-subtle">
+            <span class="text-ink-2">Kaufdatum</span>
+            <span class="text-ink">{{ formatDate(asset.purchase_date) }}</span>
           </div>
-          <div class="flex items-center justify-between py-1.5 border-b border-border-subtle">
-            <span class="text-text-secondary">Betriebsanteil</span>
-            <span class="text-text-primary font-medium">{{ asset.business_use_percent }}%</span>
+          <div class="flex items-center justify-between py-1.5 border-b border-line-subtle">
+            <span class="text-ink-2">Betriebsanteil</span>
+            <span class="text-ink font-medium">{{ asset.business_use_percent }}%</span>
           </div>
-          <div class="flex items-center justify-between py-1.5 border-b border-border-subtle">
-            <span class="text-text-secondary">Status</span>
+          <div class="flex items-center justify-between py-1.5 border-b border-line-subtle">
+            <span class="text-ink-2">Status</span>
             <Badge :variant="statusBadgeVariant(asset.status)">{{
               statusLabel(asset.status)
             }}</Badge>
           </div>
           <div
             v-if="asset.status === 'sold'"
-            class="flex items-center justify-between py-1.5 border-b border-border-subtle"
+            class="flex items-center justify-between py-1.5 border-b border-line-subtle"
           >
-            <span class="text-text-secondary">Verkauft</span>
-            <span class="text-text-primary">
+            <span class="text-ink-2">Verkauft</span>
+            <span class="text-ink">
               {{ formatDate(asset.sold_at ?? null) }} für
               {{ formatCurrency(asset.sale_price ?? 0) }}
             </span>
           </div>
           <div v-if="asset.description" class="flex items-start justify-between py-1.5">
-            <span class="text-text-secondary">Beschreibung</span>
-            <span class="text-text-primary text-right max-w-xs">{{ asset.description }}</span>
+            <span class="text-ink-2">Beschreibung</span>
+            <span class="text-ink text-right max-w-xs">{{ asset.description }}</span>
           </div>
         </div>
 
         <!-- Depreciation schedule -->
         <div>
-          <h3 class="text-sm font-semibold text-text-primary mb-3">Abschreibungsplan</h3>
-          <div class="overflow-x-auto rounded-lg border border-border">
-            <table class="w-full text-sm border-collapse">
+          <h3 class="text-small font-semibold text-ink mb-3">Abschreibungsplan</h3>
+          <div class="overflow-x-auto rounded-md border border-line">
+            <table class="w-full text-small border-collapse">
               <thead>
-                <tr class="bg-bg-surface">
+                <tr class="bg-surface">
                   <th
-                    class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+                    class="text-left px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
                   >
                     Jahr
                   </th>
                   <th
-                    class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+                    class="text-right px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
                   >
                     Abschreibung
                   </th>
                   <th
-                    class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+                    class="text-right px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
                   >
                     Kumulativ
                   </th>
                   <th
-                    class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+                    class="text-right px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
                   >
                     Buchwert
                   </th>
@@ -216,20 +216,22 @@ const statusLabel = (status: string) => {
                 <tr
                   v-for="row in depreciationSchedule"
                   :key="row.year"
-                  class="border-b border-border-subtle transition-colors"
-                  :class="row.isCurrentYear ? 'bg-accent-bg' : 'hover:bg-bg-hover'"
+                  class="border-b border-line-subtle transition-colors"
+                  :class="row.isCurrentYear ? 'bg-signal-wash' : 'hover:bg-hover'"
                 >
-                  <td class="px-3 py-2.5 font-medium text-text-primary">
+                  <td class="px-3 py-2.5 font-medium text-ink">
                     {{ row.year }}
-                    <span v-if="row.isCurrentYear" class="text-accent text-xs ml-2">← aktuell</span>
+                    <span v-if="row.isCurrentYear" class="text-signal-text text-label ml-2"
+                      >← aktuell</span
+                    >
                   </td>
-                  <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">
+                  <td class="px-3 py-2.5 text-right text-ink-2 font-mono tabular-nums">
                     {{ formatCurrency(row.annualDepreciation) }}
                   </td>
-                  <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">
+                  <td class="px-3 py-2.5 text-right text-ink-2 font-mono tabular-nums">
                     {{ formatCurrency(row.cumulative) }}
                   </td>
-                  <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+                  <td class="px-3 py-2.5 text-right text-ink font-mono tabular-nums">
                     {{ formatCurrency(row.bookValue) }}
                   </td>
                 </tr>

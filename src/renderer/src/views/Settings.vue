@@ -74,28 +74,31 @@ const isTab = (value: unknown): value is Tab => TAB_IDS.includes(value as Tab)
 
 const updaterStatus = computed(() => {
   if (!updaterState.value) {
-    return { label: 'Lädt...', className: 'bg-bg-hover text-text-muted border-border' }
+    return { label: 'Lädt...', className: 'bg-hover text-ink-3 border-line' }
   }
 
   const statusMap: Record<AppUpdateState['status'], { label: string; className: string }> = {
-    disabled: { label: 'Deaktiviert', className: 'bg-bg-hover text-text-muted border-border' },
-    idle: { label: 'Bereit', className: 'bg-bg-hover text-text-muted border-border' },
-    checking: { label: 'Suche läuft', className: 'bg-accent/10 text-accent border-accent/20' },
-    available: { label: 'Verfügbar', className: 'bg-warning-bg text-warning border-warning/30' },
-    downloading: { label: 'Wird geladen', className: 'bg-accent/10 text-accent border-accent/20' },
+    disabled: { label: 'Deaktiviert', className: 'bg-hover text-ink-3 border-line' },
+    idle: { label: 'Bereit', className: 'bg-hover text-ink-3 border-line' },
+    checking: { label: 'Suche läuft', className: 'bg-signal-wash text-signal-text border-line' },
+    available: { label: 'Verfügbar', className: 'bg-caution-wash text-caution border-caution/30' },
+    downloading: {
+      label: 'Wird geladen',
+      className: 'bg-signal-wash text-signal-text border-line'
+    },
     downloaded: {
       label: 'Bereit zum Neustart',
-      className: 'bg-success-bg text-success border-success/30'
+      className: 'bg-positive-wash text-positive border-positive/30'
     },
     installing: {
       label: 'Wird installiert',
-      className: 'bg-accent/10 text-accent border-accent/20'
+      className: 'bg-signal-wash text-signal-text border-line'
     },
     'not-available': {
       label: 'Aktuell',
-      className: 'bg-success-bg text-success border-success/30'
+      className: 'bg-positive-wash text-positive border-positive/30'
     },
-    error: { label: 'Fehler', className: 'bg-danger-bg text-danger border-danger/30' }
+    error: { label: 'Fehler', className: 'bg-negative-wash text-negative border-negative/30' }
   }
 
   return statusMap[updaterState.value.status]
@@ -265,11 +268,11 @@ const restartAndInstallUpdate = async () => {
       />
 
       <!-- Load error -->
-      <div v-if="loadError" class="rounded-lg border border-danger/40 bg-danger-bg p-5">
-        <h2 class="text-sm font-semibold text-danger mb-1">
+      <div v-if="loadError" class="rounded-md border border-negative/40 bg-negative-wash p-5">
+        <h2 class="text-small font-semibold text-negative mb-1">
           Einstellungen konnten nicht geladen werden
         </h2>
-        <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
+        <p class="text-label text-negative/70 mb-4 break-all">{{ loadError }}</p>
         <div class="flex gap-2">
           <Button variant="secondary" size="sm" @click="loadSettingsData">Erneut laden</Button>
           <Button variant="danger" size="sm" @click="resetFolder">Ordner zurücksetzen</Button>
@@ -277,16 +280,16 @@ const restartAndInstallUpdate = async () => {
       </div>
 
       <!-- Tabs -->
-      <div class="flex items-center border-b border-border">
+      <div class="flex items-center border-b border-line">
         <button
           v-for="tab in tabs"
           :key="tab.id"
           @click="activeTab = tab.id"
-          class="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px"
+          class="flex items-center gap-1.5 px-4 py-2.5 text-small font-medium border-b-2 transition-colors -mb-px"
           :class="
             activeTab === tab.id
-              ? 'border-accent text-accent'
-              : 'border-transparent text-text-secondary hover:text-text-primary'
+              ? 'border-signal-text text-signal-text'
+              : 'border-transparent text-ink-2 hover:text-ink'
           "
         >
           <component :is="tab.icon" :size="14" />
@@ -297,7 +300,7 @@ const restartAndInstallUpdate = async () => {
       <template v-if="settings">
         <!-- ── Firma tab ─────────────────────────────────────────────── -->
         <div v-if="activeTab === 'company'" class="space-y-5">
-          <p class="text-sm text-text-secondary">
+          <p class="text-small text-ink-2">
             Diese Daten erscheinen auf Rechnungen und im Jahresabschluss.
           </p>
 
@@ -330,7 +333,7 @@ const restartAndInstallUpdate = async () => {
                 <Input
                   v-model="settings.company.iban"
                   placeholder="CH93 0000 0000 0000 0000 0"
-                  class="font-mono tracking-widest"
+                  class="font-mono"
                 />
               </InputField>
             </div>
@@ -350,7 +353,7 @@ const restartAndInstallUpdate = async () => {
 
         <!-- ── Stammdaten tab (categories + projects, moved from Organisation.vue) ──── -->
         <div v-else-if="activeTab === 'stammdaten'" class="space-y-5">
-          <p class="text-sm text-text-secondary">
+          <p class="text-small text-ink-2">
             Kategorien für Ausgaben (steuerlich relevant) und Projekte für die Auswertung.
             Archivierte Einträge bleiben auf bestehenden Buchungen sichtbar, stehen aber für neue
             Einträge nicht mehr zur Auswahl.
@@ -372,19 +375,19 @@ const restartAndInstallUpdate = async () => {
         <!-- ── Buchhaltung tab (FAK Thurgau config) ──────────────────── -->
         <div v-else-if="activeTab === 'buchhaltung'" class="space-y-5">
           <div>
-            <h3 class="text-sm font-semibold text-text-primary">FAK Thurgau</h3>
-            <p class="text-xs text-text-secondary mt-0.5">
+            <h3 class="text-small font-semibold text-ink">FAK Thurgau</h3>
+            <p class="text-label text-ink-2 mt-0.5">
               Wirkt sich nur auf die sekundäre, ausdrücklich approximative Schätzung im
               Jahresabschluss aus — nie auf die Formular-14-Zahlen selbst.
             </p>
           </div>
           <FakSection />
 
-          <div class="rounded-lg border border-border bg-bg-surface p-4">
-            <p class="text-sm text-text-primary font-medium">Rechnungsvorlagen</p>
-            <p class="text-xs text-text-secondary mt-1">
+          <div class="rounded-md border border-line bg-surface p-4">
+            <p class="text-small text-ink font-medium">Rechnungsvorlagen</p>
+            <p class="text-label text-ink-2 mt-1">
               Vorlagen für wiederkehrende Rechnungen liegen unter
-              <router-link to="/invoice-templates" class="text-accent hover:underline"
+              <router-link to="/invoice-templates" class="text-signal-text hover:underline"
                 >Rechnungsvorlagen</router-link
               >.
             </p>
@@ -393,21 +396,21 @@ const restartAndInstallUpdate = async () => {
 
         <!-- ── API & OCR tab ─────────────────────────────────────────── -->
         <div v-else-if="activeTab === 'api'" class="space-y-5">
-          <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
+          <div class="rounded-md border border-line bg-surface p-5 space-y-4">
             <div>
-              <h3 class="text-sm font-semibold text-text-primary">Gemini API Key</h3>
-              <p class="text-xs text-text-secondary mt-0.5">
+              <h3 class="text-small font-semibold text-ink">Gemini API Key</h3>
+              <p class="text-label text-ink-2 mt-0.5">
                 Für OCR-Beleganalyse (Gemini 2.5 Flash). Verschlüsselt gespeichert.
               </p>
             </div>
 
             <div class="flex items-center gap-2">
               <span
-                class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border"
+                class="inline-flex items-center gap-1.5 text-label px-2.5 py-1 rounded-full border"
                 :class="
                   geminiConfigured
-                    ? 'bg-success-bg text-success border-success/30'
-                    : 'bg-bg-hover text-text-muted border-border'
+                    ? 'bg-positive-wash text-positive border-positive/30'
+                    : 'bg-hover text-ink-3 border-line'
                 "
               >
                 <Icon :icon="geminiConfigured ? PhCheckCircle : PhXCircle" :size="12" />
@@ -445,7 +448,7 @@ const restartAndInstallUpdate = async () => {
               >
             </div>
 
-            <p v-if="geminiStatusMessage" class="text-xs text-text-secondary">
+            <p v-if="geminiStatusMessage" class="text-label text-ink-2">
               {{ geminiStatusMessage }}
             </p>
           </div>
@@ -453,17 +456,17 @@ const restartAndInstallUpdate = async () => {
 
         <!-- ── Updates tab ──────────────────────────────────────────── -->
         <div v-else-if="activeTab === 'updates'" class="space-y-5">
-          <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
+          <div class="rounded-md border border-line bg-surface p-5 space-y-4">
             <div class="flex items-start justify-between gap-4">
               <div>
-                <h3 class="text-sm font-semibold text-text-primary">App-Version</h3>
-                <p class="text-xs text-text-secondary mt-0.5">
+                <h3 class="text-small font-semibold text-ink">App-Version</h3>
+                <p class="text-label text-ink-2 mt-0.5">
                   Updates laden im Hintergrund und werden beim nächsten Neustart installiert.
                 </p>
               </div>
 
               <span
-                class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border"
+                class="inline-flex items-center gap-1.5 text-label px-2.5 py-1 rounded-full border"
                 :class="updaterStatus.className"
               >
                 <Icon :icon="PhCheckCircle" :size="12" />
@@ -471,28 +474,28 @@ const restartAndInstallUpdate = async () => {
               </span>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 text-sm">
-              <div class="rounded-lg border border-border bg-bg p-3">
-                <p class="text-xs text-text-secondary mb-1">Aktuelle Version</p>
-                <p class="font-semibold text-text-primary">
+            <div class="grid grid-cols-2 gap-3 text-small">
+              <div class="rounded-md border border-line bg-canvas p-3">
+                <p class="text-label text-ink-2 mb-1">Aktuelle Version</p>
+                <p class="font-semibold text-ink">
                   {{ updaterState?.currentVersion || '—' }}
                 </p>
               </div>
-              <div class="rounded-lg border border-border bg-bg p-3">
-                <p class="text-xs text-text-secondary mb-1">Letzte Prüfung</p>
-                <p class="font-semibold text-text-primary">
+              <div class="rounded-md border border-line bg-canvas p-3">
+                <p class="text-label text-ink-2 mb-1">Letzte Prüfung</p>
+                <p class="font-semibold text-ink">
                   {{ formatTimestamp(updaterState?.lastCheckedAt ?? null) }}
                 </p>
               </div>
-              <div class="rounded-lg border border-border bg-bg p-3">
-                <p class="text-xs text-text-secondary mb-1">Neueste Version</p>
-                <p class="font-semibold text-text-primary">
+              <div class="rounded-md border border-line bg-canvas p-3">
+                <p class="text-label text-ink-2 mb-1">Neueste Version</p>
+                <p class="font-semibold text-ink">
                   {{ updaterState?.latestVersion || '—' }}
                 </p>
               </div>
-              <div class="rounded-lg border border-border bg-bg p-3">
-                <p class="text-xs text-text-secondary mb-1">Release-Name</p>
-                <p class="font-semibold text-text-primary">
+              <div class="rounded-md border border-line bg-canvas p-3">
+                <p class="text-label text-ink-2 mb-1">Release-Name</p>
+                <p class="font-semibold text-ink">
                   {{ updaterState?.releaseName || '—' }}
                 </p>
               </div>
@@ -502,13 +505,13 @@ const restartAndInstallUpdate = async () => {
               v-if="updaterState?.status === 'downloading' && updaterState.progress"
               class="space-y-2"
             >
-              <div class="flex items-center justify-between text-xs text-text-secondary">
+              <div class="flex items-center justify-between text-label text-ink-2">
                 <span>Lädt im Hintergrund herunter</span>
                 <span>{{ Math.round(progressPercent) }}%</span>
               </div>
-              <div class="h-2 rounded-full bg-bg-hover overflow-hidden">
+              <div class="h-2 rounded-full bg-hover overflow-hidden">
                 <div
-                  class="h-full rounded-full bg-accent transition-all"
+                  class="h-full rounded-full bg-signal transition-all"
                   :style="{ width: `${Math.max(4, progressPercent)}%` }"
                 />
               </div>
@@ -516,20 +519,20 @@ const restartAndInstallUpdate = async () => {
 
             <div
               v-if="updaterState?.status === 'downloaded'"
-              class="rounded-lg border border-success/30 bg-success-bg p-4"
+              class="rounded-md border border-positive/30 bg-positive-wash p-4"
             >
-              <p class="text-sm font-semibold text-success">Update bereit</p>
-              <p class="text-xs text-success/80 mt-1">
+              <p class="text-small font-semibold text-positive">Update bereit</p>
+              <p class="text-label text-positive/80 mt-1">
                 Die neue Version wurde geladen. Du kannst jetzt neu starten und installieren.
               </p>
             </div>
 
             <div
               v-if="updaterState?.error"
-              class="rounded-lg border border-danger/30 bg-danger-bg p-4"
+              class="rounded-md border border-negative/30 bg-negative-wash p-4"
             >
-              <p class="text-sm font-semibold text-danger">Update-Fehler</p>
-              <p class="text-xs text-danger/80 mt-1 break-all">{{ updaterState.error }}</p>
+              <p class="text-small font-semibold text-negative">Update-Fehler</p>
+              <p class="text-label text-negative/80 mt-1 break-all">{{ updaterState.error }}</p>
             </div>
 
             <div class="flex flex-wrap gap-2 pt-1">
@@ -554,7 +557,7 @@ const restartAndInstallUpdate = async () => {
               </Button>
             </div>
 
-            <p class="text-xs text-text-muted">Status: {{ updaterState?.status || '—' }}</p>
+            <p class="text-label text-ink-3">Status: {{ updaterState?.status || '—' }}</p>
           </div>
         </div>
 
@@ -564,8 +567,8 @@ const restartAndInstallUpdate = async () => {
           <DiagnosticsSection />
 
           <!-- Active year + Theme -->
-          <div class="rounded-lg border border-border bg-bg-surface p-5 space-y-4">
-            <h3 class="text-sm font-semibold text-text-primary">Darstellung & Jahr</h3>
+          <div class="rounded-md border border-line bg-surface p-5 space-y-4">
+            <h3 class="text-small font-semibold text-ink">Darstellung & Jahr</h3>
             <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div class="w-40">
                 <InputField label="Aktives Buchungsjahr">
@@ -578,27 +581,27 @@ const restartAndInstallUpdate = async () => {
                 </InputField>
               </div>
 
-              <div class="flex items-center gap-3 rounded-lg border border-border bg-bg p-2.5">
-                <span class="text-xs font-medium text-text-secondary">Hell / Dunkel</span>
+              <div class="flex items-center gap-3 rounded-md border border-line bg-canvas p-2.5">
+                <span class="text-label font-medium text-ink-2">Darstellung</span>
                 <ThemeToggle />
               </div>
             </div>
           </div>
 
           <!-- Danger zone -->
-          <div class="rounded-lg border border-danger/30 bg-bg-surface p-5 space-y-4">
-            <h3 class="text-sm font-semibold text-danger">Gefahrenzone</h3>
+          <div class="rounded-md border border-negative/30 bg-surface p-5 space-y-4">
+            <h3 class="text-small font-semibold text-negative">Gefahrenzone</h3>
             <div>
-              <p class="text-xs font-medium text-text-secondary mb-1.5">Aktueller Speicherort</p>
-              <div class="flex items-center gap-2 bg-bg p-2.5 rounded-lg border border-border">
-                <Icon :icon="PhFolder" :size="14" class="text-text-muted shrink-0" />
-                <code class="text-xs text-text-secondary truncate">{{ folderPath }}</code>
+              <p class="text-label font-medium text-ink-2 mb-1.5">Aktueller Speicherort</p>
+              <div class="flex items-center gap-2 bg-canvas p-2.5 rounded-md border border-line">
+                <Icon :icon="PhFolder" :size="14" class="text-ink-3 shrink-0" />
+                <code class="text-label text-ink-2 truncate">{{ folderPath }}</code>
               </div>
             </div>
-            <div class="flex items-start justify-between gap-4 pt-2 border-t border-border">
+            <div class="flex items-start justify-between gap-4 pt-2 border-t border-line">
               <div>
-                <p class="text-sm font-medium text-text-primary">Speicherort ändern</p>
-                <p class="text-xs text-text-muted mt-0.5">
+                <p class="text-small font-medium text-ink">Speicherort ändern</p>
+                <p class="text-label text-ink-3 mt-0.5">
                   Stelle sicher, dass der neue Ordner eine gültige accounting.db enthält.
                 </p>
               </div>
@@ -612,9 +615,9 @@ const restartAndInstallUpdate = async () => {
 
       <!-- Loading skeleton -->
       <div v-if="!settings && !loadError" class="space-y-3 pt-2">
-        <div class="h-4 w-1/2 rounded bg-bg-hover animate-pulse" />
-        <div class="h-4 w-full rounded bg-bg-hover animate-pulse" />
-        <div class="h-4 w-3/4 rounded bg-bg-hover animate-pulse" />
+        <div class="h-4 w-1/2 rounded-sm bg-hover animate-pulse" />
+        <div class="h-4 w-full rounded-sm bg-hover animate-pulse" />
+        <div class="h-4 w-3/4 rounded-sm bg-hover animate-pulse" />
       </div>
     </div>
   </div>

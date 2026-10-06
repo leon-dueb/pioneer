@@ -1,365 +1,233 @@
 @import 'tailwindcss';
 @import './fonts/fonts.css';
+/* Single source of truth: the design system's generated tokens (npm run build:tokens). */
+@import '../../../../docs/design/system/tokens.css';
 
-/* Class-based dark mode for Tailwind v4 */
-@custom-variant dark (&:where(.dark, .dark *));
-
-/* ─── Light theme tokens ─────────────────────────────────────── */
-/* Palette ported from the approved reference mockup
-   (docs/design/pioneer-reference.html, its <style> :root block). Warm,
-   desaturated off-white neutrals with a sage/forest-green accent — this
-   supersedes the design spec's earlier "proposed" violet tokens, which
-   the spec itself never confirmed as a preference. Token *names* are
-   kept stable so nothing downstream breaks; only values changed. */
-:root {
-  /* Backgrounds (mockup: --canvas / --surface / --surface-raised / --surface-subtle / --sidebar) */
-  --bg: #f7f7f4;
-  --bg-surface: #fcfcf9;
-  --bg-elevated: #ffffff;
-  --bg-hover: #f3f3ee;
-  --bg-active: #ebebe4;
-  --bg-sidebar: #efefe9;
-
-  /* Text (mockup: --ink / --ink-secondary / --ink-tertiary) */
-  --text-primary: #202622;
-  --text-secondary: #5b625d;
-  --text-muted: #6b726c;
-  --text-inverted: #f7fbf8;
-
-  /* Borders (mockup: --line / --line-strong; --border-subtle is this app's
-     own third tier, blended between --line and --surface — the mockup
-     only defines two levels) */
-  --border: #d9dcd5;
-  --border-subtle: #eaece7;
-  --border-strong: #b8beb7;
-
-  /* Accent (mockup: --accent / --accent-hover / --accent-wash / --accent-ink) */
-  --accent: #27614d;
-  --accent-hover: #1f503f;
-  --accent-bg: #e2ece6;
-  /* Ink-on-accent: the readable foreground for a solid accent (or other
-     saturated-surface) button. The mockup's own --accent-ink; new token,
-     since the app previously hardcoded `text-white` for this role, which
-     silently breaks once dark mode's accent turns light (see Button.vue). */
-  --accent-ink: #f7fbf8;
-
-  /* Semantic (mockup: --positive / --positive-wash / --danger / --danger-wash / --warning / --warning-wash) */
-  --success: #2f6b4f;
-  --success-bg: #e6efe9;
-  --danger: #a0473f;
-  --danger-bg: #f6e6e2;
-  --warning: #8a6324;
-  --warning-bg: #f4ebd9;
-  /* The mockup has no separate "info" hue; it reuses the accent family for
-     neutral highlighted notices, so --info tracks --accent instead of the
-     old blue. */
-  --info: var(--accent);
-  --info-bg: var(--accent-bg);
-
-  /* Dashboard semantic cards — unchanged. These already avoid blue and are
-     owned by Task 11 (Dashboard.vue content is out of scope here); left
-     as-is deliberately rather than retinted against a view nobody has
-     visually verified yet. */
-  --dashboard-income: #0f7b5f;
-  --dashboard-income-bg: #eef8f4;
-  --dashboard-income-ring: #cbe8dc;
-  --dashboard-expense: #b13737;
-  --dashboard-expense-bg: #fdeeee;
-  --dashboard-expense-ring: #efcccc;
-  --dashboard-pending: #b06a13;
-  --dashboard-pending-bg: #fff7e8;
-  --dashboard-pending-ring: #f1debb;
-  --dashboard-overdue: #cf3030;
-  --dashboard-overdue-bg: #fce8e8;
-  --dashboard-overdue-ring: #f1c4c4;
-
-  /* Specific (mockup: --selection / --ink / --surface / --line / --focus) */
-  --sidebar-active-bg: rgba(39, 97, 77, 0.07);
-  --sidebar-active-text: var(--text-primary);
-  --input-bg: var(--bg-surface);
-  --input-border: var(--border);
-  --input-focus: #36755f;
-
-  /* Paper: a document/PDF-preview surface that stays a near-white,
-     printable white in BOTH themes (mockup: --paper / --paper-ink). The
-     spec is explicit that generated PDFs "remain white, printable
-     documents irrespective of app theme" — this is that concept, which
-     the app's token set didn't previously have a name for. */
-  --paper: #ffffff;
-  --paper-ink: #242824;
-
-  /* Typography */
-  --font-sans: 'Geist', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-mono: 'Geist Mono', 'SF Mono', Menlo, Consolas, monospace;
-
-  /* Sizing rhythm. Body/heading sizes recomputed against the new 14px
-     root (see html{font-size} below) to match the mockup's actual
-     rendered pixel sizes: page title 22px, section heading 14px. */
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --text-display: 2.2rem;
-  --text-page-title: 1.5714rem;
-  --text-section-title: 1rem;
-
-  /* Z-index scale: modal < dropdown < toast. Dropdowns/popovers are teleported
-     to <body> and can be triggered from WITHIN an open modal (e.g. a select
-     inside a dialog) — CSS z-index ordering ignores DOM/teleport order, so a
-     dropdown must always outrank modals to stay visible above the dialog that
-     opened it, not just above stray page-level dropdowns/tooltips. Toasts stay
-     on top of everything since they're global, unprompted notifications. */
-  --z-modal: 60;
-  --z-dropdown: 80;
-  --z-toast: 100;
-}
-
-/* ─── Dark theme tokens ──────────────────────────────────────── */
-.dark {
-  /* Backgrounds */
-  --bg: #191d1a;
-  --bg-surface: #1e231f;
-  --bg-elevated: #292f2a;
-  --bg-hover: #242a25;
-  --bg-active: #2b322c;
-  --bg-sidebar: #151916;
-
-  /* Text */
-  --text-primary: #eef1ec;
-  --text-secondary: #afb6af;
-  /* Nudged from the mockup's literal --ink-tertiary (#7f8981), which
-     measures 4.41:1 on --bg-surface — just under the 4.5:1 AA body-text
-     threshold. #858f87 clears it (4.77:1 on surface, 5.09:1 on canvas)
-     while staying visually within the same muted-sage family. */
-  --text-muted: #858f87;
-  --text-inverted: #13241c;
-
-  /* Borders */
-  --border: #343b35;
-  --border-subtle: #2a302b;
-  --border-strong: #505a52;
-
-  /* Accent — note this INVERTS luminance vs. light mode (light: dark
-     saturated green; dark: pale sage). Anything pairing --accent with a
-     hardcoded `text-white` breaks here; use --accent-ink instead. */
-  --accent: #91b9a4;
-  --accent-hover: #a8c9b7;
-  --accent-bg: #253d31;
-  --accent-ink: #13241c;
-
-  /* Semantic */
-  --success: #94c1a6;
-  --success-bg: #263a2f;
-  --danger: #dc958d;
-  --danger-bg: #432d2a;
-  --warning: #d3ad6b;
-  --warning-bg: #3c3323;
-  --info: var(--accent);
-  --info-bg: var(--accent-bg);
-
-  /* Dashboard semantic cards — unchanged, see light-theme comment above. */
-  --dashboard-income: #4dcc9a;
-  --dashboard-income-bg: #1a2f27;
-  --dashboard-income-ring: #295340;
-  --dashboard-expense: #ff8686;
-  --dashboard-expense-bg: #332020;
-  --dashboard-expense-ring: #583434;
-  --dashboard-pending: #efbe6f;
-  --dashboard-pending-bg: #3a2f18;
-  --dashboard-pending-ring: #5e4b23;
-  --dashboard-overdue: #ff7272;
-  --dashboard-overdue-bg: #3b1c1c;
-  --dashboard-overdue-ring: #613434;
-
-  /* Specific */
-  --sidebar-active-bg: rgba(145, 185, 164, 0.09);
-  --sidebar-active-text: var(--text-primary);
-  --input-bg: var(--bg-surface);
-  --input-border: var(--border);
-  --input-focus: #a8c9b7;
-
-  /* Paper stays near-white in dark mode on purpose — a document preview is
-     a printable page, not an app surface. */
-  --paper: #f6f5f0;
-  --paper-ink: #222722;
-}
-
-/* ─── Tailwind v4 color token registration ───────────────────── */
-/* inline = values are inlined into utilities, enabling dynamic CSS var resolution */
+/* Tailwind reads everything from the design tokens. The default palette, radii, shadows
+   and type scale are switched off so an off-system class simply does not exist. Theme
+   keys that share a name with a token (radius, font) point at the token itself; the
+   unlayered tokens.css always wins over Tailwind's theme layer. */
 @theme inline {
-  /* bg colors → bg-bg, bg-bg-surface, bg-bg-elevated, etc. */
-  --color-bg: var(--bg);
-  --color-bg-surface: var(--bg-surface);
-  --color-bg-elevated: var(--bg-elevated);
-  --color-bg-hover: var(--bg-hover);
-  --color-bg-active: var(--bg-active);
-  --color-bg-sidebar: var(--bg-sidebar);
-
-  /* text colors → text-text-primary, text-text-secondary, text-text-muted */
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-text-muted: var(--text-muted);
-
-  /* border colors → border-border, border-border-subtle, border-border-strong */
-  --color-border: var(--border);
-  --color-border-subtle: var(--border-subtle);
-  --color-border-strong: var(--border-strong);
-
-  /* accent colors → bg-accent, text-accent, etc. */
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-bg: var(--accent-bg);
-  --color-accent-ink: var(--accent-ink);
-
-  /* semantic colors */
-  --color-success: var(--success);
-  --color-success-bg: var(--success-bg);
-  --color-danger: var(--danger);
-  --color-danger-bg: var(--danger-bg);
-  --color-warning: var(--warning);
-  --color-warning-bg: var(--warning-bg);
-  --color-info: var(--info);
-  --color-info-bg: var(--info-bg);
-
-  /* dashboard card colors */
-  --color-dashboard-income: var(--dashboard-income);
-  --color-dashboard-income-bg: var(--dashboard-income-bg);
-  --color-dashboard-income-ring: var(--dashboard-income-ring);
-  --color-dashboard-expense: var(--dashboard-expense);
-  --color-dashboard-expense-bg: var(--dashboard-expense-bg);
-  --color-dashboard-expense-ring: var(--dashboard-expense-ring);
-  --color-dashboard-pending: var(--dashboard-pending);
-  --color-dashboard-pending-bg: var(--dashboard-pending-bg);
-  --color-dashboard-pending-ring: var(--dashboard-pending-ring);
-  --color-dashboard-overdue: var(--dashboard-overdue);
-  --color-dashboard-overdue-bg: var(--dashboard-overdue-bg);
-  --color-dashboard-overdue-ring: var(--dashboard-overdue-ring);
-
-  /* paper (document/PDF-preview surface) → bg-paper, text-paper-ink */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-canvas: var(--bg-canvas);
+  --color-sidebar: var(--bg-sidebar);
+  --color-surface: var(--bg-surface);
+  --color-raised: var(--bg-raised);
+  --color-hover: var(--bg-hover);
+  --color-pressed: var(--bg-pressed);
+  --color-line-subtle: var(--line-subtle);
+  --color-line: var(--line);
+  --color-line-control: var(--line-control);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-signal: var(--signal);
+  --color-signal-hover: var(--signal-hover);
+  --color-signal-press: var(--signal-press);
+  --color-on-signal: var(--on-signal);
+  --color-signal-text: var(--signal-text);
+  --color-signal-wash: var(--signal-wash);
+  --color-logo: var(--logo);
+  --color-focus-ring: var(--focus-ring);
+  --color-positive: var(--positive);
+  --color-positive-wash: var(--positive-wash);
+  --color-negative: var(--negative);
+  --color-negative-wash: var(--negative-wash);
+  --color-caution: var(--caution);
+  --color-caution-wash: var(--caution-wash);
   --color-paper: var(--paper);
   --color-paper-ink: var(--paper-ink);
+
+  --default-border-color: var(--line);
+
+  --spacing: var(--space-1);
+  --spacing-row: var(--size-row);
+  --spacing-control: var(--size-control);
+  --spacing-control-sm: var(--size-control-sm);
+  --spacing-icon: var(--size-icon);
+  --spacing-icon-dense: var(--size-icon-dense);
+  --spacing-sidebar: var(--size-sidebar);
+  --spacing-sidebar-collapsed: var(--size-sidebar-collapsed);
+  --spacing-inspector: var(--size-inspector);
+  --spacing-sheet: var(--size-sheet);
+  --spacing-dialog: var(--size-dialog);
+  --spacing-dialog-lg: var(--size-dialog-lg);
+  --container-page: var(--size-page);
+  --container-measure: var(--size-measure);
+
+  --radius-*: initial;
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-full: var(--radius-full);
+
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-weight-*: initial;
+  --font-weight-normal: var(--type-body-weight);
+  --font-weight-medium: var(--type-label-weight);
+  --font-weight-semibold: var(--type-heading-weight);
+
+  --text-*: initial;
+  --text-display: var(--type-display-size);
+  --text-display--line-height: var(--type-display-line);
+  --text-display--letter-spacing: var(--type-display-tracking);
+  --text-figure: var(--type-figure-size);
+  --text-figure--line-height: var(--type-figure-line);
+  --text-figure--letter-spacing: var(--type-figure-tracking);
+  --text-title: var(--type-title-size);
+  --text-title--line-height: var(--type-title-line);
+  --text-title--letter-spacing: var(--type-title-tracking);
+  --text-heading: var(--type-heading-size);
+  --text-heading--line-height: var(--type-heading-line);
+  --text-body: var(--type-body-size);
+  --text-body--line-height: var(--type-body-line);
+  --text-small: var(--type-small-size);
+  --text-small--line-height: var(--type-small-line);
+  --text-label: var(--type-label-size);
+  --text-label--line-height: var(--type-label-line);
+
+  --default-transition-duration: var(--duration-hover);
+  --default-transition-timing-function: var(--ease-out);
+
+  --ease-*: initial;
+  --ease-out: var(--ease-out);
+  --ease-travel: var(--ease-travel);
+  --ease-moment: var(--ease-moment);
+  --animate-*: initial;
+  --animate-spin: spin 1s linear infinite;
+  --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* ─── Typography utilities ───────────────────────────────────── */
-html {
-  font-size: 14px;
+@utility shadow-float {
+  box-shadow: var(--shadow-float);
 }
 
-body {
-  line-height: 1.45;
-  font-family: var(--font-sans);
-  color: var(--text-primary);
-  /* Flat canvas — no decorative gradients (design spec: "no decorative
-     gradients"; mockup's body is a flat var(--canvas)). */
-  background: var(--bg);
+@utility duration-press {
+  transition-duration: var(--duration-press);
 }
 
-.currency {
+@utility duration-hover {
+  transition-duration: var(--duration-hover);
+}
+
+@utility duration-reveal {
+  transition-duration: var(--duration-reveal);
+}
+
+@utility duration-travel {
+  transition-duration: var(--duration-travel);
+}
+
+@utility z-sticky {
+  z-index: var(--layer-sticky);
+}
+
+@utility z-sheet {
+  z-index: var(--layer-sheet);
+}
+
+@utility z-dialog {
+  z-index: var(--layer-dialog);
+}
+
+@utility z-popover {
+  z-index: var(--layer-popover);
+}
+
+@utility z-toast {
+  z-index: var(--layer-toast);
+}
+
+@utility z-tooltip {
+  z-index: var(--layer-tooltip);
+}
+
+@utility tabular {
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
-.ui-page-title {
-  font-size: var(--text-page-title);
-  letter-spacing: -0.015em;
-  font-weight: 700;
-  line-height: 1.2;
-  -webkit-user-select: none;
-  user-select: none;
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--bg-canvas);
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg-canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-line);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: var(--signal-wash);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--ink-3);
+  }
 }
 
-.ui-section-title {
-  font-size: var(--text-section-title);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  line-height: 1.28;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.ui-label {
-  font-weight: 600;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.ui-noselect {
-  -webkit-user-select: none;
-  user-select: none;
-}
-
+/* Filter-bar controls of the current list views. They go when those views move to ListToolbar. */
 @layer components {
-  .ui-card {
-    border-radius: var(--radius-lg);
-  }
-
-  /* Non-select filter-bar controls (e.g. the date inputs in TimeTracking).
-     Shares FilterSelect.vue's metrics so a filter row stays visually aligned;
-     dropdowns themselves belong in ui/FilterSelect.vue, not here. */
-  .filter-control {
-    height: 32px;
-    padding: 0 10px;
-    font-size: 0.8125rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border);
-    background-color: var(--bg-surface);
-    color: var(--text-secondary);
-    transition:
-      border-color 0.1s,
-      color 0.1s,
-      background-color 0.1s;
-    outline: none;
-  }
-
-  .filter-control:hover {
-    border-color: var(--border-strong, var(--border));
-    color: var(--text-primary);
-  }
-
-  .filter-control:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-
+  .filter-control,
   .filter-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 32px;
-    padding: 0 12px;
-    font-size: 0.8125rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--border);
+    gap: var(--space-1);
+    height: var(--size-control);
+    padding: 0 var(--space-3);
+    font-size: var(--type-small-size);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line-control);
     background-color: var(--bg-surface);
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition:
-      border-color 0.1s,
-      color 0.1s,
-      background-color 0.1s;
+    color: var(--ink-2);
     white-space: nowrap;
+    transition:
+      border-color var(--duration-hover) var(--ease-out),
+      color var(--duration-hover) var(--ease-out),
+      background-color var(--duration-hover) var(--ease-out);
   }
 
-  .filter-toggle--surface {
-    border-radius: 0.5rem;
+  .filter-toggle {
+    cursor: pointer;
   }
 
+  .filter-control:hover,
   .filter-toggle:hover {
-    border-color: var(--border-strong, var(--border));
-    color: var(--text-primary);
+    background-color: var(--bg-hover);
+    color: var(--ink);
   }
 
   .filter-toggle--active {
-    border-color: var(--accent);
-    background-color: var(--accent-bg);
-    color: var(--accent);
+    background-color: var(--signal-wash);
+    color: var(--ink);
   }
 }
 
-/* ─── Reduced motion ──────────────────────────────────────────── */
-/* Ported from the mockup's own reduced-motion block, extended to also
-   freeze CSS animations (e.g. Button.vue's loading spinner uses Tailwind's
-   `animate-spin`, which is an animation, not a transition — the mockup's
-   own rule only names transitions/scroll). */
+/* Every motion becomes an instant change. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

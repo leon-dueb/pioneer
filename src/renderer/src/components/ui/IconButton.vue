@@ -32,14 +32,14 @@ const iconSize = props.size === 'sm' ? 15 : 17
     :aria-label="label"
     :disabled="disabled || loading"
     @click="$emit('click', $event)"
-    class="inline-flex items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 disabled:cursor-not-allowed"
+    class="inline-flex items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-40 disabled:cursor-not-allowed"
     :class="[
       size === 'sm' ? 'p-1.5' : 'p-2',
       variant === 'danger'
-        ? 'text-text-muted hover:text-danger hover:bg-danger-bg'
+        ? 'text-ink-3 hover:text-negative hover:bg-negative-wash'
         : variant === 'primary'
-          ? 'text-accent hover:bg-accent-bg'
-          : 'text-text-muted hover:text-text-primary hover:bg-bg-hover'
+          ? 'text-signal-text hover:bg-signal-wash'
+          : 'text-ink-3 hover:text-ink hover:bg-hover'
     ]"
   >
     <component :is="icon" :size="iconSize" />

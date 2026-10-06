@@ -68,7 +68,7 @@ async function toggleEnabled(next: boolean): Promise<void> {
 
 <template>
   <div class="space-y-4">
-    <p class="text-sm text-text-secondary">
+    <p class="text-small text-ink-2">
       Die FAK Thurgau (Familienausgleichskasse) ist ein separater Beitrag auf der
       Ausgleichskasse-Rechnung, unabhängig von der AHV. Standardmässig deaktiviert — aktiviere sie
       erst, wenn du den aktuellen Satz von deiner Ausgleichskasse-Abrechnung kennst.
@@ -76,32 +76,32 @@ async function toggleEnabled(next: boolean): Promise<void> {
 
     <div
       v-if="loadError"
-      class="rounded-lg border border-danger/40 bg-danger-bg p-4 text-sm text-danger"
+      class="rounded-md border border-negative/40 bg-negative-wash p-4 text-small text-negative"
     >
       {{ loadError }}
     </div>
 
-    <div v-else-if="loading" class="h-16 rounded-lg bg-bg-hover animate-pulse" />
+    <div v-else-if="loading" class="h-16 rounded-md bg-hover animate-pulse" />
 
-    <div v-else class="rounded-lg border border-border bg-bg p-4 space-y-4">
+    <div v-else class="rounded-md border border-line bg-canvas p-4 space-y-4">
       <label class="flex items-center justify-between gap-4 cursor-pointer select-none">
         <span>
-          <span class="text-sm font-medium text-text-primary">FAK-Beitrag berücksichtigen</span>
-          <span class="block text-xs text-text-muted mt-0.5">
+          <span class="text-small font-medium text-ink">FAK-Beitrag berücksichtigen</span>
+          <span class="block text-label text-ink-3 mt-0.5">
             Zeigt im Jahresabschluss eine sekundäre, ausdrücklich approximative Schätzung.
           </span>
         </span>
         <input
           type="checkbox"
           :checked="enabled"
-          class="h-5 w-9 shrink-0 rounded-full border border-border bg-bg-hover accent-accent"
+          class="h-5 w-9 shrink-0 rounded-full border border-line bg-hover accent-signal"
           aria-label="FAK-Beitrag berücksichtigen"
           @change="toggleEnabled(($event.target as HTMLInputElement).checked)"
         />
       </label>
 
       <div v-if="enabled" class="flex flex-col gap-1.5">
-        <label class="text-sm font-medium text-text-primary" for="fak-rate-percent"
+        <label class="text-small font-medium text-ink" for="fak-rate-percent"
           >Beitragssatz (%)</label
         >
         <div class="flex items-center gap-2">
@@ -113,11 +113,11 @@ async function toggleEnabled(next: boolean): Promise<void> {
             max="20"
             step="0.01"
             placeholder="z.B. 1.40"
-            class="h-9 w-32 rounded-md px-3 py-2 text-sm bg-[var(--input-bg)] text-text-primary border border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 transition-colors font-mono tabular-nums"
+            class="h-9 w-32 rounded-md px-3 py-2 text-small bg-surface text-ink border border-line-control focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 transition-colors font-mono tabular-nums"
           />
-          <span class="text-sm text-text-muted">% des Gewinns (Formular 14)</span>
+          <span class="text-small text-ink-3">% des Gewinns (Formular 14)</span>
         </div>
-        <p v-if="ratePercentInput === null" class="text-xs text-warning">
+        <p v-if="ratePercentInput === null" class="text-label text-caution">
           Noch kein Satz hinterlegt — die Schätzung bleibt bis dahin "nicht verfügbar".
         </p>
       </div>

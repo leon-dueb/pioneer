@@ -25,23 +25,23 @@ const isImported = computed(() => props.row.source === 'imported')
 
 <template>
   <div class="flex items-center gap-3 w-full">
-    <PhTrayArrowDown :size="18" class="text-text-muted shrink-0 self-center" />
+    <PhTrayArrowDown :size="18" class="text-ink-3 shrink-0 self-center" />
 
     <div class="min-w-0 flex-1 flex items-start justify-between gap-4">
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2 min-w-0 flex-wrap">
-          <span class="text-sm font-semibold text-text-primary truncate">
+          <span class="text-small font-semibold text-ink truncate">
             {{ (row.description as string) || `Rechnung ${row.number as string}` }}
           </span>
-          <span class="text-sm text-text-secondary truncate">
+          <span class="text-small text-ink-2 truncate">
             {{ (row._customerName as string) || 'Unbekannter Kunde' }}
           </span>
         </div>
-        <div class="flex items-center gap-2 mt-1 text-xs text-text-muted tabular-nums flex-wrap">
+        <div class="flex items-center gap-2 mt-1 text-label text-ink-3 tabular-nums flex-wrap">
           <span>{{ formatDate(row.date as string) }}</span>
           <span>·</span>
           <span>{{ row.number as string }}</span>
-          <span v-if="isImported" class="text-text-muted normal-case tracking-normal"
+          <span v-if="isImported" class="text-ink-3 normal-case tracking-normal"
             >· Importierte PDF</span
           >
         </div>
@@ -49,8 +49,8 @@ const isImported = computed(() => props.row.source === 'imported')
 
       <div class="min-w-0 text-right">
         <div class="flex items-center justify-end gap-2">
-          <PhSuitcase :size="15" class="text-text-muted" />
-          <span class="text-sm font-semibold tabular-nums text-text-primary">
+          <PhSuitcase :size="15" class="text-ink-3" />
+          <span class="text-small font-semibold tabular-nums text-ink">
             {{ formatCurrency(row.total as number) }}
           </span>
         </div>

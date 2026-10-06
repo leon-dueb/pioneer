@@ -338,7 +338,7 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
       >
         <template #list>
           <div
-            class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0"
+            class="bg-surface border border-line-subtle rounded-md overflow-hidden flex-1 flex flex-col min-h-0"
           >
             <RecordList
               :loading="loading"
@@ -352,9 +352,9 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
             >
               <template #empty>
                 <div class="flex flex-col items-center gap-3 text-center px-6 py-16">
-                  <PhReceipt :size="28" class="text-text-muted" />
-                  <p class="text-sm font-medium text-text-primary">Keine Einnahmen vorhanden</p>
-                  <p class="text-sm text-text-muted">
+                  <PhReceipt :size="28" class="text-ink-3" />
+                  <p class="text-small font-medium text-ink">Keine Einnahmen vorhanden</p>
+                  <p class="text-small text-ink-3">
                     Für {{ activeYear }} wurden noch keine Einnahmen erfasst.
                   </p>
                   <Button variant="primary" @click="router.push('/invoices/new')">
@@ -364,27 +364,27 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
                 </div>
               </template>
 
-              <div class="divide-y divide-border-subtle">
+              <div class="divide-y divide-line-subtle">
                 <button
                   v-for="row in rows"
                   :key="row.key as string"
                   type="button"
-                  class="w-full text-left px-4 py-3 transition-colors hover:bg-bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
-                  :class="row.key === selectedKey ? 'bg-bg-hover' : ''"
+                  class="w-full text-left px-4 py-3 transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset"
+                  :class="row.key === selectedKey ? 'bg-hover' : ''"
                   @click="openDetail(row.key as string)"
                 >
                   <InvoiceRowItem v-if="row.kind === 'invoice'" :row="row" />
                   <div v-else class="flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                      <p class="text-sm font-semibold text-text-primary truncate">
+                      <p class="text-small font-semibold text-ink truncate">
                         {{ (row.description as string) || 'Einnahme' }}
                       </p>
-                      <p class="text-xs text-text-muted mt-1 tabular-nums">
+                      <p class="text-label text-ink-3 mt-1 tabular-nums">
                         {{ formatDate(row.date as string) }} · Direkte Einnahme
                       </p>
                     </div>
                     <div class="text-right shrink-0">
-                      <p class="text-sm font-semibold tabular-nums text-text-primary">
+                      <p class="text-small font-semibold tabular-nums text-ink">
                         {{ formatCurrency(row.amount as number) }}
                       </p>
                       <Badge variant="success" class="mt-1">Bezahlt</Badge>
@@ -396,17 +396,15 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
 
             <div
               v-if="filteredEntries.length > 0"
-              class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
+              class="border-t border-line-subtle flex items-center gap-4 px-4 py-2.5 text-small bg-raised shrink-0 mt-auto"
             >
-              <span class="text-text-muted text-xs">{{ filteredEntries.length }} Einträge</span>
+              <span class="text-ink-3 text-label">{{ filteredEntries.length }} Einträge</span>
               <span v-if="paidSum > 0" class="flex items-center gap-1.5 ml-auto">
-                <span class="text-text-muted text-xs">Bezahlt</span>
-                <span class="font-medium tabular-nums text-text-primary">{{
-                  formatCurrency(paidSum)
-                }}</span>
+                <span class="text-ink-3 text-label">Bezahlt</span>
+                <span class="font-medium tabular-nums text-ink">{{ formatCurrency(paidSum) }}</span>
               </span>
               <span v-else class="flex items-center gap-1.5 ml-auto">
-                <span class="font-medium tabular-nums text-text-primary">{{
+                <span class="font-medium tabular-nums text-ink">{{
                   formatCurrency(totalSum)
                 }}</span>
               </span>
@@ -437,18 +435,18 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
             </template>
             <div class="space-y-4">
               <div class="flex items-center gap-3">
-                <span class="text-2xl font-bold tabular-nums text-text-primary">{{
+                <span class="text-title font-semibold tabular-nums text-ink">{{
                   formatCurrency(selectedRow.amount as number)
                 }}</span>
                 <Badge variant="success">Bezahlt</Badge>
-                <span class="ml-auto text-xs text-text-muted tabular-nums">{{
+                <span class="ml-auto text-label text-ink-3 tabular-nums">{{
                   formatDate(selectedRow.date as string)
                 }}</span>
               </div>
-              <p class="text-sm text-text-secondary">{{ selectedRow.account_name as string }}</p>
+              <p class="text-small text-ink-2">{{ selectedRow.account_name as string }}</p>
               <p
                 v-if="selectedRow.notes"
-                class="rounded-md border border-border-subtle bg-bg-surface p-3 text-sm text-text-secondary"
+                class="rounded-md border border-line-subtle bg-surface p-3 text-small text-ink-2"
               >
                 {{ selectedRow.notes as string }}
               </p>
@@ -491,18 +489,18 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
             </template>
             <div class="space-y-4">
               <div class="flex items-center gap-3">
-                <span class="text-2xl font-bold tabular-nums text-text-primary">{{
+                <span class="text-title font-semibold tabular-nums text-ink">{{
                   formatCurrency(selectedRow.amount as number)
                 }}</span>
                 <Badge variant="success">Bezahlt</Badge>
-                <span class="ml-auto text-xs text-text-muted tabular-nums">{{
+                <span class="ml-auto text-label text-ink-3 tabular-nums">{{
                   formatDate(selectedRow.date as string)
                 }}</span>
               </div>
-              <p class="text-sm text-text-secondary">{{ selectedRow.account_name as string }}</p>
+              <p class="text-small text-ink-2">{{ selectedRow.account_name as string }}</p>
               <p
                 v-if="selectedRow.notes"
-                class="rounded-md border border-border-subtle bg-bg-surface p-3 text-sm text-text-secondary"
+                class="rounded-md border border-line-subtle bg-surface p-3 text-small text-ink-2"
               >
                 {{ selectedRow.notes as string }}
               </p>

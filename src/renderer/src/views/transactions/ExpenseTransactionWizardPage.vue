@@ -134,15 +134,12 @@ onBeforeRouteLeave(async () => {
       </template>
     </PageHeader>
 
-    <section
-      v-if="loading"
-      class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6"
-    >
-      <p class="text-sm text-text-muted">Daten werden geladen…</p>
+    <section v-if="loading" class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
+      <p class="text-small text-ink-3">Daten werden geladen…</p>
     </section>
 
     <template v-else>
-      <section class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6">
+      <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
         <ExpenseEditor
           v-if="mode === 'create' || transaction"
           ref="editorRef"

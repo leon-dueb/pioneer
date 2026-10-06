@@ -32,12 +32,9 @@ onMounted(async () => {
     @select-folder="selectFolder"
   />
 
-  <div
-    v-if="isReady"
-    class="flex h-screen w-screen bg-bg overflow-hidden font-sans text-text-primary"
-  >
+  <div v-if="isReady" class="flex h-screen w-screen bg-canvas overflow-hidden font-sans text-ink">
     <Sidebar />
-    <main class="flex-1 h-full overflow-y-auto bg-bg">
+    <main class="flex-1 h-full overflow-y-auto bg-canvas">
       <router-view v-slot="{ Component }">
         <transition name="fade" mode="out-in">
           <component :is="Component" />

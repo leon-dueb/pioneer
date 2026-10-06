@@ -111,7 +111,7 @@ onMounted(loadProjects)
 <template>
   <div class="space-y-4">
     <div class="flex items-center justify-between">
-      <p class="text-sm text-text-secondary">
+      <p class="text-small text-ink-2">
         {{ activeProjects.length }} aktive Projekte<template v-if="archivedProjects.length > 0">
           · {{ archivedProjects.length }} archiviert</template
         >
@@ -122,22 +122,22 @@ onMounted(loadProjects)
       </Button>
     </div>
 
-    <div class="bg-bg-surface border border-border-subtle ui-card rounded-lg overflow-hidden">
-      <table class="w-full text-sm border-collapse">
+    <div class="bg-surface border border-line-subtle rounded-md rounded-md overflow-hidden">
+      <table class="w-full text-small border-collapse">
         <thead>
           <tr>
             <th
-              class="px-4 py-2.5 text-left text-xs font-medium text-text-secondary border-b border-border-subtle"
+              class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
             >
               Projektname
             </th>
             <th
-              class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle"
+              class="px-4 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line-subtle"
             >
               Stundensatz
             </th>
             <th
-              class="px-4 py-2.5 text-right text-xs font-medium text-text-secondary border-b border-border-subtle"
+              class="px-4 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line-subtle"
             >
               Aktionen
             </th>
@@ -147,10 +147,10 @@ onMounted(loadProjects)
           <tr
             v-for="project in activeProjects"
             :key="project.id"
-            class="border-b border-border-subtle last:border-0 hover:bg-bg-hover transition-colors"
+            class="border-b border-line-subtle last:border-0 hover:bg-hover transition-colors"
           >
-            <td class="px-4 py-3 font-medium text-text-primary">{{ project.name }}</td>
-            <td class="px-4 py-3 text-right text-text-secondary tabular-nums">
+            <td class="px-4 py-3 font-medium text-ink">{{ project.name }}</td>
+            <td class="px-4 py-3 text-right text-ink-2 tabular-nums">
               {{ formatCurrency(project.hourly_rate || 0) }}
             </td>
             <td class="px-4 py-3 text-right">
@@ -170,7 +170,7 @@ onMounted(loadProjects)
             </td>
           </tr>
           <tr v-if="activeProjects.length === 0">
-            <td colspan="3" class="px-4 py-10 text-center text-text-muted text-sm">
+            <td colspan="3" class="px-4 py-10 text-center text-ink-3 text-small">
               Noch keine Projekte vorhanden.
             </td>
           </tr>
@@ -181,7 +181,7 @@ onMounted(loadProjects)
     <div v-if="archivedProjects.length > 0">
       <button
         type="button"
-        class="text-xs text-text-muted hover:text-text-primary transition-colors"
+        class="text-label text-ink-3 hover:text-ink transition-colors"
         @click="showArchived = !showArchived"
       >
         {{
@@ -192,16 +192,16 @@ onMounted(loadProjects)
       </button>
       <div
         v-if="showArchived"
-        class="mt-2 bg-bg-surface border border-border-subtle rounded-lg overflow-hidden"
+        class="mt-2 bg-surface border border-line-subtle rounded-md overflow-hidden"
       >
-        <table class="w-full text-sm border-collapse">
+        <table class="w-full text-small border-collapse">
           <tbody>
             <tr
               v-for="project in archivedProjects"
               :key="project.id"
-              class="border-b border-border-subtle last:border-0"
+              class="border-b border-line-subtle last:border-0"
             >
-              <td class="px-4 py-2.5 text-text-muted">{{ project.name }}</td>
+              <td class="px-4 py-2.5 text-ink-3">{{ project.name }}</td>
               <td class="px-4 py-2.5 text-right">
                 <Button variant="ghost" size="sm" @click="unarchiveProject(project)">
                   <PhArrowCounterClockwise :size="14" class="mr-1" />

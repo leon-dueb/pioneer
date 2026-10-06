@@ -32,20 +32,20 @@ const clearSearch = () => emit('update:modelValue', '')
       <div class="relative min-w-0 flex-1">
         <PhMagnifyingGlass
           :size="15"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none"
           aria-hidden="true"
         />
         <input
           :value="modelValue"
           type="text"
           :placeholder="placeholder"
-          class="h-9 w-full rounded-lg pl-9 pr-9 text-sm bg-bg-surface border border-border focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent placeholder:text-text-muted transition-colors text-text-primary"
+          class="h-9 w-full rounded-md pl-9 pr-9 text-small bg-surface border border-line focus:border-signal-text focus:outline-none focus:ring-1 focus:ring-focus-ring placeholder:text-ink-3 transition-colors text-ink"
           @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
         />
         <button
           v-if="modelValue"
           type="button"
-          class="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors"
+          class="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink transition-colors"
           aria-label="Suche löschen"
           @click="clearSearch"
         >
@@ -55,7 +55,7 @@ const clearSearch = () => emit('update:modelValue', '')
 
       <button
         type="button"
-        class="filter-toggle filter-toggle--surface shrink-0"
+        class="filter-toggle shrink-0"
         :class="isExpanded || hasActiveFilters ? 'filter-toggle--active' : ''"
         @click="isExpanded = !isExpanded"
       >
@@ -66,7 +66,7 @@ const clearSearch = () => emit('update:modelValue', '')
       <button
         v-if="hasActiveFilters"
         type="button"
-        class="flex items-center gap-1 h-8 px-2.5 text-sm rounded-lg text-text-muted hover:text-text-primary transition-colors shrink-0"
+        class="flex items-center gap-1 h-8 px-2.5 text-small rounded-md text-ink-3 hover:text-ink transition-colors shrink-0"
         aria-label="Filter zurücksetzen"
         @click="emit('reset')"
       >

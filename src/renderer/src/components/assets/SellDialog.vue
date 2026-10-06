@@ -86,7 +86,7 @@ const handleSell = async () => {
       <div class="space-y-4">
         <div
           v-if="errors._submit"
-          class="rounded-md border border-danger/30 bg-danger-bg px-3 py-2.5 text-sm text-danger"
+          class="rounded-md border border-negative/30 bg-negative-wash px-3 py-2.5 text-small text-negative"
         >
           {{ errors._submit }}
         </div>
@@ -113,7 +113,7 @@ const handleSell = async () => {
           />
         </InputField>
 
-        <div class="rounded-md border border-info/30 bg-info-bg px-3 py-2.5 text-sm text-info">
+        <div class="rounded-md border border-line/30 bg-hover px-3 py-2.5 text-small text-ink-2">
           Eine Einnahme-Transaktion wird automatisch erstellt.
         </div>
       </div>

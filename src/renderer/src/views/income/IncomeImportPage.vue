@@ -226,13 +226,13 @@ const onCancel = () => router.push('/invoices')
       <Button variant="secondary" @click="onCancel">Zurück</Button>
     </template>
 
-    <div v-if="loading" class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6">
-      <p class="text-sm text-text-muted">Daten werden geladen…</p>
+    <div v-if="loading" class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
+      <p class="text-small text-ink-3">Daten werden geladen…</p>
     </div>
 
     <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      <section class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-4">
-        <h2 class="text-sm font-semibold text-text-primary">Original-PDF</h2>
+      <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-4">
+        <h2 class="text-small font-semibold text-ink">Original-PDF</h2>
 
         <DropZone v-model="selectedFile" accept=".pdf" />
 
@@ -247,20 +247,20 @@ const onCancel = () => router.push('/invoices')
             {{ isOCRScanning ? 'Analysiert…' : 'Mit OCR auslesen (optional)' }}
           </Button>
         </div>
-        <p v-if="ocrInfo" class="text-sm text-success">{{ ocrInfo }}</p>
-        <p v-if="ocrError" class="text-sm text-danger">{{ ocrError }}</p>
+        <p v-if="ocrInfo" class="text-small text-positive">{{ ocrInfo }}</p>
+        <p v-if="ocrError" class="text-small text-negative">{{ ocrError }}</p>
 
         <div
           v-if="filePreviewUrl"
-          class="rounded-lg border border-border-subtle bg-white overflow-hidden"
+          class="rounded-md border border-line-subtle bg-white overflow-hidden"
           style="aspect-ratio: 210/297"
         >
           <iframe :src="filePreviewUrl" class="w-full h-full border-0" title="PDF Vorschau" />
         </div>
       </section>
 
-      <section class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-4">
-        <h2 class="text-sm font-semibold text-text-primary">Angaben</h2>
+      <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-4">
+        <h2 class="text-small font-semibold text-ink">Angaben</h2>
 
         <InputField label="Kunde / Name" required>
           <CustomSelect
@@ -305,7 +305,7 @@ const onCancel = () => router.push('/invoices')
           </InputField>
         </div>
 
-        <label class="flex items-start gap-2 text-sm text-text-secondary">
+        <label class="flex items-start gap-2 text-small text-ink-2">
           <input v-model="form.foreignCurrency" type="checkbox" class="mt-0.5" />
           <span
             >Original-Betrag ist in einer Fremdwährung (kein automatischer Wechselkurs — CHF-Betrag
@@ -314,11 +314,11 @@ const onCancel = () => router.push('/invoices')
         </label>
 
         <label
-          class="flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm"
+          class="flex items-start gap-2 rounded-md border px-3 py-2.5 text-small"
           :class="
             form.foreignCurrency
-              ? 'border-warning bg-warning-bg text-warning'
-              : 'border-border-subtle bg-bg text-text-secondary'
+              ? 'border-caution bg-caution-wash text-caution'
+              : 'border-line-subtle bg-canvas text-ink-2'
           "
         >
           <input v-model="form.chfConfirmed" type="checkbox" class="mt-0.5" />
@@ -328,30 +328,22 @@ const onCancel = () => router.push('/invoices')
           </span>
         </label>
 
-        <div class="border-t border-border-subtle pt-4 space-y-3">
+        <div class="border-t border-line-subtle pt-4 space-y-3">
           <div
-            class="flex rounded-lg border border-border overflow-hidden h-10 bg-bg-surface p-0.5 gap-1 w-fit"
+            class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1 w-fit"
           >
             <button
               type="button"
-              class="px-4 rounded-md text-sm font-medium transition-colors"
-              :class="
-                !form.alreadyPaid
-                  ? 'bg-accent text-accent-ink'
-                  : 'text-text-secondary hover:text-text-primary'
-              "
+              class="px-4 rounded-md text-small font-medium transition-colors"
+              :class="!form.alreadyPaid ? 'bg-signal text-on-signal' : 'text-ink-2 hover:text-ink'"
               @click="form.alreadyPaid = false"
             >
               Noch offen
             </button>
             <button
               type="button"
-              class="px-4 rounded-md text-sm font-medium transition-colors"
-              :class="
-                form.alreadyPaid
-                  ? 'bg-accent text-accent-ink'
-                  : 'text-text-secondary hover:text-text-primary'
-              "
+              class="px-4 rounded-md text-small font-medium transition-colors"
+              :class="form.alreadyPaid ? 'bg-signal text-on-signal' : 'text-ink-2 hover:text-ink'"
               @click="form.alreadyPaid = true"
             >
               Bereits bezahlt
@@ -364,15 +356,15 @@ const onCancel = () => router.push('/invoices')
             </InputField>
             <InputField label="Konto">
               <div
-                class="flex rounded-lg border border-border overflow-hidden h-10 bg-bg-surface p-0.5 gap-1"
+                class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1"
               >
                 <button
                   type="button"
-                  class="flex-1 rounded-md text-sm font-medium transition-colors"
+                  class="flex-1 rounded-md text-small font-medium transition-colors"
                   :class="
                     form.paymentAccount === 'business'
-                      ? 'bg-accent text-accent-ink'
-                      : 'border border-border-subtle text-text-secondary hover:text-text-primary'
+                      ? 'bg-signal text-on-signal'
+                      : 'border border-line-subtle text-ink-2 hover:text-ink'
                   "
                   @click="form.paymentAccount = 'business'"
                 >
@@ -380,11 +372,11 @@ const onCancel = () => router.push('/invoices')
                 </button>
                 <button
                   type="button"
-                  class="flex-1 rounded-md text-sm font-medium transition-colors"
+                  class="flex-1 rounded-md text-small font-medium transition-colors"
                   :class="
                     form.paymentAccount === 'private'
-                      ? 'bg-accent text-accent-ink'
-                      : 'border border-border-subtle text-text-secondary hover:text-text-primary'
+                      ? 'bg-signal text-on-signal'
+                      : 'border border-line-subtle text-ink-2 hover:text-ink'
                   "
                   @click="form.paymentAccount = 'private'"
                 >

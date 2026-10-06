@@ -38,27 +38,27 @@ defineExpose({ load })
 
 <template>
   <Collapsible title="Diagnose" subtitle="Datenbank- und Backup-Status." :default-open="false">
-    <div v-if="loadError" class="text-sm text-danger">{{ loadError }}</div>
+    <div v-if="loadError" class="text-small text-negative">{{ loadError }}</div>
     <div v-else class="grid grid-cols-2 gap-3">
       <div
-        class="flex items-start gap-2.5 p-3 rounded-lg border bg-bg"
-        :class="appHealth?.dbConnected ? 'border-border' : 'border-danger/40'"
+        class="flex items-start gap-2.5 p-3 rounded-md border bg-canvas"
+        :class="appHealth?.dbConnected ? 'border-line' : 'border-negative/40'"
       >
-        <Icon :icon="PhDatabase" :size="16" class="text-text-muted mt-0.5 shrink-0" />
+        <Icon :icon="PhDatabase" :size="16" class="text-ink-3 mt-0.5 shrink-0" />
         <div>
-          <p class="text-xs text-text-secondary mb-0.5">Datenbank</p>
+          <p class="text-label text-ink-2 mb-0.5">Datenbank</p>
           <p
-            class="text-sm font-semibold"
-            :class="appHealth?.dbConnected ? 'text-success' : 'text-danger'"
+            class="text-small font-semibold"
+            :class="appHealth?.dbConnected ? 'text-positive' : 'text-negative'"
           >
             {{ appHealth?.dbConnected ? 'Verbunden' : 'Getrennt' }}
           </p>
         </div>
       </div>
       <div
-        class="flex items-start gap-2.5 p-3 rounded-lg border bg-bg"
+        class="flex items-start gap-2.5 p-3 rounded-md border bg-canvas"
         :class="
-          appHealth && (appHealth.backupCount ?? 1) === 0 ? 'border-warning/40' : 'border-border'
+          appHealth && (appHealth.backupCount ?? 1) === 0 ? 'border-caution/40' : 'border-line'
         "
       >
         <Icon
@@ -66,19 +66,19 @@ defineExpose({ load })
           :size="16"
           :class="
             appHealth && (appHealth.backupCount ?? 1) === 0
-              ? 'text-warning mt-0.5 shrink-0'
-              : 'text-text-muted mt-0.5 shrink-0'
+              ? 'text-caution mt-0.5 shrink-0'
+              : 'text-ink-3 mt-0.5 shrink-0'
           "
         />
         <div>
-          <p class="text-xs text-text-secondary mb-0.5">Letztes Backup</p>
+          <p class="text-label text-ink-2 mb-0.5">Letztes Backup</p>
           <p
-            class="text-sm font-semibold"
-            :class="appHealth?.lastBackupDate ? 'text-text-primary' : 'text-warning'"
+            class="text-small font-semibold"
+            :class="appHealth?.lastBackupDate ? 'text-ink' : 'text-caution'"
           >
             {{ appHealth?.lastBackupDate || (appHealth ? 'Kein Backup' : '—') }}
           </p>
-          <p v-if="appHealth?.backupCount" class="text-xs text-text-muted mt-0.5">
+          <p v-if="appHealth?.backupCount" class="text-label text-ink-3 mt-0.5">
             {{ appHealth.backupCount }} Backup{{ appHealth.backupCount !== 1 ? 's' : '' }}
           </p>
         </div>

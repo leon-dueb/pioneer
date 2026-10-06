@@ -39,7 +39,7 @@ const emit = defineEmits<{
   position: relative;
   display: inline-flex;
   align-items: center;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
 
 .filter-select-control {
@@ -48,7 +48,7 @@ const emit = defineEmits<{
   padding: 0 26px 0 10px;
   font-size: 0.8125rem;
   border-radius: 0.5rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background-color: var(--bg-surface);
   color: inherit;
   cursor: pointer;
@@ -71,24 +71,24 @@ const emit = defineEmits<{
 }
 
 .filter-select-wrap:hover {
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 .filter-select-wrap:hover .filter-select-control {
-  border-color: var(--border-strong, var(--border));
+  border-color: var(--line-control, var(--line));
 }
 
 .filter-select-control:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  border-color: var(--signal);
+  box-shadow: 0 0 0 1px var(--signal);
 }
 
 .filter-select-wrap.is-active {
-  color: var(--accent);
+  color: var(--signal);
 }
 
 .filter-select-wrap.is-active .filter-select-control {
-  border-color: var(--accent);
-  background-color: var(--accent-bg);
+  border-color: var(--signal);
+  background-color: var(--signal-wash);
 }
 </style>

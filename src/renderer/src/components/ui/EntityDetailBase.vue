@@ -65,7 +65,7 @@ const accountIcon = computed<Component | null>(() => {
   <div class="p-6 space-y-5">
     <div class="flex items-start justify-between gap-3">
       <slot name="title">
-        <h3 class="text-base font-semibold text-text-primary truncate">{{ title }}</h3>
+        <h3 class="text-body font-semibold text-ink truncate">{{ title }}</h3>
       </slot>
       <div class="inline-flex items-center gap-0.5 shrink-0">
         <IconButton
@@ -82,14 +82,14 @@ const accountIcon = computed<Component | null>(() => {
       <div class="min-w-0">
         <slot name="amount">
           <div class="flex items-center gap-2">
-            <component :is="directionIcon" :size="18" class="text-text-muted shrink-0" />
-            <span class="text-3xl font-bold tabular-nums text-text-primary leading-tight">{{
+            <component :is="directionIcon" :size="18" class="text-ink-3 shrink-0" />
+            <span class="text-figure font-semibold tabular-nums text-ink leading-tight">{{
               amountLabel
             }}</span>
           </div>
         </slot>
       </div>
-      <div class="text-xs text-text-muted tabular-nums shrink-0 pt-1">{{ dateLabel }}</div>
+      <div class="text-label text-ink-3 tabular-nums shrink-0 pt-1">{{ dateLabel }}</div>
     </div>
 
     <slot name="meta">
@@ -103,11 +103,11 @@ const accountIcon = computed<Component | null>(() => {
       </div>
     </slot>
 
-    <div class="border-t border-border-subtle" />
+    <div class="border-t border-line-subtle" />
 
     <template v-if="hasAddon">
       <slot name="addon" />
-      <div class="border-t border-border-subtle" />
+      <div class="border-t border-line-subtle" />
     </template>
 
     <slot name="pdf" />

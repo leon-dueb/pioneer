@@ -347,21 +347,21 @@ onBeforeRouteLeave(async () => {
 
 <template>
   <div class="space-y-6">
-    <div v-if="loading" class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6">
-      <p class="text-sm text-text-muted">Daten werden geladen…</p>
+    <div v-if="loading" class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
+      <p class="text-small text-ink-3">Daten werden geladen…</p>
     </div>
 
     <template v-else>
       <div
         v-if="readOnlyReason"
-        class="rounded-lg border border-warning bg-warning-bg px-4 py-3 text-sm text-warning"
+        class="rounded-md border border-caution bg-caution-wash px-4 py-3 text-small text-caution"
       >
         {{ readOnlyReason }}
       </div>
 
-      <section class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-4">
+      <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-4">
         <div class="flex items-center justify-between gap-3">
-          <h2 class="text-sm font-semibold text-text-primary">Kunde &amp; Rechnungsdaten</h2>
+          <h2 class="text-small font-semibold text-ink">Kunde &amp; Rechnungsdaten</h2>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -462,9 +462,9 @@ onBeforeRouteLeave(async () => {
         </div>
       </Collapsible>
 
-      <section class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-4">
+      <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-text-primary">Positionen</h2>
+          <h2 class="text-small font-semibold text-ink">Positionen</h2>
           <Button variant="secondary" size="sm" :disabled="isReadOnly" @click="addLine">
             <PhPlus :size="14" class="mr-1" />
             Position hinzufügen
@@ -472,14 +472,14 @@ onBeforeRouteLeave(async () => {
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-sm">
+          <table class="w-full text-small">
             <thead>
-              <tr class="border-b border-border-subtle">
-                <th class="py-2 px-2 text-left text-xs text-text-secondary">Beschreibung</th>
-                <th class="py-2 px-2 text-right text-xs text-text-secondary">Menge</th>
-                <th class="py-2 px-2 text-left text-xs text-text-secondary">Einheit</th>
-                <th class="py-2 px-2 text-right text-xs text-text-secondary">Preis</th>
-                <th class="py-2 px-2 text-right text-xs text-text-secondary">Total</th>
+              <tr class="border-b border-line-subtle">
+                <th class="py-2 px-2 text-left text-label text-ink-2">Beschreibung</th>
+                <th class="py-2 px-2 text-right text-label text-ink-2">Menge</th>
+                <th class="py-2 px-2 text-left text-label text-ink-2">Einheit</th>
+                <th class="py-2 px-2 text-right text-label text-ink-2">Preis</th>
+                <th class="py-2 px-2 text-right text-label text-ink-2">Total</th>
                 <th class="py-2 px-2" />
               </tr>
             </thead>
@@ -487,7 +487,7 @@ onBeforeRouteLeave(async () => {
               <tr
                 v-for="(line, index) in lines"
                 :key="line.id || `line-${index}`"
-                class="border-b border-border-subtle"
+                class="border-b border-line-subtle"
               >
                 <td class="py-2 px-2 min-w-[220px]">
                   <Input
@@ -525,7 +525,7 @@ onBeforeRouteLeave(async () => {
                     class="w-full text-right"
                   />
                 </td>
-                <td class="py-2 px-2 w-28 text-right tabular-nums text-text-primary">
+                <td class="py-2 px-2 w-28 text-right tabular-nums text-ink">
                   {{ formatCurrency(Number(line.quantity || 0) * Number(line.unit_price || 0)) }}
                 </td>
                 <td class="py-2 px-2 w-10 text-right">
@@ -542,21 +542,21 @@ onBeforeRouteLeave(async () => {
           </table>
         </div>
 
-        <p class="text-xs text-text-muted">
+        <p class="text-label text-ink-3">
           Nullpreis-Positionen (z.B. informative Zeilen) sind erlaubt — das Total muss aber positiv
           sein.
         </p>
 
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-border-subtle">
-          <span class="text-sm text-text-muted">Total</span>
-          <span class="text-lg font-semibold tabular-nums text-text-primary">{{
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-line-subtle">
+          <span class="text-small text-ink-3">Total</span>
+          <span class="text-heading font-semibold tabular-nums text-ink">{{
             formatCurrency(liveTotal)
           }}</span>
         </div>
       </section>
 
       <section class="flex items-center justify-between gap-3">
-        <p v-if="!validation.ok" class="text-sm text-danger">{{ validation.reason }}</p>
+        <p v-if="!validation.ok" class="text-small text-negative">{{ validation.reason }}</p>
         <span v-else />
         <div class="flex items-center gap-2">
           <Button variant="secondary" @click="emit('cancel')">Abbrechen</Button>

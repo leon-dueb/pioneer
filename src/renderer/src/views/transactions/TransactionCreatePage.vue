@@ -41,54 +41,54 @@ const navigateTo = async (path: string) => {
       </template>
     </PageHeader>
 
-    <section class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-4">
-      <p class="text-xs uppercase tracking-wide text-text-muted">Buchungsauswahl</p>
-      <h2 class="text-xl font-semibold text-text-primary">Was möchtest du erfassen?</h2>
+    <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-4">
+      <p class="text-label text-ink-3">Buchungsauswahl</p>
+      <h2 class="text-heading font-semibold text-ink">Was möchtest du erfassen?</h2>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <button
           type="button"
-          class="text-left rounded-lg border border-border-subtle bg-bg px-4 py-4 hover:border-border transition-colors"
+          class="text-left rounded-md border border-line-subtle bg-canvas px-4 py-4 hover:border-line transition-colors"
           @click="navigateTo('/buchung/rechnung/neu')"
         >
           <div class="flex items-center justify-between gap-3">
             <div>
-              <p class="text-sm font-semibold text-text-primary">Rechnung</p>
-              <p class="text-xs text-text-secondary mt-1">
+              <p class="text-small font-semibold text-ink">Rechnung</p>
+              <p class="text-label text-ink-2 mt-1">
                 Vorlage, Kunde, Rechnungsdaten, Positionen, Prüfung
               </p>
             </div>
-            <PhArrowRight :size="16" class="text-text-muted" />
+            <PhArrowRight :size="16" class="text-ink-3" />
           </div>
         </button>
 
         <button
           type="button"
-          class="text-left rounded-lg border border-border-subtle bg-bg px-4 py-4 hover:border-border transition-colors"
+          class="text-left rounded-md border border-line-subtle bg-canvas px-4 py-4 hover:border-line transition-colors"
           @click="navigateTo('/buchung/ausgabe/neu')"
         >
           <div class="flex items-center justify-between gap-3">
             <div>
-              <p class="text-sm font-semibold text-text-primary">Ausgabe</p>
-              <p class="text-xs text-text-secondary mt-1">Beleg/OCR, Details, Zuordnung, Prüfung</p>
+              <p class="text-small font-semibold text-ink">Ausgabe</p>
+              <p class="text-label text-ink-2 mt-1">Beleg/OCR, Details, Zuordnung, Prüfung</p>
             </div>
-            <PhArrowRight :size="16" class="text-text-muted" />
+            <PhArrowRight :size="16" class="text-ink-3" />
           </div>
         </button>
 
         <button
           type="button"
-          class="text-left rounded-lg border border-border-subtle bg-bg px-4 py-4 hover:border-border transition-colors"
+          class="text-left rounded-md border border-line-subtle bg-canvas px-4 py-4 hover:border-line transition-colors"
           @click="navigateTo('/buchung/privat/neu')"
         >
           <div class="flex items-center justify-between gap-3">
             <div>
-              <p class="text-sm font-semibold text-text-primary">Privateinlage / Privatentnahme</p>
-              <p class="text-xs text-text-secondary mt-1">
+              <p class="text-small font-semibold text-ink">Privateinlage / Privatentnahme</p>
+              <p class="text-label text-ink-2 mt-1">
                 Kurzer 3-Schritte-Ablauf mit Richtung, Details und Prüfung
               </p>
             </div>
-            <PhArrowRight :size="16" class="text-text-muted" />
+            <PhArrowRight :size="16" class="text-ink-3" />
           </div>
         </button>
       </div>

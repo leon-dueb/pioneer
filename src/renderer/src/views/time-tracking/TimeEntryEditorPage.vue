@@ -187,7 +187,7 @@ onBeforeRouteLeave(async () => {
             variant="ghost"
             size="sm"
             :loading="deleting"
-            class="text-danger hover:bg-danger-bg"
+            class="text-negative hover:bg-negative-wash"
             @click="deleteEntry"
           >
             <PhTrash :size="14" class="mr-1" />
@@ -207,12 +207,12 @@ onBeforeRouteLeave(async () => {
       </PageHeader>
 
       <div v-if="loading" class="space-y-4">
-        <div class="h-20 rounded-lg bg-bg-hover animate-pulse" />
-        <div class="h-56 rounded-lg bg-bg-hover animate-pulse" />
+        <div class="h-20 rounded-md bg-hover animate-pulse" />
+        <div class="h-56 rounded-md bg-hover animate-pulse" />
       </div>
 
-      <section v-else class="bg-bg-surface border border-border-subtle rounded-lg p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-text-muted uppercase tracking-wide">Details</h2>
+      <section v-else class="bg-surface border border-line-subtle rounded-md p-5 space-y-4">
+        <h2 class="text-small font-semibold text-ink-3">Details</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="Datum *">

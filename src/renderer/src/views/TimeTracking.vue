@@ -204,11 +204,11 @@ onMounted(async () => {
     </template>
 
     <div class="flex h-full min-h-0 flex-col space-y-6">
-      <div class="rounded-lg border border-border bg-bg-surface px-4 py-3 flex items-start gap-3">
-        <PhClockCounterClockwise :size="18" class="text-accent mt-0.5" />
+      <div class="rounded-md border border-line bg-surface px-4 py-3 flex items-start gap-3">
+        <PhClockCounterClockwise :size="18" class="text-signal-text mt-0.5" />
         <div>
-          <p class="text-sm text-text-primary font-medium">Arbeitszeiten pro Projekt erfassen</p>
-          <p class="text-xs text-text-muted mt-1">
+          <p class="text-small text-ink font-medium">Arbeitszeiten pro Projekt erfassen</p>
+          <p class="text-label text-ink-3 mt-1">
             Hier siehst du alle bisherigen Zeiteinträge. Mit „Neuer Eintrag“ öffnest du die
             Erfassung in einer eigenen Ansicht.
           </p>
@@ -234,18 +234,18 @@ onMounted(async () => {
         <div class="relative">
           <PhMagnifyingGlass
             :size="15"
-            class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+            class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none"
           />
           <input
             v-model="filterSearch"
             type="text"
             placeholder="Zeiteinträge suchen — Projekt oder Notiz…"
-            class="h-9 w-full rounded-lg pl-9 pr-9 text-sm bg-bg-surface border border-border focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent placeholder:text-text-muted transition-colors text-text-primary"
+            class="h-9 w-full rounded-md pl-9 pr-9 text-small bg-surface border border-line focus:border-signal-text focus:outline-none focus:ring-1 focus:ring-focus-ring placeholder:text-ink-3 transition-colors text-ink"
           />
           <button
             v-if="filterSearch"
             @click="filterSearch = ''"
-            class="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink transition-colors"
             aria-label="Suche löschen"
           >
             <PhX :size="14" />
@@ -278,7 +278,7 @@ onMounted(async () => {
           <button
             v-if="filterProject || filterFrom || filterTo || onlyUnbilled || filterSearch"
             @click="resetFilters"
-            class="flex items-center gap-1 h-8 px-2.5 text-sm rounded-lg text-text-muted hover:text-text-primary transition-colors"
+            class="flex items-center gap-1 h-8 px-2.5 text-small rounded-md text-ink-3 hover:text-ink transition-colors"
           >
             <PhX :size="13" />
             Zurücksetzen
@@ -287,19 +287,19 @@ onMounted(async () => {
       </div>
 
       <div
-        class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0"
+        class="bg-surface border border-line-subtle rounded-md overflow-hidden flex-1 flex flex-col min-h-0"
       >
         <div
           v-if="loadError"
           class="flex-1 flex flex-col items-center justify-center gap-3 py-16 px-6 text-center"
         >
           <div
-            class="max-w-md w-full rounded-lg border border-danger/40 bg-danger-bg p-5 text-left"
+            class="max-w-md w-full rounded-md border border-negative/40 bg-negative-wash p-5 text-left"
           >
-            <h2 class="text-sm font-semibold text-danger mb-1">
+            <h2 class="text-small font-semibold text-negative mb-1">
               Zeiteinträge konnten nicht geladen werden
             </h2>
-            <p class="text-xs text-danger/70 mb-4 break-all">{{ loadError }}</p>
+            <p class="text-label text-negative/70 mb-4 break-all">{{ loadError }}</p>
             <Button variant="secondary" size="sm" @click="load">Erneut laden</Button>
           </div>
         </div>
@@ -341,39 +341,37 @@ onMounted(async () => {
                   :disabled="(row.billed_invoice_id as number | null) != null"
                   @change="toggleSelected(row.id as number)"
                 />
-                <span class="text-sm text-text-secondary tabular-nums">{{
+                <span class="text-small text-ink-2 tabular-nums">{{
                   formatDate(row.date as string)
                 }}</span>
               </div>
             </template>
 
             <template #cell-project="{ row }">
-              <span class="text-sm text-text-primary">{{ row._projectName as string }}</span>
+              <span class="text-small text-ink">{{ row._projectName as string }}</span>
             </template>
 
             <template #cell-minutes="{ row }">
-              <span class="text-sm text-text-primary tabular-nums">{{
-                row.minutes as number
-              }}</span>
+              <span class="text-small text-ink tabular-nums">{{ row.minutes as number }}</span>
             </template>
 
             <template #cell-hours="{ row }">
-              <span class="text-sm text-text-secondary tabular-nums">{{
+              <span class="text-small text-ink-2 tabular-nums">{{
                 formatHours(row.minutes as number)
               }}</span>
             </template>
 
             <template #cell-note="{ row }">
-              <span class="text-sm text-text-muted truncate max-w-[260px]">{{
+              <span class="text-small text-ink-3 truncate max-w-[260px]">{{
                 (row.note as string) || '—'
               }}</span>
             </template>
 
             <template #cell-status="{ row }">
-              <span v-if="row.billed_invoice_id" class="text-xs text-success"
+              <span v-if="row.billed_invoice_id" class="text-label text-positive"
                 >Verrechnet (#{{ row.billed_invoice_id as number }})</span
               >
-              <span v-else class="text-xs text-warning">Offen</span>
+              <span v-else class="text-label text-caution">Offen</span>
             </template>
 
             <template #cell-actions="{ row }">
@@ -385,7 +383,7 @@ onMounted(async () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  class="text-danger"
+                  class="text-negative"
                   :loading="deletingId === (row.id as number)"
                   @click="deleteEntry(row.id as number)"
                 >
@@ -417,7 +415,7 @@ onMounted(async () => {
 
 <style scoped>
 .stat-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--bg-surface);
   padding: 10px 12px;
@@ -425,13 +423,13 @@ onMounted(async () => {
 
 .stat-label {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
 
 .stat-value {
   margin-top: 2px;
   font-size: 16px;
-  color: var(--text-primary);
+  color: var(--ink);
   font-weight: 700;
 }
 

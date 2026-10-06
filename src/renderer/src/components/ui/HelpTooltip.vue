@@ -12,7 +12,7 @@ defineProps<{
   <InfoPopover :title="title" :text="text">
     <button
       type="button"
-      class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-border-subtle text-text-muted transition-colors hover:border-border-strong hover:bg-bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      class="inline-flex h-6 w-6 items-center justify-center rounded-full border border-line-subtle text-ink-3 transition-colors hover:border-line-control hover:bg-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       :aria-label="title || text"
     >
       <PhEye :size="13" aria-hidden="true" />

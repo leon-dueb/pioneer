@@ -30,7 +30,7 @@ const state = computed(() => resolveRecordListState(props))
 <template>
   <div class="flex h-full min-h-0 flex-col">
     <div v-if="state === 'loading'" class="flex flex-1 items-center justify-center py-16">
-      <span class="text-sm text-text-muted">Wird geladen…</span>
+      <span class="text-small text-ink-3">Wird geladen…</span>
     </div>
 
     <div
@@ -39,7 +39,7 @@ const state = computed(() => resolveRecordListState(props))
       class="flex flex-1 items-center justify-center px-6 py-16"
     >
       <div class="flex flex-col items-center gap-3 text-center">
-        <p class="text-sm text-danger">{{ error }}</p>
+        <p class="text-small text-negative">{{ error }}</p>
         <Button variant="secondary" size="sm" @click="emit('retry')">
           <Icon :icon="PhArrowClockwise" :size="15" aria-hidden="true" />
           Erneut versuchen

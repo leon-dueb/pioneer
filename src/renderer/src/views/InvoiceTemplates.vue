@@ -240,32 +240,32 @@ watch(
     </section>
 
     <section class="grid grid-cols-1 xl:grid-cols-[340px_1fr] gap-6 min-h-[420px]">
-      <div class="bg-bg-surface border border-border rounded-xl p-3">
-        <div class="text-xs uppercase tracking-wide text-text-muted px-2 pb-2">Vorlagenliste</div>
+      <div class="bg-surface border border-line rounded-md p-3">
+        <div class="text-label text-ink-3 px-2 pb-2">Vorlagenliste</div>
         <div class="space-y-1 max-h-[620px] overflow-y-auto pr-1">
           <button
             v-for="entry in validTemplates"
             :key="entry.fileName"
-            class="w-full text-left rounded-lg border px-3 py-2.5 transition-colors"
+            class="w-full text-left rounded-md border px-3 py-2.5 transition-colors"
             :class="
               entry.fileName === selectedFile
-                ? 'border-accent bg-accent-bg'
-                : 'border-border-subtle hover:border-border'
+                ? 'border-signal-text bg-signal-wash'
+                : 'border-line-subtle hover:border-line'
             "
             @click="selectedFile = entry.fileName"
           >
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="text-sm font-semibold text-text-primary">
+                <div class="text-small font-semibold text-ink">
                   {{ entry.template?.name }}
                 </div>
-                <div class="text-xs text-text-muted">{{ entry.fileName }}</div>
+                <div class="text-label text-ink-3">{{ entry.fileName }}</div>
               </div>
-              <div class="text-xs text-text-muted">
+              <div class="text-label text-ink-3">
                 {{ entry.template?.lineItems.length || 0 }} Pos.
               </div>
             </div>
-            <div class="mt-1.5 text-xs text-text-secondary">
+            <div class="mt-1.5 text-label text-ink-2">
               Kunde:
               {{
                 entry.template?.defaults.customer_id
@@ -276,21 +276,21 @@ watch(
           </button>
           <div
             v-if="!loading && validTemplates.length === 0"
-            class="text-sm text-text-muted px-2 py-6"
+            class="text-small text-ink-3 px-2 py-6"
           >
             Noch keine gültigen Vorlagen vorhanden.
           </div>
         </div>
       </div>
 
-      <div class="bg-bg-surface border border-border rounded-xl p-5">
+      <div class="bg-surface border border-line rounded-md p-5">
         <template v-if="selectedTemplate?.template">
-          <div class="flex items-start justify-between gap-3 pb-4 border-b border-border-subtle">
+          <div class="flex items-start justify-between gap-3 pb-4 border-b border-line-subtle">
             <div>
-              <h2 class="text-lg font-semibold text-text-primary">
+              <h2 class="text-heading font-semibold text-ink">
                 {{ selectedTemplate.template.name }}
               </h2>
-              <p class="text-sm text-text-secondary mt-1">
+              <p class="text-small text-ink-2 mt-1">
                 {{ selectedTemplate.template.description || 'Keine Beschreibung.' }}
               </p>
             </div>
@@ -302,7 +302,7 @@ watch(
               <Button
                 variant="ghost"
                 size="sm"
-                class="text-danger"
+                class="text-negative"
                 @click="deleteTemplate(selectedTemplate.fileName)"
               >
                 <PhTrash :size="14" class="mr-1" />
@@ -338,10 +338,10 @@ watch(
           </div>
 
           <div class="mt-5 space-y-2">
-            <div class="text-xs uppercase tracking-wide text-text-muted">Positionen</div>
-            <div class="border border-border-subtle rounded-lg overflow-hidden">
-              <table class="w-full text-sm">
-                <thead class="bg-bg-hover">
+            <div class="text-label text-ink-3">Positionen</div>
+            <div class="border border-line-subtle rounded-md overflow-hidden">
+              <table class="w-full text-small">
+                <thead class="bg-hover">
                   <tr>
                     <th class="th">Beschreibung</th>
                     <th class="th text-right">Menge</th>
@@ -353,7 +353,7 @@ watch(
                   <tr
                     v-for="(line, idx) in selectedTemplate.template.lineItems"
                     :key="idx"
-                    class="border-b border-border-subtle last:border-b-0"
+                    class="border-b border-line-subtle last:border-b-0"
                   >
                     <td class="td">{{ line.description }}</td>
                     <td class="td text-right tabular-nums">{{ line.quantity }}</td>
@@ -368,7 +368,7 @@ watch(
           </div>
         </template>
 
-        <div v-else class="h-full flex items-center justify-center text-sm text-text-muted">
+        <div v-else class="h-full flex items-center justify-center text-small text-ink-3">
           Vorlage links auswählen, um Details zu sehen.
         </div>
       </div>
@@ -376,10 +376,10 @@ watch(
 
     <section
       v-if="invalidTemplates.length > 0"
-      class="bg-warning-bg border border-warning/30 rounded-lg p-4"
+      class="bg-caution-wash border border-caution/30 rounded-md p-4"
     >
-      <h3 class="text-sm font-semibold text-warning mb-2">Ungültige Vorlagendateien</h3>
-      <ul class="space-y-1 text-xs text-warning">
+      <h3 class="text-small font-semibold text-caution mb-2">Ungültige Vorlagendateien</h3>
+      <ul class="space-y-1 text-label text-caution">
         <li v-for="entry in invalidTemplates" :key="entry.fileName">
           {{ entry.fileName }}: {{ entry.error }}
         </li>
@@ -500,7 +500,7 @@ watch(
                 <Button
                   variant="ghost"
                   size="sm"
-                  class="col-span-1 text-danger"
+                  class="col-span-1 text-negative"
                   @click="removeLine(idx)"
                 >
                   <PhTrash :size="14" />
@@ -520,46 +520,45 @@ watch(
 
 <style scoped>
 .metric-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 12px;
   background: var(--bg-surface);
 }
 
 .metric-card.danger {
-  border-color: color-mix(in srgb, var(--danger) 25%, var(--border));
+  border-color: color-mix(in srgb, var(--negative) 25%, var(--line));
 }
 
 .metric-label {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
 
 .metric-value {
   font-size: 22px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--ink);
   line-height: 1.15;
 }
 
 .detail-box {
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--line-subtle);
   border-radius: 10px;
   padding: 10px 12px;
-  background: var(--bg);
+  background: var(--bg-canvas);
 }
 
 .detail-label {
   font-size: 11px;
-  text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--text-muted);
+  color: var(--ink-3);
 }
 
 .detail-value {
   margin-top: 3px;
   font-size: 13px;
-  color: var(--text-primary);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -567,8 +566,8 @@ watch(
   padding: 10px 12px;
   text-align: left;
   font-size: 12px;
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border);
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
 }
 
 .td {
@@ -577,9 +576,8 @@ watch(
 
 .section-title {
   font-size: 12px;
-  text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--text-muted);
+  color: var(--ink-3);
   font-weight: 700;
   margin-bottom: 8px;
 }
@@ -587,16 +585,16 @@ watch(
 .label {
   display: block;
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--ink-2);
   margin-bottom: 4px;
 }
 
 .input-base {
   height: 36px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg-surface);
-  color: var(--text-primary);
+  color: var(--ink);
   padding: 0 10px;
   width: 100%;
 }

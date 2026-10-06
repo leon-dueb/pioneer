@@ -420,12 +420,12 @@ watch(
           type="number"
           min="0.01"
           step="0.01"
-          class="h-11 w-44 rounded-md border border-border-subtle bg-bg-elevated px-3 text-2xl font-bold tabular-nums text-text-primary"
+          class="h-11 w-44 rounded-md border border-line-subtle bg-raised px-3 text-title font-semibold tabular-nums text-ink"
           :disabled="isPending('amount')"
           @blur="saveAmount"
           @keydown.enter.prevent="saveAmount"
         />
-        <span v-else class="text-3xl font-bold tabular-nums text-text-primary leading-tight">{{
+        <span v-else class="text-figure font-semibold tabular-nums text-ink leading-tight">{{
           formatCurrency(amount)
         }}</span>
       </div>

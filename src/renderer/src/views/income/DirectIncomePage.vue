@@ -229,13 +229,13 @@ onBeforeRouteLeave(async () => {
       <Button variant="secondary" @click="onCancel">Zurück</Button>
     </template>
 
-    <div v-if="loading" class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6">
-      <p class="text-sm text-text-muted">Daten werden geladen…</p>
+    <div v-if="loading" class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
+      <p class="text-small text-ink-3">Daten werden geladen…</p>
     </div>
 
     <section
       v-else
-      class="bg-bg-surface border border-border-subtle ui-card rounded-lg p-6 space-y-4"
+      class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-4"
     >
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <InputField label="Datum" required>
@@ -252,17 +252,17 @@ onBeforeRouteLeave(async () => {
 
       <InputField label="Konto" required>
         <div
-          class="flex rounded-lg border border-border overflow-hidden h-10 bg-bg-surface p-0.5 gap-1 w-fit"
+          class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1 w-fit"
         >
           <button
             v-for="account in accounts"
             :key="account.name"
             type="button"
-            class="px-4 rounded-md text-sm font-medium transition-colors"
+            class="px-4 rounded-md text-small font-medium transition-colors"
             :class="
               form.account_name === account.name
-                ? 'bg-accent text-accent-ink'
-                : 'text-text-secondary hover:text-text-primary'
+                ? 'bg-signal text-on-signal'
+                : 'text-ink-2 hover:text-ink'
             "
             @click="selectAccount(account)"
           >
@@ -278,15 +278,15 @@ onBeforeRouteLeave(async () => {
       <InputField label="Beleg (optional)">
         <div
           v-if="isEditMode && existingFilePath && !selectedFile"
-          class="rounded-lg border border-border-subtle bg-bg p-3 text-sm text-text-secondary"
+          class="rounded-md border border-line-subtle bg-canvas p-3 text-small text-ink-2"
         >
           Aktueller Beleg:
-          <span class="font-medium text-text-primary">{{ existingFilePath.split('/').pop() }}</span>
+          <span class="font-medium text-ink">{{ existingFilePath.split('/').pop() }}</span>
         </div>
         <DropZone v-model="selectedFile" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" />
       </InputField>
 
-      <div class="flex items-center justify-end gap-2 pt-2 border-t border-border-subtle">
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-line-subtle">
         <Button variant="secondary" @click="onCancel">Abbrechen</Button>
         <Button :disabled="!canSave || saving" @click="save">{{
           saving ? 'Speichert…' : 'Speichern'
