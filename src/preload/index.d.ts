@@ -99,7 +99,6 @@ declare global {
         create: (data: Omit<Customer, 'id' | 'created_at' | 'deleted_at'>) => Promise<Customer>
         update: (id: number, data: Partial<Customer>) => Promise<Customer>
         softDelete: (id: number) => Promise<DeleteResult>
-        getInvoiceCounts: () => Promise<Record<number, number>>
       }
       transactions: {
         list: (year: number) => Promise<Transaction[]>

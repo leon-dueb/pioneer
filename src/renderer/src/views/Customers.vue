@@ -1,337 +1,344 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, toRaw } from 'vue'
-import { PhPlus, PhMagnifyingGlass, PhUsers, PhPencil, PhTrash } from '@phosphor-icons/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import {
+  PhArchive,
+  PhArrowCounterClockwise,
+  PhDotsThree,
+  PhPencilSimple,
+  PhPlus,
+  PhTrash,
+  PhUsers
+} from '@phosphor-icons/vue'
+import type { Customer, Invoice } from '../../../shared/types'
 import Button from '../components/ui/Button.vue'
+import EmptyState from '../components/ui/EmptyState.vue'
+import Facts from '../components/ui/Facts.vue'
 import IconButton from '../components/ui/IconButton.vue'
-import Input from '../components/ui/Input.vue'
-import Field from '../components/ui/Field.vue'
-import Dialog from '../components/ui/Dialog.vue'
+import Inspector from '../components/ui/Inspector.vue'
+import InspectorSection from '../components/ui/InspectorSection.vue'
+import LedgerLayout from '../components/ui/LedgerLayout.vue'
+import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue'
+import ListToolbar from '../components/ui/ListToolbar.vue'
+import Menu, { type MenuEntry } from '../components/ui/Menu.vue'
+import NoResults from '../components/ui/NoResults.vue'
 import PageShell from '../components/ui/PageShell.vue'
-import RecordList from '../components/ui/RecordList.vue'
-import { useFeedback } from '../composables/useFeedback'
-import { useDialog } from '../composables/useDialog'
-import type { Customer } from '../../../shared/types'
-import { refreshTrashCount } from '../composables/useTrashCount'
+import StatusPill from '../components/ui/StatusPill.vue'
+import CustomerSheet from '../components/customers/CustomerSheet.vue'
+import { activeYear } from '../composables/useAppState'
+import { useListState } from '../composables/useListState'
+import { useSoftDelete } from '../composables/useSoftDelete'
+import { useToast } from '../composables/useToast'
+import { customerAddress } from '../lib/customer-form'
+import { formatAmount } from '../lib/formatters'
+import { getEffectiveInvoiceStatus } from '../lib/invoice-status'
+import { statusOptions, toCents } from '../lib/list-state'
+
+/** A customer with its invoice figures for the active year. */
+interface CustomerRow extends Customer {
+  invoiceCount: number
+  openCents: number
+  revenueCents: number
+}
+
+const STATUS_LABELS = { active: 'Aktiv', archived: 'Archiviert' }
+
+const router = useRouter()
+const toast = useToast()
+const { softDelete } = useSoftDelete()
 
 const customers = ref<Customer[]>([])
-const invoiceCounts = ref<Record<number, number>>({})
-const searchQuery = ref('')
-const isDialogOpen = ref(false)
-const isSaving = ref(false)
-const isLoading = ref(false)
-const loadError = ref<string | null>(null)
-const { showError, showSuccess } = useFeedback()
-const dialog = useDialog()
+const invoices = ref<Invoice[]>([])
+const loading = ref(false)
+const selectedKey = ref<string | number | null>(null)
+const sheetOpen = ref(false)
+const editing = ref<Customer | null>(null)
+const menuOpen = ref(false)
 
-const defaultForm = {
-  name: '',
-  email: '',
-  phone: '',
-  street: '',
-  street_number: '',
-  zip: '',
-  city: '',
-  country: 'CH',
-  notes: '',
-  is_active: 1
+const list = useListState(
+  'customers',
+  { status: 'active', sort: { key: 'name', dir: 'asc' } },
+  { status: STATUS_LABELS }
+)
+
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
-const form = ref({ ...defaultForm })
-const editingId = ref<number | null>(null)
-
-const loadCustomers = async () => {
-  isLoading.value = true
-  loadError.value = null
+async function load(): Promise<void> {
+  loading.value = true
   try {
-    customers.value = await window.api.customers.list()
-    invoiceCounts.value = await window.api.customers.getInvoiceCounts()
-  } catch (error: unknown) {
-    console.error('Error loading customers:', error)
-    loadError.value = error instanceof Error ? error.message : String(error)
+    const [customerList, invoiceList] = await Promise.all([
+      window.api.customers.list(),
+      window.api.invoices.list(activeYear.value)
+    ])
+    customers.value = customerList
+    invoices.value = invoiceList
+  } catch (error) {
+    toast.error(`Kunden konnten nicht geladen werden: ${message(error)}`)
   } finally {
-    isLoading.value = false
+    loading.value = false
   }
 }
 
-onMounted(() => loadCustomers())
+onMounted(load)
+watch(activeYear, load)
 
-const filteredCustomers = computed(() => {
-  const query = searchQuery.value.toLowerCase()
-  if (!query) return customers.value
-  return customers.value.filter(
-    (c) => c.name.toLowerCase().includes(query) || c.email?.toLowerCase().includes(query)
-  )
+// Every invoice of the year counts (like the Einnahmen list the count links to); "offen" is
+// sent and not yet paid, "Umsatz" is what was invoiced, without drafts and cancellations.
+const rows = computed<CustomerRow[]>(() => {
+  const stats = new Map<number, { count: number; open: number; revenue: number }>()
+  for (const invoice of invoices.value) {
+    const entry = stats.get(invoice.customer_id) ?? { count: 0, open: 0, revenue: 0 }
+    const cents = toCents(invoice.total)
+    const status = getEffectiveInvoiceStatus(invoice)
+    entry.count += 1
+    if (status === 'sent' || status === 'overdue') entry.open += cents
+    if (status === 'sent' || status === 'overdue' || status === 'paid') entry.revenue += cents
+    stats.set(invoice.customer_id, entry)
+  }
+  return customers.value.map((customer) => {
+    const entry = stats.get(customer.id)
+    return {
+      ...customer,
+      invoiceCount: entry?.count ?? 0,
+      openCents: entry?.open ?? 0,
+      revenueCents: entry?.revenue ?? 0
+    }
+  })
 })
 
-const openCreateDialog = () => {
-  editingId.value = null
-  form.value = { ...defaultForm }
-  isDialogOpen.value = true
-}
-
-const openEditDialog = (customer: Customer) => {
-  editingId.value = customer.id
-  form.value = {
-    name: customer.name,
-    email: customer.email || '',
-    phone: customer.phone || '',
-    street: customer.street || '',
-    street_number: customer.street_number || '',
-    zip: customer.zip || '',
-    city: customer.city || '',
-    country: customer.country || 'CH',
-    notes: customer.notes || '',
-    is_active: customer.is_active ?? 1
+const result = list.apply(rows, {
+  search: ['name', 'email', 'phone', 'city', 'zip', 'street'],
+  status: (row) => (row.is_active ? 'active' : 'archived'),
+  sort: {
+    name: (row) => row.name,
+    city: (row) => row.city,
+    invoiceCount: (row) => row.invoiceCount,
+    openCents: (row) => row.openCents
   }
-  isDialogOpen.value = true
-}
+})
 
-const closeDialog = () => {
-  isDialogOpen.value = false
-}
+const columns: LedgerColumn<CustomerRow>[] = [
+  { key: 'name', label: 'Name', sortable: true },
+  { key: 'city', label: 'Ort', width: '9rem', sortable: true },
+  { key: 'invoiceCount', label: 'Rechnungen', width: '7rem', align: 'end', sortable: true },
+  { key: 'openCents', label: 'Offen', unit: 'CHF', kind: 'amount', width: '8rem', sortable: true }
+]
 
-const saveCustomer = async () => {
-  isSaving.value = true
-  try {
-    const payload = structuredClone(toRaw(form.value))
-    if (editingId.value) {
-      await window.api.customers.update(editingId.value, payload)
-    } else {
-      await window.api.customers.create(payload)
+const selected = computed(() => rows.value.find((row) => row.id === selectedKey.value) ?? null)
+
+const contactFacts = computed(() => {
+  const customer = selected.value
+  if (!customer) return []
+  return [
+    { key: 'email', label: 'E-Mail', value: customer.email },
+    { key: 'phone', label: 'Telefon', value: customer.phone },
+    { key: 'address', label: 'Adresse', value: customerAddress(customer) }
+  ]
+})
+
+const yearFacts = computed(() => {
+  const customer = selected.value
+  if (!customer) return []
+  return [
+    { key: 'invoices', label: 'Rechnungen', value: customer.invoiceCount, numeric: true },
+    {
+      key: 'open',
+      label: 'Offen',
+      value: `CHF ${formatAmount(customer.openCents / 100)}`,
+      numeric: true
+    },
+    {
+      key: 'revenue',
+      label: 'Umsatz',
+      value: `CHF ${formatAmount(customer.revenueCents / 100)}`,
+      numeric: true
     }
-    closeDialog()
-    await loadCustomers()
-  } catch (error: unknown) {
-    console.error('Save error:', error)
-    showError('Fehler beim Speichern: ' + (error instanceof Error ? error.message : String(error)))
-  } finally {
-    isSaving.value = false
+  ]
+})
+
+function openCreate(): void {
+  editing.value = null
+  sheetOpen.value = true
+}
+
+function openEdit(customer: Customer): void {
+  editing.value = customer
+  sheetOpen.value = true
+}
+
+async function onSaved(customer: Customer): Promise<void> {
+  await load()
+  selectedKey.value = customer.id
+}
+
+function createInvoice(customer: Customer): void {
+  void router.push({ path: '/invoices/new', query: { customer: String(customer.id) } })
+}
+
+function showInvoices(customer: Customer): void {
+  void router.push({ path: '/invoices', query: { customer: String(customer.id) } })
+}
+
+async function setActive(customer: Customer, active: boolean): Promise<void> {
+  const update = async (value: boolean): Promise<void> => {
+    await window.api.customers.update(customer.id, { is_active: value ? 1 : 0 })
+    await load()
   }
-}
-
-const resetFilters = () => {
-  searchQuery.value = ''
-}
-
-const deleteCustomer = async (id: number) => {
-  const confirmed = await dialog.confirm({
-    title: 'Kunde löschen',
-    message:
-      'Möchtest du diesen Kunden wirklich löschen? Bestehende Rechnungen bleiben erhalten, aber der Kunde taucht nicht mehr in der Auswahl für neue Einträge auf.',
-    confirmText: 'Löschen',
-    cancelText: 'Abbrechen',
-    variant: 'danger'
-  })
-  if (!confirmed) return
-
   try {
-    await window.api.customers.softDelete(id)
-    void refreshTrashCount()
-    showSuccess('Kunde wurde gelöscht.')
-    await loadCustomers()
-  } catch (error: unknown) {
-    showError('Fehler beim Löschen: ' + (error instanceof Error ? error.message : String(error)))
+    await update(active)
+  } catch (error) {
+    toast.error(`Kunde konnte nicht geändert werden: ${message(error)}`)
+    return
   }
+  toast.show('success', active ? 'Kunde reaktiviert.' : 'Kunde archiviert.', {
+    label: 'Rückgängig',
+    run: () => update(!active)
+  })
 }
+
+/** The row after (or else before) the given one, for keeping a selection after it leaves. */
+function neighbourOf(id: number): number | null {
+  const visible = result.value.visible
+  const index = visible.findIndex((row) => row.id === id)
+  if (index === -1) return null
+  return (visible[index + 1] ?? visible[index - 1])?.id ?? null
+}
+
+async function remove(customer: Customer): Promise<void> {
+  const next = neighbourOf(customer.id)
+  await softDelete({
+    run: () => window.api.customers.softDelete(customer.id),
+    label: 'Kunde',
+    onDone: async () => {
+      customers.value = customers.value.filter((row) => row.id !== customer.id)
+      if (selectedKey.value === customer.id) selectedKey.value = next
+    },
+    onRestored: load
+  })
+}
+
+const menuItems = computed<MenuEntry[]>(() => {
+  const customer = selected.value
+  if (!customer) return []
+  return [
+    { label: 'Bearbeiten', icon: PhPencilSimple, onSelect: () => openEdit(customer) },
+    customer.is_active
+      ? { label: 'Archivieren', icon: PhArchive, onSelect: () => void setActive(customer, false) }
+      : {
+          label: 'Reaktivieren',
+          icon: PhArrowCounterClockwise,
+          onSelect: () => void setActive(customer, true)
+        },
+    { separator: true },
+    { label: 'Löschen', icon: PhTrash, danger: true, onSelect: () => void remove(customer) }
+  ]
+})
 </script>
 
 <template>
-  <PageShell
-    title="Kunden"
-    subtitle="Kontakte für die Rechnungsstellung — Name, Adresse und Kontaktdaten."
-  >
+  <PageShell title="Kunden" fill>
     <template #actions>
-      <Button variant="signal" @click="openCreateDialog">
-        <PhPlus :size="16" aria-hidden="true" />
-        Kunde hinzufügen
-      </Button>
+      <Button variant="signal" :icon="PhPlus" @click="openCreate">Kunde anlegen</Button>
     </template>
 
-    <div class="flex h-full min-h-0 flex-col space-y-4">
-      <!-- Search -->
-      <div class="relative max-w-sm shrink-0">
-        <PhMagnifyingGlass
-          :size="16"
-          class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none"
-          aria-hidden="true"
+    <LedgerLayout>
+      <template #toolbar>
+        <ListToolbar
+          v-model:search="list.state.search"
+          v-model:status="list.state.status"
+          :status-options="statusOptions(STATUS_LABELS, result.counts)"
+          :chips="list.activeChips"
+          :shown="result.visible.length"
+          :total="result.total"
+          search-placeholder="Name, Ort oder E-Mail"
+          @clear="list.reset()"
         />
-        <Input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Suchen nach Name oder Email…"
-          data-search
-          class="pl-9"
-        />
-      </div>
+      </template>
 
-      <!-- Table -->
-      <div
-        class="flex-1 min-h-0 bg-surface border border-line-subtle rounded-md rounded-md overflow-hidden"
+      <LedgerTable
+        v-model:sort="list.state.sort"
+        v-model:selected-key="selectedKey"
+        :columns="columns"
+        :rows="result.visible"
+        row-key="id"
+        label="Kunden"
+        :loading="loading"
+        @open="openEdit"
+        @delete="remove"
       >
-        <RecordList
-          :loading="isLoading"
-          :error="loadError"
-          :empty="!isLoading && !loadError && customers.length === 0"
-          :filtered-empty="
-            !isLoading && !loadError && customers.length > 0 && filteredCustomers.length === 0
-          "
-          @retry="loadCustomers"
-          @clear-filters="resetFilters"
-        >
-          <template #empty>
-            <div class="flex flex-col items-center gap-3 text-center">
-              <PhUsers :size="28" class="text-ink-3" aria-hidden="true" />
-              <p class="text-small font-medium text-ink">Keine Kunden vorhanden</p>
-              <p class="text-label text-ink-3">Füge deinen ersten Kunden hinzu.</p>
-              <Button @click="openCreateDialog">
-                <PhPlus :size="16" />
-                Kunde hinzufügen
-              </Button>
-            </div>
+        <template #cell-name="{ row }">
+          <span class="font-medium">{{ row.name }}</span>
+        </template>
+        <template #cell-invoiceCount="{ row }">
+          <span class="tabular" :class="row.invoiceCount === 0 && 'text-ink-3'">
+            {{ row.invoiceCount }}
+          </span>
+        </template>
+        <template #cell-openCents="{ row }">
+          <span v-if="row.openCents === 0" class="text-ink-3">–</span>
+          <template v-else>{{ formatAmount(row.openCents / 100) }}</template>
+        </template>
+        <template #empty>
+          <EmptyState
+            v-if="customers.length === 0"
+            :icon="PhUsers"
+            title="Noch keine Kunden"
+            description="Leg deinen ersten Kunden an, dann ist die nächste Rechnung schnell geschrieben."
+          />
+          <NoResults v-else @clear="list.reset()" />
+        </template>
+      </LedgerTable>
+
+      <template #inspector>
+        <Inspector v-if="selected" :title="selected.name" @close="selectedKey = null">
+          <template #title>
+            <span class="flex flex-wrap items-center gap-2">
+              {{ selected.name }}
+              <StatusPill v-if="!selected.is_active">Archiviert</StatusPill>
+            </span>
+          </template>
+          <template #primary>
+            <Button :icon="PhPlus" :disabled="!selected.is_active" @click="createInvoice(selected)">
+              Rechnung erstellen
+            </Button>
+          </template>
+          <template #actions>
+            <Menu v-model:open="menuOpen" :items="menuItems" align="end">
+              <template #trigger>
+                <IconButton :icon="PhDotsThree" label="Weitere Aktionen" />
+              </template>
+            </Menu>
           </template>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-small border-collapse">
-              <thead class="sticky top-0 bg-surface z-10">
-                <tr>
-                  <th
-                    class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
-                  >
-                    Name / Firma
-                  </th>
-                  <th
-                    class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
-                  >
-                    Email
-                  </th>
-                  <th
-                    class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
-                  >
-                    Telefon
-                  </th>
-                  <th
-                    class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
-                  >
-                    Ort
-                  </th>
-                  <th
-                    class="px-4 py-2.5 text-center text-label font-medium text-ink-2 border-b border-line-subtle"
-                  >
-                    Rechnungen
-                  </th>
-                  <th
-                    class="px-4 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line-subtle"
-                  >
-                    Aktionen
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="customer in filteredCustomers"
-                  :key="customer.id"
-                  class="border-b border-line-subtle hover:bg-hover transition-colors duration-100"
+          <InspectorSection title="Kontakt">
+            <Facts :items="contactFacts" />
+          </InspectorSection>
+
+          <InspectorSection :title="`Rechnungen ${activeYear}`">
+            <Facts :items="yearFacts">
+              <template #value-invoices="{ item }">
+                <button
+                  v-if="selected.invoiceCount > 0"
+                  type="button"
+                  class="rounded-xs text-ink underline decoration-line-control underline-offset-2 transition-colors duration-hover ease-out hover:decoration-ink"
+                  @click="showInvoices(selected)"
                 >
-                  <td class="px-4 py-3 font-medium text-ink">{{ customer.name }}</td>
-                  <td class="px-4 py-3 text-ink-2">{{ customer.email || '—' }}</td>
-                  <td class="px-4 py-3 text-ink-2">{{ customer.phone || '—' }}</td>
-                  <td class="px-4 py-3 text-ink-2">
-                    {{ customer.city ? `${customer.zip} ${customer.city}` : '—' }}
-                  </td>
-                  <td class="px-4 py-3 text-center text-ink-2 text-small">
-                    <span v-if="(invoiceCounts[customer.id] ?? 0) > 0" class="font-medium">
-                      {{ invoiceCounts[customer.id] }}
-                    </span>
-                    <span v-else class="text-ink-3">—</span>
-                  </td>
-                  <td class="px-4 py-3 text-right">
-                    <div class="inline-flex items-center gap-1">
-                      <IconButton
-                        size="sm"
-                        :icon="PhPencil"
-                        label="Kunden bearbeiten"
-                        @click="openEditDialog(customer)"
-                      />
-                      <IconButton
-                        size="sm"
-                        :icon="PhTrash"
-                        label="Kunden löschen"
-                        variant="danger"
-                        @click="deleteCustomer(customer.id)"
-                      />
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </RecordList>
-      </div>
-    </div>
+                  {{ item.value }} in Einnahmen zeigen
+                </button>
+                <template v-else>keine</template>
+              </template>
+            </Facts>
+          </InspectorSection>
 
-    <!-- Create / Edit Dialog -->
-    <Dialog
-      :open="isDialogOpen"
-      :title="editingId ? 'Kunde bearbeiten' : 'Neuer Kunde'"
-      size="lg"
-      @close="closeDialog"
-    >
-      <template #body>
-        <div class="space-y-5">
-          <p class="text-small text-ink-2 -mt-1">
-            Gib hier die Kundendaten ein. Diese werden für die QR-Rechnungen verwendet.
-          </p>
-
-          <Field label="Name / Firma" required>
-            <Input v-model="form.name" placeholder="Pioneer AG" autofocus />
-          </Field>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="E-Mail">
-              <Input v-model="form.email" type="email" placeholder="info@example.com" />
-            </Field>
-            <Field label="Telefon">
-              <Input v-model="form.phone" placeholder="+41 79 123 45 67" />
-            </Field>
-          </div>
-
-          <div class="grid grid-cols-[1fr_100px] gap-4">
-            <Field label="Strasse">
-              <Input v-model="form.street" placeholder="Musterstrasse" />
-            </Field>
-            <Field label="Nr.">
-              <Input v-model="form.street_number" placeholder="12a" />
-            </Field>
-          </div>
-
-          <div class="grid grid-cols-[100px_1fr_80px] gap-4">
-            <Field label="PLZ">
-              <Input v-model="form.zip" placeholder="8000" />
-            </Field>
-            <Field label="Ort">
-              <Input v-model="form.city" placeholder="Zürich" />
-            </Field>
-            <Field label="Land">
-              <Input v-model="form.country" placeholder="CH" />
-            </Field>
-          </div>
-
-          <Field label="Notizen (intern)">
-            <Input v-model="form.notes" placeholder="Bemerkungen zum Kunden…" />
-          </Field>
-        </div>
+          <InspectorSection v-if="selected.notes" title="Notizen">
+            <p class="text-small whitespace-pre-line text-ink-2">{{ selected.notes }}</p>
+          </InspectorSection>
+        </Inspector>
       </template>
-      <template #footer>
-        <Button variant="ghost" @click="closeDialog">Abbrechen</Button>
-        <Button
-          variant="signal"
-          @click="saveCustomer"
-          :disabled="!form.name || isSaving"
-          :loading="isSaving"
-        >
-          Speichern
-        </Button>
-      </template>
-    </Dialog>
+    </LedgerLayout>
+
+    <CustomerSheet v-model:open="sheetOpen" :customer="editing" @saved="onSaved" />
   </PageShell>
 </template>

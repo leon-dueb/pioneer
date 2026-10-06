@@ -111,22 +111,4 @@ export function registerCustomersHandlers(): void {
     if (!folder) throw new Error('No accounting folder configured')
     return createTrashService({ db: getDB(), folder }).deleteCustomer(id)
   })
-
-  ipcMain.handle('customers:getInvoiceCounts', () => {
-    const db = getDB()
-    const results = db
-      .prepare(
-        `SELECT customer_id, COUNT(*) as count 
-         FROM invoices 
-         WHERE customer_id IS NOT NULL
-         GROUP BY customer_id`
-      )
-      .all() as Array<{ customer_id: number; count: number }>
-
-    const counts: Record<number, number> = {}
-    results.forEach((row) => {
-      counts[row.customer_id] = row.count
-    })
-    return counts
-  })
 }

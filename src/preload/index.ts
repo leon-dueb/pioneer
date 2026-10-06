@@ -72,8 +72,7 @@ const api = {
       ipcRenderer.invoke('customers:create', data),
     update: (id: number, data: Partial<Customer>) =>
       ipcRenderer.invoke('customers:update', id, data),
-    softDelete: (id: number) => ipcRenderer.invoke('customers:softDelete', id),
-    getInvoiceCounts: () => ipcRenderer.invoke('customers:getInvoiceCounts')
+    softDelete: (id: number) => ipcRenderer.invoke('customers:softDelete', id)
   },
   transactions: {
     list: (year: number) => ipcRenderer.invoke('transactions:list', year),
