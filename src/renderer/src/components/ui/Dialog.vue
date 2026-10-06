@@ -50,8 +50,15 @@ function onEscapeKeyDown(event: KeyboardEvent): void {
   if (!props.dismissible || !props.closeOnEscape) event.preventDefault()
 }
 
-function onPointerDownOutside(event: Event): void {
-  if (!props.dismissible || !props.closeOnBackdrop) event.preventDefault()
+// Toasts sit outside every dialog layer; using one must not count as clicking away.
+function isToastEvent(event: Event): boolean {
+  const original = (event as CustomEvent<{ originalEvent?: Event }>).detail?.originalEvent
+  const target = (original?.target ?? event.target) as Element | null
+  return Boolean(target?.closest?.('[data-toast-region]'))
+}
+
+function onInteractOutside(event: Event): void {
+  if (isToastEvent(event) || !props.dismissible || !props.closeOnBackdrop) event.preventDefault()
 }
 
 // Call sites mark the field that should take focus with data-autofocus or autofocus;
@@ -77,7 +84,7 @@ function onOpenAutoFocus(event: Event): void {
             size === 'lg' ? 'w-dialog-lg' : 'w-dialog'
           ]"
           @escape-key-down="onEscapeKeyDown"
-          @pointer-down-outside="onPointerDownOutside"
+          @interact-outside="onInteractOutside"
           @open-auto-focus="onOpenAutoFocus"
         >
           <header class="flex shrink-0 items-start gap-4 px-4 pt-4">

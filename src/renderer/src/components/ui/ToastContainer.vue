@@ -8,8 +8,9 @@ const { toasts, remove, pause, resume, runAction } = useToast()
 <template>
   <Teleport to="body">
     <div
-      class="fixed right-6 bottom-6 z-toast flex flex-col items-end gap-2"
+      class="pointer-events-auto fixed right-6 bottom-6 z-toast flex flex-col items-end gap-2"
       aria-label="Benachrichtigungen"
+      data-toast-region
     >
       <TransitionGroup
         enter-active-class="transition duration-reveal ease-travel"

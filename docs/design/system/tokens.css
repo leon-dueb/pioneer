@@ -129,6 +129,7 @@
   --duration-plant: 520ms;
   --duration-print: 900ms;
   --duration-toast: 4000ms;
+  --duration-toast-action: 8000ms;
   --stagger-digit: 24ms;
   --ease-out: ease-out;
   --ease-travel: cubic-bezier(0.3, 0.7, 0.2, 1);

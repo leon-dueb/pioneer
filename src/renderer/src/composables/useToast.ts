@@ -19,20 +19,29 @@ export interface Toast {
 /** Oldest toasts are dropped past this, so a burst can't cover the screen. */
 const MAX_VISIBLE = 4
 
-const FALLBACK_DURATION_MS = 4000
-let toastDuration: number | null = null
+const durations = new Map<string, number>()
 
-/** Reads the --duration-toast token once; falls back when there is no document or no token. */
-function getToastDuration(): number {
-  if (toastDuration !== null) return toastDuration
-  toastDuration = FALLBACK_DURATION_MS
-  if (typeof document === 'undefined') return toastDuration
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--duration-toast').trim()
-  const value = parseFloat(raw)
-  if (Number.isFinite(value) && value > 0) {
-    toastDuration = raw.endsWith('ms') ? value : raw.endsWith('s') ? value * 1000 : value
+/** Reads a duration token once (e.g. --duration-toast); falls back when there is no document. */
+function readDuration(token: string, fallback: number): number {
+  const cached = durations.get(token)
+  if (cached !== undefined) return cached
+  let duration = fallback
+  if (typeof document !== 'undefined') {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim()
+    const value = parseFloat(raw)
+    if (Number.isFinite(value) && value > 0) {
+      duration = raw.endsWith('ms') ? value : raw.endsWith('s') ? value * 1000 : value
+    }
   }
-  return toastDuration
+  durations.set(token, duration)
+  return duration
+}
+
+// Toasts with an undo or restore button stay longer so there is time to reach it.
+function getToastDuration(hasAction: boolean): number {
+  return hasAction
+    ? readDuration('--duration-toast-action', 8000)
+    : readDuration('--duration-toast', 4000)
 }
 
 // Module-level reactive state — shared across all callers
@@ -102,13 +111,15 @@ export function useToast(): UseToastApi {
     const id = nextId++
     toasts.value.push({ id, type, message, action, actionRunning: false })
 
+    // Evict the oldest toast that is not an unread error; errors must stay until dismissed.
     while (toasts.value.length > MAX_VISIBLE) {
-      remove(toasts.value[0].id)
+      const evictable = toasts.value.find((toast) => toast.type !== 'error') ?? toasts.value[0]
+      remove(evictable.id)
     }
 
     // Errors stay until dismissed: they must not vanish before they are read.
     if (type !== 'error') {
-      const duration = getToastDuration()
+      const duration = getToastDuration(Boolean(action))
       timers.set(id, {
         handle: setTimeout(() => remove(id), duration),
         remaining: duration,

@@ -32,6 +32,17 @@ function onOpenAutoFocus(event: Event): void {
   event.preventDefault()
   target.focus()
 }
+
+// Toasts sit outside every dialog layer; using one must not count as clicking away.
+function isToastEvent(event: Event): boolean {
+  const original = (event as CustomEvent<{ originalEvent?: Event }>).detail?.originalEvent
+  const target = (original?.target ?? event.target) as Element | null
+  return Boolean(target?.closest?.('[data-toast-region]'))
+}
+
+function onInteractOutside(event: Event): void {
+  if (isToastEvent(event)) event.preventDefault()
+}
 </script>
 
 <template>
@@ -40,6 +51,7 @@ function onOpenAutoFocus(event: Event): void {
       <DialogContent
         class="sheet fixed inset-y-0 right-0 z-sheet flex w-sheet max-w-full flex-col border-l border-line bg-raised shadow-float"
         @open-auto-focus="onOpenAutoFocus"
+        @interact-outside="onInteractOutside"
       >
         <header class="flex shrink-0 items-start gap-4 border-b border-line-subtle p-4">
           <div class="min-w-0 flex-1">
