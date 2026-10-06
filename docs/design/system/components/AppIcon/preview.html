@@ -1,0 +1,210 @@
+<!-- @dsCard group="Brand" height=470 subtitle="B6 · Liquid Glass approximation" -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>App icon</title>
+    <style>
+      /* A CSS approximation of macOS Liquid Glass. Icon Composer renders the real thing from the three layer SVGs.
+   Wallpaper and glass whites are literals on purpose: they stand in for the desktop, not for app UI. */
+      .wrap {
+        padding: var(--space-4);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-6);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-6);
+        align-items: flex-end;
+      }
+      .cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .cell span {
+        font-size: 12px;
+        color: var(--ink-3);
+      }
+      .wall {
+        padding: 22px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(135deg, #3a4c6b, #7a5a7e 55%, #c98b6b);
+      }
+      .icon {
+        position: relative;
+        width: 128px;
+        height: 128px;
+        border-radius: 29px;
+        overflow: hidden;
+        box-shadow:
+          0 10px 24px rgba(0, 0, 0, 0.35),
+          0 0 0 0.5px rgba(255, 255, 255, 0.25) inset;
+      }
+      .icon svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .icon::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 38%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.45),
+          inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+        pointer-events: none;
+      }
+      .bg-default {
+        background: linear-gradient(180deg, #25221f, #0f0e0d);
+      }
+      .bg-dark {
+        background: linear-gradient(180deg, #141312, #050505);
+      }
+      .bg-clear {
+        background: rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(14px) saturate(1.4);
+        -webkit-backdrop-filter: blur(14px) saturate(1.4);
+      }
+      .bg-tint {
+        background: rgba(243, 188, 63, 0.22);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+      }
+      .sig {
+        fill: var(--signal);
+      }
+      .rule {
+        fill: var(--ink);
+        opacity: 0.7;
+      }
+      .glass .sig {
+        fill: rgba(255, 255, 255, 0.82);
+      }
+      .glass .rule {
+        fill: #fff;
+        opacity: 0.45;
+      }
+      .tint .sig {
+        fill: #fff4c9;
+      }
+      .tint .rule {
+        fill: #fff4c9;
+        opacity: 0.5;
+      }
+      .dark .rule {
+        opacity: 0.5;
+      }
+      /* exploded layers */
+      .stack {
+        position: relative;
+        width: 260px;
+        height: 240px;
+        perspective: 900px;
+      }
+      .layer {
+        position: absolute;
+        left: 60px;
+        top: 40px;
+        width: 140px;
+        height: 140px;
+        border-radius: 32px;
+        transform-style: preserve-3d;
+        transform: rotateX(58deg) rotateZ(-38deg);
+        border: 1px solid var(--line);
+      }
+      .layer svg {
+        width: 100%;
+        height: 100%;
+      }
+      .l0 {
+        background: linear-gradient(180deg, #25221f, #0f0e0d);
+        top: 118px;
+      }
+      .l1 {
+        top: 84px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .l2 {
+        top: 50px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .l3 {
+        top: 16px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .tag {
+        position: absolute;
+        left: 214px;
+        font-size: 12px;
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+      .note {
+        max-width: 62ch;
+        color: var(--ink-2);
+        font-size: 13px;
+        line-height: 18px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="row">
+        <div class="cell">
+          <div class="wall"><div class="icon bg-default" id="i1"></div></div>
+          <span>Default</span>
+        </div>
+        <div class="cell">
+          <div class="wall"><div class="icon bg-dark dark" id="i2"></div></div>
+          <span>Dark</span>
+        </div>
+        <div class="cell">
+          <div class="wall"><div class="icon bg-clear glass" id="i3"></div></div>
+          <span>Clear</span>
+        </div>
+        <div class="cell">
+          <div class="wall"><div class="icon bg-tint tint" id="i4"></div></div>
+          <span>Tinted</span>
+        </div>
+        <div class="stack">
+          <div class="layer l0"></div>
+          <div class="layer l1" id="x1"></div>
+          <div class="layer l2" id="x2"></div>
+          <div class="layer l3" id="x3"></div>
+          <span class="tag" style="top: 12px">3 · Flagge, Glas</span
+          ><span class="tag" style="top: 58px">2 · Gipfel, Glas</span
+          ><span class="tag" style="top: 104px">1 · Doppelstrich, matt</span
+          ><span class="tag" style="top: 150px">Hintergrund</span>
+        </div>
+      </div>
+      <p class="note">
+        Three layers sit at different depths, so the glass refracts the flag over the summit and the
+        summit over the rule. Summit and flag in Alpgold (signal), the rule in ink.
+      </p>
+    </div>
+    <script>
+      var rule =
+        '<g class="rule"><rect x="4" y="50" width="56" height="4"/><rect x="4" y="58" width="56" height="4"/></g>'
+      var summit = '<path class="sig" d="M4 44 L22 22 L30 12 L36 20 L60 44 Z"/>'
+      var flag =
+        '<g class="sig"><rect x="28" y="1" width="4" height="13"/><path d="M32 1 L43 5 L32 9 Z"/></g>'
+      function svg(inner) {
+        return '<svg viewBox="-14 -14 92 92">' + inner + '</svg>'
+      }
+      ;['i1', 'i2', 'i3', 'i4'].forEach(function (id) {
+        document.getElementById(id).innerHTML = svg(rule + summit + flag)
+      })
+      document.getElementById('x1').innerHTML = svg(rule)
+      document.getElementById('x2').innerHTML = svg(summit)
+      document.getElementById('x3').innerHTML = svg(flag)
+    </script>
+  </body>
+</html>

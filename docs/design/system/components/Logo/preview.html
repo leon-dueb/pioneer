@@ -1,0 +1,146 @@
+<!-- @dsCard group="Brand" height=300 subtitle="B6 · Gipfelbuch" -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Logo</title>
+    <style>
+      .g {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: var(--space-4);
+        padding: var(--space-4);
+      }
+      .t {
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+        padding: var(--space-6) var(--space-4);
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        background: var(--bg-surface);
+      }
+      .t.paper {
+        background: var(--paper);
+        color: var(--paper-ink);
+      }
+      .lock {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 28px;
+        letter-spacing: -0.02em;
+      }
+      .lock svg {
+        width: 36px;
+        height: 36px;
+        fill: var(--logo);
+      }
+      .paper .lock svg {
+        fill: var(--paper-ink);
+      }
+      .sz {
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+      }
+      .sz svg {
+        fill: var(--logo);
+      }
+      .paper .sz svg {
+        fill: var(--paper-ink);
+      }
+      .cap {
+        font-size: 12px;
+        color: var(--ink-3);
+      }
+      .paper .cap {
+        color: #5d5750;
+      }
+      .cs {
+        position: relative;
+        align-self: flex-start;
+        padding: 11px;
+        outline: 1px dashed var(--line-control);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="g">
+      <div class="t">
+        <div class="cs">
+          <div class="lock">
+            <svg viewBox="0 0 64 64">
+              <path d="M4 44 L22 22 L30 12 L36 20 L60 44 Z" />
+              <rect x="28" y="1" width="4" height="13" />
+              <path d="M32 1 L43 5 L32 9 Z" />
+              <rect x="4" y="50" width="56" height="4" />
+              <rect x="4" y="58" width="56" height="4" /></svg
+            >Pioneer
+          </div>
+        </div>
+        <div class="sz">
+          <svg viewBox="0 0 64 64" width="16" height="16">
+            <path d="M4 44 L22 22 L30 12 L36 20 L60 44 Z" />
+            <rect x="28" y="1" width="4" height="13" />
+            <path d="M32 1 L43 5 L32 9 Z" />
+            <rect x="4" y="50" width="56" height="4" />
+            <rect x="4" y="58" width="56" height="4" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24">
+            <path d="M4 44 L22 22 L30 12 L36 20 L60 44 Z" />
+            <rect x="28" y="1" width="4" height="13" />
+            <path d="M32 1 L43 5 L32 9 Z" />
+            <rect x="4" y="50" width="56" height="4" />
+            <rect x="4" y="58" width="56" height="4" /></svg
+          ><svg viewBox="0 0 64 64" width="48" height="48">
+            <path d="M4 44 L22 22 L30 12 L36 20 L60 44 Z" />
+            <rect x="28" y="1" width="4" height="13" />
+            <path d="M32 1 L43 5 L32 9 Z" />
+            <rect x="4" y="50" width="56" height="4" />
+            <rect x="4" y="58" width="56" height="4" />
+          </svg>
+        </div>
+        <span class="cap"
+          >In the app: gold on dark, ink on light (token logo). Dashed: clear space = flag
+          width.</span
+        >
+      </div>
+      <div class="t paper">
+        <div class="lock">
+          <svg viewBox="0 0 64 64">
+            <path d="M4 44 L22 22 L30 12 L36 20 L60 44 Z" />
+            <rect x="28" y="1" width="4" height="13" />
+            <path d="M32 1 L43 5 L32 9 Z" />
+            <rect x="4" y="50" width="56" height="4" />
+            <rect x="4" y="58" width="56" height="4" /></svg
+          >Pioneer
+        </div>
+        <div class="sz">
+          <svg viewBox="0 0 64 64" width="16" height="16">
+            <path d="M4 44 L22 22 L30 12 L36 20 L60 44 Z" />
+            <rect x="28" y="1" width="4" height="13" />
+            <path d="M32 1 L43 5 L32 9 Z" />
+            <rect x="4" y="50" width="56" height="4" />
+            <rect x="4" y="58" width="56" height="4" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24">
+            <path d="M4 44 L22 22 L30 12 L36 20 L60 44 Z" />
+            <rect x="28" y="1" width="4" height="13" />
+            <path d="M32 1 L43 5 L32 9 Z" />
+            <rect x="4" y="50" width="56" height="4" />
+            <rect x="4" y="58" width="56" height="4" /></svg
+          ><svg viewBox="0 0 64 64" width="48" height="48">
+            <path d="M4 44 L22 22 L30 12 L36 20 L60 44 Z" />
+            <rect x="28" y="1" width="4" height="13" />
+            <path d="M32 1 L43 5 L32 9 Z" />
+            <rect x="4" y="50" width="56" height="4" />
+            <rect x="4" y="58" width="56" height="4" />
+          </svg>
+        </div>
+        <span class="cap"
+          >On invoices and PDFs: paper-ink only. Documents stay black and white.</span
+        >
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,239 @@
+<!-- @dsCard group="Moments" height=400 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Receipt print</title>
+    <style>
+      .wrap {
+        padding: var(--space-4);
+        display: grid;
+        grid-template-columns: minmax(0, 260px) 1fr;
+        gap: var(--space-6);
+        align-items: start;
+      }
+      .printer {
+        position: relative;
+        height: 300px;
+      }
+      .slot {
+        position: relative;
+        z-index: 2;
+        height: 14px;
+        border-radius: var(--radius-sm);
+        background: var(--bg-raised);
+        box-shadow:
+          inset 0 -4px 0 var(--bg-sidebar),
+          0 0 0 1px var(--line);
+      }
+      .feed {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        top: 8px;
+        height: 270px;
+        overflow: hidden;
+      }
+      .paper {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        background: var(--paper);
+        color: var(--paper-ink);
+        font: 400 11px/16px var(--font-mono);
+        padding: 14px 14px 22px;
+        transform: translateY(-100%);
+        -webkit-mask:
+          linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,
+          conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/12px 8px
+            repeat-x;
+        mask:
+          linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,
+          conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom/12px 8px
+            repeat-x;
+      }
+      .paper.print {
+        animation: print 900ms steps(9, end) forwards;
+      }
+      .paper.tear {
+        animation: tear 420ms cubic-bezier(0.5, 0, 0.7, 0.4) forwards;
+      }
+      @keyframes print {
+        from {
+          transform: translateY(-100%);
+        }
+        to {
+          transform: translateY(0);
+        }
+      }
+      @keyframes tear {
+        0% {
+          transform: translateY(0) rotate(0);
+        }
+        30% {
+          transform: translateY(-4px) rotate(-2deg);
+        }
+        100% {
+          transform: translate(220px, 40px) rotate(14deg) scale(0.4);
+          opacity: 0;
+        }
+      }
+      .paper h5 {
+        margin: 0 0 6px;
+        font: 600 11px/16px var(--font-mono);
+        letter-spacing: 0.08em;
+      }
+      .paper .r {
+        display: flex;
+        justify-content: space-between;
+      }
+      .paper hr {
+        border: 0;
+        border-top: 1px dashed #c9c3ba;
+        margin: 6px 0;
+      }
+      .paper .tot {
+        font-weight: 600;
+      }
+      .side {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+      }
+      .tray {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+        width: max-content;
+      }
+      .tray svg {
+        width: 18px;
+        height: 18px;
+        stroke: var(--ink-2);
+        fill: none;
+        stroke-width: 1.6;
+      }
+      .tray b {
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        display: inline-block;
+      }
+      .tray.bump b {
+        animation: bump 260ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+      }
+      @keyframes bump {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.35);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .msg {
+        font-size: 13px;
+        color: var(--ink-2);
+        min-height: 20px;
+      }
+      .btns {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .paper.print {
+          animation: none;
+          transform: none;
+        }
+        .paper.tear {
+          animation: none;
+          opacity: 0;
+        }
+      }
+      @media (max-width: 560px) {
+        .wrap {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="printer">
+        <div class="slot"></div>
+        <div class="feed">
+          <div class="paper" id="p">
+            <h5>BELEG 2026-0187</h5>
+            <div>Migros Zürich HB</div>
+            <div>06.10.2026 · 12:41</div>
+            <hr />
+            <div class="r"><span>Druckerpapier A4</span><span>14.90</span></div>
+            <div class="r"><span>USB-C Kabel</span><span>19.95</span></div>
+            <div class="r"><span>Kaffee</span><span>7.95</span></div>
+            <hr />
+            <div class="r tot"><span>TOTAL CHF</span><span>42.80</span></div>
+            <div class="r"><span>MWST 8.1 % / 2.6 %</span><span>2.81</span></div>
+            <hr />
+            <div>Konto 6500 · Büromaterial</div>
+          </div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="tray" id="tray">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z" />
+            <path d="M9 9h6M9 13h6" /></svg
+          >Belege Oktober <b id="n">23</b>
+        </div>
+        <div class="msg" id="m">Ein Beleg kommt rein, sobald du ihn erfasst.</div>
+        <div class="btns">
+          <button class="pn-btn pn-btn--signal" id="add">Beleg erfassen</button
+          ><button class="pn-btn" id="tear" disabled>Abreissen</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      var p = document.getElementById('p'),
+        tray = document.getElementById('tray'),
+        n = 23,
+        add = document.getElementById('add'),
+        tear = document.getElementById('tear'),
+        m = document.getElementById('m')
+      function restart(el, c) {
+        el.classList.remove('print', 'tear')
+        void el.offsetWidth
+        el.classList.add(c)
+      }
+      add.onclick = function () {
+        restart(p, 'print')
+        add.disabled = true
+        m.textContent = 'Druckt …'
+        setTimeout(function () {
+          tear.disabled = false
+          m.textContent = 'Beleg erfasst. Abreissen, um ihn abzulegen.'
+        }, 900)
+      }
+      tear.onclick = function () {
+        restart(p, 'tear')
+        tear.disabled = true
+        setTimeout(function () {
+          n++
+          document.getElementById('n').textContent = n
+          tray.classList.remove('bump')
+          void tray.offsetWidth
+          tray.classList.add('bump')
+          m.textContent = 'Abgelegt. ' + n + ' Belege im Oktober.'
+          add.disabled = false
+        }, 380)
+      }
+    </script>
+  </body>
+</html>

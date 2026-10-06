@@ -1,0 +1,391 @@
+<!-- @dsCard group="Data" height=560 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>List toolbar</title>
+    <style>
+      .wrap {
+        padding: var(--space-4);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .tb {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .search {
+        position: relative;
+        flex: 1;
+        min-width: 200px;
+        max-width: 280px;
+      }
+      .search svg {
+        position: absolute;
+        left: 10px;
+        top: 8px;
+        width: 16px;
+        height: 16px;
+        stroke: var(--ink-3);
+        fill: none;
+        stroke-width: 1.8;
+      }
+      .search .pn-input {
+        padding-left: 32px;
+      }
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--line-control);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+        height: 32px;
+      }
+      .seg button {
+        border: 0;
+        background: var(--bg-surface);
+        color: var(--ink-2);
+        font: 500 13px/1 var(--font-sans);
+        padding: 0 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        border-right: 1px solid var(--line);
+      }
+      .seg button:last-child {
+        border-right: 0;
+      }
+      .seg button em {
+        font-style: normal;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .seg button[aria-pressed='true'] {
+        background: var(--bg-pressed);
+        color: var(--ink);
+      }
+      .sel {
+        height: 32px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line-control);
+        background: var(--bg-surface);
+        color: var(--ink);
+        font: 400 13px var(--font-sans);
+        padding: 0 8px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        min-height: 26px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 4px 0 10px;
+        border-radius: var(--radius-sm);
+        background: var(--signal-wash);
+        color: var(--ink);
+        font-size: 12px;
+        border: 0;
+        cursor: pointer;
+        font-family: var(--font-sans);
+      }
+      .chip b {
+        font-weight: 500;
+        color: var(--ink-2);
+      }
+      .chip span {
+        width: 18px;
+        height: 18px;
+        display: grid;
+        place-items: center;
+        border-radius: var(--radius-xs);
+        color: var(--ink-2);
+      }
+      .chip:hover span {
+        background: var(--bg-hover);
+      }
+      .reset {
+        background: none;
+        border: 0;
+        color: var(--signal-text);
+        font: 500 12px var(--font-sans);
+        cursor: pointer;
+        padding: 4px;
+      }
+      .sum {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .sum b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .pn-table th.s {
+        cursor: pointer;
+        user-select: none;
+      }
+      .pn-table th.s:hover {
+        color: var(--ink-2);
+      }
+      .empty {
+        padding: 28px 12px;
+        text-align: center;
+        color: var(--ink-2);
+      }
+      .empty small {
+        display: block;
+        color: var(--ink-3);
+        margin-top: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="tb">
+        <label class="search"
+          ><svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="6" />
+            <path d="M20 20l-4.5-4.5" /></svg
+          ><input class="pn-input" id="q" placeholder="Suchen: Kunde, Nr., Betrag"
+        /></label>
+        <div class="seg" id="seg" role="group" aria-label="Status"></div>
+        <select class="sel" id="per" aria-label="Zeitraum">
+          <option value="all">Alle Zeiträume</option>
+          <option value="2026-10">Oktober 2026</option>
+          <option value="2026-09">September 2026</option>
+          <option value="q3">Q3 2026</option>
+        </select>
+        <select class="sel" id="cust" aria-label="Kunde">
+          <option value="">Alle Kunden</option>
+        </select>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div style="overflow-x: auto">
+        <table class="pn-table">
+          <thead>
+            <tr id="hd"></tr>
+          </thead>
+          <tbody id="bd"></tbody>
+        </table>
+      </div>
+    </div>
+    <script>
+      var R = [
+        ['2026-041', 'Bergbeck GmbH', '2026-10-09', 2480, 'due'],
+        ['2026-040', 'Atelier Rigi', '2026-10-02', 12526.84, 'paid'],
+        ['2026-039', 'Bergbeck GmbH', '2026-09-30', 1890, 'paid'],
+        ['2026-038', 'Café Säntis', '2026-09-24', 640, 'over'],
+        ['2026-036', 'Velowerk Bern', '2026-09-12', 3215.5, 'paid'],
+        ['2026-035', 'Café Säntis', '2026-08-29', 420, 'paid'],
+        ['2026-034', 'Atelier Rigi', '2026-08-14', 5600, 'paid'],
+        ['2026-033', 'Velowerk Bern', '2026-07-31', 980, 'over']
+      ]
+      var ST = { all: 'Alle', due: 'Offen', over: 'Überfällig', paid: 'Bezahlt' }
+      var PILL = {
+        due: ['caution', 'Offen'],
+        over: ['negative', 'Überfällig'],
+        paid: ['positive', 'Bezahlt']
+      }
+      var COLS = [
+        ['Nr.', 0, ''],
+        ['Kunde', 1, ''],
+        ['Fällig am', 2, ''],
+        ['Status', 4, ''],
+        ['Betrag', 3, 'num']
+      ]
+      var f = { q: '', st: 'all', per: 'all', cust: '' },
+        sort = { c: 2, dir: -1 }
+      function chf(n) {
+        var p = n.toFixed(2).split('.')
+        return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '’') + '.' + p[1]
+      }
+      function d(s) {
+        var p = s.split('-')
+        return p[2] + '.' + p[1] + '.' + p[0]
+      }
+      function inPer(r) {
+        if (f.per === 'all') return true
+        if (f.per === 'q3') return r[2] >= '2026-07-01' && r[2] <= '2026-09-30'
+        return r[2].slice(0, 7) === f.per
+      }
+      function base(r) {
+        var q = f.q.toLowerCase().replace(/[’']/g, '')
+        return (
+          inPer(r) &&
+          (!f.cust || r[1] === f.cust) &&
+          (!q ||
+            (r[0] + ' ' + r[1] + ' ' + chf(r[3]).replace(/’/g, '')).toLowerCase().indexOf(q) >= 0)
+        )
+      }
+      var cust = document.getElementById('cust')
+      Array.from(
+        new Set(
+          R.map(function (r) {
+            return r[1]
+          })
+        )
+      )
+        .sort()
+        .forEach(function (c) {
+          var o = document.createElement('option')
+          o.value = o.textContent = c
+          cust.appendChild(o)
+        })
+      function render() {
+        var b = R.filter(base),
+          rows = b.filter(function (r) {
+            return f.st === 'all' || r[4] === f.st
+          })
+        rows.sort(function (a, c) {
+          var x = a[sort.c],
+            y = c[sort.c]
+          return (x > y ? 1 : x < y ? -1 : 0) * sort.dir
+        })
+        var seg = document.getElementById('seg')
+        seg.innerHTML = ''
+        Object.keys(ST).forEach(function (k) {
+          var n =
+            k === 'all'
+              ? b.length
+              : b.filter(function (r) {
+                  return r[4] === k
+                }).length
+          var bt = document.createElement('button')
+          bt.setAttribute('aria-pressed', f.st === k)
+          bt.innerHTML = ST[k] + ' <em>' + n + '</em>'
+          bt.onclick = function () {
+            f.st = k
+            render()
+          }
+          seg.appendChild(bt)
+        })
+        var hd = document.getElementById('hd')
+        hd.innerHTML = ''
+        COLS.forEach(function (c) {
+          var th = document.createElement('th')
+          th.className = 's ' + c[2]
+          th.innerHTML = c[0] + (c[1] === 3 ? '<span class="unit">CHF</span>' : '')
+          if (sort.c === c[1])
+            th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending')
+          th.onclick = function () {
+            if (sort.c === c[1]) sort.dir *= -1
+            else {
+              sort.c = c[1]
+              sort.dir = c[1] === 3 || c[1] === 2 ? -1 : 1
+            }
+            render()
+          }
+          hd.appendChild(th)
+        })
+        var bd = document.getElementById('bd')
+        bd.innerHTML = rows.length
+          ? rows
+              .map(function (r) {
+                var p = PILL[r[4]]
+                return (
+                  '<tr><td class="id">' +
+                  r[0] +
+                  '</td><td>' +
+                  r[1] +
+                  '</td><td class="sub pn-num">' +
+                  d(r[2]) +
+                  '</td><td><span class="pn-pill pn-pill--' +
+                  p[0] +
+                  '">' +
+                  p[1] +
+                  '</span></td><td class="num">' +
+                  chf(r[3]) +
+                  '</td></tr>'
+                )
+              })
+              .join('')
+          : '<tr><td colspan="5" class="empty">Nichts gefunden. Vielleicht ein Filter zu viel?<small>Filter entfernen oder die Suche kürzen.</small></td></tr>'
+        var ch = document.getElementById('chips'),
+          parts = []
+        if (f.q) parts.push(['Suche', '„' + f.q + '“', 'q', ''])
+        if (f.st !== 'all') parts.push(['Status', ST[f.st], 'st', 'all'])
+        if (f.per !== 'all')
+          parts.push([
+            'Zeitraum',
+            document.querySelector('#per option[value="' + f.per + '"]').textContent,
+            'per',
+            'all'
+          ])
+        if (f.cust) parts.push(['Kunde', f.cust, 'cust', ''])
+        var tot = rows.reduce(function (s, r) {
+          return s + r[3]
+        }, 0)
+        ch.innerHTML =
+          parts
+            .map(function (p, i) {
+              return (
+                '<button class="chip" data-i="' +
+                i +
+                '" aria-label="Filter ' +
+                p[0] +
+                ' entfernen"><b>' +
+                p[0] +
+                '</b>' +
+                p[1] +
+                '<span aria-hidden="true">×</span></button>'
+              )
+            })
+            .join('') +
+          (parts.length > 1 ? '<button class="reset" id="rs">Alle Filter entfernen</button>' : '') +
+          '<span class="sum">' +
+          rows.length +
+          ' von ' +
+          R.length +
+          ' · Total <b>CHF ' +
+          chf(tot) +
+          '</b></span>'
+        ;[].forEach.call(ch.querySelectorAll('.chip'), function (el) {
+          el.onclick = function () {
+            var p = parts[+el.dataset.i]
+            f[p[2]] = p[3]
+            sync()
+            render()
+          }
+        })
+        var rs = document.getElementById('rs')
+        if (rs)
+          rs.onclick = function () {
+            f = { q: '', st: 'all', per: 'all', cust: '' }
+            sync()
+            render()
+          }
+      }
+      function sync() {
+        document.getElementById('q').value = f.q
+        document.getElementById('per').value = f.per
+        cust.value = f.cust
+      }
+      document.getElementById('q').oninput = function (e) {
+        f.q = e.target.value
+        render()
+      }
+      document.getElementById('per').onchange = function (e) {
+        f.per = e.target.value
+        render()
+      }
+      cust.onchange = function (e) {
+        f.cust = e.target.value
+        render()
+      }
+      f.st = 'paid'
+      f.per = 'q3'
+      sync()
+      render()
+    </script>
+  </body>
+</html>

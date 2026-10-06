@@ -1,0 +1,426 @@
+<!-- @dsCard group="Moments" height=420 subtitle="Micro-interactions" -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Tactile</title>
+    <style>
+      .g {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: var(--space-4);
+        padding: var(--space-4);
+      }
+      .c {
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+        padding: var(--space-4);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+      }
+      .c h4 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .c p {
+        margin: 0;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--ink-3);
+      }
+      .stage {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      /* 1 press */
+      .press:active {
+        transform: translateY(1px) scale(0.98);
+        transition-duration: 60ms;
+      }
+      /* 2 check */
+      .chk {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        user-select: none;
+      }
+      .box {
+        width: 18px;
+        height: 18px;
+        border-radius: var(--radius-xs);
+        box-shadow: inset 0 0 0 1.5px var(--line-control);
+        display: grid;
+        place-items: center;
+        transition:
+          background 120ms,
+          box-shadow 120ms,
+          transform 120ms;
+      }
+      .box svg {
+        width: 12px;
+        height: 12px;
+        stroke: var(--on-signal);
+        stroke-width: 2.4;
+        fill: none;
+        stroke-dasharray: 16;
+        stroke-dashoffset: 16;
+        transition: stroke-dashoffset 180ms 40ms ease-out;
+      }
+      .chk input {
+        position: absolute;
+        opacity: 0;
+      }
+      .chk input:checked + .box {
+        background: var(--signal);
+        box-shadow: none;
+        transform: scale(1.08);
+      }
+      .chk input:checked + .box svg {
+        stroke-dashoffset: 0;
+      }
+      .chk input:focus-visible + .box {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+      /* 3 flap copy */
+      .iban {
+        font: 400 13px/20px var(--font-mono);
+        letter-spacing: 0.02em;
+        padding: 6px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--line);
+        background: var(--bg-canvas);
+        cursor: pointer;
+        color: var(--ink);
+        display: inline-flex;
+      }
+      .iban span {
+        display: inline-block;
+        min-width: 0.62em;
+        text-align: center;
+      }
+      .iban span.f {
+        animation: flap 90ms linear 3;
+      }
+      @keyframes flap {
+        0% {
+          transform: scaleY(1);
+        }
+        50% {
+          transform: scaleY(0.1);
+        }
+        100% {
+          transform: scaleY(1);
+        }
+      }
+      /* 4 gulp */
+      .mini {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+        min-width: 0;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 30px;
+        padding: 0 8px;
+        border-radius: var(--radius-sm);
+        background: var(--bg-canvas);
+        font-size: 13px;
+        overflow: hidden;
+        transition:
+          transform 220ms cubic-bezier(0.5, 0, 0.75, 0),
+          opacity 220ms,
+          height 200ms 180ms,
+          margin 200ms 180ms;
+      }
+      .row button {
+        border: 0;
+        background: none;
+        color: var(--ink-3);
+        cursor: pointer;
+        font-size: 13px;
+        padding: 2px 4px;
+      }
+      .row button:hover {
+        color: var(--negative);
+      }
+      .row.gone {
+        transform: translate(60px, 30px) scale(0.3) rotate(8deg);
+        opacity: 0;
+        height: 0;
+        margin-top: -4px;
+      }
+      .bin {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--ink-2);
+        align-self: flex-end;
+      }
+      .bin svg {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.6;
+      }
+      .bin.gulp svg {
+        animation: gulp 320ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+      }
+      @keyframes gulp {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(1.25, 0.85);
+        }
+        70% {
+          transform: scale(0.92, 1.08);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      /* 5 amount snap */
+      .amt {
+        width: 150px;
+      }
+      .amt.snap {
+        animation: snap 220ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+      }
+      @keyframes snap {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(1.04);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      /* 6 match */
+      .match {
+        position: relative;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        height: 44px;
+      }
+      .tag {
+        padding: 6px 10px;
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--line);
+        transition:
+          transform 260ms cubic-bezier(0.5, 1.6, 0.5, 1),
+          border-color 200ms;
+      }
+      .match.on .l {
+        transform: translateX(12px);
+      }
+      .match.on .r {
+        transform: translateX(-12px);
+      }
+      .match.on .tag {
+        border-color: var(--positive);
+      }
+      .clip {
+        font-size: 16px;
+        color: var(--positive);
+        opacity: 0;
+        transition: opacity 150ms 200ms;
+        position: absolute;
+        left: 50%;
+        top: -6px;
+        transform: translateX(-50%);
+      }
+      .match.on .clip {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="g">
+      <div class="c">
+        <h4>Drücken</h4>
+        <div class="stage">
+          <button class="pn-btn pn-btn--signal press">Rechnung senden</button
+          ><button class="pn-btn press">Entwurf</button>
+        </div>
+        <p>Every button sinks 1px and shrinks 2 % while pressed, 60ms. Feels like a key.</p>
+      </div>
+      <div class="c">
+        <h4>Abhaken</h4>
+        <div class="stage">
+          <label class="chk"
+            ><input type="checkbox" id="c1" /><span class="box"
+              ><svg viewBox="0 0 12 12"><path d="M2 6.5l2.6 2.6L10 3.5" /></svg></span
+            >Zahlung abgeglichen</label
+          >
+        </div>
+        <p>The tick draws itself in 180ms and the box pops 8 %.</p>
+      </div>
+      <div class="c">
+        <h4>Kopieren</h4>
+        <div class="stage"><button class="iban" id="iban" aria-label="IBAN kopieren"></button></div>
+        <p>Click to copy: the characters flip like a departure board to “Kopiert”, then back.</p>
+      </div>
+      <div class="c">
+        <h4>Löschen</h4>
+        <div class="stage" style="align-items: flex-start">
+          <div class="mini" id="mini"></div>
+          <span class="bin" id="bin"
+            ><svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" /></svg
+            ><b id="bn">3</b></span
+          >
+        </div>
+        <p>The row drops toward the bin; the bin gulps and its count goes up.</p>
+      </div>
+      <div class="c">
+        <h4>Betrag</h4>
+        <div class="stage">
+          <span class="pn-affix"
+            ><span>CHF</span><input class="pn-input pn-input--amount amt" id="amt" value="2’480.00"
+          /></span>
+        </div>
+        <p>
+          On leaving the field the amount snaps into Swiss format with a small bump. Try typing
+          12480.5.
+        </p>
+      </div>
+      <div class="c">
+        <h4>Abgleichen</h4>
+        <div class="stage">
+          <div class="match" id="match">
+            <span class="tag l">Zahlung 640.00</span><span class="clip">●</span
+            ><span class="tag r">Rechnung 2026-038</span>
+          </div>
+          <button class="pn-btn pn-btn--ghost" id="mb">Zuordnen</button>
+        </div>
+        <p>Payment and invoice slide together and click into place.</p>
+      </div>
+    </div>
+    <script>
+      var IB = 'CH93 0076 2011 6238 5295 7',
+        K = 'Kopiert',
+        ib = document.getElementById('iban')
+      function setText(t) {
+        ib.innerHTML = t
+          .split('')
+          .map(function (c) {
+            return '<span>' + (c === ' ' ? '&nbsp;' : c) + '</span>'
+          })
+          .join('')
+      }
+      function flap(t) {
+        var sp = ib.querySelectorAll('span'),
+          pad = t.length < IB.length ? t + ' '.repeat(IB.length - t.length) : t
+        sp.forEach(function (s, k) {
+          setTimeout(function () {
+            s.classList.remove('f')
+            void s.offsetWidth
+            s.classList.add('f')
+            setTimeout(function () {
+              s.innerHTML = pad[k] === ' ' ? '&nbsp;' : pad[k]
+            }, 140)
+          }, k * 14)
+        })
+      }
+      setText(IB)
+      ib.onclick = function () {
+        try {
+          navigator.clipboard.writeText(IB.replace(/ /g, '')).catch(function () {})
+        } catch (e) {}
+        flap(K)
+        setTimeout(function () {
+          flap(IB)
+        }, 1400)
+      }
+      var rows = ['Spesen Zug 2026-09', 'Beleg Coop 18.40', 'Entwurf 2026-039'],
+        mini = document.getElementById('mini'),
+        bn = 3
+      function drawRows() {
+        mini.innerHTML = rows
+          .map(function (r, k) {
+            return (
+              '<div class="row"><span>' +
+              r +
+              '</span><button data-k="' +
+              k +
+              '" aria-label="' +
+              r +
+              ' löschen">×</button></div>'
+            )
+          })
+          .join('')
+        mini.querySelectorAll('button').forEach(function (b) {
+          b.onclick = function () {
+            var row = b.parentNode
+            row.classList.add('gone')
+            setTimeout(function () {
+              bn++
+              document.getElementById('bn').textContent = bn
+              var bin = document.getElementById('bin')
+              bin.classList.remove('gulp')
+              void bin.offsetWidth
+              bin.classList.add('gulp')
+            }, 230)
+            setTimeout(function () {
+              row.remove()
+              if (!mini.children.length) {
+                mini.innerHTML =
+                  '<p style="margin:6px 0;font-size:13px;color:var(--ink-2)">Alles weg. Sehr ordentlich.</p>'
+                setTimeout(drawRows, 1600)
+              }
+            }, 420)
+          }
+        })
+      }
+      drawRows()
+      var amt = document.getElementById('amt')
+      function chf(n) {
+        var p = n.toFixed(2).split('.')
+        return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '’') + '.' + p[1]
+      }
+      amt.onblur = function () {
+        var v = parseFloat(amt.value.replace(/[’'\s]/g, '').replace(',', '.'))
+        if (!isNaN(v)) {
+          amt.value = chf(v)
+          amt.classList.remove('snap')
+          void amt.offsetWidth
+          amt.classList.add('snap')
+        }
+      }
+      amt.onfocus = function () {
+        amt.value = amt.value.replace(/’/g, '')
+      }
+      document.getElementById('mb').onclick = function () {
+        var m = document.getElementById('match')
+        m.classList.toggle('on')
+        this.textContent = m.classList.contains('on') ? 'Lösen' : 'Zuordnen'
+      }
+    </script>
+  </body>
+</html>

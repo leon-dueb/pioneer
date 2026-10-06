@@ -1,0 +1,80 @@
+<!-- @dsCard group="Moments" height=190 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Rolling figure</title>
+  </head>
+  <body>
+    <div class="pn-row" style="align-items: stretch">
+      <div class="pn-kpi">
+        <span class="pn-kpi__label">Offen</span
+        ><span class="pn-roll" id="a" aria-live="polite"></span
+        ><span class="pn-kpi__meta">3 Rechnungen</span>
+      </div>
+      <div class="pn-kpi">
+        <span class="pn-kpi__label">Eingang Oktober</span
+        ><span class="pn-roll" id="b" aria-live="polite"></span
+        ><span class="pn-kpi__meta">seit 01.10.2026</span>
+      </div>
+    </div>
+    <div style="padding: 0 var(--space-4)">
+      <button class="pn-btn" id="go">Zahlung über 2’480.00 erfassen</button>
+    </div>
+    <script>
+      function fmt(n) {
+        var p = n.toFixed(2).split('.')
+        return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '’') + '.' + p[1]
+      }
+      function render(el, n) {
+        var s = fmt(n),
+          old = el.querySelectorAll('.pn-roll__d')
+        if (old.length !== s.length) {
+          el.innerHTML = ''
+          for (var i = 0; i < s.length; i++) {
+            var ch = s[i]
+            if (/\d/.test(ch)) {
+              var d = document.createElement('span')
+              d.className = 'pn-roll__d'
+              var st = document.createElement('span')
+              st.className = 'pn-roll__stack'
+              st.innerHTML = '0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9'
+              d.appendChild(st)
+              el.appendChild(d)
+            } else {
+              var x = document.createElement('span')
+              x.className = 'pn-roll__d pn-roll__sep'
+              x.textContent = ch
+              el.appendChild(x)
+            }
+          }
+        }
+        var ds = el.querySelectorAll('.pn-roll__d'),
+          k = 0
+        for (var j = s.length - 1; j >= 0; j--) {
+          var st = ds[j].firstChild
+          if (st && st.style !== undefined && /\d/.test(s[j])) {
+            st.style.transitionDelay = k++ * 24 + 'ms'
+            st.style.transform = 'translateY(-' + +s[j] + 'em)'
+          }
+        }
+        el.setAttribute('aria-label', 'CHF ' + s)
+      }
+      var A = 5600,
+        B = 9045.5,
+        a = document.getElementById('a'),
+        b = document.getElementById('b')
+      render(a, A)
+      render(b, B)
+      document.getElementById('go').onclick = function () {
+        A = Math.max(0, A - 2480)
+        B += 2480
+        render(a, A)
+        render(b, B)
+        if (A === 0) {
+          A = 5600
+        }
+      }
+    </script>
+  </body>
+</html>

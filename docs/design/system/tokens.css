@@ -1,0 +1,79 @@
+/* Generated from tokens.json. Do not edit by hand. */
+:root,
+[data-theme='dark'] {
+  --bg-canvas: #0f0e0d;
+  --bg-sidebar: #0b0a09;
+  --bg-surface: #171614;
+  --bg-raised: #1f1d1b;
+  --bg-hover: #262421;
+  --bg-pressed: #2e2b28;
+  --line-subtle: #211f1c;
+  --line: #2c2926;
+  --line-control: #746c63;
+  --ink: #f3efe9;
+  --ink-2: #b3aca3;
+  --ink-3: #8c857c;
+  --signal: #f3bc3f;
+  --signal-hover: #f6ca62;
+  --signal-press: #e6ab2a;
+  --on-signal: #1c0c02;
+  --signal-text: #f6ca62;
+  --signal-wash: #2a2312;
+  --logo: var(--signal);
+  --focus-ring: var(--signal);
+  --positive: #5cc49a;
+  --positive-wash: #13281d;
+  --negative: #f2728a;
+  --negative-wash: #2f1419;
+  --caution: #f2925a;
+  --caution-wash: #2e1c12;
+  --paper: #ffffff;
+  --paper-ink: #1d1a17;
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 0 1px #2c2926;
+}
+[data-theme='light'] {
+  --bg-canvas: #f6f4f0;
+  --bg-sidebar: #efece6;
+  --bg-surface: #fbfaf8;
+  --bg-raised: #ffffff;
+  --bg-hover: #efece7;
+  --bg-pressed: #e6e2dc;
+  --line-subtle: #ebe7e1;
+  --line: #ddd8d0;
+  --line-control: #8f877d;
+  --ink: #1d1a17;
+  --ink-2: #5d5750;
+  --ink-3: #736c64;
+  --signal: #ecb12b;
+  --signal-hover: #dea21a;
+  --signal-press: #cc9310;
+  --on-signal: #1c0c02;
+  --signal-text: #7f5800;
+  --signal-wash: #fbf0d2;
+  --logo: var(--ink);
+  --focus-ring: var(--signal-text);
+  --positive: #177a4f;
+  --positive-wash: #e3f3ea;
+  --negative: #c41f45;
+  --negative-wash: #fbe5ea;
+  --caution: #a5480f;
+  --caution-wash: #fbe8dc;
+  --paper: #ffffff;
+  --paper-ink: #1d1a17;
+  --shadow-float: 0 8px 24px rgba(29, 26, 23, 0.12), 0 0 0 1px #ddd8d0;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-full: 999px;
+  --font-sans: 'Geist', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: 'Geist Mono', 'SF Mono', Menlo, Consolas, monospace;
+}

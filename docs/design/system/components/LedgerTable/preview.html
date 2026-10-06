@@ -1,0 +1,61 @@
+<!-- @dsCard group="Data" height=300 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Ledger table</title>
+  </head>
+  <body>
+    <div style="padding: var(--space-4); overflow-x: auto">
+      <table class="pn-table">
+        <thead>
+          <tr>
+            <th>Nr.</th>
+            <th>Kunde</th>
+            <th aria-sort="descending">Fällig am</th>
+            <th>Status</th>
+            <th class="num">Betrag<span class="unit">CHF</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="id">2026-041</td>
+            <td>Bergbeck GmbH</td>
+            <td class="sub pn-num">09.10.2026</td>
+            <td><span class="pn-pill pn-pill--caution">In 3 Tagen</span></td>
+            <td class="num">2’480.00</td>
+          </tr>
+          <tr>
+            <td class="id">2026-040</td>
+            <td>Atelier Rigi</td>
+            <td class="sub pn-num">02.10.2026</td>
+            <td><span class="pn-pill pn-pill--positive">Bezahlt</span></td>
+            <td class="num">12’526.84</td>
+          </tr>
+          <tr>
+            <td class="id">2026-038</td>
+            <td>Café Säntis</td>
+            <td class="sub pn-num">24.09.2026</td>
+            <td><span class="pn-pill pn-pill--negative">Überfällig · 12 Tage</span></td>
+            <td class="num">640.00</td>
+          </tr>
+          <tr>
+            <td class="id">2026-037</td>
+            <td>Gutschrift Atelier Rigi</td>
+            <td class="sub pn-num">15.09.2026</td>
+            <td><span class="pn-pill pn-pill--neutral">Verbucht</span></td>
+            <td class="num">−1’250.00</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4">
+              Total offen <span class="sub">(ohne Bezahltes und Gutschriften)</span>
+            </td>
+            <td class="num"><span class="pn-total">3’120.00</span></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+<!-- @dsCard group="Forms" height=210 -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Field</title>
+    <style>
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: var(--space-4);
+        padding: var(--space-4);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="grid">
+      <label class="pn-field"
+        ><span class="pn-field__label">Kunde</span
+        ><input class="pn-input" placeholder="z. B. Bergbeck GmbH" /><span class="pn-field__help"
+          >Aus deinen Kontakten oder neu.</span
+        ></label
+      >
+      <label class="pn-field"
+        ><span class="pn-field__label">Betrag</span
+        ><span class="pn-affix"
+          ><span>CHF</span><input class="pn-input pn-input--amount" value="2’480.00" /></span
+      ></label>
+      <label class="pn-field"
+        ><span class="pn-field__label">IBAN</span
+        ><input
+          class="pn-input pn-input--mono pn-input--error"
+          value="CH93 0076 2011 6238 529"
+        /><span class="pn-field__error"
+          >Diese IBAN stimmt nicht. Schweizer IBANs haben 21 Zeichen.</span
+        ></label
+      >
+    </div>
+  </body>
+</html>
