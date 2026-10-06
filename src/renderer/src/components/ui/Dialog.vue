@@ -19,13 +19,16 @@ const props = withDefaults(
     size?: 'default' | 'lg'
     closeOnEscape?: boolean
     closeOnBackdrop?: boolean
+    /** False for blocking dialogs such as the startup gate: no close button, Esc or backdrop. */
+    dismissible?: boolean
   }>(),
   {
     title: '',
     description: '',
     size: 'default',
     closeOnEscape: true,
-    closeOnBackdrop: true
+    closeOnBackdrop: true,
+    dismissible: true
   }
 )
 
@@ -44,11 +47,11 @@ function setOpen(value: boolean): void {
 }
 
 function onEscapeKeyDown(event: KeyboardEvent): void {
-  if (!props.closeOnEscape) event.preventDefault()
+  if (!props.dismissible || !props.closeOnEscape) event.preventDefault()
 }
 
 function onPointerDownOutside(event: Event): void {
-  if (!props.closeOnBackdrop) event.preventDefault()
+  if (!props.dismissible || !props.closeOnBackdrop) event.preventDefault()
 }
 
 // Call sites mark the field that should take focus with data-autofocus or autofocus;
@@ -86,7 +89,12 @@ function onOpenAutoFocus(event: Event): void {
                 {{ description }}
               </DialogDescription>
             </div>
-            <IconButton :icon="PhX" label="Dialog schliessen" @click="setOpen(false)" />
+            <IconButton
+              v-if="dismissible"
+              :icon="PhX"
+              label="Dialog schliessen"
+              @click="setOpen(false)"
+            />
           </header>
 
           <div v-if="hasBody()" class="min-h-0 flex-1 overflow-y-auto p-4">

@@ -26,7 +26,7 @@ const reasonText: Record<string, string> = {
 </script>
 
 <template>
-  <Dialog :open="open" title="App wird initialisiert" @close="() => {}">
+  <Dialog :open="open" title="App wird initialisiert" :dismissible="false">
     <template #body>
       <div class="space-y-4">
         <div v-if="state === 'loading' || state === 'initializing'" class="space-y-2">
