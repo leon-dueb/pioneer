@@ -19,7 +19,7 @@ import { useUpdater } from '../composables/useUpdater'
 import { useTheme } from '../composables/useTheme'
 import type { ThemeMode } from '../composables/themeState'
 import { formatDateTime } from '../lib/formatters'
-import PageHeader from '../components/PageHeader.vue'
+import PageShell from '../components/ui/PageShell.vue'
 import Button from '../components/ui/Button.vue'
 import Input from '../components/ui/Input.vue'
 import Field from '../components/ui/Field.vue'
@@ -269,13 +269,11 @@ const restartAndInstallUpdate = async () => {
 </script>
 
 <template>
-  <div class="h-full overflow-y-auto">
-    <div class="p-8 max-w-3xl mx-auto space-y-6 pb-20">
-      <PageHeader
-        title="Einstellungen"
-        subtitle="App-Konfiguration, Firmendaten, Konten und Integrationen."
-      />
-
+  <PageShell
+    title="Einstellungen"
+    subtitle="App-Konfiguration, Firmendaten, Konten und Integrationen."
+  >
+    <div class="mx-auto w-full max-w-measure space-y-6 pb-20">
       <!-- Load error -->
       <div v-if="loadError" class="rounded-md border border-negative/40 bg-negative-wash p-5">
         <h2 class="text-small font-semibold text-negative mb-1">
@@ -630,5 +628,5 @@ const restartAndInstallUpdate = async () => {
         <div class="h-4 w-3/4 rounded-sm bg-hover animate-pulse" />
       </div>
     </div>
-  </div>
+  </PageShell>
 </template>

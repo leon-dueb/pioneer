@@ -12,7 +12,7 @@ import type { Category, Project, Settings, Transaction } from '../../../../share
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import Button from '../../components/ui/Button.vue'
-import PageHeader from '../../components/PageHeader.vue'
+import PageShell from '../../components/ui/PageShell.vue'
 import ExpenseEditor from '../../components/transactions/ExpenseEditor.vue'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
@@ -127,36 +127,39 @@ onBeforeRouteLeave(async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6 overflow-y-auto">
-    <PageHeader :title="pageTitle" subtitle="Beleg, Details und Zahlung auf einer Seite.">
-      <template #actions>
-        <Button @click="cancel">Abbrechen</Button>
-      </template>
-    </PageHeader>
-
-    <section v-if="loading" class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
-      <p class="text-small text-ink-3">Daten werden geladen…</p>
-    </section>
-
-    <template v-else>
-      <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
-        <ExpenseEditor
-          v-if="mode === 'create' || transaction"
-          ref="editorRef"
-          :mode="mode"
-          :transaction="transaction"
-          :accounts="accounts"
-          :categories="categories"
-          :projects="projects"
-        />
-      </section>
-
-      <section class="flex items-center justify-end gap-2">
-        <Button @click="cancel">Abbrechen</Button>
-        <Button variant="signal" :disabled="!editorRef?.canSave() || saving" @click="submit">
-          {{ saving ? 'Speichert…' : 'Speichern' }}
-        </Button>
-      </section>
+  <PageShell :title="pageTitle" subtitle="Beleg, Details und Zahlung auf einer Seite." narrow>
+    <template #actions>
+      <Button @click="cancel">Abbrechen</Button>
     </template>
-  </div>
+
+    <div class="space-y-6">
+      <section
+        v-if="loading"
+        class="bg-surface border border-line-subtle rounded-md rounded-md p-6"
+      >
+        <p class="text-small text-ink-3">Daten werden geladen…</p>
+      </section>
+
+      <template v-else>
+        <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
+          <ExpenseEditor
+            v-if="mode === 'create' || transaction"
+            ref="editorRef"
+            :mode="mode"
+            :transaction="transaction"
+            :accounts="accounts"
+            :categories="categories"
+            :projects="projects"
+          />
+        </section>
+
+        <section class="flex items-center justify-end gap-2">
+          <Button @click="cancel">Abbrechen</Button>
+          <Button variant="signal" :disabled="!editorRef?.canSave() || saving" @click="submit">
+            {{ saving ? 'Speichert…' : 'Speichern' }}
+          </Button>
+        </section>
+      </template>
+    </div>
+  </PageShell>
 </template>

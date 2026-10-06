@@ -16,7 +16,7 @@ import BookingRowItem from '../components/transactions/BookingRowItem.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/Button.vue'
-import PageHeader from '../components/PageHeader.vue'
+import PageShell from '../components/ui/PageShell.vue'
 import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
 import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
@@ -278,198 +278,206 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
 </script>
 
 <template>
-  <div class="h-full w-full flex flex-col p-8 space-y-4">
-    <PageHeader title="Alle Buchungen" :subtitle="`${activeYear}`">
-      <template #actions>
-        <Button variant="signal" @click="openCaptureMenu">
-          <PhPlus :size="16" aria-hidden="true" />
-          Erfassen
-        </Button>
-      </template>
-    </PageHeader>
+  <PageShell title="Alle Buchungen" :subtitle="`${activeYear}`">
+    <template #actions>
+      <Button variant="signal" @click="openCaptureMenu">
+        <PhPlus :size="16" aria-hidden="true" />
+        Erfassen
+      </Button>
+    </template>
 
-    <SearchFilterBar
-      v-model="filterSearch"
-      placeholder="Suche"
-      :has-active-filters="hasSecondaryFilters"
-      :default-collapsed="true"
-      @reset="resetSecondaryFilters"
-    >
-      <template #filters>
-        <FilterSelect v-model="filterType" :active="!!filterType" aria-label="Nach Typ filtern">
-          <option value="">Typ</option>
-          <option value="income">Einnahmen</option>
-          <option value="expense">Ausgaben</option>
-          <option value="capital_expenditure">Investitionen</option>
-          <option value="private">Privatbuchungen</option>
-        </FilterSelect>
+    <div class="h-full min-h-0 flex flex-col space-y-4">
+      <SearchFilterBar
+        v-model="filterSearch"
+        placeholder="Suche"
+        :has-active-filters="hasSecondaryFilters"
+        :default-collapsed="true"
+        @reset="resetSecondaryFilters"
+      >
+        <template #filters>
+          <FilterSelect v-model="filterType" :active="!!filterType" aria-label="Nach Typ filtern">
+            <option value="">Typ</option>
+            <option value="income">Einnahmen</option>
+            <option value="expense">Ausgaben</option>
+            <option value="capital_expenditure">Investitionen</option>
+            <option value="private">Privatbuchungen</option>
+          </FilterSelect>
 
-        <FilterSelect v-model="filterMonth" :active="!!filterMonth" aria-label="Nach Monat filtern">
-          <option value="">Monat</option>
-          <option v-for="m in monthOptions" :key="m.value" :value="m.value">{{ m.label }}</option>
-        </FilterSelect>
-
-        <FilterSelect
-          v-model="filterCategory"
-          :active="!!filterCategory"
-          aria-label="Nach Kategorie filtern"
-        >
-          <option value="">Kategorie</option>
-          <option v-for="cat in categories" :key="cat.name" :value="cat.name">
-            {{ cat.name }}
-          </option>
-        </FilterSelect>
-
-        <FilterSelect
-          v-model="filterAccount"
-          :active="!!filterAccount"
-          aria-label="Nach Konto filtern"
-        >
-          <option value="">Konto</option>
-          <option v-for="acc in accounts" :key="acc.name" :value="acc.name">{{ acc.name }}</option>
-        </FilterSelect>
-
-        <FilterSelect
-          v-model="filterProject"
-          :active="!!filterProject"
-          aria-label="Nach Projekt filtern"
-        >
-          <option value="">Projekt</option>
-          <option v-for="proj in projects" :key="proj.id" :value="proj.id">{{ proj.name }}</option>
-        </FilterSelect>
-
-        <button
-          @click="filterHasReceipt = !filterHasReceipt"
-          class="filter-toggle"
-          :class="filterHasReceipt ? 'filter-toggle--active' : ''"
-          aria-label="Nur Buchungen mit Beleg anzeigen"
-        >
-          <PhPaperclip :size="13" aria-hidden="true" />
-          Mit Beleg
-        </button>
-      </template>
-    </SearchFilterBar>
-
-    <ResponsiveListDetail
-      :is-wide="isWideDetail"
-      :panel-open="isPanelOpen"
-      panel-title="Buchung"
-      desktop-title="Buchungsdetails"
-      :has-selection="!!selectedRow"
-      empty-text="Wähle eine Buchung aus, um die Details zu sehen."
-      @close-panel="isPanelOpen = false"
-    >
-      <template #desktop-head>
-        {{ (selectedRow?.description as string) || 'Buchungsdetails' }}
-      </template>
-
-      <template #list>
-        <div
-          class="bg-surface border border-line-subtle rounded-md overflow-hidden flex-1 flex flex-col min-h-0"
-        >
-          <EmptyState
-            v-if="!loading && transactions.length === 0"
-            :icon="PhReceipt"
-            title="Noch keine Buchungen"
-            :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
+          <FilterSelect
+            v-model="filterMonth"
+            :active="!!filterMonth"
+            aria-label="Nach Monat filtern"
           >
-            <Button @click="openCaptureMenu">
-              <PhPlus :size="16" aria-hidden="true" />
-              Erste Buchung erfassen
-            </Button>
-          </EmptyState>
+            <option value="">Monat</option>
+            <option v-for="m in monthOptions" :key="m.value" :value="m.value">{{ m.label }}</option>
+          </FilterSelect>
 
-          <EmptyState
-            v-else-if="!loading && filteredTransactions.length === 0"
-            :icon="PhReceipt"
-            title="Keine Treffer"
-            description="Für die gewählten Filter gibt es keine Buchungen."
+          <FilterSelect
+            v-model="filterCategory"
+            :active="!!filterCategory"
+            aria-label="Nach Kategorie filtern"
           >
-            <Button @click="resetSecondaryFilters"> Alle Filter zurücksetzen </Button>
-          </EmptyState>
+            <option value="">Kategorie</option>
+            <option v-for="cat in categories" :key="cat.name" :value="cat.name">
+              {{ cat.name }}
+            </option>
+          </FilterSelect>
 
-          <div v-else class="overflow-auto flex-1 flex flex-col">
-            <DataTable
-              :columns="columns"
-              :data="tableData"
-              :loading="loading"
-              row-key="id"
-              empty-text="Keine Buchungen vorhanden."
-              @row-click="openDetail"
-            >
-              <template #cell-item="{ row }">
-                <BookingRowItem
-                  :row="row as Record<string, unknown>"
-                  :status-editable="true"
-                  :status-loading="isStatusSaving(row.id as number)"
-                  @status-change="updateRowStatus(row as Record<string, unknown>, $event)"
-                />
-              </template>
-            </DataTable>
+          <FilterSelect
+            v-model="filterAccount"
+            :active="!!filterAccount"
+            aria-label="Nach Konto filtern"
+          >
+            <option value="">Konto</option>
+            <option v-for="acc in accounts" :key="acc.name" :value="acc.name">
+              {{ acc.name }}
+            </option>
+          </FilterSelect>
 
-            <div
-              v-if="tableData.length > 0"
-              class="border-t border-line-subtle flex items-center gap-4 px-4 py-2.5 text-small bg-raised shrink-0 mt-auto"
+          <FilterSelect
+            v-model="filterProject"
+            :active="!!filterProject"
+            aria-label="Nach Projekt filtern"
+          >
+            <option value="">Projekt</option>
+            <option v-for="proj in projects" :key="proj.id" :value="proj.id">
+              {{ proj.name }}
+            </option>
+          </FilterSelect>
+
+          <button
+            @click="filterHasReceipt = !filterHasReceipt"
+            class="filter-toggle"
+            :class="filterHasReceipt ? 'filter-toggle--active' : ''"
+            aria-label="Nur Buchungen mit Beleg anzeigen"
+          >
+            <PhPaperclip :size="13" aria-hidden="true" />
+            Mit Beleg
+          </button>
+        </template>
+      </SearchFilterBar>
+
+      <ResponsiveListDetail
+        :is-wide="isWideDetail"
+        :panel-open="isPanelOpen"
+        panel-title="Buchung"
+        desktop-title="Buchungsdetails"
+        :has-selection="!!selectedRow"
+        empty-text="Wähle eine Buchung aus, um die Details zu sehen."
+        @close-panel="isPanelOpen = false"
+      >
+        <template #desktop-head>
+          {{ (selectedRow?.description as string) || 'Buchungsdetails' }}
+        </template>
+
+        <template #list>
+          <div
+            class="bg-surface border border-line-subtle rounded-md overflow-hidden flex-1 flex flex-col min-h-0"
+          >
+            <EmptyState
+              v-if="!loading && transactions.length === 0"
+              :icon="PhReceipt"
+              title="Noch keine Buchungen"
+              :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
             >
-              <span class="text-ink-3 text-label"
-                >{{ paidMetrics.paidCount }} Buchungen (bezahlt)</span
+              <Button @click="openCaptureMenu">
+                <PhPlus :size="16" aria-hidden="true" />
+                Erste Buchung erfassen
+              </Button>
+            </EmptyState>
+
+            <EmptyState
+              v-else-if="!loading && filteredTransactions.length === 0"
+              :icon="PhReceipt"
+              title="Keine Treffer"
+              description="Für die gewählten Filter gibt es keine Buchungen."
+            >
+              <Button @click="resetSecondaryFilters"> Alle Filter zurücksetzen </Button>
+            </EmptyState>
+
+            <div v-else class="overflow-auto flex-1 flex flex-col">
+              <DataTable
+                :columns="columns"
+                :data="tableData"
+                :loading="loading"
+                row-key="id"
+                empty-text="Keine Buchungen vorhanden."
+                @row-click="openDetail"
               >
-              <span v-if="paidMetrics.income > 0" class="flex items-center gap-1.5 ml-auto">
-                <span class="text-ink-3 text-label">Einnahmen</span>
-                <span class="font-medium tabular-nums text-ink">{{
-                  formatCurrency(paidMetrics.income)
-                }}</span>
-              </span>
-              <span
-                v-if="paidMetrics.expenses > 0"
-                class="flex items-center gap-1.5"
-                :class="paidMetrics.income === 0 ? 'ml-auto' : ''"
+                <template #cell-item="{ row }">
+                  <BookingRowItem
+                    :row="row as Record<string, unknown>"
+                    :status-editable="true"
+                    :status-loading="isStatusSaving(row.id as number)"
+                    @status-change="updateRowStatus(row as Record<string, unknown>, $event)"
+                  />
+                </template>
+              </DataTable>
+
+              <div
+                v-if="tableData.length > 0"
+                class="border-t border-line-subtle flex items-center gap-4 px-4 py-2.5 text-small bg-raised shrink-0 mt-auto"
               >
-                <span class="text-ink-3 text-label">Ausgaben</span>
-                <span class="font-medium tabular-nums text-ink">{{
-                  formatCurrency(paidMetrics.expenses)
-                }}</span>
-              </span>
+                <span class="text-ink-3 text-label"
+                  >{{ paidMetrics.paidCount }} Buchungen (bezahlt)</span
+                >
+                <span v-if="paidMetrics.income > 0" class="flex items-center gap-1.5 ml-auto">
+                  <span class="text-ink-3 text-label">Einnahmen</span>
+                  <span class="font-medium tabular-nums text-ink">{{
+                    formatCurrency(paidMetrics.income)
+                  }}</span>
+                </span>
+                <span
+                  v-if="paidMetrics.expenses > 0"
+                  class="flex items-center gap-1.5"
+                  :class="paidMetrics.income === 0 ? 'ml-auto' : ''"
+                >
+                  <span class="text-ink-3 text-label">Ausgaben</span>
+                  <span class="font-medium tabular-nums text-ink">{{
+                    formatCurrency(paidMetrics.expenses)
+                  }}</span>
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </template>
+        </template>
 
-      <template #desktop-detail>
-        <TransactionDetailPanel
-          v-if="selectedRow"
-          :transaction="selectedRow"
-          :categories="categories"
-          :projects="projects"
-          @edit="openEditDialog"
-          @deleted="removeLocal($event)"
-          @updated="handlePanelUpdated"
-        />
-      </template>
+        <template #desktop-detail>
+          <TransactionDetailPanel
+            v-if="selectedRow"
+            :transaction="selectedRow"
+            :categories="categories"
+            :projects="projects"
+            @edit="openEditDialog"
+            @deleted="removeLocal($event)"
+            @updated="handlePanelUpdated"
+          />
+        </template>
 
-      <template #mobile-detail>
-        <TransactionDetailPanel
-          v-if="selectedRow"
-          :transaction="selectedRow"
-          :categories="categories"
-          :projects="projects"
-          @close="isPanelOpen = false"
-          @edit="openEditDialog"
-          @deleted="removeLocal($event)"
-          @updated="handlePanelUpdated"
-        />
-      </template>
-    </ResponsiveListDetail>
+        <template #mobile-detail>
+          <TransactionDetailPanel
+            v-if="selectedRow"
+            :transaction="selectedRow"
+            :categories="categories"
+            :projects="projects"
+            @close="isPanelOpen = false"
+            @edit="openEditDialog"
+            @deleted="removeLocal($event)"
+            @updated="handlePanelUpdated"
+          />
+        </template>
+      </ResponsiveListDetail>
 
-    <TransactionDialog
-      v-if="isDialogOpen"
-      :transaction="editingTransaction"
-      :accounts="accounts"
-      :categories="categories"
-      :projects="projects"
-      :active-year="activeYear"
-      @close="isDialogOpen = false"
-      @save="handleSaveTransaction"
-    />
-  </div>
+      <TransactionDialog
+        v-if="isDialogOpen"
+        :transaction="editingTransaction"
+        :accounts="accounts"
+        :categories="categories"
+        :projects="projects"
+        :active-year="activeYear"
+        @close="isDialogOpen = false"
+        @save="handleSaveTransaction"
+      />
+    </div>
+  </PageShell>
 </template>

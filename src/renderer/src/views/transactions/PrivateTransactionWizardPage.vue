@@ -14,7 +14,7 @@ import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import type { Settings } from '../../../../shared/types'
 import type { TransactionCreateInput } from '../../../../shared/contracts'
-import PageHeader from '../../components/PageHeader.vue'
+import PageShell from '../../components/ui/PageShell.vue'
 import Button from '../../components/ui/Button.vue'
 import Field from '../../components/ui/Field.vue'
 import Input from '../../components/ui/Input.vue'
@@ -140,85 +140,85 @@ onBeforeRouteLeave(async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col p-8 max-w-xl mx-auto space-y-6 overflow-y-auto">
-    <PageHeader
-      title="Private Buchung"
-      subtitle="Privateinlage oder Privatentnahme — ein kompaktes Formular."
-    >
-      <template #actions>
-        <Button @click="cancel">Abbrechen</Button>
-      </template>
-    </PageHeader>
+  <PageShell
+    title="Private Buchung"
+    subtitle="Privateinlage oder Privatentnahme — ein kompaktes Formular."
+  >
+    <template #actions>
+      <Button @click="cancel">Abbrechen</Button>
+    </template>
 
-    <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-5">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <button
-          type="button"
-          class="text-left rounded-md border px-4 py-3 transition-colors"
-          :class="
-            form.direction === 'einlage'
-              ? 'border-signal-text bg-signal-wash'
-              : 'border-line-subtle hover:border-line'
-          "
-          @click="form.direction = 'einlage'"
-        >
-          <p class="text-small font-semibold text-ink">Privateinlage</p>
-          <p class="text-label text-ink-2 mt-1">Du legst privates Geld ins Geschäft ein.</p>
-        </button>
-        <button
-          type="button"
-          class="text-left rounded-md border px-4 py-3 transition-colors"
-          :class="
-            form.direction === 'entnahme'
-              ? 'border-signal-text bg-signal-wash'
-              : 'border-line-subtle hover:border-line'
-          "
-          @click="form.direction = 'entnahme'"
-        >
-          <p class="text-small font-semibold text-ink">Privatentnahme</p>
-          <p class="text-label text-ink-2 mt-1">Du entnimmst Geld aus dem Geschäft privat.</p>
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field label="Datum" required>
-          <DatePicker v-model="form.date" />
-        </Field>
-
-        <Field label="Betrag" required>
-          <Input
-            amount
-            :model-value="form.amount"
-            type="number"
-            min="0.01"
-            step="0.05"
-            placeholder="0.00"
-            class="w-full"
-            @update:model-value="
-              form.amount = $event === '' || $event === null ? null : Number($event)
+    <div class="mx-auto w-full max-w-measure space-y-6">
+      <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <button
+            type="button"
+            class="text-left rounded-md border px-4 py-3 transition-colors"
+            :class="
+              form.direction === 'einlage'
+                ? 'border-signal-text bg-signal-wash'
+                : 'border-line-subtle hover:border-line'
             "
+            @click="form.direction = 'einlage'"
+          >
+            <p class="text-small font-semibold text-ink">Privateinlage</p>
+            <p class="text-label text-ink-2 mt-1">Du legst privates Geld ins Geschäft ein.</p>
+          </button>
+          <button
+            type="button"
+            class="text-left rounded-md border px-4 py-3 transition-colors"
+            :class="
+              form.direction === 'entnahme'
+                ? 'border-signal-text bg-signal-wash'
+                : 'border-line-subtle hover:border-line'
+            "
+            @click="form.direction = 'entnahme'"
+          >
+            <p class="text-small font-semibold text-ink">Privatentnahme</p>
+            <p class="text-label text-ink-2 mt-1">Du entnimmst Geld aus dem Geschäft privat.</p>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Field label="Datum" required>
+            <DatePicker v-model="form.date" />
+          </Field>
+
+          <Field label="Betrag" required>
+            <Input
+              amount
+              :model-value="form.amount"
+              type="number"
+              min="0.01"
+              step="0.05"
+              placeholder="0.00"
+              class="w-full"
+              @update:model-value="
+                form.amount = $event === '' || $event === null ? null : Number($event)
+              "
+            />
+          </Field>
+        </div>
+
+        <Field label="Konto" required>
+          <Select
+            :model-value="form.account_name || null"
+            :options="accountOptions"
+            @update:model-value="setAccount"
           />
         </Field>
-      </div>
 
-      <Field label="Konto" required>
-        <Select
-          :model-value="form.account_name || null"
-          :options="accountOptions"
-          @update:model-value="setAccount"
-        />
-      </Field>
+        <Field label="Notiz (optional)">
+          <Textarea v-model="form.notes" rows="3" placeholder="Zweck oder Anmerkung…" />
+        </Field>
+      </section>
 
-      <Field label="Notiz (optional)">
-        <Textarea v-model="form.notes" rows="3" placeholder="Zweck oder Anmerkung…" />
-      </Field>
-    </section>
-
-    <section class="flex items-center justify-end gap-2">
-      <Button @click="cancel">Abbrechen</Button>
-      <Button variant="signal" :disabled="!canSave || saving" @click="save">
-        {{ saving ? 'Speichert…' : 'Speichern' }}
-      </Button>
-    </section>
-  </div>
+      <section class="flex items-center justify-end gap-2">
+        <Button @click="cancel">Abbrechen</Button>
+        <Button variant="signal" :disabled="!canSave || saving" @click="save">
+          {{ saving ? 'Speichert…' : 'Speichern' }}
+        </Button>
+      </section>
+    </div>
+  </PageShell>
 </template>

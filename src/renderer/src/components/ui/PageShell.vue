@@ -1,57 +1,77 @@
 <script setup lang="ts">
-// Task 8 (Pioneer refinement): the shared page wrapper every screen should
-// use instead of hand-rolling its own header + content padding. Wraps the
-// existing PageHeader.vue (title/subtitle/eyebrow/back, drag region) and
-// adds PageShell's own concern: consistent content padding, with an
-// optional "narrow" centered column matching the mockup's
-// `.page-body.narrow` (used for the overview-style screens whose content
-// reads better at a constrained width than full-bleed).
-import PageHeader from '../PageHeader.vue'
+// The frame every page uses: a header (title, optional back link, actions,
+// optional tabs) that doubles as the window's drag region, and a scrolling
+// body with the page gutter.
+import { useRouter, type RouteLocationRaw } from 'vue-router'
+import { PhArrowLeft } from '@phosphor-icons/vue'
+import Button from './Button.vue'
 
 withDefaults(
   defineProps<{
     title: string
     subtitle?: string
-    eyebrow?: string
+    /** Where the back button leads; leave unset for no back button. */
+    back?: RouteLocationRaw
     backLabel?: string
-    showBack?: boolean
-    /** Constrain body content to a centered, narrower column (mockup: .page-body.narrow). */
+    /** Centre the body in a page-wide column instead of running full-bleed. */
     narrow?: boolean
   }>(),
   {
     subtitle: '',
-    eyebrow: '',
+    back: undefined,
     backLabel: 'Zurück',
-    showBack: false,
     narrow: false
   }
 )
 
-defineEmits<{
-  (e: 'back'): void
-}>()
+const router = useRouter()
 </script>
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <PageHeader
-      class="px-6 pt-6 md:px-8 md:pt-8"
-      :title="title"
-      :subtitle="subtitle"
-      :eyebrow="eyebrow"
-      :back-label="backLabel"
-      :show-back="showBack"
-      @back="$emit('back')"
-    >
-      <template v-if="$slots.actions" #actions>
-        <slot name="actions" />
-      </template>
-    </PageHeader>
+    <header class="page-drag shrink-0 border-b border-line-subtle px-8 pt-6">
+      <div class="flex flex-wrap items-start justify-between gap-4 pb-4">
+        <div class="flex min-w-0 items-start gap-3">
+          <Button
+            v-if="back"
+            variant="ghost"
+            size="sm"
+            :icon="PhArrowLeft"
+            class="page-no-drag -ml-2"
+            @click="router.push(back)"
+          >
+            {{ backLabel }}
+          </Button>
+          <div class="min-w-0">
+            <h1 class="text-title font-semibold text-ink select-none">{{ title }}</h1>
+            <p v-if="subtitle" class="mt-0.5 text-small text-ink-2">{{ subtitle }}</p>
+          </div>
+        </div>
+
+        <div v-if="$slots.actions" class="page-no-drag flex items-center gap-2">
+          <slot name="actions" />
+        </div>
+      </div>
+
+      <div v-if="$slots.tabs" class="page-no-drag -mb-px">
+        <slot name="tabs" />
+      </div>
+    </header>
 
     <div class="min-h-0 flex-1 overflow-y-auto">
-      <div :class="['px-6 py-6 md:px-8 md:py-8', narrow ? 'mx-auto w-full max-w-[1220px]' : '']">
+      <div :class="['px-8 py-6', narrow && 'mx-auto w-full max-w-page']">
         <slot />
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.page-drag {
+  -webkit-app-region: drag;
+}
+
+.page-no-drag {
+  -webkit-app-region: no-drag;
+}
+</style>

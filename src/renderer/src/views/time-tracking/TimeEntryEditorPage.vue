@@ -13,7 +13,7 @@ import Select from '../../components/ui/Select.vue'
 import type { SelectOption } from '../../components/ui/Select.vue'
 import Field from '../../components/ui/Field.vue'
 import Input from '../../components/ui/Input.vue'
-import PageHeader from '../../components/PageHeader.vue'
+import PageShell from '../../components/ui/PageShell.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 
 const route = useRoute()
@@ -174,39 +174,29 @@ onBeforeRouteLeave(async () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col overflow-y-auto">
-    <div class="p-6 max-w-4xl mx-auto w-full space-y-6 pb-20">
-      <PageHeader
-        :title="isEditMode ? 'Zeiteintrag bearbeiten' : 'Neuer Zeiteintrag'"
-        :show-back="true"
-        back-label="Zeiterfassung"
-        @back="router.push('/time-tracking')"
+  <PageShell
+    :title="isEditMode ? 'Zeiteintrag bearbeiten' : 'Neuer Zeiteintrag'"
+    back="/time-tracking"
+    back-label="Zeiterfassung"
+  >
+    <template #actions>
+      <Button
+        v-if="isEditMode"
+        variant="ghost"
+        size="sm"
+        :loading="deleting"
+        class="text-negative hover:bg-negative-wash"
+        @click="deleteEntry"
       >
-        <template #actions>
-          <Button
-            v-if="isEditMode"
-            variant="ghost"
-            size="sm"
-            :loading="deleting"
-            class="text-negative hover:bg-negative-wash"
-            @click="deleteEntry"
-          >
-            <PhTrash :size="14" class="mr-1" />
-            Löschen
-          </Button>
-          <Button
-            variant="signal"
-            size="sm"
-            :loading="saving"
-            :disabled="!canSave"
-            @click="saveEntry"
-          >
-            <PhFloppyDisk :size="14" class="mr-1" />
-            {{ isEditMode ? 'Speichern' : 'Eintrag erstellen' }}
-          </Button>
-        </template>
-      </PageHeader>
-
+        <PhTrash :size="14" class="mr-1" />
+        Löschen
+      </Button>
+      <Button variant="signal" size="sm" :loading="saving" :disabled="!canSave" @click="saveEntry">
+        <PhFloppyDisk :size="14" class="mr-1" />
+        {{ isEditMode ? 'Speichern' : 'Eintrag erstellen' }}
+      </Button>
+    </template>
+    <div class="mx-auto w-full max-w-measure space-y-6">
       <div v-if="loading" class="space-y-4">
         <div class="h-20 rounded-md bg-hover animate-pulse" />
         <div class="h-56 rounded-md bg-hover animate-pulse" />
@@ -244,5 +234,5 @@ onBeforeRouteLeave(async () => {
         </div>
       </section>
     </div>
-  </div>
+  </PageShell>
 </template>
