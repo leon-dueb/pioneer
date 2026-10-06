@@ -531,7 +531,7 @@ onMounted(async () => {
         <button
           type="button"
           class="text-signal-text font-medium ml-1"
-          @click="router.push('/settings')"
+          @click="router.push('/settings?tab=api')"
         >
           Zu den Einstellungen
         </button>
