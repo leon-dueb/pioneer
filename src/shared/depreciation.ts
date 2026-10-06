@@ -34,15 +34,13 @@ export function calculateDepreciation(asset: Asset, year: number): AssetDeprecia
   }
 
   if (asset.status === 'sold' && soldYear && soldYear < year) {
-    const totalUntilSale = Math.min(
-      annualDepreciation * (soldYear - purchaseYear + 1),
-      depreciableBase
-    )
+    // Everything booked up to and including the sale year, which only gets half a year.
+    const saleYear = calculateDepreciation(asset, soldYear)
 
     return {
       depreciableBase,
       annualDepreciation,
-      priorTotal: round2(totalUntilSale),
+      priorTotal: round2(saleYear.priorTotal + saleYear.thisYear),
       thisYear: 0,
       bookValue: 0
     }

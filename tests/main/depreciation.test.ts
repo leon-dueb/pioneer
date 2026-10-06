@@ -47,6 +47,16 @@ test('depreciationSchedule books half a year in the sale year and stops there', 
   ])
 })
 
+test('calculateDepreciation counts the sale year as half a year in later years too', () => {
+  const sold = asset({ status: 'sold', sold_at: '2025-06-30', sale_price: 800 })
+  const saleYear = calculateDepreciation(sold, 2025)
+  assert.equal(saleYear.priorTotal + saleYear.thisYear, 1500)
+  const after = calculateDepreciation(sold, 2026)
+  assert.equal(after.priorTotal, 1500)
+  assert.equal(after.thisYear, 0)
+  assert.equal(after.bookValue, 0)
+})
+
 test('depreciationSchedule keeps the centimes rounding leaves for one more year', () => {
   const rows = depreciationSchedule(asset({ purchase_price: 1000 }))
   assert.deepEqual(
