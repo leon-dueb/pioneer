@@ -15,6 +15,7 @@ import { formatCurrency } from '../lib/formatters'
 import Button from '../components/ui/Button.vue'
 import Dialog from '../components/ui/Dialog.vue'
 import PageShell from '../components/ui/PageShell.vue'
+import IncomeTabs from '../components/invoices/IncomeTabs.vue'
 import Select from '../components/ui/Select.vue'
 import type { SelectOption } from '../components/ui/Select.vue'
 
@@ -232,9 +233,12 @@ watch(
 
 <template>
   <PageShell
-    title="Rechnungsvorlagen"
+    title="Einnahmen"
     subtitle="Bausteine für wiederkehrende Rechnungen mit Kunde, Standardtexten und Positionen."
   >
+    <template #tabs>
+      <IncomeTabs />
+    </template>
     <template #actions>
       <Button variant="signal" @click="openCreate">
         <PhPlus :size="15" class="mr-1" />

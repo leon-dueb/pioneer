@@ -3,10 +3,9 @@ import { todayIso as localToday } from '../lib/dates'
 // Task 9 (Pioneer refinement): the Einnahmen (income) screen. Combines Pioneer
 // invoices with standalone income transactions into one list via buildIncomeRows
 // (lib/income-list.ts) — a payment transaction linked to an invoice is never shown as a
-// second row (it's already represented by the invoice's paid status). Rebuilt on
-// PageShell/RecordList/RecordDetail (Task 8's shared shell) inside the existing
-// ResponsiveListDetail split-view wrapper, which still owns the desktop/mobile responsive
-// switch itself.
+// second row (it's already represented by the invoice's paid status). Built on
+// PageShell/RecordList/RecordDetail inside the ResponsiveListDetail split-view wrapper, which
+// owns the desktop/mobile responsive switch itself.
 import { computed, onMounted, ref, watch } from 'vue'
 import { PhFilePlus, PhReceipt, PhUploadSimple } from '@phosphor-icons/vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -24,6 +23,7 @@ import { buildIncomeRows, type IncomeListEntry } from '../lib/income-list'
 import Button from '../components/ui/Button.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import PageShell from '../components/ui/PageShell.vue'
+import IncomeTabs from '../components/invoices/IncomeTabs.vue'
 import RecordList from '../components/ui/RecordList.vue'
 import RecordDetail from '../components/ui/RecordDetail.vue'
 import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
@@ -297,6 +297,9 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
 
 <template>
   <PageShell title="Einnahmen" :subtitle="`Rechnungen und direkte Einnahmen · ${activeYear}`">
+    <template #tabs>
+      <IncomeTabs />
+    </template>
     <template #actions>
       <Button @click="router.push('/income/import')">
         <PhUploadSimple :size="15" class="mr-1" />

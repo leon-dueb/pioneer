@@ -395,7 +395,7 @@ const restartAndInstallUpdate = async () => {
             <p class="text-label text-ink-2 mt-1">
               Vorlagen für wiederkehrende Rechnungen liegen unter
               <router-link to="/invoices/templates" class="text-signal-text hover:underline"
-                >Rechnungsvorlagen</router-link
+                >Einnahmen → Vorlagen</router-link
               >.
             </p>
           </div>
