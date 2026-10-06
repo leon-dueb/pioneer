@@ -473,3 +473,23 @@ test('trash: list does not double-count an entity that already has a tracked bat
     assert.notEqual(matches[0].legacy, true)
   })
 })
+
+test('trash: list carries the amount and, for bookings, the booking type', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const expenseId = seedExpense(db)
+    const customerId = seedCustomer(db)
+    const trash = createTrashService({ db, folder })
+    trash.deleteTransaction(expenseId)
+    trash.deleteCustomer(customerId)
+
+    const items = trash.list()
+    const expense = items.find((item) => item.kind === 'transaction')
+    assert.equal(expense?.amount, 80)
+    assert.equal(expense?.transactionType, 'expense')
+    assert.equal(expense?.label, 'Buchung')
+    const customer = items.find((item) => item.kind === 'customer')
+    assert.equal(customer?.amount, null)
+    assert.equal(customer?.transactionType, null)
+  })
+})

@@ -1,4 +1,4 @@
-import type { Invoice, InvoiceSource, Transaction } from './types'
+import type { Invoice, InvoiceSource, Transaction, TransactionType } from './types'
 
 export type { InvoiceSource } from './types'
 /** Application-menu commands the main process forwards to the renderer. */
@@ -101,6 +101,10 @@ export type TrashItem = {
   kind: TrashKind
   entityId: string
   label: string
+  /** CHF: an invoice's total, a booking's amount, an asset's purchase price; null otherwise. */
+  amount: number | null
+  /** Which kind of booking a 'transaction' entry is; null for every other kind. */
+  transactionType: TransactionType | null
   deletedAt: string
   /** Soft-deleted before Task 6's deletion_batches tracking existed: no recorded batch payload,
    * so restore (when offered at all) can only safely undo the single row itself. */

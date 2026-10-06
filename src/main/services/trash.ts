@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { DeleteResult, RestoreResult, TrashItem, TrashKind } from '../../shared/contracts'
+import type { TransactionType } from '../../shared/types'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
 import { isYearClosed } from './period-guards'
 
@@ -449,46 +450,59 @@ export function createTrashService(deps: TrashServiceDeps): {
 
   // ─── generic list / restore dispatch ──────────────────────────
 
-  function labelFor(kind: TrashKind, entityId: string): string {
+  type Description = Pick<TrashItem, 'label' | 'amount' | 'transactionType'>
+
+  function describe(kind: TrashKind, entityId: string): Description {
+    const plain = (label: string, amount: number | null = null): Description => ({
+      label,
+      amount,
+      transactionType: null
+    })
     switch (kind) {
       case 'invoice': {
         const row = db
           .prepare(
-            'SELECT i.number as number, c.name as customer_name FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id WHERE i.id = ?'
+            'SELECT i.number as number, i.total as total, c.name as customer_name FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id WHERE i.id = ?'
           )
-          .get(Number(entityId)) as { number: string; customer_name: string | null } | undefined
+          .get(Number(entityId)) as
+          | { number: string; total: number | null; customer_name: string | null }
+          | undefined
         return row
-          ? `${row.number} · ${row.customer_name ?? 'Unbekannter Kunde'}`
-          : `Rechnung #${entityId}`
+          ? plain(`${row.number} · ${row.customer_name ?? 'Unbekannter Kunde'}`, row.total)
+          : plain(`Rechnung #${entityId}`)
       }
       case 'transaction': {
         const row = db
-          .prepare('SELECT description, amount FROM transactions WHERE id = ?')
-          .get(Number(entityId)) as { description: string | null; amount: number } | undefined
+          .prepare('SELECT description, amount, type FROM transactions WHERE id = ?')
+          .get(Number(entityId)) as
+          | { description: string | null; amount: number; type: TransactionType }
+          | undefined
         return row
-          ? `${row.description ?? 'Buchung'} · CHF ${row.amount.toFixed(2)}`
-          : `Buchung #${entityId}`
+          ? { label: row.description || 'Buchung', amount: row.amount, transactionType: row.type }
+          : plain(`Buchung #${entityId}`)
       }
       case 'asset': {
-        const row = db.prepare('SELECT name FROM assets WHERE id = ?').get(Number(entityId)) as
-          | { name: string }
-          | undefined
-        return row?.name ?? `Anlage #${entityId}`
+        const row = db
+          .prepare('SELECT name, purchase_price FROM assets WHERE id = ?')
+          .get(Number(entityId)) as { name: string; purchase_price: number } | undefined
+        return row ? plain(row.name, row.purchase_price) : plain(`Anlage #${entityId}`)
       }
       case 'customer': {
         const row = db.prepare('SELECT name FROM customers WHERE id = ?').get(Number(entityId)) as
           | { name: string }
           | undefined
-        return row?.name ?? `Kunde #${entityId}`
+        return plain(row?.name ?? `Kunde #${entityId}`)
       }
       case 'timeEntry': {
         const row = db
           .prepare('SELECT date, note FROM time_entries WHERE id = ?')
           .get(Number(entityId)) as { date: string; note: string | null } | undefined
-        return row ? `${row.date}${row.note ? ' · ' + row.note : ''}` : `Zeiteintrag #${entityId}`
+        return plain(
+          row ? `${row.date}${row.note ? ' · ' + row.note : ''}` : `Zeiteintrag #${entityId}`
+        )
       }
       case 'template':
-        return entityId
+        return plain(entityId)
     }
   }
 
@@ -517,7 +531,7 @@ export function createTrashService(deps: TrashServiceDeps): {
           batchId: `legacy:${source.kind}:${row.id}`,
           kind: source.kind,
           entityId: String(row.id),
-          label: labelFor(source.kind, String(row.id)),
+          ...describe(source.kind, String(row.id)),
           deletedAt: row.deleted_at,
           legacy: true
         })
@@ -591,7 +605,7 @@ export function createTrashService(deps: TrashServiceDeps): {
       batchId: batch.id,
       kind: batch.kind,
       entityId: batch.entity_id,
-      label: labelFor(batch.kind, batch.entity_id),
+      ...describe(batch.kind, batch.entity_id),
       deletedAt: batch.created_at
     }))
 
