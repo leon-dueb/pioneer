@@ -58,7 +58,7 @@ const openCreateTransaction = async (): Promise<void> => {
 }
 
 const openImportInvoice = async (): Promise<void> => {
-  await router.push('/invoices')
+  await router.push('/income/import')
 }
 
 const openCreateExpense = async (): Promise<void> => {
