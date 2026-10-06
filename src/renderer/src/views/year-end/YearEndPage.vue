@@ -1,25 +1,11 @@
 <script setup lang="ts">
-// Task 11 (Pioneer refinement): year-end restructured from a flat 7-tab
-// layout into the design spec's Prüfen → Zusammenfassung → Exportieren
-// flow, built around the shared `YearEndReport` (buildYearEndReport, Task 7,
-// src/main/services/reports.ts) instead of recomputing Formular 14 totals
-// independently in this component — the whole point of Task 7's shared
-// calculation service is that this screen, the PDF and the Excel export
-// agree on every figure for the same underlying data.
-//
-// What still comes from raw data (transactions/assets/invoices), and why
-// that's not a "duplicate calculation": per-category expense breakdown,
-// per-asset depreciation rows, and the private-deposit/withdrawal
-// sub-figures have NO equivalent field in `YearEndReport` — the report only
-// exposes their sums (`expenseCents`, `assetCents`, `privateCents` /
-// `rows`). Showing that supplementary detail still requires the raw
-// composables; every HEADLINE total shown here (income, expenses,
-// depreciation, private net movement, all six Formular-14 rows, net worth)
-// comes from the report, never recomputed. See the Task 11 report for the
-// exact `YearEndReport` fields this surfaced as missing (activeAssetsBookValue,
-// non-deductible expense total, private sub-figures) — those stay
-// raw-data-sourced with an honest label, not silently dropped.
-import { computed, onMounted, ref, watch } from 'vue'
+// Year-end closing as a trail: Prüfen → Abschlusswerte → Finalisieren → Exportieren.
+// Every headline figure comes from the shared YearEndReport (src/main/services/reports.ts), so this
+// screen, the PDF and the Excel export agree. The raw transactions, assets and invoices only feed
+// detail the report has no field for: the per-category and per-asset breakdowns, the private
+// sub-figures, the active assets' book value and the suggested receivables.
+import { computed, ref, watch } from 'vue'
+import { PhCheckCircle, PhWarningCircle } from '@phosphor-icons/vue'
 import { activeYear } from '../../composables/useAppState'
 import { useTransactions } from '../../composables/useTransactions'
 import { useAssets } from '../../composables/useAssets'
@@ -28,12 +14,12 @@ import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import { useYearEndReport, centsToChf, resolveYearEndStatus } from '../../composables/useReports'
 import type { AssetWithDepreciation, YearEndSnapshot } from '../../../../shared/types'
-import { formatCurrency, formatDateTime } from '../../lib/formatters'
+import { formatAmount, formatDateTime } from '../../lib/formatters'
 import Tabs from '../../components/ui/Tabs.vue'
 import StatusPill from '../../components/ui/StatusPill.vue'
 import Button from '../../components/ui/Button.vue'
 import PageShell from '../../components/ui/PageShell.vue'
-import IncomeTab from './IncomeTab.vue'
+import Trail from '../../components/ui/Trail.vue'
 import ExpensesTab from './ExpensesTab.vue'
 import type { CategoryBreakdownRow } from './ExpensesTab.vue'
 import DepreciationTab from './DepreciationTab.vue'
@@ -42,22 +28,33 @@ import NetWorthTab from './NetWorthTab.vue'
 import type { SnapshotForm } from './NetWorthTab.vue'
 import Formular14Tab from './Formular14Tab.vue'
 import AHVTab from './AHVTab.vue'
+import FigureRow from './FigureRow.vue'
 
-type Step = 'pruefen' | 'zusammenfassung' | 'exportieren'
-const steps: { id: Step; label: string }[] = [
-  { id: 'pruefen', label: '1 Prüfen' },
-  { id: 'zusammenfassung', label: '2 Zusammenfassung' },
-  { id: 'exportieren', label: '3 Exportieren' }
+type Stop = 'pruefen' | 'abschlusswerte' | 'finalisieren' | 'exportieren'
+const stops: { id: Stop; label: string }[] = [
+  { id: 'pruefen', label: 'Prüfen' },
+  { id: 'abschlusswerte', label: 'Abschlusswerte' },
+  { id: 'finalisieren', label: 'Finalisieren' },
+  { id: 'exportieren', label: 'Exportieren' }
 ]
-const currentStep = ref<Step>('pruefen')
+const step = ref<Stop>('pruefen')
+const furthestVisited = ref(0)
+watch(step, (id) => {
+  furthestVisited.value = Math.max(
+    furthestVisited.value,
+    stops.findIndex((stop) => stop.id === id)
+  )
+})
 
-const reviewSubTabs = [
-  { id: 'income', label: 'Einnahmen' },
+const figureTabs = [
+  { id: 'formular14', label: 'Formular 14' },
   { id: 'expenses', label: 'Ausgaben' },
   { id: 'depreciation', label: 'Abschreibungen' },
-  { id: 'private', label: 'Privatkonto' }
+  { id: 'private', label: 'Privatkonto' },
+  { id: 'networth', label: 'Vermögenslage' },
+  { id: 'ahv', label: 'AHV und FAK' }
 ]
-const reviewSubTab = ref('income')
+const figureTab = ref('formular14')
 
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
@@ -68,8 +65,6 @@ const {
   error: errorReport,
   load: loadReport
 } = useYearEndReport(activeYear)
-
-// Raw-data composables kept only for supplementary, non-headline detail (see file header).
 const {
   transactions,
   loading: loadingTransactions,
@@ -85,8 +80,8 @@ const {
 } = useInvoices(activeYear)
 
 const previousYearRef = ref(activeYear.value - 1)
-// Only used for the first-year-setup gate below (does a previous-year snapshot need creating
-// before Formular 14 can compute a meaningful Umsatz?) — not a source for any headline total.
+// Only for the first-year gate: without a previous-year snapshot or sent invoices, Formular 14
+// has no opening receivables to work from.
 const {
   invoices: previousYearInvoices,
   loading: loadingPreviousYearInvoices,
@@ -110,9 +105,6 @@ const snapshotForm = ref<SnapshotForm>({
 
 const round2 = (value: number) => Math.round(value * 100) / 100
 
-// ─── Status (Task 11: distinguishes a real frozen report from a legacy
-// finalised snapshot with no report payload — see resolveYearEndStatus's
-// doc comment in useReports.ts) ────────────────────────────────────
 const yearEndStatus = computed(() =>
   resolveYearEndStatus({
     snapshotFinalizedAt: currentSnapshot.value?.finalized_at ?? null,
@@ -141,7 +133,7 @@ const loadError = computed(
     snapshotError.value
 )
 
-// ─── Report-derived headline figures (never recomputed independently) ──
+// ─── Headline figures, straight from the report ────────────────────────
 const rowChf = (id: string): number => {
   const row = report.value?.rows.find((r) => r.id === id)
   return row ? centsToChf(row.amountCents) : 0
@@ -152,8 +144,6 @@ const deductibleExpensesGross = computed(() =>
   report.value ? centsToChf(report.value.expenseCents) : 0
 )
 const privateShareExpenses = computed(() => rowChf('privatanteil-abzug'))
-// Derived purely from two report fields (gross − private share) — not an independent recomputation
-// from raw transactions.
 const deductibleExpensesEffective = computed(() =>
   round2(deductibleExpensesGross.value - privateShareExpenses.value)
 )
@@ -171,14 +161,14 @@ const bankBalanceFromReport = computed(() =>
   report.value ? centsToChf(report.value.bankBalanceCents) : 0
 )
 const formularUmsatz = computed(() => rowChf('umsatz'))
-const formularBruttogewinn = formularUmsatz // identical by definition — see reports.ts's toReportLines
+// Bruttogewinn equals Umsatz while Warenaufwand is always 0 (see toReportLines in reports.ts).
+const formularBruttogewinn = formularUmsatz
 const formularGeschaeftsunkosten = computed(() => rowChf('geschaeftsunkosten'))
 const formularGewinn = computed(() => rowChf('gewinn'))
 const supplierPayablesDiff = computed(() => rowChf('lieferantenverbindlichkeiten-diff'))
 const netWorth = computed(() => rowChf('net-worth'))
 
-// ─── Supplementary detail — NOT in YearEndReport's contract; kept
-// raw-data-sourced and honestly labelled, per the file header comment. ──
+// ─── Detail the report has no field for ────────────────────────────────
 const nonDeductibleExpenses = computed(() =>
   round2(
     transactions.value
@@ -257,8 +247,6 @@ const privateWithdrawals = computed(() =>
   )
 )
 
-// Not in YearEndReport (see file header) — active assets' book value, used only as informational
-// net-worth context and as the pre-fill in the closing-balance form below.
 const assetBookValueActive = computed(() =>
   round2(
     assets.value
@@ -270,8 +258,7 @@ const assetBookValueActive = computed(() =>
   )
 )
 
-// Suggested (not authoritative) receivables-end figure offered as a one-click fill in the manual
-// closing-balance form — sourced from open invoices, same as before Task 11.
+// Offered as a one-click fill for the receivables field, not used as a figure.
 const computedReceivablesCurrent = computed(() => {
   const endDate = `${activeYear.value}-12-31`
   return round2(
@@ -293,17 +280,52 @@ const requiresFirstYearSetup = computed(
   () => !hasPreviousSnapshot.value && !hasPreviousSentInvoices.value
 )
 
+// ─── Prüfen ────────────────────────────────────────────────────────────
+type Check = {
+  id: string
+  title: string
+  detail?: string
+}
+
+const checks = computed<Check[]>(() => {
+  const list: Check[] = []
+  if (requiresFirstYearSetup.value) {
+    list.push({
+      id: 'previous-year',
+      title: `Für ${previousYearRef.value} fehlt der Vorjahres-Snapshot.`,
+      detail:
+        'Ohne ihn rechnen Umsatz und Vermögenslage mit 0 als Anfangsbestand, und das Jahr lässt sich nicht abschliessen.'
+    })
+  }
+  // The report raises the same missing-snapshot warning; the check above already covers it.
+  const warnings = (report.value?.warnings ?? []).filter(
+    (warning) => !(requiresFirstYearSetup.value && warning.startsWith('Kein Vorjahres-Snapshot'))
+  )
+  warnings.forEach((warning, index) => list.push({ id: `report-${index}`, title: warning }))
+  return list
+})
+
+// ─── Snapshot form ─────────────────────────────────────────────────────
 function hydrateSnapshotForm(): void {
   snapshotForm.value = {
     bank_balance: currentSnapshot.value?.bank_balance ?? bankBalanceFromReport.value,
-    receivables_end:
-      currentSnapshot.value?.receivables_end ??
-      receivablesEndFromReport.value ??
-      computedReceivablesCurrent.value,
+    receivables_end: currentSnapshot.value?.receivables_end ?? receivablesEndFromReport.value,
     supplier_payables: currentSnapshot.value?.supplier_payables ?? supplierPayablesFromReport.value,
     notes: currentSnapshot.value?.notes ?? ''
   }
 }
+
+const snapshotDirty = computed(() => {
+  const saved = currentSnapshot.value
+  const form = snapshotForm.value
+  if (!saved) return true
+  return (
+    saved.bank_balance !== form.bank_balance ||
+    saved.receivables_end !== form.receivables_end ||
+    saved.supplier_payables !== form.supplier_payables ||
+    (saved.notes ?? '') !== form.notes
+  )
+})
 
 async function loadSnapshots(): Promise<void> {
   loadingSnapshots.value = true
@@ -334,24 +356,38 @@ function ensureNumber(value: number, fallback = 0): number {
   return value
 }
 
-async function saveSnapshot(): Promise<void> {
+function snapshotPayload(): {
+  bank_balance: number
+  receivables_end: number
+  supplier_payables: number
+  notes: string | null
+} {
+  return {
+    bank_balance: ensureNumber(snapshotForm.value.bank_balance),
+    receivables_end: ensureNumber(snapshotForm.value.receivables_end),
+    supplier_payables: ensureNumber(snapshotForm.value.supplier_payables),
+    notes: snapshotForm.value.notes?.trim() || null
+  }
+}
+
+async function saveSnapshot(): Promise<boolean> {
   if (isFinalized.value) {
-    showError(`Jahr ${activeYear.value} ist finalisiert und schreibgeschützt.`)
-    return
+    showError(
+      `Das Jahr ${activeYear.value} ist abgeschlossen. Heb den Abschluss auf, um es zu ändern.`
+    )
+    return false
   }
   savingSnapshot.value = true
   try {
-    const result = await window.api.yearEnd.upsert(activeYear.value, {
-      bank_balance: ensureNumber(snapshotForm.value.bank_balance),
-      receivables_end: ensureNumber(snapshotForm.value.receivables_end),
-      supplier_payables: ensureNumber(snapshotForm.value.supplier_payables),
-      notes: snapshotForm.value.notes?.trim() || null
-    })
-    currentSnapshot.value = result
+    currentSnapshot.value = await window.api.yearEnd.upsert(activeYear.value, snapshotPayload())
     await loadReport()
-    showSuccess(`Snapshot für ${activeYear.value} gespeichert.`)
+    showSuccess('Abschlusswerte gespeichert.')
+    return true
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Snapshot konnte nicht gespeichert werden.')
+    showError(
+      error instanceof Error ? error.message : 'Abschlusswerte konnten nicht gespeichert werden.'
+    )
+    return false
   } finally {
     savingSnapshot.value = false
   }
@@ -359,47 +395,43 @@ async function saveSnapshot(): Promise<void> {
 
 async function finalizeYear(): Promise<void> {
   if (requiresFirstYearSetup.value) {
-    showError(
-      `Vorjahr ${previousYearRef.value} fehlt. Bitte zuerst ein Vorjahres-Snapshot erstellen.`
-    )
+    showError(`Für ${previousYearRef.value} fehlt der Vorjahres-Snapshot. Leg ihn unter Prüfen an.`)
     return
   }
   savingSnapshot.value = true
   try {
-    await window.api.yearEnd.upsert(activeYear.value, {
-      bank_balance: ensureNumber(snapshotForm.value.bank_balance),
-      receivables_end: ensureNumber(snapshotForm.value.receivables_end),
-      supplier_payables: ensureNumber(snapshotForm.value.supplier_payables),
-      notes: snapshotForm.value.notes?.trim() || null
-    })
-    const result = await window.api.yearEnd.finalize(activeYear.value)
-    currentSnapshot.value = result
+    await window.api.yearEnd.upsert(activeYear.value, snapshotPayload())
+    currentSnapshot.value = await window.api.yearEnd.finalize(activeYear.value)
     await loadReport()
-    showSuccess(`Jahresabschluss ${activeYear.value} wurde finalisiert.`)
+    showSuccess(`Jahresabschluss ${activeYear.value} erledigt. Gipfel erreicht.`)
+    step.value = 'exportieren'
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Finalisierung fehlgeschlagen.')
+    showError(
+      error instanceof Error ? error.message : 'Das Jahr konnte nicht abgeschlossen werden.'
+    )
   } finally {
     savingSnapshot.value = false
   }
 }
 
 async function unfinalizeYear(): Promise<void> {
-  const shouldUnfinalize = await dialog.confirm({
-    title: 'Finalisierung aufheben',
-    message: `Finalisierung für ${activeYear.value} wirklich aufheben?`,
-    confirmText: 'Aufheben',
+  const confirmed = await dialog.confirm({
+    title: 'Abschluss aufheben?',
+    message: `Das Jahr ${activeYear.value} wird wieder bearbeitbar. Der bisherige Bericht bleibt als ältere Version gespeichert.`,
+    confirmText: 'Abschluss aufheben',
     cancelText: 'Abbrechen',
     variant: 'danger'
   })
-  if (!shouldUnfinalize) return
+  if (!confirmed) return
   savingSnapshot.value = true
   try {
-    const result = await window.api.yearEnd.unfinalize(activeYear.value)
-    currentSnapshot.value = result
+    currentSnapshot.value = await window.api.yearEnd.unfinalize(activeYear.value)
     await loadReport()
-    showInfo(`Finalisierung für ${activeYear.value} wurde aufgehoben.`)
+    showInfo(`Das Jahr ${activeYear.value} ist wieder offen.`)
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Entsperren fehlgeschlagen.')
+    showError(
+      error instanceof Error ? error.message : 'Der Abschluss konnte nicht aufgehoben werden.'
+    )
   } finally {
     savingSnapshot.value = false
   }
@@ -416,10 +448,12 @@ async function createPreviousYearSnapshot(): Promise<void> {
     })
     previousSnapshot.value = await window.api.yearEnd.get(previousYearRef.value)
     await loadReport()
-    showSuccess(`Vorjahres-Snapshot ${previousYearRef.value} wurde erstellt.`)
+    showSuccess(`Vorjahres-Snapshot ${previousYearRef.value} angelegt.`)
   } catch (error) {
     showError(
-      error instanceof Error ? error.message : 'Vorjahres-Snapshot konnte nicht erstellt werden.'
+      error instanceof Error
+        ? error.message
+        : 'Der Vorjahres-Snapshot konnte nicht angelegt werden.'
     )
   } finally {
     savingSnapshot.value = false
@@ -430,9 +464,11 @@ async function exportYearEndPdf(): Promise<void> {
   exportingPdf.value = true
   try {
     const result = await window.api.exports.yearEndPdf(activeYear.value)
-    showSuccess(`PDF Export erstellt: ${result.file_path}`)
+    showSuccess(`PDF-Beilagen gespeichert: ${result.file_path}`)
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'PDF Export fehlgeschlagen.')
+    showError(
+      error instanceof Error ? error.message : 'Die PDF-Beilagen konnten nicht erstellt werden.'
+    )
   } finally {
     exportingPdf.value = false
   }
@@ -442,163 +478,175 @@ async function exportExcel(): Promise<void> {
   exportingExcel.value = true
   try {
     const result = await window.api.exports.excel(activeYear.value)
-    showSuccess(`Excel Export erstellt: ${result.file_path}`)
+    showSuccess(`Excel-Datei gespeichert: ${result.file_path}`)
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Excel Export fehlgeschlagen.')
+    showError(
+      error instanceof Error ? error.message : 'Die Excel-Datei konnte nicht erstellt werden.'
+    )
   } finally {
     exportingExcel.value = false
   }
 }
 
-onMounted(async () => {
-  await loadSnapshots()
+async function continueFromFigures(): Promise<void> {
+  if (!isFinalized.value && snapshotDirty.value && !(await saveSnapshot())) return
+  step.value = 'finalisieren'
+}
+
+// ─── Trail placement ───────────────────────────────────────────────────
+// A closed year opens at the export; an open one at the start of the trail.
+const placed = ref(false)
+watch(loading, (isLoading) => {
+  if (isLoading || placed.value) return
+  placed.value = true
+  const start: Stop = isFinalized.value ? 'exportieren' : 'pruefen'
+  furthestVisited.value = stops.findIndex((stop) => stop.id === start)
+  figureTab.value = 'formular14'
+  step.value = start
 })
 
-watch(activeYear, async (year) => {
+const reached = computed(() => (isFinalized.value ? stops.length - 1 : furthestVisited.value))
+
+loadSnapshots()
+
+watch(activeYear, (year) => {
   previousYearRef.value = year - 1
-  await reloadAll()
-  currentStep.value = 'pruefen'
-  reviewSubTab.value = 'income'
+  placed.value = false
+  loadSnapshots()
 })
 </script>
 
 <template>
   <PageShell
     :title="`Jahresabschluss ${activeYear}`"
-    subtitle="Prüfen → Zusammenfassung → Exportieren — Grundlage für Formular 14 (Steuererklärung Selbständige)."
+    subtitle="Grundlage für Formular 14, Selbständigerwerbende."
   >
     <template #actions>
-      <div class="text-right">
-        <StatusPill :variant="isFinalized ? (isLegacy ? 'caution' : 'positive') : 'caution'">
-          <template v-if="isLegacy">Alter Abschluss</template>
-          <template v-else-if="isFinalized">Finalisiert</template>
-          <template v-else>Offen</template>
-        </StatusPill>
-        <p v-if="currentSnapshot?.finalized_at" class="text-label text-ink-3 mt-1">
-          {{ formatDateTime(currentSnapshot.finalized_at) }}
-        </p>
-      </div>
+      <span v-if="currentSnapshot?.finalized_at" class="text-small text-ink-3 tabular">
+        {{ formatDateTime(currentSnapshot.finalized_at) }}
+      </span>
+      <StatusPill :variant="isLegacy ? 'caution' : isFinalized ? 'positive' : 'neutral'">
+        {{ isLegacy ? 'Alter Abschluss' : isFinalized ? 'Abgeschlossen' : 'Offen' }}
+      </StatusPill>
     </template>
 
-    <div class="space-y-5 pb-16">
-      <!-- First-year setup banner -->
+    <template #tabs>
+      <Trail
+        v-model:current="step"
+        :stops="stops"
+        :reached="reached"
+        :done="yearEndStatus === 'finalized'"
+        label="Schritte zum Jahresabschluss"
+        class="max-w-measure pb-4"
+      />
+    </template>
+
+    <div class="flex flex-col gap-6">
+      <div v-if="isLegacy" class="max-w-measure rounded-md bg-caution-wash p-4 text-small text-ink">
+        <p class="mb-1 font-semibold text-caution">
+          Alter Abschluss, nicht vollständig eingefroren
+        </p>
+        <p>
+          Dieses Jahr wurde abgeschlossen, bevor Pioneer den Bericht eingefroren hat. Die Zahlen
+          hier sind neu gerechnet, nicht die damals abgeschlossenen. Heb den Abschluss auf und
+          schliess das Jahr erneut ab, um einen eingefrorenen Bericht zu erhalten.
+        </p>
+      </div>
+
+      <div v-if="loadError" class="max-w-measure rounded-md border border-line p-4">
+        <p class="text-body font-semibold text-ink">Die Daten zum Jahresabschluss fehlen.</p>
+        <p class="mt-1 text-small break-all text-ink-2">{{ loadError }}</p>
+        <Button class="mt-4" size="sm" @click="reloadAll">Erneut laden</Button>
+      </div>
+
       <div
-        v-if="requiresFirstYearSetup"
-        class="rounded-md border border-negative/30 bg-negative-wash p-4"
+        v-else-if="!placed"
+        class="flex flex-col gap-3"
+        aria-label="Jahresabschluss wird geladen"
       >
-        <p class="text-small font-semibold text-negative mb-1">Vorjahres-Snapshot erforderlich</p>
-        <p class="text-small text-negative/80 mb-3">
-          Für {{ previousYearRef }} existiert kein Snapshot. Damit Umsatz/Vermögenslage korrekt
-          berechnet werden können, muss zuerst ein Vorjahres-Snapshot angelegt werden.
-        </p>
-        <Button
-          variant="danger"
-          size="sm"
-          :disabled="savingSnapshot"
-          @click="createPreviousYearSnapshot"
-        >
-          Vorjahres-Snapshot {{ previousYearRef }} erstellen
-        </Button>
+        <div class="h-5 w-56 animate-pulse rounded-sm bg-hover" />
+        <div class="h-4 w-full animate-pulse rounded-sm bg-hover" />
+        <div class="h-4 w-2/3 animate-pulse rounded-sm bg-hover" />
       </div>
 
-      <!-- Legacy banner -->
-      <div v-if="isLegacy" class="rounded-md border border-caution/30 bg-caution-wash p-4">
-        <p class="text-small font-semibold text-caution mb-1">
-          Alter Abschluss – nicht vollständig eingefroren
-        </p>
-        <p class="text-small text-caution/90">
-          Dieses Jahr wurde vor der Einführung des vollständigen, reproduzierbaren
-          Jahresabschluss-Berichts finalisiert. Die unten gezeigten Zahlen sind eine aktuelle
-          Live-Berechnung, nicht der ursprünglich eingereichte Bericht. Prüfe die Zahlen und
-          finalisiere erneut, um einen vollständigen, versionierten Bericht zu erzeugen.
-        </p>
-      </div>
-
-      <!-- Step bar -->
-      <Tabs v-model="currentStep" :tabs="steps" />
-
-      <!-- Load error -->
-      <div v-if="loadError" class="rounded-md border border-negative/40 bg-negative-wash p-5">
-        <h2 class="text-small font-semibold text-negative mb-1">
-          Jahresabschluss-Daten konnten nicht geladen werden
-        </h2>
-        <p class="text-label text-negative/70 mb-4 break-all">{{ loadError }}</p>
-        <Button size="sm" @click="reloadAll">Erneut laden</Button>
-      </div>
-
-      <!-- Loading -->
-      <div v-else-if="loading" class="space-y-4" aria-label="Jahresabschluss wird geladen">
-        <div class="rounded-md border border-line p-5 space-y-3">
-          <div class="h-5 w-56 bg-hover rounded-sm animate-pulse" />
-          <div class="h-4 w-full bg-hover rounded-sm animate-pulse" />
-          <div class="h-4 w-2/3 bg-hover rounded-sm animate-pulse" />
-        </div>
-      </div>
-
-      <!-- ── Step 1: Prüfen ─────────────────────────────────────────── -->
-      <div v-else-if="currentStep === 'pruefen'" class="space-y-5">
-        <div
-          v-if="report && report.warnings.length > 0"
-          class="rounded-md border border-caution/30 bg-caution-wash p-4 space-y-1"
-        >
-          <p class="text-small font-semibold text-caution">Hinweise zur Vollständigkeit</p>
-          <ul class="list-disc list-inside text-small text-caution/90">
-            <li v-for="(warning, idx) in report.warnings" :key="idx">{{ warning }}</li>
-          </ul>
-        </div>
-        <div
-          v-else
-          class="rounded-md border border-positive/30 bg-positive-wash p-4 text-small text-positive"
-        >
-          Keine offenen Vollständigkeits-Hinweise.
+      <!-- Prüfen -->
+      <section v-else-if="step === 'pruefen'" class="flex max-w-measure flex-col gap-6">
+        <div>
+          <h2 class="text-heading font-semibold text-ink">Prüfen</h2>
+          <p class="mt-1 text-small text-ink-2">
+            Was vor dem Abschluss noch fehlt oder nicht zusammenpasst.
+          </p>
         </div>
 
-        <Tabs v-model="reviewSubTab" :tabs="reviewSubTabs" />
+        <ul v-if="checks.length > 0" class="flex flex-col border-t border-line-subtle">
+          <li
+            v-for="check in checks"
+            :key="check.id"
+            class="flex items-start gap-3 border-b border-line-subtle py-3"
+          >
+            <PhWarningCircle class="mt-0.5 size-icon shrink-0 text-caution" aria-hidden="true" />
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+              <p class="text-body text-ink">{{ check.title }}</p>
+              <p v-if="check.detail" class="text-small text-ink-2">{{ check.detail }}</p>
+              <div v-if="check.id === 'previous-year'" class="mt-1">
+                <Button size="sm" :disabled="savingSnapshot" @click="createPreviousYearSnapshot">
+                  Vorjahres-Snapshot {{ previousYearRef }} anlegen
+                </Button>
+              </div>
+            </div>
+          </li>
+        </ul>
+        <p v-else class="flex items-center gap-2 text-body text-ink">
+          <PhCheckCircle class="size-icon shrink-0 text-positive" aria-hidden="true" />
+          Nichts offen. Die Zahlen sind bereit.
+        </p>
 
-        <IncomeTab
-          v-if="reviewSubTab === 'income'"
-          :income-total="incomeTotal"
-          :is-finalized="isFinalized"
-          :active-year="activeYear"
-        />
-        <ExpensesTab
-          v-else-if="reviewSubTab === 'expenses'"
-          :deductible-expenses-gross="deductibleExpensesGross"
-          :deductible-expenses-effective="deductibleExpensesEffective"
-          :private-share-expenses="privateShareExpenses"
-          :non-deductible-expenses="nonDeductibleExpenses"
-          :category-breakdown="categoryBreakdown"
-        />
-        <DepreciationTab
-          v-else-if="reviewSubTab === 'depreciation'"
-          :depreciation-rows="depreciationRows"
-          :depreciation-total="depreciationTotal"
-          :active-year="activeYear"
-        />
-        <PrivateTab
-          v-else-if="reviewSubTab === 'private'"
-          :private-deposits-explicit="privateDepositsExplicit"
-          :private-deposits-implicit="privateDepositsImplicit"
-          :private-withdrawals="privateWithdrawals"
-          :private-net-movement="privateNetMovement"
-        />
-      </div>
+        <div>
+          <Button variant="signal" @click="step = 'abschlusswerte'">
+            Weiter zu den Abschlusswerten
+          </Button>
+        </div>
+      </section>
 
-      <!-- ── Step 2: Zusammenfassung ────────────────────────────────── -->
-      <div v-else-if="currentStep === 'zusammenfassung'" class="space-y-5">
-        <NetWorthTab
-          v-model="snapshotForm"
-          :is-finalized="isFinalized"
-          :asset-book-value-active="assetBookValueActive"
-          :computed-receivables-current="computedReceivablesCurrent"
-          :saving="savingSnapshot"
-          :active-year="activeYear"
-          @save="saveSnapshot"
-          @finalize="finalizeYear"
-          @unfinalize="unfinalizeYear"
-        />
+      <!-- Abschlusswerte -->
+      <section v-else-if="step === 'abschlusswerte'" class="flex flex-col gap-6">
+        <dl class="grid grid-cols-2 gap-x-8 gap-y-4 lg:grid-cols-4">
+          <div>
+            <dt class="text-small text-ink-2">Einnahmen <span class="text-ink-3">CHF</span></dt>
+            <dd class="mt-1 text-figure font-medium text-ink tabular">
+              {{ formatAmount(incomeTotal) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-small text-ink-2">
+              Geschäftsausgaben <span class="text-ink-3">CHF</span>
+            </dt>
+            <dd class="mt-1 text-figure font-medium text-ink tabular">
+              {{ formatAmount(deductibleExpensesGross) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-small text-ink-2">
+              Abschreibungen <span class="text-ink-3">CHF</span>
+            </dt>
+            <dd class="mt-1 text-figure font-medium text-ink tabular">
+              {{ formatAmount(depreciationTotal) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-small text-ink-2">
+              Gewinn (Ziffer 5) <span class="text-ink-3">CHF</span>
+            </dt>
+            <dd class="mt-1 text-figure font-medium text-ink tabular">
+              {{ formatAmount(formularGewinn) }}
+            </dd>
+          </div>
+        </dl>
+
+        <Tabs v-model="figureTab" :tabs="figureTabs" />
 
         <Formular14Tab
+          v-if="figureTab === 'formular14'"
           :requires-first-year-setup="requiresFirstYearSetup"
           :income-total="incomeTotal"
           :receivables-end="snapshotForm.receivables_end"
@@ -616,62 +664,147 @@ watch(activeYear, async (year) => {
           :current-supplier-payables="supplierPayablesFromReport"
           :previous-supplier-payables="previousSupplierPayablesFromSnapshot"
         />
-
-        <!-- Deliberately labelled differently from NetWorthTab's own "Geschäftsvermögen netto" —
-             that one is a LIVE preview of the currently-edited (not yet saved) form above; this
-             is the report's own figure for the last SAVED closing balances, so the two can
-             legitimately differ while editing. Same label on both would look like a contradiction
-             (found and fixed during this task's own route/nav audit). -->
-        <div class="bg-surface border border-line rounded-md p-4 flex items-center justify-between">
-          <span class="text-small text-ink-2">Vermögenslage (letzter gespeicherter Stand)</span>
-          <span class="text-heading font-semibold font-mono tabular-nums text-ink">{{
-            formatCurrency(netWorth)
-          }}</span>
-        </div>
-
+        <ExpensesTab
+          v-else-if="figureTab === 'expenses'"
+          :deductible-expenses-gross="deductibleExpensesGross"
+          :deductible-expenses-effective="deductibleExpensesEffective"
+          :private-share-expenses="privateShareExpenses"
+          :non-deductible-expenses="nonDeductibleExpenses"
+          :category-breakdown="categoryBreakdown"
+        />
+        <DepreciationTab
+          v-else-if="figureTab === 'depreciation'"
+          :depreciation-rows="depreciationRows"
+          :depreciation-total="depreciationTotal"
+          :active-year="activeYear"
+        />
+        <PrivateTab
+          v-else-if="figureTab === 'private'"
+          :private-deposits-explicit="privateDepositsExplicit"
+          :private-deposits-implicit="privateDepositsImplicit"
+          :private-withdrawals="privateWithdrawals"
+          :private-net-movement="privateNetMovement"
+        />
+        <NetWorthTab
+          v-else-if="figureTab === 'networth'"
+          v-model="snapshotForm"
+          :is-finalized="isFinalized"
+          :asset-book-value-active="assetBookValueActive"
+          :computed-receivables-current="computedReceivablesCurrent"
+          :saving="savingSnapshot"
+          :active-year="activeYear"
+          @save="saveSnapshot"
+        />
         <AHVTab
-          v-if="report"
+          v-else-if="figureTab === 'ahv' && report"
           :ahv="report.secondaryEstimates.ahv"
           :fak="report.secondaryEstimates.fak"
         />
-      </div>
 
-      <!-- ── Step 3: Exportieren ────────────────────────────────────── -->
-      <div v-else class="space-y-5">
-        <div class="bg-surface border border-line rounded-md p-5 space-y-4">
-          <div>
-            <h2 class="text-body font-semibold text-ink">Export</h2>
-            <p class="text-small text-ink-2 mt-0.5">
-              PDF-Beilagen und Excel-Export für {{ activeYear }}.
-              <template v-if="isFinalized && !isLegacy">
-                Basiert auf dem finalisierten, versionierten Bericht vom
-                {{ formatDateTime(currentSnapshot?.finalized_at ?? null) }}.
-              </template>
-              <template v-else>
-                Basiert auf den aktuellen, noch nicht finalisierten Zahlen — Export kann sich
-                ändern, bis das Jahr finalisiert wird.
-              </template>
-            </p>
-          </div>
+        <div>
+          <Button
+            variant="signal"
+            :disabled="savingSnapshot"
+            :loading="savingSnapshot"
+            @click="continueFromFigures"
+          >
+            Weiter zum Abschluss
+          </Button>
+        </div>
+      </section>
 
-          <div class="flex flex-wrap gap-2">
-            <Button :disabled="exportingPdf" :loading="exportingPdf" @click="exportYearEndPdf">
-              PDF Beilagen exportieren
-            </Button>
-            <Button :disabled="exportingExcel" :loading="exportingExcel" @click="exportExcel">
-              Excel exportieren
-            </Button>
-          </div>
-
-          <p class="text-label text-ink-3">
-            Hinweis: Die Export-Dateien werden bei jedem Export neu aus den aktuellen Buchungsdaten
-            berechnet — sie lesen nicht direkt aus dem oben gezeigten, eingefrorenen Bericht. Für
-            ein finalisiertes Jahr sollten beide Werte übereinstimmen, solange keine nachträglichen
-            Änderungen an abgeschlossenen Jahren erfolgt sind (durch die Perioden-Sperre ohnehin
-            blockiert).
+      <!-- Finalisieren -->
+      <section v-else-if="step === 'finalisieren'" class="flex max-w-measure flex-col gap-6">
+        <div>
+          <h2 class="text-heading font-semibold text-ink">
+            {{ isFinalized ? 'Das Jahr ist abgeschlossen' : 'Jahr abschliessen' }}
+          </h2>
+          <p class="mt-1 text-small text-ink-2">
+            <template v-if="isFinalized && currentSnapshot?.finalized_at">
+              Abgeschlossen am {{ formatDateTime(currentSnapshot.finalized_at) }}. Rechnungen,
+              Ausgaben und Zahlungen aus {{ activeYear }} sind schreibgeschützt.
+            </template>
+            <template v-else>
+              Der Abschluss friert die Zahlen ein. Exporte und spätere Auswertungen lesen dann
+              diesen Stand.
+            </template>
           </p>
         </div>
-      </div>
+
+        <div>
+          <FigureRow label="Bankguthaben" :amount="bankBalanceFromReport" />
+          <FigureRow label="+ Kundenguthaben" :amount="receivablesEndFromReport" />
+          <FigureRow label="− Lieferantenverbindlichkeiten" :amount="supplierPayablesFromReport" />
+          <FigureRow label="Vermögenslage" :amount="netWorth" total />
+          <FigureRow class="mt-4" label="Gewinn (Ziffer 5)" :amount="formularGewinn" total />
+          <p v-if="!isFinalized && snapshotDirty" class="mt-3 text-small text-ink-2">
+            Ungespeicherte Änderungen an der Vermögenslage werden beim Abschliessen übernommen.
+          </p>
+        </div>
+
+        <p v-if="!isFinalized && requiresFirstYearSetup" class="text-small text-ink-2">
+          Zuerst braucht es den Vorjahres-Snapshot {{ previousYearRef }}. Du legst ihn unter Prüfen
+          an.
+        </p>
+
+        <div class="flex flex-wrap gap-2">
+          <template v-if="isFinalized">
+            <Button variant="signal" @click="step = 'exportieren'">Weiter zum Export</Button>
+            <Button variant="danger" :disabled="savingSnapshot" @click="unfinalizeYear">
+              Abschluss aufheben
+            </Button>
+          </template>
+          <template v-else>
+            <Button
+              variant="signal"
+              :disabled="savingSnapshot || requiresFirstYearSetup"
+              :loading="savingSnapshot"
+              @click="finalizeYear"
+            >
+              Jahr {{ activeYear }} abschliessen
+            </Button>
+            <Button variant="ghost" @click="step = 'exportieren'"
+              >Ohne Abschluss exportieren</Button
+            >
+          </template>
+        </div>
+      </section>
+
+      <!-- Exportieren -->
+      <section v-else class="flex max-w-measure flex-col gap-6">
+        <div>
+          <h2 class="text-heading font-semibold text-ink">Exportieren</h2>
+          <p class="mt-1 text-small text-ink-2">
+            <template v-if="isFinalized && !isLegacy">
+              PDF-Beilagen und Excel-Datei für {{ activeYear }}, nach dem Stand des Abschlusses vom
+              {{ formatDateTime(currentSnapshot?.finalized_at ?? null) }}.
+            </template>
+            <template v-else>
+              PDF-Beilagen und Excel-Datei für {{ activeYear }}. Das Jahr ist nicht abgeschlossen,
+              die Zahlen können sich also noch ändern.
+            </template>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <Button
+            variant="signal"
+            :disabled="exportingPdf"
+            :loading="exportingPdf"
+            @click="exportYearEndPdf"
+          >
+            PDF-Beilagen exportieren
+          </Button>
+          <Button :disabled="exportingExcel" :loading="exportingExcel" @click="exportExcel">
+            Excel exportieren
+          </Button>
+        </div>
+
+        <p class="text-small text-ink-3">
+          Die Dateien werden bei jedem Export aus den Buchungen neu gerechnet. Solange niemand
+          Buchungen eines abgeschlossenen Jahres ändert, stimmen Export und Abschluss überein.
+        </p>
+      </section>
     </div>
   </PageShell>
 </template>

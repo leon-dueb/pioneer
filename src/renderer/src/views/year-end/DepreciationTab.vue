@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AssetWithDepreciation } from '../../../../shared/types'
-import { formatCurrency, formatDate } from '../../lib/formatters'
+import { formatAmount, formatDate } from '../../lib/formatters'
 
 defineProps<{
   depreciationRows: AssetWithDepreciation[]
@@ -10,93 +10,64 @@ defineProps<{
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div>
-      <h2 class="text-body font-semibold text-ink">Abschreibungen</h2>
-      <p class="text-small text-ink-2 mt-0.5">
-        Aktive und verkaufte Anlagen mit Abschreibung für {{ activeYear }}
-      </p>
-    </div>
+  <section class="flex flex-col gap-4">
+    <p class="max-w-measure text-small text-ink-2">
+      Aktive und verkaufte Anlagen, gerechnet für {{ activeYear }}.
+    </p>
 
-    <div class="bg-surface border border-line rounded-md p-4">
-      <p class="text-small text-ink-2">Total Abschreibung {{ activeYear }}</p>
-      <p class="text-title font-semibold text-signal-text mt-1 font-mono tabular-nums">
-        {{ formatCurrency(depreciationTotal) }}
-      </p>
-    </div>
-
-    <div class="overflow-x-auto rounded-md border border-line">
-      <table class="w-full text-small border-collapse">
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-small">
         <thead>
-          <tr class="bg-surface">
-            <th
-              class="text-left px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
-            >
-              Anlage
-            </th>
-            <th
-              class="text-left px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
-            >
-              Kaufdatum
-            </th>
-            <th
-              class="text-right px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
-            >
-              Basis
-            </th>
-            <th
-              class="text-right px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
-            >
-              p.a.
-            </th>
-            <th
-              class="text-right px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
-            >
-              Bisher
-            </th>
-            <th
-              class="text-right px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
-            >
-              Dieses Jahr
-            </th>
-            <th
-              class="text-right px-3 py-2.5 text-label font-medium text-ink-2 border-b border-line"
-            >
-              Buchwert
-            </th>
+          <tr class="h-row border-b border-line text-label text-ink-3">
+            <th class="px-3 text-left font-medium">Anlage</th>
+            <th class="px-3 text-left font-medium">Kaufdatum</th>
+            <th class="px-3 text-right font-medium">Basis CHF</th>
+            <th class="px-3 text-right font-medium">Pro Jahr CHF</th>
+            <th class="px-3 text-right font-medium">Bisher CHF</th>
+            <th class="px-3 text-right font-medium">{{ activeYear }} CHF</th>
+            <th class="px-3 text-right font-medium">Buchwert CHF</th>
           </tr>
         </thead>
         <tbody>
           <tr
             v-for="row in depreciationRows"
             :key="row.id"
-            class="border-b border-line-subtle hover:bg-hover transition-colors duration-100"
+            class="h-row border-b border-line-subtle text-ink"
           >
-            <td class="px-3 py-2.5 text-ink font-medium">{{ row.name }}</td>
-            <td class="px-3 py-2.5 text-ink-2">{{ formatDate(row.purchase_date) }}</td>
-            <td class="px-3 py-2.5 text-right text-ink font-mono tabular-nums">
-              {{ formatCurrency(row.depreciable_base) }}
+            <td class="px-3">{{ row.name }}</td>
+            <td class="px-3 text-ink-2 tabular">{{ formatDate(row.purchase_date) }}</td>
+            <td class="px-3 text-right whitespace-nowrap tabular">
+              {{ formatAmount(row.depreciable_base) }}
             </td>
-            <td class="px-3 py-2.5 text-right text-ink font-mono tabular-nums">
-              {{ formatCurrency(row.annual_depreciation) }}
+            <td class="px-3 text-right whitespace-nowrap tabular">
+              {{ formatAmount(row.annual_depreciation) }}
             </td>
-            <td class="px-3 py-2.5 text-right text-ink-2 font-mono tabular-nums">
-              {{ formatCurrency(row.prior_total) }}
+            <td class="px-3 text-right whitespace-nowrap text-ink-2 tabular">
+              {{ formatAmount(row.prior_total) }}
             </td>
-            <td class="px-3 py-2.5 text-right text-signal-text font-mono tabular-nums">
-              {{ formatCurrency(row.this_year_depreciation) }}
+            <td class="px-3 text-right whitespace-nowrap tabular">
+              {{ formatAmount(row.this_year_depreciation) }}
             </td>
-            <td class="px-3 py-2.5 text-right text-ink font-mono tabular-nums">
-              {{ formatCurrency(row.book_value) }}
+            <td class="px-3 text-right whitespace-nowrap tabular">
+              {{ formatAmount(row.book_value) }}
             </td>
           </tr>
           <tr v-if="depreciationRows.length === 0">
-            <td colspan="7" class="px-3 py-8 text-center text-ink-3 text-small">
-              Keine Anlagen für dieses Jahr.
-            </td>
+            <td colspan="7" class="px-3 py-8 text-ink-3">Für dieses Jahr gibt es keine Anlagen.</td>
           </tr>
         </tbody>
+        <tfoot v-if="depreciationRows.length > 0">
+          <tr class="h-row font-semibold text-ink">
+            <td class="px-3" colspan="5">Total Abschreibungen {{ activeYear }}</td>
+            <td
+              class="border-b-4 border-double border-ink px-3 text-right whitespace-nowrap tabular"
+            >
+              {{ formatAmount(depreciationTotal) }}
+            </td>
+            <td />
+          </tr>
+        </tfoot>
       </table>
     </div>
-  </div>
+  </section>
 </template>

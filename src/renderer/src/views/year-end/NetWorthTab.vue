@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Button from '../../components/ui/Button.vue'
-import { formatCurrency } from '../../lib/formatters'
+import Field from '../../components/ui/Field.vue'
+import Input from '../../components/ui/Input.vue'
+import Textarea from '../../components/ui/Textarea.vue'
+import { formatAmount } from '../../lib/formatters'
+import FigureRow from './FigureRow.vue'
 
 export type SnapshotForm = {
   bank_balance: number
@@ -11,7 +15,6 @@ export type SnapshotForm = {
 }
 
 const props = defineProps<{
-  modelValue: SnapshotForm
   isFinalized: boolean
   assetBookValueActive: number
   computedReceivablesCurrent: number
@@ -19,30 +22,37 @@ const props = defineProps<{
   activeYear: number
 }>()
 
+const form = defineModel<SnapshotForm>({ required: true })
+
 const emit = defineEmits<{
-  'update:modelValue': [value: SnapshotForm]
   save: []
-  finalize: []
-  unfinalize: []
 }>()
 
-const form = ref<SnapshotForm>({ ...props.modelValue })
+type AmountKey = 'bank_balance' | 'receivables_end' | 'supplier_payables'
+const amountKeys: AmountKey[] = ['bank_balance', 'receivables_end', 'supplier_payables']
 
-watch(
-  () => props.modelValue,
-  (val) => {
-    form.value = { ...val }
-  },
-  { deep: true }
-)
+function parseAmount(raw: string): number {
+  const value = Number.parseFloat(raw)
+  return Number.isFinite(value) ? value : 0
+}
 
-watch(
-  form,
-  (val) => {
-    emit('update:modelValue', { ...val })
-  },
-  { deep: true }
-)
+// The fields keep what was typed, so clearing one doesn't snap it to 0 mid-edit.
+const drafts = ref<Record<AmountKey, string>>({
+  bank_balance: form.value.bank_balance.toFixed(2),
+  receivables_end: form.value.receivables_end.toFixed(2),
+  supplier_payables: form.value.supplier_payables.toFixed(2)
+})
+
+watch(form, (value) => {
+  for (const key of amountKeys) {
+    if (parseAmount(drafts.value[key]) !== value[key]) drafts.value[key] = value[key].toFixed(2)
+  }
+})
+
+function setAmount(key: AmountKey, raw: string): void {
+  drafts.value[key] = raw
+  form.value = { ...form.value, [key]: parseAmount(raw) }
+}
 
 const businessNetWorth = computed(
   () =>
@@ -51,102 +61,85 @@ const businessNetWorth = computed(
     form.value.supplier_payables +
     props.assetBookValueActive
 )
-
-function applyComputedReceivables() {
-  form.value = { ...form.value, receivables_end: props.computedReceivablesCurrent }
-}
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div>
-      <h2 class="text-body font-semibold text-ink">Vermögenslage per 31.12.{{ activeYear }}</h2>
-    </div>
+  <section class="flex max-w-measure flex-col gap-6">
+    <p class="text-small text-ink-2">
+      Bestände per 31.12.{{ activeYear }}. Sie fliessen in Umsatz, Geschäftsausgaben und
+      Vermögenslage ein.
+    </p>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="flex flex-col gap-1.5">
-        <label class="text-small font-medium text-ink">Bankguthaben</label>
-        <input
-          v-model.number="form.bank_balance"
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <Field label="Bankguthaben">
+        <Input
+          amount
           type="number"
           step="0.01"
+          :model-value="drafts.bank_balance"
           :disabled="isFinalized"
-          class="h-9 w-full rounded-md px-3 py-2 text-small bg-surface text-ink border border-line-control focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono tabular-nums"
+          @update:model-value="setAmount('bank_balance', $event)"
         />
-      </div>
+      </Field>
 
-      <div class="flex flex-col gap-1.5">
-        <div class="flex items-center justify-between">
-          <label class="text-small font-medium text-ink">Kundenguthaben Ende Jahr</label>
-          <button
-            class="text-label text-signal-text hover:underline disabled:opacity-50"
-            :disabled="isFinalized"
-            @click="applyComputedReceivables"
-          >
-            Berechnet übernehmen ({{ formatCurrency(computedReceivablesCurrent) }})
-          </button>
-        </div>
-        <input
-          v-model.number="form.receivables_end"
+      <Field label="Lieferantenverbindlichkeiten">
+        <Input
+          amount
           type="number"
           step="0.01"
+          :model-value="drafts.supplier_payables"
           :disabled="isFinalized"
-          class="h-9 w-full rounded-md px-3 py-2 text-small bg-surface text-ink border border-line-control focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono tabular-nums"
+          @update:model-value="setAmount('supplier_payables', $event)"
         />
-      </div>
+      </Field>
 
-      <div class="flex flex-col gap-1.5">
-        <label class="text-small font-medium text-ink">Lieferantenverbindlichkeiten</label>
-        <input
-          v-model.number="form.supplier_payables"
+      <Field
+        label="Kundenguthaben"
+        :help="`Aus offenen Rechnungen gerechnet: CHF ${formatAmount(computedReceivablesCurrent)}`"
+      >
+        <Input
+          amount
           type="number"
           step="0.01"
+          :model-value="drafts.receivables_end"
           :disabled="isFinalized"
-          class="h-9 w-full rounded-md px-3 py-2 text-small bg-surface text-ink border border-line-control focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-mono tabular-nums"
+          @update:model-value="setAmount('receivables_end', $event)"
         />
+      </Field>
+
+      <div class="flex items-start pt-6">
+        <Button
+          variant="ghost"
+          size="sm"
+          :disabled="isFinalized"
+          @click="setAmount('receivables_end', computedReceivablesCurrent.toFixed(2))"
+        >
+          Gerechneten Wert übernehmen
+        </Button>
       </div>
 
-      <div class="flex flex-col gap-1.5">
-        <label class="text-small font-medium text-ink">Notizen</label>
-        <textarea
-          v-model="form.notes"
+      <Field label="Notizen" class="md:col-span-2">
+        <Textarea
+          :model-value="form.notes"
           rows="3"
           :disabled="isFinalized"
-          class="w-full rounded-md px-3 py-2 text-small bg-surface text-ink border border-line-control focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed resize-y min-h-[80px] max-h-[200px]"
+          @update:model-value="form = { ...form, notes: $event }"
         />
-      </div>
+      </Field>
     </div>
 
-    <div class="bg-surface border border-line rounded-md p-4 space-y-2">
-      <div class="flex items-center justify-between text-small">
-        <span class="text-ink-2">Aktive Anlagen (Buchwert)</span>
-        <span class="font-mono tabular-nums text-ink">{{
-          formatCurrency(assetBookValueActive)
-        }}</span>
-      </div>
-      <div class="flex items-center justify-between border-t border-line-subtle pt-2">
-        <span class="text-small text-ink-2">Geschäftsvermögen netto</span>
-        <span class="text-heading font-semibold font-mono tabular-nums text-ink">{{
-          formatCurrency(businessNetWorth)
-        }}</span>
-      </div>
+    <div>
+      <FigureRow label="Bankguthaben" :amount="form.bank_balance" />
+      <FigureRow label="+ Kundenguthaben" :amount="form.receivables_end" />
+      <FigureRow label="− Lieferantenverbindlichkeiten" :amount="form.supplier_payables" />
+      <FigureRow label="+ Aktive Anlagen (Buchwert)" :amount="assetBookValueActive" />
+      <FigureRow label="Geschäftsvermögen netto" :amount="businessNetWorth" total />
     </div>
 
-    <div class="flex flex-wrap gap-3">
-      <Button
-        variant="signal"
-        :disabled="saving || isFinalized"
-        :loading="saving"
-        @click="emit('save')"
-      >
-        Snapshot speichern
-      </Button>
-
-      <Button :disabled="saving || isFinalized" @click="emit('finalize')"> Finalisieren </Button>
-
-      <Button variant="ghost" :disabled="saving || !isFinalized" @click="emit('unfinalize')">
-        Finalisierung aufheben
+    <div v-if="!isFinalized">
+      <Button :disabled="saving" :loading="saving" @click="emit('save')">
+        Abschlusswerte speichern
       </Button>
     </div>
-  </div>
+  </section>
 </template>
