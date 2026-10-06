@@ -6,8 +6,8 @@ import { ref, computed, onMounted, toRaw } from 'vue'
 import { PhPlus, PhPencil, PhTrash, PhArrowCounterClockwise } from '@phosphor-icons/vue'
 import Button from '../ui/Button.vue'
 import IconButton from '../ui/IconButton.vue'
-import Input from '../ui/input/Input.vue'
-import InputField from '../ui/InputField.vue'
+import Input from '../ui/Input.vue'
+import Field from '../ui/Field.vue'
 import Modal from '../ui/Modal.vue'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
@@ -224,18 +224,19 @@ onMounted(loadProjects)
       @close="showNewProjectModal = false"
     >
       <template #body>
-        <InputField label="Projektname *">
+        <Field label="Projektname" required>
           <Input v-model="projectForm.name" placeholder="z.B. Website Redesign" autofocus />
-        </InputField>
-        <InputField label="Stundensatz (CHF)">
+        </Field>
+        <Field label="Stundensatz">
           <Input
+            amount
             v-model.number="projectForm.hourly_rate"
             type="number"
             min="0"
             step="0.05"
             placeholder="z.B. 120"
           />
-        </InputField>
+        </Field>
       </template>
       <template #footer>
         <Button variant="ghost" @click="showNewProjectModal = false">Abbrechen</Button>

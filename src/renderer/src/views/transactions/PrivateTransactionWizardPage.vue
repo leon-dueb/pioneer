@@ -17,8 +17,8 @@ import type { Settings } from '../../../../shared/types'
 import type { TransactionCreateInput } from '../../../../shared/contracts'
 import PageHeader from '../../components/PageHeader.vue'
 import Button from '../../components/ui/Button.vue'
-import InputField from '../../components/ui/InputField.vue'
-import Input from '../../components/ui/input/Input.vue'
+import Field from '../../components/ui/Field.vue'
+import Input from '../../components/ui/Input.vue'
 import Select from '../../components/ui/Select.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
 import Textarea from '../../components/ui/Textarea.vue'
@@ -182,12 +182,13 @@ onBeforeRouteLeave(async () => {
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <InputField label="Datum" required>
+        <Field label="Datum" required>
           <DatePicker v-model="form.date" />
-        </InputField>
+        </Field>
 
-        <InputField label="Betrag (CHF)" required>
+        <Field label="Betrag" required>
           <Input
+            amount
             :model-value="form.amount"
             type="number"
             min="0.01"
@@ -198,20 +199,20 @@ onBeforeRouteLeave(async () => {
               form.amount = $event === '' || $event === null ? null : Number($event)
             "
           />
-        </InputField>
+        </Field>
       </div>
 
-      <InputField label="Konto" required>
+      <Field label="Konto" required>
         <Select
           :model-value="form.account_name || null"
           :options="accountOptions"
           @update:model-value="setAccount"
         />
-      </InputField>
+      </Field>
 
-      <InputField label="Notiz (optional)">
+      <Field label="Notiz (optional)">
         <Textarea v-model="form.notes" rows="3" placeholder="Zweck oder Anmerkung…" />
-      </InputField>
+      </Field>
     </section>
 
     <section class="flex items-center justify-end gap-2">

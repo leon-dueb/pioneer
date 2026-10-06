@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import Button from '../ui/Button.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Modal from '../ui/Modal.vue'
-import InputField from '../ui/InputField.vue'
+import Field from '../ui/Field.vue'
 import Textarea from '../ui/Textarea.vue'
 import { formatCurrency } from '../../lib/formatters'
 import type { AccountType } from '../../../../shared/types'
@@ -87,20 +87,20 @@ const handleConfirm = () => {
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <InputField label="Zahlungsdatum">
+            <Field label="Zahlungsdatum">
               <DatePicker v-model="form.date" />
-            </InputField>
+            </Field>
 
-            <InputField label="Betrag (CHF)">
+            <Field label="Betrag">
               <div
                 class="flex h-10 w-full items-center rounded-md border border-line-subtle bg-surface px-3 text-small font-medium text-ink"
               >
                 {{ formatCurrency(invoiceTotal) }}
               </div>
-            </InputField>
+            </Field>
           </div>
 
-          <InputField label="Konto">
+          <Field label="Konto">
             <div
               class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1"
             >
@@ -129,11 +129,11 @@ const handleConfirm = () => {
                 Privatkonto
               </button>
             </div>
-          </InputField>
+          </Field>
 
-          <InputField label="Notiz (optional)">
+          <Field label="Notiz (optional)">
             <Textarea v-model="form.notes" placeholder="Interne Notiz zur Zahlung" rows="3" />
-          </InputField>
+          </Field>
         </div>
       </form>
     </template>

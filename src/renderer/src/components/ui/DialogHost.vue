@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import Modal from './Modal.vue'
 import Button from './Button.vue'
-import Input from './input/Input.vue'
+import Input from './Input.vue'
 import { useDialog } from '../../composables/useDialog'
 
 const { activeDialog, resolveConfirm, resolvePrompt, cancelActive } = useDialog()

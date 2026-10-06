@@ -23,8 +23,8 @@ import {
   type InvoiceLineDraft
 } from '../../lib/invoice-editor-validation'
 import Button from '../ui/Button.vue'
-import Input from '../ui/input/Input.vue'
-import InputField from '../ui/InputField.vue'
+import Input from '../ui/Input.vue'
+import Field from '../ui/Field.vue'
 import Textarea from '../ui/Textarea.vue'
 import Combobox from '../ui/Combobox.vue'
 import Select from '../ui/Select.vue'
@@ -366,7 +366,7 @@ onBeforeRouteLeave(async () => {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField label="Kunde" required>
+          <Field label="Kunde" required>
             <Combobox
               v-model="form.customer_id"
               :options="customerOptions"
@@ -375,16 +375,16 @@ onBeforeRouteLeave(async () => {
               :disabled="isReadOnly"
               @add="showCustomerModal = true"
             />
-          </InputField>
+          </Field>
 
-          <InputField label="Datum" required>
+          <Field label="Datum" required>
             <DatePicker v-model="form.date" :disabled="isReadOnly" />
-          </InputField>
+          </Field>
         </div>
 
-        <InputField
+        <Field
           label="Fällig am"
-          hint="Individuell anpassbar — die Schnellwahl füllt das Feld nur einmalig."
+          help="Individuell anpassbar — die Schnellwahl füllt das Feld nur einmalig."
         >
           <div class="flex flex-col md:flex-row gap-2 md:items-center">
             <DatePicker v-model="form.due_date" clearable :disabled="isReadOnly" />
@@ -400,24 +400,24 @@ onBeforeRouteLeave(async () => {
               >
             </div>
           </div>
-        </InputField>
+        </Field>
 
-        <InputField label="Projekt (optional)">
+        <Field label="Projekt (optional)">
           <Select v-model="form.project_id" :options="projectOptions" :disabled="isReadOnly" />
-        </InputField>
+        </Field>
 
-        <InputField label="Beschreibung (optional)">
+        <Field label="Beschreibung (optional)">
           <Input
             v-model="form.description"
             placeholder="Titel der Rechnung"
             class="w-full"
             :disabled="isReadOnly"
           />
-        </InputField>
+        </Field>
 
-        <InputField label="Notizen (optional)">
+        <Field label="Notizen (optional)">
           <Textarea v-model="form.notes" rows="3" :disabled="isReadOnly" />
-        </InputField>
+        </Field>
       </section>
 
       <Collapsible

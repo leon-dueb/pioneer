@@ -3,8 +3,8 @@ import { ref, watch } from 'vue'
 import type { Asset } from '../../../../shared/types'
 import Modal from '../ui/Modal.vue'
 import Button from '../ui/Button.vue'
-import InputField from '../ui/InputField.vue'
-import Input from '../ui/input/Input.vue'
+import Field from '../ui/Field.vue'
+import Input from '../ui/Input.vue'
 import DatePicker from '../ui/DatePicker.vue'
 
 interface Props {
@@ -92,26 +92,26 @@ const handleSell = async () => {
           {{ errors._submit }}
         </div>
 
-        <InputField label="Verkaufsdatum" required :error="errors.date_sold">
+        <Field label="Verkaufsdatum" required :error="errors.date_sold">
           <DatePicker
             v-model="dateSold"
             :disabled="loading"
             :error="!!errors.date_sold"
             data-autofocus
           />
-        </InputField>
+        </Field>
 
-        <InputField label="Verkaufspreis (CHF)" required :error="errors.sale_price">
+        <Field label="Verkaufspreis" required :error="errors.sale_price">
           <Input
+            amount
             v-model="salePrice"
             type="number"
             placeholder="0.00"
             step="0.01"
             :disabled="loading"
             :error="!!errors.sale_price"
-            class="font-mono"
           />
-        </InputField>
+        </Field>
 
         <div class="rounded-md border border-line/30 bg-hover px-3 py-2.5 text-small text-ink-2">
           Eine Einnahme-Transaktion wird automatisch erstellt.

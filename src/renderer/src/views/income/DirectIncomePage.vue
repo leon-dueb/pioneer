@@ -17,8 +17,8 @@ import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import PageShell from '../../components/ui/PageShell.vue'
 import Button from '../../components/ui/Button.vue'
-import Input from '../../components/ui/input/Input.vue'
-import InputField from '../../components/ui/InputField.vue'
+import Input from '../../components/ui/Input.vue'
+import Field from '../../components/ui/Field.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
 import DropZone from '../../components/ui/DropZone.vue'
@@ -238,19 +238,26 @@ onBeforeRouteLeave(async () => {
       class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-4"
     >
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <InputField label="Datum" required>
+        <Field label="Datum" required>
           <DatePicker v-model="form.date" />
-        </InputField>
-        <InputField label="Betrag CHF" required>
-          <Input v-model.number="form.amount" type="number" min="0.01" step="0.05" class="w-full" />
-        </InputField>
+        </Field>
+        <Field label="Betrag" required>
+          <Input
+            amount
+            v-model.number="form.amount"
+            type="number"
+            min="0.01"
+            step="0.05"
+            class="w-full"
+          />
+        </Field>
       </div>
 
-      <InputField label="Beschreibung" required>
+      <Field label="Beschreibung" required>
         <Input v-model="form.description" placeholder="z.B. Barverkauf Markt" class="w-full" />
-      </InputField>
+      </Field>
 
-      <InputField label="Konto" required>
+      <Field label="Konto" required>
         <div
           class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1 w-fit"
         >
@@ -269,13 +276,13 @@ onBeforeRouteLeave(async () => {
             {{ account.name }}
           </button>
         </div>
-      </InputField>
+      </Field>
 
-      <InputField label="Notizen (optional)">
+      <Field label="Notizen (optional)">
         <Textarea v-model="form.notes" rows="3" />
-      </InputField>
+      </Field>
 
-      <InputField label="Beleg (optional)">
+      <Field label="Beleg (optional)">
         <div
           v-if="isEditMode && existingFilePath && !selectedFile"
           class="rounded-md border border-line-subtle bg-canvas p-3 text-small text-ink-2"
@@ -284,7 +291,7 @@ onBeforeRouteLeave(async () => {
           <span class="font-medium text-ink">{{ existingFilePath.split('/').pop() }}</span>
         </div>
         <DropZone v-model="selectedFile" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" />
-      </InputField>
+      </Field>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-line-subtle">
         <Button @click="onCancel">Abbrechen</Button>

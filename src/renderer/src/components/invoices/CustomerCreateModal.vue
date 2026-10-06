@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
 import Modal from '../ui/Modal.vue'
-import InputField from '../ui/InputField.vue'
-import Input from '../ui/input/Input.vue'
+import Field from '../ui/Field.vue'
+import Input from '../ui/Input.vue'
 import Button from '../ui/Button.vue'
 import { useFeedback } from '../../composables/useFeedback'
 import type { Customer } from '../../../../shared/types'
@@ -68,38 +68,38 @@ const save = async () => {
   <Modal :open="open" title="Neuer Kunde" size="lg" @close="close">
     <template #body>
       <div class="space-y-4">
-        <InputField label="Name / Firma" required>
+        <Field label="Name / Firma" required>
           <Input v-model="form.name" placeholder="Muster AG" autofocus />
-        </InputField>
+        </Field>
 
         <div class="grid grid-cols-2 gap-4">
-          <InputField label="E-Mail">
+          <Field label="E-Mail">
             <Input v-model="form.email" type="email" placeholder="info@example.com" />
-          </InputField>
-          <InputField label="Telefon">
+          </Field>
+          <Field label="Telefon">
             <Input v-model="form.phone" placeholder="+41 79 123 45 67" />
-          </InputField>
+          </Field>
         </div>
 
         <div class="grid grid-cols-[1fr_80px] gap-4">
-          <InputField label="Strasse">
+          <Field label="Strasse">
             <Input v-model="form.street" placeholder="Musterstrasse" />
-          </InputField>
-          <InputField label="Nr.">
+          </Field>
+          <Field label="Nr.">
             <Input v-model="form.street_number" placeholder="12a" />
-          </InputField>
+          </Field>
         </div>
 
         <div class="grid grid-cols-[90px_1fr_60px] gap-4">
-          <InputField label="PLZ">
+          <Field label="PLZ">
             <Input v-model="form.zip" placeholder="8000" />
-          </InputField>
-          <InputField label="Ort">
+          </Field>
+          <Field label="Ort">
             <Input v-model="form.city" placeholder="Zürich" />
-          </InputField>
-          <InputField label="Land">
+          </Field>
+          <Field label="Land">
             <Input v-model="form.country" placeholder="CH" />
-          </InputField>
+          </Field>
         </div>
       </div>
     </template>

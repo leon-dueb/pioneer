@@ -16,10 +16,10 @@
 import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Settings, Category, Project, Transaction } from '../../../../shared/types'
-import Input from '../ui/input/Input.vue'
+import Input from '../ui/Input.vue'
 import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
-import InputField from '../ui/InputField.vue'
+import Field from '../ui/Field.vue'
 import Combobox from '../ui/Combobox.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Select from '../ui/Select.vue'
@@ -304,23 +304,30 @@ const save = async () => {
         <!-- Left column -->
         <div class="space-y-4">
           <div class="grid grid-cols-2 gap-3">
-            <InputField label="Datum">
+            <Field label="Datum">
               <DatePicker v-model="form.date" data-autofocus />
-            </InputField>
-            <InputField label="Betrag (CHF)">
-              <Input type="number" step="0.05" min="0" v-model="form.amount" class="w-full" />
-            </InputField>
+            </Field>
+            <Field label="Betrag">
+              <Input
+                amount
+                type="number"
+                step="0.05"
+                min="0"
+                v-model="form.amount"
+                class="w-full"
+              />
+            </Field>
           </div>
 
-          <InputField label="Kategorie (optional)">
+          <Field label="Kategorie (optional)">
             <Combobox
               :model-value="form.category_name || null"
               :options="categoryOptionsWithNone"
               @update:model-value="setCategory"
             />
-          </InputField>
+          </Field>
 
-          <InputField label="Konto">
+          <Field label="Konto">
             <div class="flex rounded-md border border-line overflow-hidden h-9">
               <button
                 type="button"
@@ -347,42 +354,42 @@ const save = async () => {
                 Privat
               </button>
             </div>
-          </InputField>
+          </Field>
 
-          <InputField label="Projekt (optional)">
+          <Field label="Projekt (optional)">
             <Select
               :model-value="form.project_id || null"
               :options="projectOptions"
               @update:model-value="setProject"
             />
-          </InputField>
+          </Field>
         </div>
 
         <!-- Right column -->
         <div class="space-y-4">
-          <InputField label="Beschreibung">
+          <Field label="Beschreibung">
             <Input
               type="text"
               v-model="form.description"
               placeholder="Beschreibung der Einnahme"
               class="w-full"
             />
-          </InputField>
-          <InputField label="Notizen (optional)">
+          </Field>
+          <Field label="Notizen (optional)">
             <Textarea v-model="form.notes" rows="4" placeholder="Zusätzliche Infos…" />
-          </InputField>
+          </Field>
         </div>
       </div>
 
       <!-- ===== PRIVATE EINLAGE / ENTNAHME form ===== -->
       <div v-else class="max-w-sm mx-auto space-y-4">
         <div class="grid grid-cols-2 gap-3">
-          <InputField label="Datum">
+          <Field label="Datum">
             <DatePicker v-model="form.date" data-autofocus />
-          </InputField>
-          <InputField label="Betrag (CHF)">
-            <Input type="number" step="0.05" min="0" v-model="form.amount" class="w-full" />
-          </InputField>
+          </Field>
+          <Field label="Betrag">
+            <Input amount type="number" step="0.05" min="0" v-model="form.amount" class="w-full" />
+          </Field>
         </div>
 
         <div
@@ -395,9 +402,9 @@ const save = async () => {
           }}
         </div>
 
-        <InputField label="Notizen (optional)">
+        <Field label="Notizen (optional)">
           <Textarea v-model="form.notes" rows="3" placeholder="Zweck oder Anmerkung…" />
-        </InputField>
+        </Field>
       </div>
     </template>
 

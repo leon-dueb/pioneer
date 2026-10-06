@@ -19,8 +19,8 @@ import { useUpdater } from '../composables/useUpdater'
 import { formatDateTime } from '../lib/formatters'
 import PageHeader from '../components/PageHeader.vue'
 import Button from '../components/ui/Button.vue'
-import Input from '../components/ui/input/Input.vue'
-import InputField from '../components/ui/InputField.vue'
+import Input from '../components/ui/Input.vue'
+import Field from '../components/ui/Field.vue'
 import Select from '../components/ui/Select.vue'
 import Icon from '../components/ui/Icon.vue'
 import ThemeToggle from '../components/ui/ThemeToggle.vue'
@@ -306,36 +306,36 @@ const restartAndInstallUpdate = async () => {
 
           <div class="grid grid-cols-2 gap-4">
             <div class="col-span-2">
-              <InputField label="Firmenname">
+              <Field label="Firmenname">
                 <Input v-model="settings.company.name" placeholder="Pioneer AG" />
-              </InputField>
+              </Field>
             </div>
-            <InputField label="Strasse">
+            <Field label="Strasse">
               <Input v-model="settings.company.street" placeholder="Musterstrasse" />
-            </InputField>
-            <InputField label="Hausnummer">
+            </Field>
+            <Field label="Hausnummer">
               <Input v-model="settings.company.street_number" placeholder="12a" />
-            </InputField>
-            <InputField label="PLZ">
+            </Field>
+            <Field label="PLZ">
               <Input v-model="settings.company.zip" placeholder="8000" />
-            </InputField>
-            <InputField label="Ort">
+            </Field>
+            <Field label="Ort">
               <Input v-model="settings.company.city" placeholder="Zürich" />
-            </InputField>
-            <InputField label="E-Mail">
+            </Field>
+            <Field label="E-Mail">
               <Input v-model="settings.company.email" type="email" placeholder="info@example.com" />
-            </InputField>
-            <InputField label="Telefon">
+            </Field>
+            <Field label="Telefon">
               <Input v-model="settings.company.phone" placeholder="+41 79 123 45 67" />
-            </InputField>
+            </Field>
             <div class="col-span-2">
-              <InputField label="IBAN">
+              <Field label="IBAN">
                 <Input
                   v-model="settings.company.iban"
                   placeholder="CH93 0000 0000 0000 0000 0"
-                  class="font-mono"
+                  mono
                 />
-              </InputField>
+              </Field>
             </div>
           </div>
 
@@ -418,14 +418,14 @@ const restartAndInstallUpdate = async () => {
               </span>
             </div>
 
-            <InputField label="Neuen Key eingeben">
+            <Field label="Neuen Key eingeben">
               <Input
                 v-model="geminiKeyInput"
                 type="password"
                 autocomplete="off"
                 placeholder="AIza…"
               />
-            </InputField>
+            </Field>
 
             <div class="flex flex-wrap gap-2">
               <Button
@@ -569,14 +569,14 @@ const restartAndInstallUpdate = async () => {
             <h3 class="text-small font-semibold text-ink">Darstellung & Jahr</h3>
             <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div class="w-40">
-                <InputField label="Aktives Buchungsjahr">
+                <Field label="Aktives Buchungsjahr">
                   <Select
                     :model-value="activeYear"
                     :options="yearOptions"
                     aria-label="Aktives Jahr"
                     @update:model-value="handleYearChange"
                   />
-                </InputField>
+                </Field>
               </div>
 
               <div class="flex items-center gap-3 rounded-md border border-line bg-canvas p-2.5">

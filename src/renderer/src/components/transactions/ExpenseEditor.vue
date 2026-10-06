@@ -25,8 +25,8 @@ import { formatDate, paymentStatusPill } from '../../lib/formatters'
 import { getPaymentDisplayStatus } from '../../lib/due-status'
 import PaymentFields from './PaymentFields.vue'
 import DropZone from '../ui/DropZone.vue'
-import InputField from '../ui/InputField.vue'
-import Input from '../ui/input/Input.vue'
+import Field from '../ui/Field.vue'
+import Input from '../ui/Input.vue'
 import Combobox from '../ui/Combobox.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Select from '../ui/Select.vue'
@@ -601,13 +601,14 @@ onMounted(async () => {
       </div>
 
       <div class="grid grid-cols-2 gap-3">
-        <InputField label="Datum" required>
+        <Field label="Datum" required>
           <DatePicker v-model="form.documentDate" />
-        </InputField>
-        <InputField label="Betrag (CHF)" required>
+        </Field>
+        <Field label="Betrag" required>
           <!-- Input.vue doesn't implement modelModifiers, so `.number` would be a silent no-op
                here (unlike a native <input v-model.number>) — coerce explicitly instead. -->
           <Input
+            amount
             :model-value="form.amount"
             type="number"
             min="0.01"
@@ -615,21 +616,21 @@ onMounted(async () => {
             class="w-full"
             @update:model-value="form.amount = Number($event)"
           />
-        </InputField>
+        </Field>
       </div>
 
-      <InputField label="Beschreibung" required>
+      <Field label="Beschreibung" required>
         <Input
           v-model="form.description"
           type="text"
           :placeholder="descriptionPlaceholder"
           class="w-full"
         />
-      </InputField>
+      </Field>
 
-      <InputField
+      <Field
         label="Geschäftlicher Anteil (%)"
-        hint="Nur der geschäftliche Teil ist steuerlich abziehbar bzw. abschreibungsfähig."
+        help="Nur der geschäftliche Teil ist steuerlich abziehbar bzw. abschreibungsfähig."
         required
       >
         <Input
@@ -640,27 +641,27 @@ onMounted(async () => {
           class="w-full"
           @update:model-value="form.businessUsePercent = Number($event)"
         />
-      </InputField>
+      </Field>
 
-      <InputField v-if="!form.isAsset" label="Kategorie" required>
+      <Field v-if="!form.isAsset" label="Kategorie" required>
         <Combobox
           :model-value="form.categoryName || null"
           :options="categoryOptions"
           placeholder="Kategorie wählen…"
           @update:model-value="setCategory"
         />
-      </InputField>
+      </Field>
 
       <template v-if="props.mode === 'create' && form.isAsset">
-        <InputField label="Name der Anlage" required>
+        <Field label="Name der Anlage" required>
           <Input
             v-model="form.assetName"
             type="text"
             placeholder="z. B. MacBook Pro M4"
             class="w-full"
           />
-        </InputField>
-        <InputField label="Nutzungsdauer (Jahre)" required>
+        </Field>
+        <Field label="Nutzungsdauer (Jahre)" required>
           <Input
             :model-value="form.assetUsefulLifeYears"
             type="number"
@@ -671,20 +672,20 @@ onMounted(async () => {
               form.assetUsefulLifeYears = $event === '' || $event === null ? null : Number($event)
             "
           />
-        </InputField>
+        </Field>
       </template>
 
-      <InputField label="Projekt (optional)">
+      <Field label="Projekt (optional)">
         <Select
           :model-value="form.projectId"
           :options="projectOptions"
           @update:model-value="setProject"
         />
-      </InputField>
+      </Field>
 
-      <InputField label="Notizen (optional)">
+      <Field label="Notizen (optional)">
         <Textarea v-model="form.notes" rows="2" placeholder="Zusätzliche Infos…" />
-      </InputField>
+      </Field>
 
       <!-- Payment: create-time toggle+fields, or edit-time explicit actions -->
       <div class="rounded-md border border-line-subtle bg-canvas p-3">

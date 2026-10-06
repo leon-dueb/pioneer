@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import type { AccountType, Settings } from '../../../../shared/types'
 import type { ExpensePaymentToggleStatus } from '../../lib/expenseForm'
 import { resolvePaymentFieldVisibility } from '../../lib/expenseForm'
-import InputField from '../ui/InputField.vue'
+import Field from '../ui/Field.vue'
 import DatePicker from '../ui/DatePicker.vue'
 
 const props = withDefaults(
@@ -52,7 +52,7 @@ const toggleClass = (active: boolean): string =>
 
 <template>
   <div class="space-y-4">
-    <InputField v-if="showStatusToggle" label="Status">
+    <Field v-if="showStatusToggle" label="Status">
       <div class="flex rounded-md border border-line overflow-hidden h-9">
         <button
           type="button"
@@ -73,18 +73,18 @@ const toggleClass = (active: boolean): string =>
           Bereits bezahlt
         </button>
       </div>
-    </InputField>
+    </Field>
 
     <div v-if="visibility.showPaymentDate" class="grid grid-cols-2 gap-3">
-      <InputField label="Zahlungsdatum">
+      <Field label="Zahlungsdatum">
         <DatePicker
           :model-value="paymentDate"
           :disabled="disabled"
           @update:model-value="emit('update:paymentDate', $event)"
         />
-      </InputField>
+      </Field>
 
-      <InputField label="Konto">
+      <Field label="Konto">
         <div class="flex rounded-md border border-line overflow-hidden h-9">
           <button
             type="button"
@@ -108,16 +108,16 @@ const toggleClass = (active: boolean): string =>
         <p v-if="resolvedAccountName" class="text-label text-ink-3 mt-1">
           Wird verbucht auf: {{ resolvedAccountName }}
         </p>
-      </InputField>
+      </Field>
     </div>
 
-    <InputField v-if="visibility.showDueDate" label="Fällig am (optional)">
+    <Field v-if="visibility.showDueDate" label="Fällig am (optional)">
       <DatePicker
         :model-value="dueDate"
         clearable
         :disabled="disabled"
         @update:model-value="emit('update:dueDate', $event || null)"
       />
-    </InputField>
+    </Field>
   </div>
 </template>

@@ -4,8 +4,8 @@ import { PhFile, PhFolderOpen, PhX } from '@phosphor-icons/vue'
 import type { Asset } from '../../../../shared/types'
 import Modal from '../ui/Modal.vue'
 import Button from '../ui/Button.vue'
-import InputField from '../ui/InputField.vue'
-import Input from '../ui/input/Input.vue'
+import Field from '../ui/Field.vue'
+import Input from '../ui/Input.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Textarea from '../ui/Textarea.vue'
 import DropZone from '../ui/DropZone.vue'
@@ -207,11 +207,11 @@ const handleSave = async () => {
           <em>abgeschrieben</em>.
         </div>
 
-        <InputField
+        <Field
           label="Bezeichnung"
           required
           :error="errors.name"
-          hint="Name des Gegenstands, z.B. MacBook Pro, Schreibtisch, Firmenfahrzeug"
+          help="Name des Gegenstands, z.B. MacBook Pro, Schreibtisch, Firmenfahrzeug"
         >
           <Input
             v-model="name"
@@ -219,36 +219,36 @@ const handleSave = async () => {
             :error="!!errors.name"
             data-autofocus
           />
-        </InputField>
+        </Field>
 
         <div class="grid grid-cols-2 gap-3">
-          <InputField
-            label="Kaufpreis (CHF)"
+          <Field
+            label="Kaufpreis"
             required
             :error="errors.purchase_price"
-            hint="Bezahlter Betrag inkl. MwSt."
+            help="Bezahlter Betrag inkl. MwSt."
           >
             <Input
+              amount
               v-model="purchasePrice"
               type="number"
               placeholder="0.00"
               step="0.01"
               :error="!!errors.purchase_price"
-              class="font-mono"
             />
-          </InputField>
+          </Field>
 
-          <InputField label="Kaufdatum" required :error="errors.purchase_date">
+          <Field label="Kaufdatum" required :error="errors.purchase_date">
             <DatePicker v-model="purchaseDate" :error="!!errors.purchase_date" />
-          </InputField>
+          </Field>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
-          <InputField
+          <Field
             label="Nutzungsdauer (Jahre)"
             required
             :error="errors.useful_life_years"
-            hint="Laptop/PC: 3–5 J. · Möbel: 5–10 J. · Fahrzeug: 5–8 J."
+            help="Laptop/PC: 3–5 J. · Möbel: 5–10 J. · Fahrzeug: 5–8 J."
           >
             <Input
               v-model="usefulLifeYears"
@@ -257,13 +257,13 @@ const handleSave = async () => {
               min="1"
               :error="!!errors.useful_life_years"
             />
-          </InputField>
+          </Field>
 
-          <InputField
+          <Field
             label="Geschäftlicher Anteil (%)"
             required
             :error="errors.business_use_percent"
-            hint="Wie viel % nutzt du dieses Objekt für dein Geschäft? (100% = ausschliesslich geschäftlich)"
+            help="Wie viel % nutzt du dieses Objekt für dein Geschäft? (100% = ausschliesslich geschäftlich)"
           >
             <Input
               v-model="businessUsePercent"
@@ -273,7 +273,7 @@ const handleSave = async () => {
               max="100"
               :error="!!errors.business_use_percent"
             />
-          </InputField>
+          </Field>
         </div>
 
         <!-- Live depreciation preview -->
@@ -287,17 +287,17 @@ const handleSave = async () => {
           </span>
         </div>
 
-        <InputField label="Notizen">
+        <Field label="Notizen">
           <Textarea
             v-model="description"
             placeholder="Optionale Informationen (Seriennummer, Händler, …)"
           />
-        </InputField>
+        </Field>
 
         <!-- File attachment -->
-        <InputField
+        <Field
           label="Dokument (optional)"
-          hint="Rechnung, Garantieschein oder Kaufbeleg als PDF oder Bild."
+          help="Rechnung, Garantieschein oder Kaufbeleg als PDF oder Bild."
         >
           <!-- Existing saved file -->
           <div
@@ -341,7 +341,7 @@ const handleSave = async () => {
           </div>
 
           <DropZone v-model="selectedFile" accept=".pdf,.jpg,.jpeg,.png" />
-        </InputField>
+        </Field>
       </div>
     </template>
     <template #footer>

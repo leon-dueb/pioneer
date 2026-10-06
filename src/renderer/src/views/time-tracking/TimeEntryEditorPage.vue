@@ -10,8 +10,8 @@ import Button from '../../components/ui/Button.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
 import Select from '../../components/ui/Select.vue'
 import type { SelectOption } from '../../components/ui/Select.vue'
-import InputField from '../../components/ui/InputField.vue'
-import Input from '../../components/ui/input/Input.vue'
+import Field from '../../components/ui/Field.vue'
+import Input from '../../components/ui/Input.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 
@@ -215,19 +215,19 @@ onBeforeRouteLeave(async () => {
         <h2 class="text-small font-semibold text-ink-3">Details</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField label="Datum *">
+          <Field label="Datum" required>
             <DatePicker v-model="form.date" />
-          </InputField>
+          </Field>
 
-          <InputField label="Projekt *">
+          <Field label="Projekt" required>
             <Select
               v-model="form.project_id"
               :options="projectOptions"
               placeholder="Projekt wählen"
             />
-          </InputField>
+          </Field>
 
-          <InputField label="Minuten *" class="md:col-span-2">
+          <Field label="Minuten" required class="md:col-span-2">
             <Input
               v-model.number="form.minutes"
               type="number"
@@ -235,11 +235,11 @@ onBeforeRouteLeave(async () => {
               step="1"
               placeholder="z.B. 90"
             />
-          </InputField>
+          </Field>
 
-          <InputField label="Notiz" class="md:col-span-2">
+          <Field label="Notiz" class="md:col-span-2">
             <Textarea v-model="form.note" rows="5" placeholder="Kurze Beschreibung deiner Arbeit" />
-          </InputField>
+          </Field>
         </div>
       </section>
     </div>

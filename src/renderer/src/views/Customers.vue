@@ -3,8 +3,8 @@ import { ref, computed, onMounted, toRaw } from 'vue'
 import { PhPlus, PhMagnifyingGlass, PhUsers, PhPencil, PhTrash } from '@phosphor-icons/vue'
 import Button from '../components/ui/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
-import Input from '../components/ui/input/Input.vue'
-import InputField from '../components/ui/InputField.vue'
+import Input from '../components/ui/Input.vue'
+import Field from '../components/ui/Field.vue'
 import Modal from '../components/ui/Modal.vue'
 import PageShell from '../components/ui/PageShell.vue'
 import RecordList from '../components/ui/RecordList.vue'
@@ -279,43 +279,43 @@ const deleteCustomer = async (id: number) => {
             Gib hier die Kundendaten ein. Diese werden für die QR-Rechnungen verwendet.
           </p>
 
-          <InputField label="Name / Firma" required>
+          <Field label="Name / Firma" required>
             <Input v-model="form.name" placeholder="Pioneer AG" autofocus />
-          </InputField>
+          </Field>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <InputField label="E-Mail">
+            <Field label="E-Mail">
               <Input v-model="form.email" type="email" placeholder="info@example.com" />
-            </InputField>
-            <InputField label="Telefon">
+            </Field>
+            <Field label="Telefon">
               <Input v-model="form.phone" placeholder="+41 79 123 45 67" />
-            </InputField>
+            </Field>
           </div>
 
           <div class="grid grid-cols-[1fr_100px] gap-4">
-            <InputField label="Strasse">
+            <Field label="Strasse">
               <Input v-model="form.street" placeholder="Musterstrasse" />
-            </InputField>
-            <InputField label="Nr.">
+            </Field>
+            <Field label="Nr.">
               <Input v-model="form.street_number" placeholder="12a" />
-            </InputField>
+            </Field>
           </div>
 
           <div class="grid grid-cols-[100px_1fr_80px] gap-4">
-            <InputField label="PLZ">
+            <Field label="PLZ">
               <Input v-model="form.zip" placeholder="8000" />
-            </InputField>
-            <InputField label="Ort">
+            </Field>
+            <Field label="Ort">
               <Input v-model="form.city" placeholder="Zürich" />
-            </InputField>
-            <InputField label="Land">
+            </Field>
+            <Field label="Land">
               <Input v-model="form.country" placeholder="CH" />
-            </InputField>
+            </Field>
           </div>
 
-          <InputField label="Notizen (intern)">
+          <Field label="Notizen (intern)">
             <Input v-model="form.notes" placeholder="Bemerkungen zum Kunden…" />
-          </InputField>
+          </Field>
         </div>
       </template>
       <template #footer>

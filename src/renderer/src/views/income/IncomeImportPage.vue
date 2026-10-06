@@ -20,8 +20,8 @@ import { resolveImportOutcome } from '../../lib/import-outcome'
 import { formatCurrency } from '../../lib/formatters'
 import PageShell from '../../components/ui/PageShell.vue'
 import Button from '../../components/ui/Button.vue'
-import InputField from '../../components/ui/InputField.vue'
-import Input from '../../components/ui/input/Input.vue'
+import Field from '../../components/ui/Field.vue'
+import Input from '../../components/ui/Input.vue'
 import Combobox from '../../components/ui/Combobox.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
 import DropZone from '../../components/ui/DropZone.vue'
@@ -260,7 +260,7 @@ const onCancel = () => router.push('/invoices')
       <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-4">
         <h2 class="text-small font-semibold text-ink">Angaben</h2>
 
-        <InputField label="Kunde / Name" required>
+        <Field label="Kunde / Name" required>
           <Combobox
             v-model="form.customer_id"
             :options="customerOptions"
@@ -268,38 +268,39 @@ const onCancel = () => router.push('/invoices')
             add-label="Neuer Kunde…"
             @add="showCustomerModal = true"
           />
-        </InputField>
+        </Field>
 
-        <InputField label="Beschreibung">
+        <Field label="Beschreibung">
           <Input
             v-model="form.description"
             placeholder="z.B. Webhosting September"
             class="w-full"
           />
-        </InputField>
+        </Field>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField label="Dokumentdatum" required>
+          <Field label="Dokumentdatum" required>
             <DatePicker v-model="form.date" />
-          </InputField>
-          <InputField label="Fällig am (optional)">
+          </Field>
+          <Field label="Fällig am (optional)">
             <DatePicker v-model="form.due_date" clearable />
-          </InputField>
+          </Field>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <InputField label="Betrag CHF" required>
+          <Field label="Betrag" required>
             <Input
+              amount
               v-model.number="form.amount"
               type="number"
               min="0.01"
               step="0.05"
               class="w-full"
             />
-          </InputField>
-          <InputField label="Externe Rechnungsnummer (optional)">
+          </Field>
+          <Field label="Externe Rechnungsnummer (optional)">
             <Input v-model="form.external_number" class="w-full" />
-          </InputField>
+          </Field>
         </div>
 
         <label class="flex items-start gap-2 text-small text-ink-2">
@@ -348,10 +349,10 @@ const onCancel = () => router.push('/invoices')
           </div>
 
           <div v-if="form.alreadyPaid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <InputField label="Zahlungsdatum" required>
+            <Field label="Zahlungsdatum" required>
               <DatePicker v-model="form.paymentDate" />
-            </InputField>
-            <InputField label="Konto">
+            </Field>
+            <Field label="Konto">
               <div
                 class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1"
               >
@@ -380,7 +381,7 @@ const onCancel = () => router.push('/invoices')
                   Privatkonto
                 </button>
               </div>
-            </InputField>
+            </Field>
           </div>
         </div>
 

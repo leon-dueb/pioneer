@@ -15,8 +15,8 @@ import { ref, computed, onMounted, toRaw } from 'vue'
 import { PhPlus, PhPencil, PhTrash, PhArrowCounterClockwise } from '@phosphor-icons/vue'
 import Button from '../ui/Button.vue'
 import IconButton from '../ui/IconButton.vue'
-import Input from '../ui/input/Input.vue'
-import InputField from '../ui/InputField.vue'
+import Input from '../ui/Input.vue'
+import Field from '../ui/Field.vue'
 import Modal from '../ui/Modal.vue'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
@@ -249,9 +249,9 @@ onMounted(loadCategories)
     >
       <template #body>
         <div class="space-y-4">
-          <InputField label="Name *">
+          <Field label="Name" required>
             <Input v-model="newCategoryForm.name" placeholder="z.B. Büromaterial" autofocus />
-          </InputField>
+          </Field>
           <label class="flex items-center gap-2.5 cursor-pointer select-none">
             <input
               v-model="newCategoryForm.is_deductible"
