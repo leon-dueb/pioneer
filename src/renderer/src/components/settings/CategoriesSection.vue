@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// Task 11 (Pioneer refinement): categories editor, extracted from
-// Organisation.vue verbatim (same logic, same IPC calls) so Settings.vue and
-// Organisation.vue render the exact same implementation instead of two
-// editors that could drift — see the Task 11 report for why both routes
-// still exist (router.ts is lead-owned; this component makes them safe to
-// keep side by side until the lead decides to remove one).
+// Categories editor for Settings' "Kategorien & Projekte" tab.
 //
 // Archived categories are intentionally never deleted from the underlying
 // list — is_archived just hides them from `activeCategories` (used here and

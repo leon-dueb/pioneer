@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// Task 11 (Pioneer refinement): projects editor, extracted from
-// Organisation.vue verbatim — see CategoriesSection.vue's header comment for
-// why this is a shared component rather than a second copy.
+// Projects editor for Settings' "Kategorien & Projekte" tab.
 import { ref, computed, onMounted, toRaw } from 'vue'
 import { PhPlus, PhPencil, PhTrash, PhArrowCounterClockwise } from '@phosphor-icons/vue'
 import Button from '../ui/Button.vue'

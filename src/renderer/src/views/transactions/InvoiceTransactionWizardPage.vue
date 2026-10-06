@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// Task 9 (Pioneer refinement): thin route wrapper around InvoiceEditor.vue (the actual one-page
-// editor). Keeps the three route paths that used to render the old 4-step wizard working exactly
-// as before: /invoices/new, /invoices/:id/edit, /buchung/rechnung/neu (router.ts, untouched here).
+// Thin route wrapper around InvoiceEditor.vue (the actual one-page editor) for /invoices/new and
+// /invoices/:id/edit.
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Invoice } from '../../../../shared/types'
@@ -28,9 +27,8 @@ const timeDraftKey = computed(() => {
   return typeof route.query.timeDraft === 'string' ? route.query.timeDraft : null
 })
 
-// Preserved exactly from the old wizard: callers (Invoices.vue, TimeTracking.vue,
-// Transactions.vue's quick-action, TransactionCreatePage.vue) pass ?source=... to control where
-// "Zurück"/"Abbrechen" and the post-save redirect land.
+// Callers may pass ?source=... to control where "Zurück"/"Abbrechen" and the post-save redirect
+// land; without it the page returns to the invoice list.
 const source = computed<SourceType>(() => {
   const querySource = route.query.source
   if (querySource === 'invoices') return 'invoices'

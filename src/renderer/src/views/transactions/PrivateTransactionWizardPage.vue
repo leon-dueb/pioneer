@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { todayIso } from '../../lib/dates'
 // Task 10 (Pioneer refinement): compact single form for a private deposit/withdrawal — direction,
-// date, amount, account, all visible at once (replaces the previous 3-step wizard; the filename
-// and both route entries, /buchung/privat/neu and this page's own edit-less create flow, are
-// unchanged — no router.ts edit needed).
+// date, amount, account, all visible at once. Route: /transactions/private/new (create only).
 //
 // This writes a `private_einlage`/`private_entnahme` transaction through the ordinary
 // transactions.create IPC call (same as before) — buildOverviewReport/computeYearEndFigures in

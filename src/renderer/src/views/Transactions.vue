@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { PhPlus, PhPaperclip, PhReceipt } from '@phosphor-icons/vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useTransactionStatusQuickEdit } from '../composables/useTransactionStatusQuickEdit'
@@ -25,7 +25,6 @@ import type { Column } from '../components/ui/DataTable.vue'
 const { transactions, loading, upsertLocal, removeLocal } = useTransactions(activeYear)
 const { showInfo, showSuccess, showError } = useFeedback()
 const dialog = useDialog()
-const route = useRoute()
 const router = useRouter()
 const isWideDetail = useMinWidth(1440)
 
@@ -64,23 +63,6 @@ onMounted(async () => {
   accounts.value = settings.accounts
   categories.value = await window.api.settings.getActiveCategories()
   projects.value = await window.api.settings.getActiveProjects()
-
-  if (route.query.create === '1') {
-    const type = typeof route.query.type === 'string' ? route.query.type : undefined
-    const routeByType: Record<string, string> = {
-      income: '/buchung/rechnung/neu',
-      expense: '/buchung/ausgabe/neu',
-      private: '/buchung/privat/neu',
-      private_einlage: '/buchung/privat/neu',
-      private_entnahme: '/buchung/privat/neu'
-    }
-    await router.replace({
-      path: type ? routeByType[type] || '/buchung/neu' : '/buchung/neu',
-      query: {
-        source: 'transactions'
-      }
-    })
-  }
 })
 
 const isPrivateType = (t: Transaction) =>

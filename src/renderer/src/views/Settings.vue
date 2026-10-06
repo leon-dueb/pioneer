@@ -71,7 +71,7 @@ const availableYears = computed(() => {
 
 const tabs: { id: Tab; label: string; icon: any }[] = [
   { id: 'company', label: 'Firma', icon: PhBuildings },
-  { id: 'stammdaten', label: 'Stammdaten', icon: PhAddressBook },
+  { id: 'stammdaten', label: 'Kategorien & Projekte', icon: PhAddressBook },
   { id: 'buchhaltung', label: 'Buchhaltung', icon: PhCalculator },
   { id: 'api', label: 'API & OCR', icon: PhKey },
   { id: 'app', label: 'App', icon: PhHardDrives },
@@ -360,7 +360,7 @@ const restartAndInstallUpdate = async () => {
           </div>
         </div>
 
-        <!-- ── Stammdaten tab (categories + projects, moved from Organisation.vue) ──── -->
+        <!-- ── Kategorien & Projekte tab ──────────────────────────────── -->
         <div v-else-if="activeTab === 'stammdaten'" class="space-y-5">
           <p class="text-small text-ink-2">
             Kategorien für Ausgaben (steuerlich relevant) und Projekte für die Auswertung.
@@ -396,7 +396,7 @@ const restartAndInstallUpdate = async () => {
             <p class="text-small text-ink font-medium">Rechnungsvorlagen</p>
             <p class="text-label text-ink-2 mt-1">
               Vorlagen für wiederkehrende Rechnungen liegen unter
-              <router-link to="/invoice-templates" class="text-signal-text hover:underline"
+              <router-link to="/invoices/templates" class="text-signal-text hover:underline"
                 >Rechnungsvorlagen</router-link
               >.
             </p>
