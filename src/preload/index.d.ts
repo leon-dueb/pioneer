@@ -27,6 +27,7 @@ import type {
   ImportIncomeResult,
   InvoicePaymentResult,
   PaymentInput,
+  InvoiceDraftInput,
   PdfResult,
   RestoreResult,
   SaveExpenseInput,
@@ -136,6 +137,9 @@ declare global {
         undoPayment: (id: number) => Promise<Invoice>
         softDelete: (id: number) => Promise<DeleteResult>
         save: (input: SaveInvoiceInput) => Promise<Invoice>
+        /** Renders the unsaved draft as PDF (dataUrl) without saving anything or using up an
+         * invoice number; rejects with a message the editor can show as is. */
+        previewDraft: (draft: InvoiceDraftInput) => Promise<PdfResult>
         importPdf: (input: ImportIncomeInput) => Promise<ImportIncomeResult>
         replaceImportedPdf: (id: number, input: ImportIncomeInput) => Promise<Invoice>
         uncancel: (id: number) => Promise<Invoice>

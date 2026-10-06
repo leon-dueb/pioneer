@@ -1,8 +1,20 @@
 import PDFDocument from 'pdfkit'
 import { SwissQRBill } from 'swissqrbill/pdf'
 import { createWriteStream, mkdirSync } from 'node:fs'
+import { Writable } from 'node:stream'
 import path from 'node:path'
 import type { Invoice, InvoiceItem, Settings, Customer } from '../../shared/types'
+
+/** What the PDF layout reads; a saved invoice or an unsaved draft (preview) both fit. */
+export type InvoiceRenderInput = {
+  invoice: Pick<
+    Invoice,
+    'number' | 'date' | 'due_date' | 'currency' | 'description' | 'notes' | 'total'
+  >
+  customer: Pick<Customer, 'name' | 'street' | 'street_number' | 'zip' | 'city' | 'country'>
+  items: Array<Pick<InvoiceItem, 'description' | 'quantity' | 'unit' | 'unit_price'>>
+  company: Settings['company']
+}
 
 type InvoicePdfInput = {
   invoice: Invoice
@@ -89,7 +101,7 @@ function mmToPt(mm: number): number {
   return mm * 2.834645669
 }
 
-function lineTotal(item: InvoiceItem): number {
+function lineTotal(item: Pick<InvoiceItem, 'quantity' | 'unit_price'>): number {
   return Math.round(item.quantity * item.unit_price * 100) / 100
 }
 
@@ -103,7 +115,47 @@ export function getRelativeInvoicePath(
 }
 
 export async function generateInvoicePDF(input: InvoicePdfInput): Promise<InvoicePdfOutput> {
-  const { invoice, customer, items, company, accountingFolder, writeAbsolutePath } = input
+  const { invoice, customer, accountingFolder, writeAbsolutePath } = input
+  const relativePath = getRelativeInvoicePath(invoice, customer.name)
+  const targetAbsolutePath =
+    writeAbsolutePath ?? path.join(accountingFolder, ...relativePath.split('/'))
+
+  await renderInvoicePdf(input, () => {
+    mkdirSync(path.dirname(targetAbsolutePath), { recursive: true })
+    return createWriteStream(targetAbsolutePath)
+  })
+
+  return {
+    relativePath,
+    absolutePath: targetAbsolutePath
+  }
+}
+
+/** Renders the invoice PDF in memory; nothing touches the disk. */
+export async function renderInvoicePdfBuffer(input: InvoiceRenderInput): Promise<Buffer> {
+  const chunks: Buffer[] = []
+  await renderInvoicePdf(
+    input,
+    () =>
+      new Writable({
+        write(chunk: Buffer, _encoding, callback) {
+          chunks.push(chunk)
+          callback()
+        }
+      })
+  )
+  return Buffer.concat(chunks)
+}
+
+/**
+ * The one invoice layout. Validates the QR prerequisites before `openSink` is called, so an
+ * incomplete company never leaves an empty file or folder behind.
+ */
+async function renderInvoicePdf(
+  input: InvoiceRenderInput,
+  openSink: () => NodeJS.WritableStream
+): Promise<void> {
+  const { invoice, customer, items, company } = input
 
   if (invoice.currency !== 'CHF') {
     throw new Error('QR-Rechnungen werden aktuell nur fuer CHF unterstuetzt.')
@@ -167,17 +219,12 @@ export async function generateInvoicePDF(input: InvoicePdfInput): Promise<Invoic
   const creditorZipDisplay = (company.zip || '').trim() || '-'
   const debtorZipDisplay = (customer.zip || '').trim() || '-'
 
-  const relativePath = getRelativeInvoicePath(invoice, customer.name)
-  const targetAbsolutePath =
-    writeAbsolutePath ?? path.join(accountingFolder, ...relativePath.split('/'))
-  mkdirSync(path.dirname(targetAbsolutePath), { recursive: true })
-
   const doc = new PDFDocument({
     size: 'A4',
     margin: 48
   })
 
-  const stream = createWriteStream(targetAbsolutePath)
+  const stream = openSink()
   doc.pipe(stream)
 
   doc.fontSize(20).text(creditorName)
@@ -319,9 +366,4 @@ export async function generateInvoicePDF(input: InvoicePdfInput): Promise<Invoic
     stream.once('finish', () => resolve())
     stream.once('error', (error) => reject(error))
   })
-
-  return {
-    relativePath,
-    absolutePath: targetAbsolutePath
-  }
 }

@@ -25,6 +25,7 @@ import type {
   ImportIncomeResult,
   InvoicePaymentResult,
   PaymentInput,
+  InvoiceDraftInput,
   PdfResult,
   RestoreResult,
   SaveExpenseInput,
@@ -118,6 +119,8 @@ const api = {
     undoPayment: (id: number) => ipcRenderer.invoke('invoices:undoPayment', id),
     softDelete: (id: number) => ipcRenderer.invoke('invoices:softDelete', id),
     save: (input: SaveInvoiceInput): Promise<Invoice> => ipcRenderer.invoke('invoices:save', input),
+    previewDraft: (draft: InvoiceDraftInput): Promise<PdfResult> =>
+      ipcRenderer.invoke('invoices:previewDraft', draft),
     importPdf: (input: ImportIncomeInput): Promise<ImportIncomeResult> =>
       ipcRenderer.invoke('invoices:importPdf', input),
     replaceImportedPdf: (id: number, input: ImportIncomeInput): Promise<Invoice> =>

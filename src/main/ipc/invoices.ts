@@ -6,7 +6,9 @@ import type { Invoice, InvoiceStatus, YearListQuery, YearListResult } from '../.
 import type {
   ImportIncomeInput,
   InvoiceCreateInput,
+  InvoiceDraftInput,
   PaymentInput,
+  PdfResult,
   SaveInvoiceInput
 } from '../../shared/contracts'
 import { getAccountingFolder, getSettingsStore } from '../stores'
@@ -19,6 +21,7 @@ import {
   assertInvoiceStatusTransition
 } from '../lib/invoice-utils'
 import { createInvoiceService } from '../services/invoices'
+import { renderInvoiceDraftPreview } from '../services/invoice-preview'
 import { createIncomeImportService } from '../services/income-import'
 import { createTrashService } from '../services/trash'
 
@@ -339,6 +342,13 @@ export function registerInvoiceHandlers(): void {
   ipcMain.handle('invoices:save', (_event, input: SaveInvoiceInput) => {
     return invoiceService().saveInvoice(input)
   })
+
+  // Read-only: renders the unsaved draft in memory, never touches the DB or the books folder.
+  ipcMain.handle(
+    'invoices:previewDraft',
+    (_event, draft: InvoiceDraftInput): Promise<PdfResult> =>
+      renderInvoiceDraftPreview({ db: getDB(), company: getSettingsStore().store.company }, draft)
+  )
 
   ipcMain.handle('invoices:importPdf', (_event, input: ImportIncomeInput) => {
     return incomeImportService().importPdf(input)

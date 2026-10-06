@@ -52,6 +52,20 @@ export type SaveInvoiceInput = {
   items: InvoiceLineInput[]
   timeEntryIds?: number[]
 }
+/** An unsaved invoice as the editor holds it while typing; every field may still be missing.
+ * A SaveInvoiceInput is always a valid draft. */
+export type InvoiceDraftInput = {
+  id?: number | null
+  expectedRevision?: number
+  customer_id?: number | null
+  date?: string | null
+  due_date?: string | null
+  description?: string | null
+  notes?: string | null
+  project_id?: string | null
+  items?: Array<Partial<InvoiceLineInput>> | null
+  timeEntryIds?: number[]
+}
 export type PdfUpload = { name: string; base64: string }
 export type ImportIncomeInput = {
   customer_id: number
@@ -78,6 +92,8 @@ export type SaveExpenseInput = {
   receipt?: PdfUpload
   asset?: { name: string; useful_life_years: number }
 }
+/** For a draft preview (invoices.previewDraft) there is no file: relativePath is '' and revision
+ * is the edited invoice's content_revision, or 0 for a new one. */
 export type PdfResult = { relativePath: string; revision: number; dataUrl?: string }
 export type TrashKind = 'invoice' | 'transaction' | 'asset' | 'customer' | 'timeEntry' | 'template'
 export type TrashItem = {
