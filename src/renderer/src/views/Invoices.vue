@@ -1,37 +1,50 @@
 <script setup lang="ts">
-import { todayIso as localToday } from '../lib/dates'
-// The Einnahmen (income) screen. Combines Pioneer
-// invoices with standalone income transactions into one list via buildIncomeRows
-// (lib/income-list.ts) — a payment transaction linked to an invoice is never shown as a
-// second row (it's already represented by the invoice's paid status). Built on
-// PageShell/RecordList/RecordDetail inside the ResponsiveListDetail split-view wrapper, which
-// owns the desktop/mobile responsive switch itself.
+// Einnahmen: invoices (generated and imported) and direct income in one ledger, with the selected
+// record in the docked inspector. A payment linked to an invoice is never a second row; the
+// invoice's paid status stands for it (lib/income-list.ts).
+//
+// Other views link here with ?customer=<id> (sets the Kunde filter) and ?select=invoice-<id> or
+// ?select=transaction-<id> (selects that row); both are applied once and then dropped from the URL.
 import { computed, onMounted, ref, watch } from 'vue'
-import { PhFilePlus, PhReceipt, PhUploadSimple } from '@phosphor-icons/vue'
 import { useRoute, useRouter } from 'vue-router'
+import { PhPlus, PhUploadSimple } from '@phosphor-icons/vue'
+import type { Customer, Invoice, Project } from '../../../shared/types'
 import { activeYear } from '../composables/useAppState'
 import { useInvoices } from '../composables/useInvoices'
 import { useTransactions } from '../composables/useTransactions'
-import { useMinWidth } from '../composables/useMinWidth'
 import { useFeedback } from '../composables/useFeedback'
-import { useToast } from '../composables/useToast'
-import { useDialog } from '../composables/useDialog'
-import type { Customer, Invoice, Project } from '../../../shared/types'
-import { formatCurrency, formatDate } from '../lib/formatters'
-import { getEffectiveInvoiceStatus } from '../lib/invoice-status'
-import { buildIncomeRows, type IncomeListEntry } from '../lib/income-list'
-import Button from '../components/ui/Button.vue'
-import StatusPill from '../components/ui/StatusPill.vue'
+import { useListState } from '../composables/useListState'
+import { useSoftDelete } from '../composables/useSoftDelete'
+import { todayIso } from '../lib/dates'
+import { statusOptions, toCents } from '../lib/list-state'
+import {
+  INCOME_STATUS_LABELS,
+  INCOME_TOTAL_NOTE,
+  buildIncomeRows,
+  countsTowardTotal,
+  incomeStatusPill,
+  toIncomeRows,
+  type IncomeRow,
+  type IncomeStatus
+} from '../lib/income-list'
 import PageShell from '../components/ui/PageShell.vue'
+import LedgerLayout from '../components/ui/LedgerLayout.vue'
+import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue'
+import ListToolbar from '../components/ui/ListToolbar.vue'
+import NoResults from '../components/ui/NoResults.vue'
+import EmptyState from '../components/ui/EmptyState.vue'
+import Inspector from '../components/ui/Inspector.vue'
+import Button from '../components/ui/Button.vue'
+import Select, { type SelectOption } from '../components/ui/Select.vue'
+import StatusPill from '../components/ui/StatusPill.vue'
 import IncomeTabs from '../components/invoices/IncomeTabs.vue'
-import RecordList from '../components/ui/RecordList.vue'
-import RecordDetail from '../components/ui/RecordDetail.vue'
-import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
-import FilterSelect from '../components/ui/FilterSelect.vue'
-import InvoiceDetailPanel from '../components/invoices/InvoiceDetailPanel.vue'
-import InvoiceRowItem from '../components/invoices/InvoiceRowItem.vue'
-import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
-import { refreshTrashCount } from '../composables/useTrashCount'
+import InvoiceInspector from '../components/invoices/InvoiceInspector.vue'
+import DirectIncomeInspector from '../components/invoices/DirectIncomeInspector.vue'
+
+const router = useRouter()
+const route = useRoute()
+const { showError, showInfo } = useFeedback()
+const { softDelete } = useSoftDelete()
 
 const {
   invoices,
@@ -49,478 +62,333 @@ const {
   removeLocal: removeTransactionLocal
 } = useTransactions(activeYear)
 
-const router = useRouter()
-const route = useRoute()
-const isWideDetail = useMinWidth(1440)
-const { showError } = useFeedback()
-const toast = useToast()
-const dialog = useDialog()
-
 const customers = ref<Customer[]>([])
 const projects = ref<Project[]>([])
-
-const activeFilter = ref<string>('all')
-const searchQuery = ref('')
-
 const selectedKey = ref<string | null>(null)
-const isPanelOpen = ref(false)
-const initialSelectApplied = ref(false)
 
-const todayIso = localToday()
-
+const today = todayIso()
 const loading = computed(() => invoicesLoading.value || transactionsLoading.value)
 const error = computed(() => invoicesError.value || transactionsError.value)
 
-const customerMap = computed(() => {
-  const map = new Map<number, Customer>()
-  for (const c of customers.value) map.set(c.id, c)
-  return map
-})
-const projectMap = computed(() => {
-  const map = new Map<string, Project>()
-  for (const p of projects.value) map.set(p.id, p)
-  return map
-})
+const customerNames = computed(() => new Map(customers.value.map((c) => [c.id, c.name])))
+const customerName = (id: number): string => customerNames.value.get(id) ?? 'Unbekannter Kunde'
 
-function effectiveStatusOf(entry: IncomeListEntry): string {
-  if (entry.kind === 'invoice') {
-    return getEffectiveInvoiceStatus(entry.invoice, todayIso)
-  }
-  // A standalone income transaction is, by construction, already a completed cash movement.
-  return 'paid'
-}
-
-const allEntries = computed<IncomeListEntry[]>(() =>
-  buildIncomeRows(invoices.value, transactions.value)
-)
-
-const filteredEntries = computed(() =>
-  allEntries.value.filter((entry) => {
-    const effectiveStatus = effectiveStatusOf(entry)
-
-    if (activeFilter.value === 'open') {
-      if (effectiveStatus !== 'sent' && effectiveStatus !== 'overdue') return false
-    } else if (activeFilter.value === 'overdue') {
-      if (effectiveStatus !== 'overdue') return false
-    } else if (activeFilter.value === 'paid') {
-      if (effectiveStatus !== 'paid') return false
-    } else if (activeFilter.value === 'draft') {
-      if (effectiveStatus !== 'draft') return false
-    }
-
-    if (!searchQuery.value.trim()) return true
-    const query = searchQuery.value.trim().toLowerCase()
-
-    if (entry.kind === 'invoice') {
-      const customerName =
-        customerMap.value.get(entry.invoice.customer_id)?.name.toLowerCase() || ''
-      return (
-        customerName.includes(query) ||
-        entry.invoice.number.toLowerCase().includes(query) ||
-        (entry.invoice.notes?.toLowerCase() || '').includes(query) ||
-        (entry.invoice.description?.toLowerCase() || '').includes(query)
-      )
-    }
-
-    return (
-      (entry.transaction.description?.toLowerCase() || '').includes(query) ||
-      (entry.transaction.notes?.toLowerCase() || '').includes(query) ||
-      (entry.transaction.account_name?.toLowerCase() || '').includes(query)
-    )
+const list = useListState(
+  'invoices',
+  { sort: { key: 'date', dir: 'desc' }, filters: { customer: null } },
+  () => ({
+    status: INCOME_STATUS_LABELS,
+    filters: { customer: { name: 'Kunde', value: (value) => customerName(Number(value)) } }
   })
 )
-
-const hasFilters = computed(() => activeFilter.value !== 'all' || searchQuery.value !== '')
 
 const rows = computed(() =>
-  filteredEntries.value.map((entry) => {
-    if (entry.kind === 'invoice') {
-      return {
-        key: entry.key,
-        kind: 'invoice' as const,
-        ...entry.invoice,
-        _customerName: customerMap.value.get(entry.invoice.customer_id)?.name || 'Unbekannt',
-        _projectName: entry.invoice.project_id
-          ? projectMap.value.get(entry.invoice.project_id)?.name || null
-          : null,
-        _effectiveStatus: effectiveStatusOf(entry)
-      } as Record<string, unknown>
-    }
-    return {
-      key: entry.key,
-      kind: 'transaction' as const,
-      ...entry.transaction,
-      _effectiveStatus: 'paid'
-    } as Record<string, unknown>
-  })
+  toIncomeRows(buildIncomeRows(invoices.value, transactions.value), customerName, today)
 )
 
-const selectedRow = computed(() => rows.value.find((row) => row.key === selectedKey.value) ?? null)
-
-const paidSum = computed(() =>
-  filteredEntries.value
-    .filter((entry) => effectiveStatusOf(entry) === 'paid')
-    .reduce(
-      (sum, entry) =>
-        sum + (entry.kind === 'invoice' ? entry.invoice.total : entry.transaction.amount),
-      0
-    )
-)
-const totalSum = computed(() =>
-  filteredEntries.value.reduce(
-    (sum, entry) =>
-      sum + (entry.kind === 'invoice' ? entry.invoice.total : entry.transaction.amount),
-    0
-  )
-)
-
-const loadDependencies = async () => {
-  customers.value = await window.api.customers.list()
-  projects.value = await window.api.settings.getActiveProjects()
+const STATUS_ORDER: Record<IncomeStatus, number> = {
+  draft: 0,
+  overdue: 1,
+  due_soon: 2,
+  sent: 3,
+  paid: 4,
+  cancelled: 5
 }
 
-const reloadAll = async () => {
+const result = list.apply(rows, {
+  search: ['number', 'internalNumber', 'customer', 'description'],
+  amount: (row) => toCents(row.amount),
+  date: (row) => row.date,
+  status: (row) => row.status,
+  filters: { customer: (row, value) => row.customerId === Number(value) },
+  sort: {
+    number: (row) => row.number,
+    party: (row) => row.customer || row.description,
+    date: (row) => row.date,
+    status: (row) => STATUS_ORDER[row.status],
+    amount: (row) => toCents(row.amount)
+  }
+})
+
+const visible = computed(() => result.value.visible)
+
+/** Drafts and cancelled invoices aren't income; the totals leave them out and say so. */
+function incomeCents(subset: IncomeRow[]): number {
+  return subset.reduce(
+    (sum, row) => (countsTowardTotal(row.status) ? sum + toCents(row.amount) : sum),
+    0
+  )
+}
+const totalCents = computed(() => incomeCents(visible.value))
+
+const statusFilter = computed(() => statusOptions(INCOME_STATUS_LABELS, result.value.counts))
+
+const customerOptions = computed<SelectOption[]>(() => [
+  { value: null, label: 'Alle Kunden' },
+  ...[...customers.value]
+    .sort((a, b) => a.name.localeCompare(b.name, 'de-CH'))
+    .map((customer) => ({ value: customer.id, label: customer.name }))
+])
+
+const columns: LedgerColumn<IncomeRow>[] = [
+  { key: 'number', label: 'Nr.', width: '7rem', sortable: true, mono: true },
+  { key: 'party', label: 'Kunde / Beschreibung', sortable: true },
+  { key: 'date', label: 'Datum', kind: 'date', width: '6.5rem', sortable: true },
+  { key: 'status', label: 'Status', width: '11.5rem', sortable: true },
+  {
+    key: 'amount',
+    label: 'Betrag',
+    unit: 'CHF',
+    kind: 'amount',
+    width: '8rem',
+    sortable: true,
+    value: (row) => toCents(row.amount)
+  }
+]
+
+const selectedRow = computed(() => visible.value.find((row) => row.key === selectedKey.value))
+const selectedInvoiceRow = computed(() => {
+  const row = selectedRow.value
+  return row?.invoice ? (row as IncomeRow & { invoice: Invoice }) : null
+})
+const selectedIncomeRow = computed(() => {
+  const row = selectedRow.value
+  return row?.transaction
+    ? (row as IncomeRow & { transaction: NonNullable<IncomeRow['transaction']> })
+    : null
+})
+
+/** Payment dates by invoice, from the payment transactions the list itself hides. */
+const paidOn = computed(() => {
+  const map = new Map<number, string>()
+  for (const transaction of transactions.value) {
+    if (transaction.type === 'income' && transaction.invoice_id !== null) {
+      map.set(transaction.invoice_id, transaction.date)
+    }
+  }
+  return map
+})
+
+// A selection the filters hide is dropped, so the inspector never shows an invisible row.
+watch(visible, (current) => {
+  if (selectedKey.value && !current.some((row) => row.key === selectedKey.value)) {
+    selectedKey.value = null
+  }
+})
+
+function applyRouteQuery(): void {
+  const query = { ...route.query }
+  let changed = false
+
+  if (typeof query.customer === 'string') {
+    const id = Number(query.customer)
+    if (Number.isInteger(id) && id > 0) {
+      list.reset()
+      list.setFilter('customer', id)
+    }
+    delete query.customer
+    changed = true
+  }
+
+  if (typeof query.select === 'string') {
+    if (loading.value || rows.value.length === 0) {
+      // Wait for the rows; the watcher below calls back once they are there.
+      if (changed) router.replace({ path: route.path, query })
+      return
+    }
+    const key = query.select
+    if (rows.value.some((row) => row.key === key)) {
+      if (!visible.value.some((row) => row.key === key)) list.reset()
+      selectedKey.value = key
+    }
+    delete query.select
+    changed = true
+  }
+
+  if (changed) router.replace({ path: route.path, query })
+}
+
+watch([loading, () => rows.value.length], () => {
+  if (typeof route.query.select === 'string') applyRouteQuery()
+})
+
+onMounted(async () => {
+  applyRouteQuery()
+  try {
+    ;[customers.value, projects.value] = await Promise.all([
+      window.api.customers.list(),
+      window.api.settings.getActiveProjects()
+    ])
+  } catch (e) {
+    showError(
+      `Kunden und Projekte konnten nicht geladen werden: ${e instanceof Error ? e.message : String(e)}`
+    )
+  }
+})
+
+async function reloadAll(): Promise<void> {
   await Promise.all([loadInvoices(), loadTransactions()])
 }
 
-onMounted(async () => {
-  try {
-    await loadDependencies()
-  } catch (e) {
-    showError(
-      `Stammdaten konnten nicht geladen werden: ${e instanceof Error ? e.message : String(e)}`
-    )
-  }
-})
-
-const openDetail = (key: string) => {
-  selectedKey.value = key
-  if (!isWideDetail.value) {
-    isPanelOpen.value = true
-  }
+function canDelete(row: IncomeRow): boolean {
+  return row.kind === 'transaction' || row.status === 'draft' || row.status === 'cancelled'
 }
 
-// Preselect the record the user just created/edited/imported (InvoiceTransactionWizardPage.vue,
-// IncomeImportPage.vue, DirectIncomePage.vue all navigate back here with ?select=<key>) — applied
-// once, then stripped from the URL so it doesn't re-fire on an unrelated reload.
-watch(
-  rows,
-  (currentRows) => {
-    if (initialSelectApplied.value) return
-    if (currentRows.length === 0) return
-
-    const requested = typeof route.query.select === 'string' ? route.query.select : null
-    if (requested && currentRows.some((row) => row.key === requested)) {
-      selectedKey.value = requested
-      initialSelectApplied.value = true
-      const nextQuery = { ...route.query }
-      delete nextQuery.select
-      router.replace({ path: route.path, query: nextQuery })
-      return
-    }
-
-    initialSelectApplied.value = true
-    if (!selectedKey.value) {
-      selectedKey.value = currentRows[0].key as string
-    }
-  },
-  { immediate: true }
-)
-
-watch([rows, isWideDetail], ([currentRows, wide]) => {
-  if (currentRows.length === 0) {
-    selectedKey.value = null
-    isPanelOpen.value = false
+function openEditor(row: IncomeRow): void {
+  if (row.kind === 'transaction') {
+    router.push(`/income/${row.id}/edit`)
     return
   }
-  if (!currentRows.some((row) => row.key === selectedKey.value)) {
-    selectedKey.value = currentRows[0].key as string
+  if (row.status === 'paid') {
+    showInfo('Bezahlte Rechnungen sind schreibgeschützt. Mach zuerst die Zahlung rückgängig.')
+    return
   }
-  if (wide) {
-    isPanelOpen.value = false
+  if (row.status === 'cancelled') {
+    showInfo('Stornierte Rechnungen sind schreibgeschützt. Heb zuerst das Storno auf.')
+    return
   }
-})
-
-const resetFilters = () => {
-  activeFilter.value = 'all'
-  searchQuery.value = ''
+  router.push(row.imported ? `/income/import?invoice=${row.id}` : `/invoices/${row.id}/edit`)
 }
 
-const handleInvoiceUpdated = (row: Record<string, unknown>) => {
-  upsertLocal(row as unknown as Invoice)
-}
-
-async function deleteStandaloneIncome(row: Record<string, unknown>): Promise<void> {
-  const id = row.id as number
-  const confirmed = await dialog.confirm({
-    title: 'Einnahme löschen',
-    message: `Möchtest du die Einnahme "${(row.description as string) || ''}" wirklich löschen?`,
-    confirmText: 'Löschen',
-    cancelText: 'Abbrechen',
-    variant: 'danger'
+async function deleteRow(row: IncomeRow): Promise<void> {
+  if (!canDelete(row)) {
+    showInfo('Nur Entwürfe und stornierte Rechnungen lassen sich löschen. Storniere sie zuerst.')
+    return
+  }
+  const index = visible.value.findIndex((entry) => entry.key === row.key)
+  const neighbour = visible.value[index + 1] ?? visible.value[index - 1] ?? null
+  await softDelete({
+    run: () =>
+      row.kind === 'invoice'
+        ? window.api.invoices.softDelete(row.id)
+        : window.api.transactions.softDelete(row.id),
+    label: row.kind === 'invoice' ? `Rechnung ${row.number}` : 'Einnahme',
+    onDone: () => {
+      if (row.kind === 'invoice') removeLocal(row.id)
+      else removeTransactionLocal(row.id)
+      if (selectedKey.value === row.key) selectedKey.value = neighbour?.key ?? null
+    },
+    onRestored: async () => {
+      await reloadAll()
+      selectedKey.value = row.key
+    }
   })
-  if (!confirmed) return
-
-  try {
-    const result = await window.api.transactions.softDelete(id)
-    void refreshTrashCount()
-    removeTransactionLocal(id)
-    toast.show('success', 'Einnahme gelöscht.', {
-      label: 'Rückgängig',
-      run: async () => {
-        const restoreResult = await window.api.trash.restore(result.batchId)
-        if (!restoreResult.restored) {
-          throw new Error(restoreResult.reason)
-        }
-        void refreshTrashCount()
-        await loadTransactions()
-      }
-    })
-  } catch (error) {
-    showError(`Löschen fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
-  }
 }
 
-async function openStandaloneReceipt(row: Record<string, unknown>): Promise<void> {
-  const filePath = row.file_path as string | null
-  if (!filePath) return
-  try {
-    await window.api.transactions.openReceipt(filePath)
-  } catch (error) {
-    showError(
-      `Beleg konnte nicht geöffnet werden: ${error instanceof Error ? error.message : String(error)}`
-    )
-  }
-}
-
-function editStandaloneIncome(row: Record<string, unknown>): void {
-  router.push(`/income/${row.id as number}/edit?source=invoices`)
+function onInvoiceUpdated(invoice: Invoice): void {
+  upsertLocal(invoice)
+  // A payment adds or removes a transaction; reload them so "Bezahlt am" follows.
+  void loadTransactions()
 }
 </script>
 
 <template>
-  <PageShell title="Einnahmen" :subtitle="`Rechnungen und direkte Einnahmen · ${activeYear}`">
+  <PageShell title="Einnahmen" fill>
     <template #tabs>
       <IncomeTabs />
     </template>
     <template #actions>
-      <Button @click="router.push('/income/import')">
-        <PhUploadSimple :size="15" class="mr-1" />
-        PDF hinzufügen
-      </Button>
-      <Button @click="router.push('/income/new')">Direkte Einnahme</Button>
-      <Button variant="signal" @click="router.push('/invoices/new')">
-        <PhFilePlus :size="15" class="mr-1" />
+      <Button :icon="PhUploadSimple" @click="router.push('/income/import')">PDF importieren</Button>
+      <Button @click="router.push('/income/new')">Einnahme erfassen</Button>
+      <Button variant="signal" :icon="PhPlus" @click="router.push('/invoices/new')">
         Rechnung erstellen
       </Button>
     </template>
 
-    <div class="h-full w-full flex flex-col space-y-4">
-      <SearchFilterBar
-        v-model="searchQuery"
-        placeholder="Suche"
-        :has-active-filters="hasFilters"
-        :default-collapsed="true"
-        @reset="resetFilters"
-      >
-        <template #filters>
-          <FilterSelect v-model="activeFilter" :active="activeFilter !== 'all'" aria-label="Status">
-            <option value="all">Status</option>
-            <option value="open">Offen</option>
-            <option value="overdue">Überfällig</option>
-            <option value="paid">Bezahlt</option>
-            <option value="draft">Entwurf</option>
-          </FilterSelect>
-        </template>
-      </SearchFilterBar>
-
-      <ResponsiveListDetail
-        :is-wide="isWideDetail"
-        :panel-open="isPanelOpen"
-        panel-title="Einnahme"
-        desktop-title="Details"
-        :has-selection="!!selectedRow"
-        empty-text="Wähle einen Eintrag aus, um die Details zu sehen."
-        @close-panel="isPanelOpen = false"
-      >
-        <template #list>
-          <div
-            class="bg-surface border border-line-subtle rounded-md overflow-hidden flex-1 flex flex-col min-h-0"
-          >
-            <RecordList
-              :loading="loading"
-              :error="error"
-              :empty="!loading && !error && allEntries.length === 0"
-              :filtered-empty="
-                !loading && !error && allEntries.length > 0 && filteredEntries.length === 0
-              "
-              @retry="reloadAll"
-              @clear-filters="resetFilters"
-            >
-              <template #empty>
-                <div class="flex flex-col items-center gap-3 text-center px-6 py-16">
-                  <PhReceipt :size="28" class="text-ink-3" />
-                  <p class="text-small font-medium text-ink">Keine Einnahmen vorhanden</p>
-                  <p class="text-small text-ink-3">
-                    Für {{ activeYear }} wurden noch keine Einnahmen erfasst.
-                  </p>
-                  <Button @click="router.push('/invoices/new')">
-                    <PhFilePlus :size="15" class="mr-1" />
-                    Rechnung erstellen
-                  </Button>
-                </div>
-              </template>
-
-              <div class="divide-y divide-line-subtle">
-                <button
-                  v-for="row in rows"
-                  :key="row.key as string"
-                  type="button"
-                  class="w-full text-left px-4 py-3 transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset"
-                  :class="row.key === selectedKey ? 'bg-hover' : ''"
-                  @click="openDetail(row.key as string)"
-                >
-                  <InvoiceRowItem v-if="row.kind === 'invoice'" :row="row" />
-                  <div v-else class="flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                      <p class="text-small font-semibold text-ink truncate">
-                        {{ (row.description as string) || 'Einnahme' }}
-                      </p>
-                      <p class="text-label text-ink-3 mt-1 tabular-nums">
-                        {{ formatDate(row.date as string) }} · Direkte Einnahme
-                      </p>
-                    </div>
-                    <div class="text-right shrink-0">
-                      <p class="text-small font-semibold tabular-nums text-ink">
-                        {{ formatCurrency(row.amount as number) }}
-                      </p>
-                      <StatusPill variant="positive" class="mt-1">Bezahlt</StatusPill>
-                    </div>
-                  </div>
-                </button>
-              </div>
-            </RecordList>
-
-            <div
-              v-if="filteredEntries.length > 0"
-              class="border-t border-line-subtle flex items-center gap-4 px-4 py-2.5 text-small bg-raised shrink-0 mt-auto"
-            >
-              <span class="text-ink-3 text-label">{{ filteredEntries.length }} Einträge</span>
-              <span v-if="paidSum > 0" class="flex items-center gap-1.5 ml-auto">
-                <span class="text-ink-3 text-label">Bezahlt</span>
-                <span class="font-medium tabular-nums text-ink">{{ formatCurrency(paidSum) }}</span>
-              </span>
-              <span v-else class="flex items-center gap-1.5 ml-auto">
-                <span class="font-medium tabular-nums text-ink">{{
-                  formatCurrency(totalSum)
-                }}</span>
-              </span>
+    <LedgerLayout>
+      <template #toolbar>
+        <ListToolbar
+          v-model:search="list.state.search"
+          v-model:status="list.state.status"
+          v-model:period="list.state.period"
+          :status-options="statusFilter"
+          :chips="list.activeChips"
+          :shown="visible.length"
+          :total="result.total"
+          :total-cents="totalCents"
+          search-placeholder="Nummer, Kunde, Beschreibung, Betrag"
+          @clear="list.reset()"
+        >
+          <template #filters>
+            <div class="w-48">
+              <Select
+                :model-value="list.state.filters.customer"
+                :options="customerOptions"
+                aria-label="Kunde"
+                @update:model-value="list.setFilter('customer', $event)"
+              />
             </div>
+          </template>
+        </ListToolbar>
+      </template>
+
+      <LedgerTable
+        v-model:sort="list.state.sort"
+        v-model:selected-key="selectedKey"
+        :columns="columns"
+        :rows="visible"
+        row-key="key"
+        label="Einnahmen"
+        :loading="loading"
+        :group-by="list.state.sort.key === 'date' ? (row) => row.date : undefined"
+        :group-total="incomeCents"
+        :total="{ label: 'Total', note: INCOME_TOTAL_NOTE, cents: totalCents }"
+        @open="openEditor"
+        @delete="deleteRow"
+      >
+        <template #cell-party="{ row }">
+          <template v-if="row.kind === 'invoice'">
+            <span class="text-ink">{{ row.customer }}</span>
+            <span v-if="row.description" class="text-ink-2"> · {{ row.description }}</span>
+          </template>
+          <template v-else>
+            <span class="text-ink">{{ row.description || 'Einnahme' }}</span>
+            <span class="text-ink-3"> · Direkte Einnahme</span>
+          </template>
+        </template>
+        <template #cell-status="{ row }">
+          <StatusPill :variant="incomeStatusPill(row.status, row.dueDate, today).variant">
+            {{ incomeStatusPill(row.status, row.dueDate, today).label }}
+          </StatusPill>
+        </template>
+        <template #empty>
+          <div v-if="error" class="flex flex-col items-center gap-3 px-4 py-12 text-center">
+            <p class="text-body text-ink-2">Einnahmen konnten nicht geladen werden: {{ error }}</p>
+            <Button size="sm" @click="reloadAll">Erneut laden</Button>
           </div>
-        </template>
-
-        <template #desktop-detail>
-          <InvoiceDetailPanel
-            v-if="selectedRow && selectedRow.kind === 'invoice'"
-            :invoice="selectedRow"
-            :projects="projects"
-            @deleted="removeLocal($event)"
-            @updated="handleInvoiceUpdated"
-          />
-          <RecordDetail
-            v-else-if="selectedRow"
-            :title="(selectedRow.description as string) || 'Einnahme'"
-            eyebrow="Direkte Einnahme"
+          <EmptyState
+            v-else-if="result.total === 0"
+            title="Noch keine Rechnungen."
+            description="Die erste schreibt sich am schwersten."
           >
-            <template #actions>
-              <Button variant="ghost" size="sm" @click="editStandaloneIncome(selectedRow)"
-                >Bearbeiten</Button
-              >
-              <Button variant="ghost" size="sm" @click="deleteStandaloneIncome(selectedRow)"
-                >Löschen</Button
-              >
-            </template>
-            <div class="space-y-4">
-              <div class="flex items-center gap-3">
-                <span class="text-title font-semibold tabular-nums text-ink">{{
-                  formatCurrency(selectedRow.amount as number)
-                }}</span>
-                <StatusPill variant="positive">Bezahlt</StatusPill>
-                <span class="ml-auto text-label text-ink-3 tabular-nums">{{
-                  formatDate(selectedRow.date as string)
-                }}</span>
-              </div>
-              <p class="text-small text-ink-2">{{ selectedRow.account_name as string }}</p>
-              <p
-                v-if="selectedRow.notes"
-                class="rounded-md border border-line-subtle bg-surface p-3 text-small text-ink-2"
-              >
-                {{ selectedRow.notes as string }}
-              </p>
-              <Button
-                v-if="selectedRow.file_path"
-                size="sm"
-                @click="openStandaloneReceipt(selectedRow)"
-              >
-                Beleg öffnen
-              </Button>
-            </div>
-          </RecordDetail>
+            <Button @click="router.push('/invoices/new')">Rechnung erstellen</Button>
+          </EmptyState>
+          <NoResults v-else @clear="list.reset()" />
         </template>
+      </LedgerTable>
 
-        <template #mobile-detail>
-          <InvoiceDetailPanel
-            v-if="selectedRow && selectedRow.kind === 'invoice'"
-            :invoice="selectedRow"
-            :projects="projects"
-            show-back
-            @close="isPanelOpen = false"
-            @deleted="removeLocal($event)"
-            @updated="handleInvoiceUpdated"
-          />
-          <RecordDetail
-            v-else-if="selectedRow"
-            :title="(selectedRow.description as string) || 'Einnahme'"
-            eyebrow="Direkte Einnahme"
-            show-back
-            @back="isPanelOpen = false"
-          >
-            <template #actions>
-              <Button variant="ghost" size="sm" @click="editStandaloneIncome(selectedRow)"
-                >Bearbeiten</Button
-              >
-              <Button variant="ghost" size="sm" @click="deleteStandaloneIncome(selectedRow)"
-                >Löschen</Button
-              >
-            </template>
-            <div class="space-y-4">
-              <div class="flex items-center gap-3">
-                <span class="text-title font-semibold tabular-nums text-ink">{{
-                  formatCurrency(selectedRow.amount as number)
-                }}</span>
-                <StatusPill variant="positive">Bezahlt</StatusPill>
-                <span class="ml-auto text-label text-ink-3 tabular-nums">{{
-                  formatDate(selectedRow.date as string)
-                }}</span>
-              </div>
-              <p class="text-small text-ink-2">{{ selectedRow.account_name as string }}</p>
-              <p
-                v-if="selectedRow.notes"
-                class="rounded-md border border-line-subtle bg-surface p-3 text-small text-ink-2"
-              >
-                {{ selectedRow.notes as string }}
-              </p>
-              <Button
-                v-if="selectedRow.file_path"
-                size="sm"
-                @click="openStandaloneReceipt(selectedRow)"
-              >
-                Beleg öffnen
-              </Button>
-            </div>
-          </RecordDetail>
-        </template>
-      </ResponsiveListDetail>
-    </div>
+      <template #inspector>
+        <InvoiceInspector
+          v-if="selectedInvoiceRow"
+          :key="selectedInvoiceRow.key"
+          :row="selectedInvoiceRow"
+          :projects="projects"
+          :paid-on="paidOn.get(selectedInvoiceRow.id) ?? null"
+          @close="selectedKey = null"
+          @updated="onInvoiceUpdated"
+          @edit="openEditor(selectedInvoiceRow)"
+          @delete="deleteRow(selectedInvoiceRow)"
+        />
+        <DirectIncomeInspector
+          v-else-if="selectedIncomeRow"
+          :key="selectedIncomeRow.key"
+          :row="selectedIncomeRow"
+          @close="selectedKey = null"
+          @edit="openEditor(selectedIncomeRow)"
+          @delete="deleteRow(selectedIncomeRow)"
+        />
+        <Inspector v-else empty />
+      </template>
+    </LedgerLayout>
   </PageShell>
 </template>

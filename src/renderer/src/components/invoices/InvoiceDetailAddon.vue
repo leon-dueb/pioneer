@@ -33,16 +33,10 @@ const hasMoreItems = computed(() => items.value.length > 4)
 
 const customerLabel = computed(() => {
   if (!props.invoice) return null
-  return (
-    (props.invoice._customerName as string | undefined) ||
-    `Kunde #${props.invoice.customer_id as number}`
-  )
+  return (props.invoice._customerName as string | undefined) || 'Unbekannter Kunde'
 })
 
-const invoiceIdLabel = computed(() => {
-  if (!props.invoice) return null
-  return `Rechnung #${props.invoice.id as number}`
-})
+const invoiceNumber = computed(() => (props.invoice?.number as string | undefined) || '–')
 </script>
 
 <template>
@@ -53,8 +47,8 @@ const invoiceIdLabel = computed(() => {
         <div class="font-medium text-ink truncate mt-0.5">{{ customerLabel }}</div>
       </div>
       <div class="rounded-md border border-line-subtle bg-surface px-2.5 py-2">
-        <span class="text-ink-3">ID</span>
-        <div class="font-medium text-ink mt-0.5">{{ invoiceIdLabel }}</div>
+        <span class="text-ink-3">Nr.</span>
+        <div class="font-mono text-ink-2 mt-0.5">{{ invoiceNumber }}</div>
       </div>
       <div class="rounded-md border border-line-subtle bg-surface px-2.5 py-2">
         <span class="text-ink-3">Fällig am</span>

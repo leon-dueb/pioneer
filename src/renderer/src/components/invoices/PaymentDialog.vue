@@ -1,133 +1,78 @@
 <script setup lang="ts">
+// Records the payment of an open invoice: the date it arrived and the account it went to. The
+// amount is the invoice total; partial payments aren't a thing in Pioneer.
+import { computed, ref } from 'vue'
 import { todayIso } from '../../lib/dates'
-import { ref, computed, onMounted } from 'vue'
+import { formatAmount } from '../../lib/formatters'
+import type { AccountType } from '../../../../shared/types'
 import Button from '../ui/Button.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Dialog from '../ui/Dialog.vue'
 import Field from '../ui/Field.vue'
+import Facts from '../ui/Facts.vue'
 import Textarea from '../ui/Textarea.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
-import { formatCurrency } from '../../lib/formatters'
-import type { AccountType } from '../../../../shared/types'
 
 const props = defineProps<{
-  invoice: Record<string, unknown>
+  number: string
+  customer: string
+  amount: number
   saving?: boolean
 }>()
 
 const emit = defineEmits<{
-  (e: 'close'): void
-  (
-    e: 'save',
-    payload: {
-      date: string
-      account: AccountType
-      notes: string | null
-    }
-  ): void
+  close: []
+  save: [payload: { date: string; account: AccountType; notes: string | null }]
 }>()
 
-const accounts = ref<Array<{ name: string; type: AccountType; is_default: boolean }>>([])
-const accountType = ref<AccountType>('business')
+const date = ref(todayIso())
+const notes = ref('')
+const account = ref<AccountType>('business')
 const accountOptions: { value: AccountType; label: string }[] = [
   { value: 'business', label: 'Geschäftskonto' },
   { value: 'private', label: 'Privatkonto' }
 ]
 
-const form = ref({
-  date: todayIso(),
-  notes: ''
-})
+const facts = computed(() => [
+  { label: 'Rechnung', value: props.number, mono: true },
+  { label: 'Kunde', value: props.customer },
+  { label: 'Betrag CHF', value: formatAmount(props.amount), numeric: true }
+])
 
-const invoiceTotal = computed(() => Number(props.invoice.total ?? 0))
-const invoiceNumber = computed(() => (props.invoice.number as string) || '')
-const customerName = computed(
-  () =>
-    (props.invoice._customerName as string) || (props.invoice.customer_name as string) || 'Kunde'
-)
-
-const defaultBusinessAccount = computed(
-  () =>
-    accounts.value.find((account) => account.type === 'business' && account.is_default) ||
-    accounts.value.find((account) => account.type === 'business') ||
-    accounts.value[0]
-)
-
-onMounted(async () => {
-  try {
-    const settings = await window.api.settings.get()
-    accounts.value = settings.accounts
-    accountType.value = defaultBusinessAccount.value
-      ? 'business'
-      : (accounts.value[0]?.type ?? 'business')
-  } catch {
-    // Fall back to the built-in defaults above if settings can't be loaded.
-  }
-})
-
-const isValid = computed(() => !!form.value.date)
-
-const handleConfirm = () => {
-  if (!isValid.value) return
-  emit('save', {
-    date: form.value.date,
-    account: accountType.value,
-    notes: form.value.notes || null
-  })
+function submit(): void {
+  if (!date.value) return
+  emit('save', { date: date.value, account: account.value, notes: notes.value.trim() || null })
 }
 </script>
 
 <template>
-  <Dialog :open="true" title="Rechnung als bezahlt markieren" @close="emit('close')">
+  <Dialog :open="true" title="Zahlung erfassen" @close="emit('close')">
     <template #body>
-      <form id="payment-dialog-form" @submit.prevent="handleConfirm">
-        <div class="space-y-5">
-          <div
-            class="rounded-md border border-line-subtle bg-surface px-4 py-3 text-small text-ink-2"
-          >
-            <span class="font-medium text-ink">{{ invoiceNumber }}</span>
-            <span class="mx-1">·</span>
-            <span>{{ customerName }}</span>
-            <span class="mx-1">·</span>
-            <span class="font-medium text-ink">{{ formatCurrency(invoiceTotal) }}</span>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label="Zahlungsdatum">
-              <DatePicker v-model="form.date" />
-            </Field>
-
-            <Field label="Betrag">
-              <div
-                class="flex h-10 w-full items-center rounded-md border border-line-subtle bg-surface px-3 text-small font-medium text-ink"
-              >
-                {{ formatCurrency(invoiceTotal) }}
-              </div>
-            </Field>
-          </div>
-
-          <Field label="Konto">
-            <SegmentedControl v-model="accountType" :options="accountOptions" fill />
-          </Field>
-
-          <Field label="Notiz (optional)">
-            <Textarea v-model="form.notes" placeholder="Interne Notiz zur Zahlung" rows="3" />
-          </Field>
-        </div>
+      <form id="payment-dialog-form" class="flex flex-col gap-4" @submit.prevent="submit">
+        <Facts :items="facts" />
+        <Field label="Eingegangen am" required>
+          <DatePicker v-model="date" />
+        </Field>
+        <Field label="Konto">
+          <SegmentedControl v-model="account" :options="accountOptions" fill />
+        </Field>
+        <Field label="Notiz">
+          <Textarea v-model="notes" placeholder="Interne Notiz zur Zahlung" rows="2" />
+        </Field>
       </form>
     </template>
 
     <template #footer>
-      <Button variant="ghost" type="button" @click="emit('close')">Abbrechen</Button>
+      <Button variant="ghost" @click="emit('close')">Abbrechen</Button>
       <Button
         variant="signal"
         type="submit"
         form="payment-dialog-form"
         data-autofocus
-        :disabled="!isValid || saving"
+        :disabled="!date"
         :loading="saving"
       >
-        Als bezahlt markieren
+        Zahlung erfassen
       </Button>
     </template>
   </Dialog>
