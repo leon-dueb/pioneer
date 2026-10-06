@@ -8,22 +8,20 @@ const { toasts, remove, pause, resume, runAction } = useToast()
 <template>
   <Teleport to="body">
     <div
-      class="fixed bottom-6 right-6 z-toast flex flex-col gap-2 items-end"
+      class="fixed right-6 bottom-6 z-toast flex flex-col items-end gap-2"
       aria-label="Benachrichtigungen"
     >
       <TransitionGroup
-        enter-active-class="transition-all duration-200 ease-out"
-        enter-from-class="opacity-0 translate-x-8"
-        enter-to-class="opacity-100 translate-x-0"
-        leave-active-class="transition-all duration-150 ease-in"
-        leave-from-class="opacity-100 translate-x-0"
-        leave-to-class="opacity-0 translate-x-8"
-        move-class="transition-all duration-200"
+        enter-active-class="transition duration-reveal ease-travel"
+        enter-from-class="opacity-0 translate-y-2"
+        leave-active-class="transition-opacity duration-hover ease-out"
+        leave-to-class="opacity-0"
+        move-class="transition-transform duration-reveal ease-travel"
       >
         <Toast
           v-for="toast in toasts"
-          :key="toast.id"
           :id="toast.id"
+          :key="toast.id"
           :type="toast.type"
           :message="toast.message"
           :action="toast.action"

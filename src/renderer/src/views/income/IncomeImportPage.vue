@@ -159,7 +159,6 @@ async function submit(): Promise<void> {
       toast.show(
         'info',
         'Dieses Dokument wurde bereits importiert und danach in den Papierkorb verschoben.',
-        8000,
         {
           label: 'Wiederherstellen',
           run: async () => {

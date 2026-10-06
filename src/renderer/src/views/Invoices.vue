@@ -262,7 +262,7 @@ async function deleteStandaloneIncome(row: Record<string, unknown>): Promise<voi
   try {
     const result = await window.api.transactions.softDelete(id)
     removeTransactionLocal(id)
-    toast.show('success', 'Einnahme gelöscht.', 6000, {
+    toast.show('success', 'Einnahme gelöscht.', {
       label: 'Rückgängig',
       run: async () => {
         const restoreResult = await window.api.trash.restore(result.batchId)

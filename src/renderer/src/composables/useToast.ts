@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 
-export type ToastType = 'success' | 'error' | 'info' | 'warning'
+/** `milestone` is the earned moment (paid, closed): the logo mark instead of an icon. */
+export type ToastType = 'success' | 'error' | 'info' | 'warning' | 'milestone'
 
 export interface ToastAction {
   label: string
@@ -17,6 +18,22 @@ export interface Toast {
 
 /** Oldest toasts are dropped past this, so a burst can't cover the screen. */
 const MAX_VISIBLE = 4
+
+const FALLBACK_DURATION_MS = 4000
+let toastDuration: number | null = null
+
+/** Reads the --duration-toast token once; falls back when there is no document or no token. */
+function getToastDuration(): number {
+  if (toastDuration !== null) return toastDuration
+  toastDuration = FALLBACK_DURATION_MS
+  if (typeof document === 'undefined') return toastDuration
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--duration-toast').trim()
+  const value = parseFloat(raw)
+  if (Number.isFinite(value) && value > 0) {
+    toastDuration = raw.endsWith('ms') ? value : raw.endsWith('s') ? value * 1000 : value
+  }
+  return toastDuration
+}
 
 // Module-level reactive state — shared across all callers
 const toasts = ref<Toast[]>([])
@@ -36,7 +53,7 @@ const timers = new Map<number, TimerState>()
 
 type UseToastApi = {
   toasts: typeof toasts
-  show: (type: ToastType, message: string, duration?: number, action?: ToastAction) => number
+  show: (type: ToastType, message: string, action?: ToastAction) => number
   remove: (id: number) => void
   pause: (id: number) => void
   resume: (id: number) => void
@@ -49,6 +66,7 @@ type UseToastApi = {
   error: (msg: string) => number
   info: (msg: string) => number
   warning: (msg: string) => number
+  milestone: (msg: string) => number
 }
 
 function remove(id: number): void {
@@ -80,8 +98,7 @@ function resume(id: number): void {
 }
 
 export function useToast(): UseToastApi {
-  function show(type: ToastType, message: string, duration?: number, action?: ToastAction): number {
-    const d = duration ?? (type === 'error' ? 5000 : 3000)
+  function show(type: ToastType, message: string, action?: ToastAction): number {
     const id = nextId++
     toasts.value.push({ id, type, message, action, actionRunning: false })
 
@@ -89,12 +106,16 @@ export function useToast(): UseToastApi {
       remove(toasts.value[0].id)
     }
 
-    timers.set(id, {
-      handle: setTimeout(() => remove(id), d),
-      remaining: d,
-      startedAt: Date.now(),
-      paused: false
-    })
+    // Errors stay until dismissed: they must not vanish before they are read.
+    if (type !== 'error') {
+      const duration = getToastDuration()
+      timers.set(id, {
+        handle: setTimeout(() => remove(id), duration),
+        remaining: duration,
+        startedAt: Date.now(),
+        paused: false
+      })
+    }
     return id
   }
 
@@ -109,7 +130,7 @@ export function useToast(): UseToastApi {
     } catch (err) {
       toast.actionRunning = false
       resume(id)
-      show('error', err instanceof Error ? err.message : 'Aktion fehlgeschlagen', 5000)
+      show('error', err instanceof Error ? err.message : 'Aktion fehlgeschlagen')
     }
   }
 
@@ -121,8 +142,9 @@ export function useToast(): UseToastApi {
     resume,
     runAction,
     success: (msg: string) => show('success', msg),
-    error: (msg: string) => show('error', msg, 5000),
+    error: (msg: string) => show('error', msg),
     info: (msg: string) => show('info', msg),
-    warning: (msg: string) => show('warning', msg)
+    warning: (msg: string) => show('warning', msg),
+    milestone: (msg: string) => show('milestone', msg)
   }
 }

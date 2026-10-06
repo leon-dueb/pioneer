@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { PhCheckCircle, PhXCircle, PhWarning, PhInfo, PhX } from '@phosphor-icons/vue'
+import { PhCheck, PhInfo, PhWarning, PhWarningCircle, PhX } from '@phosphor-icons/vue'
+import Logo from './Logo.vue'
 import type { ToastType, ToastAction } from '../../composables/useToast'
 
 const props = defineProps<{
@@ -16,28 +17,23 @@ const emit = defineEmits<{
   (e: 'run-action', id: number): void
 }>()
 
-const config = computed(() => {
+// Icons stay small and quiet; only the success check and the error mark carry a colour.
+const icon = computed(() => {
   switch (props.type) {
     case 'success':
-      return {
-        icon: PhCheckCircle,
-        class: 'text-positive',
-        bg: 'bg-positive-wash border-positive/30'
-      }
+      return { component: PhCheck, class: 'text-positive' }
     case 'error':
-      return { icon: PhXCircle, class: 'text-negative', bg: 'bg-negative-wash border-negative/30' }
+      return { component: PhWarningCircle, class: 'text-negative' }
     case 'warning':
-      return { icon: PhWarning, class: 'text-caution', bg: 'bg-caution-wash border-caution/30' }
+      return { component: PhWarning, class: 'text-ink-2' }
+    case 'info':
+      return { component: PhInfo, class: 'text-ink-2' }
     default:
-      return { icon: PhInfo, class: 'text-ink-2', bg: 'bg-hover border-line/30' }
+      return null
   }
 })
 
-// Only errors are interruptive enough to warrant an assertive live region
-// (role="alert"); plain confirmations/info/warning toasts use a polite
-// status region so they don't cut off whatever the screen reader is
-// currently announcing. Previously every toast used role="alert"
-// aria-live="assertive" regardless of type.
+// Only errors interrupt the screen reader; everything else waits its turn.
 const liveRole = computed(() => (props.type === 'error' ? 'alert' : 'status'))
 const livePoliteness = computed(() => (props.type === 'error' ? 'assertive' : 'polite'))
 </script>
@@ -47,34 +43,34 @@ const livePoliteness = computed(() => (props.type === 'error' ? 'assertive' : 'p
     :role="liveRole"
     :aria-live="livePoliteness"
     aria-atomic="true"
-    :class="[
-      'flex items-start gap-3 w-80 rounded-md border px-4 py-3 shadow-float',
-      'bg-raised text-ink',
-      config.bg
-    ]"
+    class="flex max-w-(--size-dialog) items-center gap-3 rounded-md bg-raised py-2.5 pr-2 pl-4 text-body text-ink shadow-float"
   >
+    <Logo v-if="type === 'milestone'" :size="16" aria-hidden="true" />
     <component
-      :is="config.icon"
-      :class="['w-4 h-4 mt-0.5 shrink-0', config.class]"
+      :is="icon.component"
+      v-else-if="icon"
+      class="size-icon-dense shrink-0"
+      :class="icon.class"
       aria-hidden="true"
     />
-    <p class="flex-1 text-small leading-snug">{{ message }}</p>
+    <p class="min-w-0 flex-1">{{ message }}</p>
     <button
       v-if="action"
       type="button"
       :disabled="actionRunning"
       :aria-busy="actionRunning || undefined"
+      class="shrink-0 cursor-pointer rounded-xs px-1 font-medium text-signal-text transition-colors duration-hover hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
       @click="emit('run-action', id)"
-      class="shrink-0 text-small font-medium text-signal-text hover:underline disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus-ring rounded-sm"
     >
       {{ action.label }}
     </button>
     <button
-      @click="emit('dismiss', id)"
-      class="shrink-0 text-ink-3 hover:text-ink transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus-ring rounded-sm"
+      type="button"
+      class="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xs p-1 text-ink-3 transition-colors duration-hover hover:bg-hover hover:text-ink"
       aria-label="Benachrichtigung schliessen"
+      @click="emit('dismiss', id)"
     >
-      <PhX class="w-4 h-4" aria-hidden="true" />
+      <PhX class="size-icon-dense" aria-hidden="true" />
     </button>
   </div>
 </template>
