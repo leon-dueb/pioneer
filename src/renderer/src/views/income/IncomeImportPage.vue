@@ -5,10 +5,11 @@ import { todayIso } from '../../lib/dates'
 // invoices.importPdf (SHA-256 dedup + staged file write, see income-import.ts). Plain import never
 // requires an OCR key or a customer address.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import type { Customer } from '../../../../shared/types'
 import { useFeedback } from '../../composables/useFeedback'
 import { useToast } from '../../composables/useToast'
+import { useDialog } from '../../composables/useDialog'
 import { resolveImportOutcome } from '../../lib/import-outcome'
 import { formatCurrency } from '../../lib/formatters'
 import PageShell from '../../components/ui/PageShell.vue'
@@ -29,6 +30,7 @@ import { usePendingFile } from '../../composables/usePendingFile'
 const router = useRouter()
 const { showError, showSuccess } = useFeedback()
 const toast = useToast()
+const dialog = useDialog()
 
 const loading = ref(true)
 const saving = ref(false)
@@ -38,6 +40,9 @@ const showCustomerModal = ref(false)
 
 const selectedFile = ref<File | null>(null)
 const filePreviewUrl = ref<string | null>(null)
+
+// Set right before the import navigates away, so the leave guard lets it through.
+let leavingAfterImport = false
 
 const form = ref({
   customer_id: null as number | null,
@@ -141,12 +146,14 @@ async function submit(): Promise<void> {
 
     if (outcome.kind === 'created') {
       showSuccess('Rechnung importiert.')
+      leavingAfterImport = true
       router.push({ path: '/invoices', query: { select: `invoice-${outcome.invoiceId}` } })
       return
     }
 
     if (outcome.kind === 'duplicate-active') {
       toast.info('Dieses Dokument wurde bereits importiert. Die bestehende Rechnung wird geöffnet.')
+      leavingAfterImport = true
       router.push({ path: '/invoices', query: { select: `invoice-${outcome.invoiceId}` } })
       return
     }
@@ -165,6 +172,7 @@ async function submit(): Promise<void> {
               throw new Error(restoreResult.reason)
             }
             void refreshTrashCount()
+            leavingAfterImport = true
             await router.push({ path: '/invoices', query: { select: `invoice-${invoiceId}` } })
           }
         }
@@ -197,6 +205,22 @@ onBeforeUnmount(() => {
   if (filePreviewUrl.value) URL.revokeObjectURL(filePreviewUrl.value)
 })
 usePendingFile('income', (file) => (selectedFile.value = file))
+
+const initialForm = JSON.stringify(form.value)
+const hasUnsavedChanges = computed(
+  () => !!selectedFile.value || JSON.stringify(form.value) !== initialForm
+)
+
+onBeforeRouteLeave(async () => {
+  if (leavingAfterImport || !hasUnsavedChanges.value) return true
+  return await dialog.confirm({
+    title: 'Ungespeicherte Änderungen',
+    message: 'Der Import ist noch nicht gespeichert. Möchtest du die Seite wirklich verlassen?',
+    confirmText: 'Verlassen',
+    cancelText: 'Bleiben',
+    variant: 'danger'
+  })
+})
 
 onMounted(async () => {
   loading.value = true
