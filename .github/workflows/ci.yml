@@ -8,6 +8,7 @@ on:
 jobs:
   check:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -29,6 +30,13 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+
+      # Electron aborts on Linux runners unless its SUID sandbox helper is root-owned 4755.
+      - name: Configure Electron sandbox (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 
       - name: Main-process tests
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a npm test' || 'npm test' }}
