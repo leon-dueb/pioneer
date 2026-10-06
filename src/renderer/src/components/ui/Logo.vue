@@ -14,12 +14,11 @@ const props = withDefaults(
 const markSize = computed(() => Math.max(16, props.size))
 
 // Geist's cap height is about 0.7em, so this font size puts the caps at ≈ 55 % of the mark.
-// The gap follows the brand sheet (10 at a 36 mark). The −0.02em tracking is the brand spec's
-// wordmark value; there is no token for it.
+// The gap follows the brand sheet (10 at a 36 mark).
 const wordmarkStyle = computed(() => ({
   fontSize: `${Math.round((markSize.value * 0.55) / 0.7)}px`,
   lineHeight: 1,
-  letterSpacing: '-0.02em'
+  letterSpacing: 'var(--type-wordmark-tracking)'
 }))
 const lockupGap = computed(() => `${Math.round((markSize.value * 10) / 36)}px`)
 </script>

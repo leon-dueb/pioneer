@@ -102,7 +102,7 @@ These are the places Pioneer plays. Each has one animation and one line of copy.
 The mark is the **Gipfelbuch**: a summit with a planted flag over the accounting double rule. Climbers sign the summit book when they arrive; Pioneer is where you sign off your books.
 
 - One colour: `signal` in the app in both themes, `paper-ink` on invoices and PDFs. Never on a `signal` fill, never outlined, never with a gradient.
-- Wordmark: "Pioneer" in Geist 600, tracking −0.02em, right of the mark, cap height ≈ 55 % of the mark height.
+- Wordmark: "Pioneer" in Geist 600, tracking −0.02em (`type-wordmark-tracking`), right of the mark, cap height ≈ 55 % of the mark height.
 - Clear space: the flag's width on every side. Minimum size 16px.
 - The macOS app icon is the one place the mark gets depth: three Liquid Glass layers (rule, summit, flag) built in Icon Composer. See `AppIcon` and Assets → App icon.
 

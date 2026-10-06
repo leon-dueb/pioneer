@@ -33,6 +33,7 @@ const shared = [
   decl('font-sans', tokens.type.families.sans),
   decl('font-mono', tokens.type.families.mono),
   ...typeLines,
+  ...tokens.type.tokens.map((t) => decl(t.name, t.value)),
   ...tokens.size.tokens.map((t) => decl(t.name, t.value)),
   ...tokens.motion.tokens.map((t) => decl(t.name, t.value)),
   ...tokens.layer.tokens.map((t) => decl(t.name, t.value))
