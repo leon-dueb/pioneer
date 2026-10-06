@@ -52,7 +52,10 @@ const selectedKey = computed(() => {
   return index === -1 ? '' : String(index)
 })
 
-const selectedLabel = computed(() => props.options[Number(selectedKey.value)]?.label)
+// No match shows the placeholder; Number('') would be 0 and show the first option instead.
+const selectedLabel = computed(() =>
+  selectedKey.value === '' ? undefined : props.options[Number(selectedKey.value)]?.label
+)
 
 function onUpdate(key: string) {
   const option = props.options[Number(key)]
