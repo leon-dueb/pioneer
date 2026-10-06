@@ -188,6 +188,14 @@
   ::placeholder {
     color: var(--ink-3);
   }
+
+  /* Page headers are window drag regions; anything floating above them must stay clickable. */
+  [data-reka-popper-content-wrapper],
+  [role='dialog'],
+  [role='alertdialog'],
+  [data-toast-region] {
+    -webkit-app-region: no-drag;
+  }
 }
 
 /* Filter-bar controls of the current list views. They go when those views move to ListToolbar. */
