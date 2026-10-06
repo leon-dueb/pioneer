@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
+import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
 import { PhCaretDown } from '@phosphor-icons/vue'
-import Icon from './Icon.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -17,49 +17,45 @@ const props = withDefaults(
   }
 )
 
-const isOpen = ref(props.defaultOpen)
+const open = ref(props.defaultOpen)
 
 watch(
   () => props.defaultOpen,
   (next) => {
-    isOpen.value = next
+    open.value = next
   }
 )
-
-const chevronClass = computed(() => (isOpen.value ? 'rotate-180' : 'rotate-0'))
-
-const toggle = () => {
-  if (props.disabled) return
-  isOpen.value = !isOpen.value
-}
 </script>
 
 <template>
-  <section class="rounded-md border border-line-subtle bg-surface overflow-hidden">
-    <button
-      type="button"
-      class="w-full px-5 py-4 flex items-start justify-between gap-4 text-left hover:bg-hover/50 transition-colors"
-      :class="props.disabled ? 'cursor-default hover:bg-transparent' : ''"
-      :aria-expanded="isOpen"
-      @click="toggle"
-    >
-      <div>
-        <h3 class="text-body font-semibold text-ink">{{ props.title }}</h3>
-        <p v-if="props.subtitle" class="text-small text-ink-2 mt-0.5">{{ props.subtitle }}</p>
-      </div>
-      <Icon
-        :icon="PhCaretDown"
-        :size="18"
-        class="text-ink-3 transition-transform duration-150"
-        :class="chevronClass"
-        aria-hidden="true"
-      />
-    </button>
+  <CollapsibleRoot
+    v-model:open="open"
+    :disabled="disabled"
+    :unmount-on-hide="false"
+    class="rounded-md border border-line bg-surface"
+  >
+    <h3>
+      <CollapsibleTrigger
+        class="flex w-full items-start justify-between gap-4 rounded-md p-4 text-left transition-colors enabled:hover:bg-hover data-[state=open]:rounded-b-none"
+      >
+        <span class="min-w-0">
+          <span class="block text-heading font-semibold text-ink">{{ title }}</span>
+          <span v-if="subtitle" class="mt-1 block text-small text-ink-2">{{ subtitle }}</span>
+        </span>
+        <PhCaretDown
+          class="size-icon shrink-0 text-ink-3 transition-transform duration-reveal ease-travel"
+          :class="open ? 'rotate-180' : ''"
+          aria-hidden="true"
+        />
+      </CollapsibleTrigger>
+    </h3>
 
-    <div v-show="isOpen" class="px-5 pb-5 border-t border-line-subtle/70">
-      <div class="pt-4">
+    <!-- Closed content stays mounted as hidden="until-found", which keeps its box,
+         so the border and padding live on an inner element. -->
+    <CollapsibleContent>
+      <div class="border-t border-line-subtle p-4">
         <slot />
       </div>
-    </div>
-  </section>
+    </CollapsibleContent>
+  </CollapsibleRoot>
 </template>
