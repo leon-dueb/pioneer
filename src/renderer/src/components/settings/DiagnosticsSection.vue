@@ -1,23 +1,10 @@
 <script setup lang="ts">
-// Task 11 (Pioneer refinement): System-status readout, moved out of
-// Settings.vue's always-visible "App" tab body into its own collapsible
-// section (per the plan's "diagnostics under a collapsible/expander
-// section") so the tab isn't dominated by information most visits don't
-// need. Same data, same window.api.settings.getAppHealth() call — this
-// component owns its own loading, so Settings.vue just mounts it.
-import { onMounted, ref } from 'vue'
-import { PhCloudArrowUp, PhDatabase, PhWarning } from '@phosphor-icons/vue'
+// Collapsed by default: most visits to the App section don't need it.
+import { computed, onMounted, ref } from 'vue'
 import Collapsible from '../ui/Collapsible.vue'
-import Icon from '../ui/Icon.vue'
+import StatusPill from '../ui/StatusPill.vue'
 
-type AppHealth = {
-  folder: string | null
-  dbConnected: boolean
-  status: 'connected' | 'disconnected'
-  lastCheckTime: string
-  lastBackupDate?: string | null
-  backupCount?: number
-}
+type AppHealth = Awaited<ReturnType<typeof window.api.settings.getAppHealth>>
 
 const appHealth = ref<AppHealth | null>(null)
 const loadError = ref<string | null>(null)
@@ -33,56 +20,34 @@ async function load(): Promise<void> {
 
 onMounted(load)
 
-defineExpose({ load })
+const backupCount = computed(() => appHealth.value?.backupCount ?? 0)
 </script>
 
 <template>
   <Collapsible title="Diagnose" subtitle="Datenbank- und Backup-Status." :default-open="false">
-    <div v-if="loadError" class="text-small text-negative">{{ loadError }}</div>
-    <div v-else class="grid grid-cols-2 gap-3">
-      <div
-        class="flex items-start gap-2.5 p-3 rounded-md border bg-canvas"
-        :class="appHealth?.dbConnected ? 'border-line' : 'border-negative/40'"
-      >
-        <Icon :icon="PhDatabase" :size="16" class="text-ink-3 mt-0.5 shrink-0" />
-        <div>
-          <p class="text-label text-ink-2 mb-0.5">Datenbank</p>
-          <p
-            class="text-small font-semibold"
-            :class="appHealth?.dbConnected ? 'text-positive' : 'text-negative'"
-          >
-            {{ appHealth?.dbConnected ? 'Verbunden' : 'Getrennt' }}
-          </p>
-        </div>
+    <p v-if="loadError" class="text-small text-negative">Status nicht lesbar: {{ loadError }}</p>
+    <dl v-else-if="appHealth" class="divide-y divide-line-subtle">
+      <div class="flex h-row items-center justify-between gap-4">
+        <dt class="text-small text-ink-2">Datenbank</dt>
+        <dd>
+          <StatusPill :variant="appHealth.dbConnected ? 'positive' : 'negative'">
+            {{ appHealth.dbConnected ? 'Verbunden' : 'Getrennt' }}
+          </StatusPill>
+        </dd>
       </div>
-      <div
-        class="flex items-start gap-2.5 p-3 rounded-md border bg-canvas"
-        :class="
-          appHealth && (appHealth.backupCount ?? 1) === 0 ? 'border-caution/40' : 'border-line'
-        "
-      >
-        <Icon
-          :icon="appHealth && (appHealth.backupCount ?? 1) === 0 ? PhWarning : PhCloudArrowUp"
-          :size="16"
-          :class="
-            appHealth && (appHealth.backupCount ?? 1) === 0
-              ? 'text-caution mt-0.5 shrink-0'
-              : 'text-ink-3 mt-0.5 shrink-0'
-          "
-        />
-        <div>
-          <p class="text-label text-ink-2 mb-0.5">Letztes Backup</p>
-          <p
-            class="text-small font-semibold"
-            :class="appHealth?.lastBackupDate ? 'text-ink' : 'text-caution'"
-          >
-            {{ appHealth?.lastBackupDate || (appHealth ? 'Kein Backup' : '—') }}
-          </p>
-          <p v-if="appHealth?.backupCount" class="text-label text-ink-3 mt-0.5">
-            {{ appHealth.backupCount }} Backup{{ appHealth.backupCount !== 1 ? 's' : '' }}
-          </p>
-        </div>
+      <div class="flex h-row items-center justify-between gap-4">
+        <dt class="text-small text-ink-2">Letztes Backup</dt>
+        <dd>
+          <span v-if="appHealth.lastBackupDate" class="text-body text-ink tabular">
+            {{ appHealth.lastBackupDate }}
+          </span>
+          <StatusPill v-else variant="caution">Noch kein Backup</StatusPill>
+        </dd>
       </div>
-    </div>
+      <div v-if="backupCount > 0" class="flex h-row items-center justify-between gap-4">
+        <dt class="text-small text-ink-2">Backups</dt>
+        <dd class="text-body text-ink tabular">{{ backupCount }}</dd>
+      </div>
+    </dl>
   </Collapsible>
 </template>
