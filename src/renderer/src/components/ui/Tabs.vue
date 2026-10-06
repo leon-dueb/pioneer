@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
+
 export interface Tab {
   id: string
   label: string
   disabled?: boolean
 }
 
-const props = defineProps<{
+defineProps<{
   modelValue: string
   tabs: Tab[]
 }>()
@@ -13,58 +15,23 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', id: string): void
 }>()
-
-function select(tab: Tab) {
-  if (tab.disabled) return
-  emit('update:modelValue', tab.id)
-}
-
-function onKeydown(e: KeyboardEvent, index: number) {
-  const enabled = props.tabs.filter((t) => !t.disabled)
-  const currentIdx = enabled.findIndex((t) => t.id === props.tabs[index].id)
-
-  if (e.key === 'ArrowRight') {
-    e.preventDefault()
-    const next = enabled[(currentIdx + 1) % enabled.length]
-    emit('update:modelValue', next.id)
-  } else if (e.key === 'ArrowLeft') {
-    e.preventDefault()
-    const prev = enabled[(currentIdx - 1 + enabled.length) % enabled.length]
-    emit('update:modelValue', prev.id)
-  } else if (e.key === 'Home') {
-    e.preventDefault()
-    emit('update:modelValue', enabled[0].id)
-  } else if (e.key === 'End') {
-    e.preventDefault()
-    emit('update:modelValue', enabled[enabled.length - 1].id)
-  }
-}
 </script>
 
 <template>
-  <div
-    role="tablist"
-    aria-orientation="horizontal"
-    class="flex items-center gap-1.5 rounded-md border border-line bg-surface p-1.5"
+  <TabsRoot
+    :model-value="modelValue"
+    @update:model-value="emit('update:modelValue', String($event))"
   >
-    <button
-      v-for="(tab, index) in tabs"
-      :key="tab.id"
-      role="tab"
-      :aria-selected="modelValue === tab.id"
-      :aria-disabled="tab.disabled"
-      :tabindex="modelValue === tab.id ? 0 : -1"
-      :disabled="tab.disabled"
-      :class="[
-        'relative rounded-md px-4 py-2.5 text-small font-semibold transition-all duration-100',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset',
-        'disabled:opacity-40 disabled:cursor-not-allowed',
-        modelValue === tab.id ? 'bg-raised text-ink ' : 'text-ink-2 hover:bg-hover hover:text-ink'
-      ]"
-      @click="select(tab)"
-      @keydown="onKeydown($event, index)"
-    >
-      {{ tab.label }}
-    </button>
-  </div>
+    <TabsList class="flex gap-6 border-b border-line-subtle">
+      <TabsTrigger
+        v-for="tab in tabs"
+        :key="tab.id"
+        :value="tab.id"
+        :disabled="tab.disabled"
+        class="-mb-px shrink-0 border-b-2 border-transparent py-2 text-body whitespace-nowrap text-ink-2 transition-colors hover:text-ink disabled:cursor-not-allowed disabled:text-ink-3 disabled:hover:text-ink-3 data-[state=active]:border-ink data-[state=active]:text-ink"
+      >
+        {{ tab.label }}
+      </TabsTrigger>
+    </TabsList>
+  </TabsRoot>
 </template>
