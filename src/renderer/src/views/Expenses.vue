@@ -29,7 +29,8 @@ import NoResults from '../components/ui/NoResults.vue'
 import PageShell from '../components/ui/PageShell.vue'
 import Select from '../components/ui/Select.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
-import TransactionDetailPanel from '../components/transactions/TransactionDetailPanel.vue'
+import Inspector from '../components/ui/Inspector.vue'
+import ExpenseInspector from '../components/expenses/ExpenseInspector.vue'
 
 const router = useRouter()
 const { transactions, loading, error, load, upsertLocal, removeLocal } = useTransactions(activeYear)
@@ -40,7 +41,7 @@ const projects = ref<Project[]>([])
 
 onMounted(async () => {
   categories.value = await window.api.settings.getActiveCategories()
-  projects.value = await window.api.settings.getActiveProjects()
+  projects.value = await window.api.settings.getProjects()
 })
 
 const today = todayIso()
@@ -245,17 +246,18 @@ async function deleteExpense(row: Transaction): Promise<void> {
       </LedgerTable>
 
       <template #inspector>
-        <div class="w-inspector shrink-0 overflow-y-auto border-l border-line">
-          <TransactionDetailPanel
-            v-if="selected"
-            :transaction="selected as unknown as Record<string, unknown>"
-            :categories="categories"
-            :projects="projects"
-            edit-route-base="expenses"
-            @deleted="removeLocal($event)"
-            @updated="upsertLocal($event as unknown as Transaction)"
-          />
-        </div>
+        <ExpenseInspector
+          v-if="selected"
+          :key="selected.id"
+          :expense="selected"
+          :categories="categories"
+          :projects="projects"
+          @updated="upsertLocal"
+          @edit="openEditor(selected)"
+          @delete="deleteExpense(selected)"
+          @close="selectedId = null"
+        />
+        <Inspector v-else empty />
       </template>
     </LedgerLayout>
   </PageShell>
