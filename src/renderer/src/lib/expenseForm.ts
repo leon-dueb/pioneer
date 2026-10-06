@@ -2,9 +2,8 @@ import type { AccountType } from '../../../shared/types'
 import type { PaymentInput, PdfUpload, SaveExpenseInput } from '../../../shared/contracts'
 
 /**
- * Pure decision/assembly logic behind ExpenseEditor.vue and PaymentFields.vue, extracted so it is
- * testable without a component-rendering harness (this repo has no @vue/test-utils/jsdom — see
- * tests/main/record-list-state.test.ts's own comment, and the Task 8 pattern it set).
+ * Pure decision/assembly logic behind components/expenses/ExpenseEditor.vue and PaymentFields.vue,
+ * kept out of the components so the Node test harness covers it.
  */
 
 // ─── PaymentFields: which controls show for a given status ───────────────

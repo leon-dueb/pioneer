@@ -1,19 +1,19 @@
 <script setup lang="ts">
 // Route host for /expenses/new and /expenses/:id/edit. The form, receipt and OCR live in
-// ExpenseEditor.vue; this page loads what it needs, wires save and cancel, and returns to the
-// list given by ?source=.
+// components/expenses/ExpenseEditor.vue; this page loads what it needs, wires save and cancel,
+// and returns to the list given by ?source=.
 import { computed, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { PhFloppyDisk } from '@phosphor-icons/vue'
 import type { Category, Project, Settings, Transaction } from '../../../../shared/types'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
+import { useShortcut } from '../../composables/useShortcuts'
 import Button from '../../components/ui/Button.vue'
 import PageShell from '../../components/ui/PageShell.vue'
-import ExpenseEditor from '../../components/transactions/ExpenseEditor.vue'
-import { useShortcut } from '../../composables/useShortcuts'
+import ExpenseEditor from '../../components/expenses/ExpenseEditor.vue'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses'
-type ExpenseEditorInstance = InstanceType<typeof ExpenseEditor>
 
 const route = useRoute()
 const router = useRouter()
@@ -26,7 +26,7 @@ const accounts = ref<Settings['accounts']>([])
 const categories = ref<Category[]>([])
 const projects = ref<Project[]>([])
 const transaction = ref<Transaction | null>(null)
-const editorRef = ref<ExpenseEditorInstance | null>(null)
+const editorRef = ref<InstanceType<typeof ExpenseEditor> | null>(null)
 let leavingAfterSave = false
 
 const transactionId = computed(() => {
@@ -44,10 +44,10 @@ const source = computed<SourceType>(() => {
   return 'transactions'
 })
 
-const backTarget = computed(() => {
-  if (source.value === 'invoices') return '/invoices'
-  if (source.value === 'transactions') return '/transactions'
-  return '/expenses'
+const back = computed(() => {
+  if (source.value === 'invoices') return { to: '/invoices', label: 'Einnahmen' }
+  if (source.value === 'transactions') return { to: '/transactions', label: 'Buchungen' }
+  return { to: '/expenses', label: 'Ausgaben' }
 })
 
 const pageTitle = computed(() => {
@@ -55,21 +55,19 @@ const pageTitle = computed(() => {
   return `${editorRef.value?.kindLabel() ?? 'Ausgabe'} bearbeiten`
 })
 
-const loadDependencies = async () => {
+async function loadDependencies(): Promise<void> {
   const settings = await window.api.settings.get()
   accounts.value = settings.accounts
   categories.value = await window.api.settings.getActiveCategories()
-  projects.value = await window.api.settings.getActiveProjects()
+  projects.value = await window.api.settings.getProjects()
 }
 
-const loadTransactionForEdit = async () => {
+async function loadTransactionForEdit(): Promise<void> {
   if (!transactionId.value) return
   const found = await window.api.transactions.get(transactionId.value)
-  // Accept both types the shared expense service owns — the old wizard only accepted 'expense'
-  // here, which meant opening /expenses/:id/edit on a capital_expenditure row (reachable from
-  // Expenses.vue's own list, which shows both types) always failed with a not-found error.
+  // The list shows asset purchases (capital_expenditure) too, so both types open here.
   if (!found || (found.type !== 'expense' && found.type !== 'capital_expenditure')) {
-    showError('Buchung wurde nicht gefunden.')
+    showError('Diese Ausgabe gibt es nicht mehr. Vielleicht liegt sie im Papierkorb.')
     await router.push('/expenses')
     return
   }
@@ -80,28 +78,26 @@ onMounted(async () => {
   loading.value = true
   try {
     await loadDependencies()
-    if (mode.value === 'edit') {
-      await loadTransactionForEdit()
-    }
+    if (mode.value === 'edit') await loadTransactionForEdit()
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Daten konnten nicht geladen werden.')
+    showError(error instanceof Error ? error.message : 'Die Daten liessen sich nicht laden.')
   } finally {
     loading.value = false
   }
 })
 
-const cancel = async () => {
-  await router.push(backTarget.value)
+async function cancel(): Promise<void> {
+  await router.push(back.value.to)
 }
 
-const submit = async () => {
+async function submit(): Promise<void> {
   if (!editorRef.value || saving.value) return
   saving.value = true
   try {
     const saved = await editorRef.value.save()
     if (saved) {
       leavingAfterSave = true
-      await router.push(backTarget.value)
+      await router.push(back.value.to)
     }
   } finally {
     saving.value = false
@@ -125,39 +121,29 @@ useShortcut('back', () => void cancel())
 </script>
 
 <template>
-  <PageShell :title="pageTitle" subtitle="Beleg, Details und Zahlung auf einer Seite." narrow>
+  <PageShell :title="pageTitle" :back="back.to" :back-label="back.label" narrow>
     <template #actions>
       <Button @click="cancel">Abbrechen</Button>
+      <Button
+        variant="signal"
+        :icon="PhFloppyDisk"
+        :loading="saving"
+        :disabled="loading"
+        @click="submit"
+      >
+        {{ mode === 'create' ? 'Ausgabe speichern' : 'Speichern' }}
+      </Button>
     </template>
 
-    <div class="space-y-6">
-      <section
-        v-if="loading"
-        class="bg-surface border border-line-subtle rounded-md rounded-md p-6"
-      >
-        <p class="text-small text-ink-3">Daten werden geladen…</p>
-      </section>
-
-      <template v-else>
-        <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
-          <ExpenseEditor
-            v-if="mode === 'create' || transaction"
-            ref="editorRef"
-            :mode="mode"
-            :transaction="transaction"
-            :accounts="accounts"
-            :categories="categories"
-            :projects="projects"
-          />
-        </section>
-
-        <section class="flex items-center justify-end gap-2">
-          <Button @click="cancel">Abbrechen</Button>
-          <Button variant="signal" :disabled="!editorRef?.canSave() || saving" @click="submit">
-            {{ saving ? 'Speichert…' : 'Speichern' }}
-          </Button>
-        </section>
-      </template>
-    </div>
+    <p v-if="loading" class="text-small text-ink-3">Lädt…</p>
+    <ExpenseEditor
+      v-else-if="mode === 'create' || transaction"
+      ref="editorRef"
+      :mode="mode"
+      :transaction="transaction"
+      :accounts="accounts"
+      :categories="categories"
+      :projects="projects"
+    />
   </PageShell>
 </template>

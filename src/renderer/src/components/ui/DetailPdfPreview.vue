@@ -10,9 +10,12 @@ const props = withDefaults(
     canOpen: boolean
     emptyLabel?: string
     hideWhenUnavailable?: boolean
+    /** The heading above the preview, e.g. "Beleg" for a receipt that may be an image. */
+    title?: string
   }>(),
   {
     emptyLabel: 'Keine Vorschau verfügbar.',
+    title: 'PDF-Vorschau',
     hideWhenUnavailable: true
   }
 )
@@ -77,7 +80,7 @@ const zoomOut = () => {
 <template>
   <section v-if="shouldRender" class="space-y-3">
     <div class="flex items-center justify-between gap-2">
-      <h4 class="text-small font-semibold text-ink">PDF-Vorschau</h4>
+      <h4 class="text-small font-semibold text-ink">{{ title }}</h4>
       <div class="inline-flex items-center gap-1">
         <IconButton
           :icon="PhMagnifyingGlassMinus"

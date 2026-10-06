@@ -316,6 +316,7 @@ watch(
         :data-url="preview"
         :can-open="true"
         :hide-when-unavailable="false"
+        title="Beleg"
         empty-label="Keine Vorschau für diesen Beleg."
         @open="openReceipt"
       />

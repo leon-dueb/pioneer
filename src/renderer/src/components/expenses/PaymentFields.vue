@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// Task 10 (Pioneer refinement): the shared "how was this paid" control block used by
-// ExpenseEditor.vue both at create time (with the open/paid toggle visible) and for the
-// edit-mode "Zahlung erfassen" reveal (toggle hidden, status locked to 'paid'). Field visibility
-// is mutually exclusive by status — never both a payment date AND a due date at once — decided
-// by the pure resolvePaymentFieldVisibility() so it's covered by a plain unit test rather than a
-// component-rendering harness (see lib/expenseForm.ts).
+// How an expense was paid: at create time with the open/paid toggle, and for the edit-mode
+// "Zahlung erfassen" with the status fixed to paid. A paid expense shows payment date and
+// account, an open one an optional due date, never both (resolvePaymentFieldVisibility).
 import { computed } from 'vue'
 import type { AccountType, Settings } from '../../../../shared/types'
 import type { ExpensePaymentToggleStatus } from '../../lib/expenseForm'
@@ -37,9 +34,8 @@ const emit = defineEmits<{
 
 const visibility = computed(() => resolvePaymentFieldVisibility(props.status))
 
-/** Mirrors resolveAccountForPayment's own defaulting (default-of-type, else first-of-type) so the
- * label under the Geschäft/Privat toggle shows which actual named account the payment will land
- * on, without needing a second round trip to the main process just to preview it. */
+/** The named account the payment lands on, picked like resolveAccountForPayment does
+ * (the type's default, else its first account). */
 const resolvedAccountName = computed(() => {
   const match =
     props.accounts.find((entry) => entry.type === props.account && entry.is_default) ||
@@ -93,7 +89,7 @@ const accountOptions: { value: AccountType; label: string }[] = [
       </Field>
     </div>
 
-    <Field v-if="visibility.showDueDate" label="Fällig am (optional)">
+    <Field v-if="visibility.showDueDate" label="Fällig am">
       <DatePicker
         :model-value="dueDate"
         clearable
