@@ -30,7 +30,7 @@ import type { Invoice, Project } from '../../../../shared/types'
 const props = defineProps<{
   invoice: Record<string, unknown> | null
   projects?: Project[]
-  /** Only relevant for the mobile SidePanel variant. */
+  /** Only relevant for the mobile Sheet variant. */
   showBack?: boolean
 }>()
 

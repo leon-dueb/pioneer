@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SidePanel from './SidePanel.vue'
+import Sheet from './Sheet.vue'
 
 defineProps<{
   isWide: boolean
@@ -43,9 +43,9 @@ const emit = defineEmits<{
       </div>
     </aside>
 
-    <SidePanel :open="!isWide && panelOpen" :title="panelTitle" @close="emit('close-panel')">
+    <Sheet :open="!isWide && panelOpen" :title="panelTitle" @close="emit('close-panel')">
       <slot name="mobile-detail" />
-    </SidePanel>
+    </Sheet>
   </div>
 </template>
 
