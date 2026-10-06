@@ -54,7 +54,7 @@ onMounted(async () => {
 <style>
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.15s ease;
+  transition: opacity var(--duration-hover) var(--ease-out);
 }
 .fade-enter-from,
 .fade-leave-to {
