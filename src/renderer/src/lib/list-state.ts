@@ -230,6 +230,8 @@ export function statusOptions(
 /** How the chips name things: status labels, and per extra filter its name and value label. */
 export interface ChipLabels {
   status?: Record<string, string>
+  /** The status chip's name when the segmented control filters something else, e.g. "Art". */
+  statusName?: string
   filters?: Record<string, { name: string; value: (value: string | number) => string }>
 }
 
@@ -251,7 +253,7 @@ export function activeFilterChips(
   if (query) chips.push({ key: 'search', name: 'Suche', value: `„${query}“` })
   if (state.status !== defaults.status) {
     const value = state.status === 'all' ? 'Alle' : (labels.status?.[state.status] ?? state.status)
-    chips.push({ key: 'status', name: 'Status', value })
+    chips.push({ key: 'status', name: labels.statusName ?? 'Status', value })
   }
   if (state.period !== defaults.period) {
     chips.push({ key: 'period', name: 'Zeitraum', value: periodLabel(state.period) })

@@ -162,6 +162,13 @@ test('list state: chips name every filter that differs from the defaults', () =>
     { key: 'customer', name: 'Kunde', value: 'Atelier Rigi' }
   ])
   assert.deepEqual(activeFilterChips(defaults, defaults), [])
+  assert.deepEqual(
+    activeFilterChips({ ...defaults, status: 'private' }, defaults, {
+      status: { private: 'Privat' },
+      statusName: 'Art'
+    }),
+    [{ key: 'status', name: 'Art', value: 'Privat' }]
+  )
 })
 
 test('list state: stored state merges over the defaults and ignores corrupt values', () => {

@@ -13,6 +13,8 @@ withDefaults(
     /** "Alle" first, each with its live count; see statusOptions() in lib/list-state. Leave
      * unset for a list without statuses. */
     statusOptions?: { value: string; label: string; count?: number }[]
+    /** Accessible name of the status control when it filters something else, e.g. "Art". */
+    statusLabel?: string
     /** Active filters as removable chips (useListState's activeChips). */
     chips?: (FilterChip & { remove: () => void })[]
     /** Visible rows, the "n" in "n von m". */
@@ -23,7 +25,13 @@ withDefaults(
     totalCents?: number
     searchPlaceholder?: string
   }>(),
-  { statusOptions: undefined, chips: () => [], totalCents: undefined, searchPlaceholder: 'Suchen' }
+  {
+    statusOptions: undefined,
+    statusLabel: 'Status',
+    chips: () => [],
+    totalCents: undefined,
+    searchPlaceholder: 'Suchen'
+  }
 )
 
 const search = defineModel<string>('search', { required: true })
@@ -81,7 +89,7 @@ function onSearchEscape(event: KeyboardEvent): void {
         v-if="statusOptions && status !== undefined"
         v-model="status"
         :options="statusOptions"
-        aria-label="Status"
+        :aria-label="statusLabel"
       />
 
       <div v-if="period !== undefined" class="w-36">
