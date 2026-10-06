@@ -1,4 +1,4 @@
-/* Generated from tokens.json. Do not edit by hand. */
+/* Generated from tokens.json by scripts/build-tokens.mjs. Do not edit by hand. */
 :root,
 [data-theme='dark'] {
   --bg-canvas: #0f0e0d;
@@ -76,4 +76,67 @@
   --radius-full: 999px;
   --font-sans: 'Geist', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-mono: 'Geist Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --type-display-size: 40px;
+  --type-display-line: 44px;
+  --type-display-weight: 600;
+  --type-display-tracking: -0.025em;
+  --type-figure-size: 28px;
+  --type-figure-line: 32px;
+  --type-figure-weight: 500;
+  --type-figure-tracking: -0.02em;
+  --type-title-size: 22px;
+  --type-title-line: 28px;
+  --type-title-weight: 600;
+  --type-title-tracking: -0.015em;
+  --type-heading-size: 15px;
+  --type-heading-line: 20px;
+  --type-heading-weight: 600;
+  --type-heading-tracking: 0em;
+  --type-body-size: 14px;
+  --type-body-line: 20px;
+  --type-body-weight: 400;
+  --type-body-tracking: 0em;
+  --type-small-size: 13px;
+  --type-small-line: 18px;
+  --type-small-weight: 400;
+  --type-small-tracking: 0em;
+  --type-label-size: 12px;
+  --type-label-line: 16px;
+  --type-label-weight: 500;
+  --type-label-tracking: 0em;
+  --type-mono-size: 13px;
+  --type-mono-line: 18px;
+  --type-mono-weight: 400;
+  --type-mono-tracking: 0em;
+  --size-row: 36px;
+  --size-control: 32px;
+  --size-control-sm: 24px;
+  --size-icon: 18px;
+  --size-icon-dense: 16px;
+  --size-sidebar: 224px;
+  --size-sidebar-collapsed: 56px;
+  --size-inspector: 420px;
+  --size-sheet: 480px;
+  --size-dialog: 440px;
+  --size-dialog-lg: 640px;
+  --size-page: 1280px;
+  --size-measure: 720px;
+  --duration-press: 60ms;
+  --duration-hover: 120ms;
+  --duration-reveal: 180ms;
+  --duration-travel: 300ms;
+  --duration-hop: 380ms;
+  --duration-plant: 520ms;
+  --duration-print: 900ms;
+  --duration-toast: 4000ms;
+  --stagger-digit: 24ms;
+  --ease-out: ease-out;
+  --ease-travel: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --ease-moment: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --layer-sticky: 10;
+  --layer-sheet: 30;
+  --layer-dialog: 40;
+  --layer-popover: 50;
+  --layer-toast: 60;
+  --layer-tooltip: 70;
 }

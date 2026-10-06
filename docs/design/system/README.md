@@ -80,6 +80,7 @@ Pioneer should feel like a well-made instrument: things respond physically, brie
 - Never on page load, never on a timer, never looping.
 - `prefers-reduced-motion`: every motion becomes an instant change.
 - The catalogue lives in `Tactile`, `InvoiceTrail`, `ReceiptPrint` and `RollingFigure`.
+- Durations and easings are tokens (`duration-*`, `ease-*`, `stagger-digit`). Fixed dimensions (`size-*`), type styles (`type-*`) and stacking (`layer-*`) are tokens too. `tokens.css` is generated from `tokens.json` with `npm run build:tokens`.
 
 ## Milestone moments
 
