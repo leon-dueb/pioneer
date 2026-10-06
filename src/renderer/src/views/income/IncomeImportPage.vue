@@ -26,7 +26,7 @@ import CustomSelect from '../../components/ui/CustomSelect.vue'
 import CustomDatePicker from '../../components/ui/CustomDatePicker.vue'
 import DropZone from '../../components/ui/DropZone.vue'
 import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.vue'
-import type { SelectOption } from '../../components/ui/CustomSelect.vue'
+import type { SelectOption } from '../../components/ui/Select.vue'
 
 const router = useRouter()
 const { showError, showSuccess } = useFeedback()

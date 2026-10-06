@@ -19,7 +19,7 @@ import PageHeader from '../../components/PageHeader.vue'
 import Button from '../../components/ui/button/Button.vue'
 import InputField from '../../components/ui/InputField.vue'
 import Input from '../../components/ui/input/Input.vue'
-import CustomSelect from '../../components/ui/CustomSelect.vue'
+import Select from '../../components/ui/Select.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
@@ -201,7 +201,7 @@ onBeforeRouteLeave(async () => {
       </div>
 
       <InputField label="Konto" required>
-        <CustomSelect
+        <Select
           :model-value="form.account_name || null"
           :options="accountOptions"
           @update:model-value="setAccount"

@@ -27,11 +27,12 @@ import Input from '../ui/input/Input.vue'
 import InputField from '../ui/InputField.vue'
 import Textarea from '../ui/Textarea.vue'
 import CustomSelect from '../ui/CustomSelect.vue'
+import Select from '../ui/Select.vue'
 import CustomDatePicker from '../ui/CustomDatePicker.vue'
 import IconButton from '../ui/IconButton.vue'
 import Collapsible from '../ui/Collapsible.vue'
 import CustomerCreateModal from './CustomerCreateModal.vue'
-import type { SelectOption } from '../ui/CustomSelect.vue'
+import type { SelectOption } from '../ui/Select.vue'
 
 const props = defineProps<{
   /** null = create a new invoice. */
@@ -415,7 +416,7 @@ onBeforeRouteLeave(async () => {
         </InputField>
 
         <InputField label="Projekt (optional)">
-          <CustomSelect
+          <Select
             v-model="form.project_id"
             :options="projectOptions"
             :disabled="isReadOnly"
@@ -445,7 +446,7 @@ onBeforeRouteLeave(async () => {
       >
         <div class="flex gap-2 items-center">
           <div class="flex-1">
-            <CustomSelect
+            <Select
               v-model="selectedTemplateFile"
               :options="templateOptions"
               placeholder="Vorlage auswählen…"

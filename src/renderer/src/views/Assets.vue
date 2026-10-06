@@ -9,7 +9,7 @@ import Button from '../components/ui/button/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import Input from '../components/ui/input/Input.vue'
-import CustomSelect from '../components/ui/CustomSelect.vue'
+import Select from '../components/ui/Select.vue'
 import PageShell from '../components/ui/PageShell.vue'
 import RecordList from '../components/ui/RecordList.vue'
 import AssetDialog from '../components/assets/AssetDialog.vue'
@@ -51,7 +51,7 @@ const yearOptions = computed(() => [
   ...purchaseYears.value.map((year) => ({ value: year, label: String(year) }))
 ])
 
-// CustomSelect emits the widened `string | number | null`; narrow it back to the
+// Select emits the widened `string | number | null`; narrow it back to the
 // refs' own types rather than loosening them and losing safety in the filters.
 const setFilterStatus = (value: string | number | null) => {
   filterStatus.value = (value ?? 'all') as typeof filterStatus.value
@@ -181,14 +181,14 @@ const resetFilters = (): void => {
           placeholder="Suche nach Name oder Beschreibung…"
           class="flex-1"
         />
-        <CustomSelect
+        <Select
           :model-value="filterStatus"
           :options="statusOptions"
           class="w-full sm:w-44"
           aria-label="Nach Status filtern"
           @update:model-value="setFilterStatus"
         />
-        <CustomSelect
+        <Select
           :model-value="filterYear"
           :options="yearOptions"
           class="w-full sm:w-36"

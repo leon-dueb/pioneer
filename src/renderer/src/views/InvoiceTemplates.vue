@@ -15,6 +15,8 @@ import { formatCurrency } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
 import Modal from '../components/ui/Modal.vue'
 import PageShell from '../components/ui/PageShell.vue'
+import Select from '../components/ui/Select.vue'
+import type { SelectOption } from '../components/ui/Select.vue'
 
 const { templates, loading, load } = useInvoiceTemplates()
 const { showError, showSuccess, showInfo } = useFeedback()
@@ -45,6 +47,22 @@ const customerById = computed(() => {
   for (const customer of customers.value) map.set(customer.id, customer)
   return map
 })
+
+const customerOptions = computed<SelectOption[]>(() =>
+  customers.value.map((customer) => ({ value: customer.id, label: customer.name }))
+)
+const projectOptions = computed<SelectOption[]>(() => [
+  { value: null, label: 'Kein Projekt' },
+  ...projects.value.map((project) => ({ value: project.id, label: project.name }))
+])
+
+// Select emits the widened `string | number | null`; narrow back to the defaults' types.
+const setCustomer = (value: string | number | null): void => {
+  form.value.defaults.customer_id = value === null ? null : Number(value)
+}
+const setProject = (value: string | number | null): void => {
+  form.value.defaults.project_id = value === null ? null : String(value)
+}
 
 const validTemplates = computed(() =>
   templates.value.filter((entry) => entry.valid && entry.template)
@@ -406,13 +424,14 @@ watch(
                 />
               </div>
               <div>
-                <label class="label">Kunde *</label>
-                <select v-model.number="form.defaults.customer_id" class="input-base w-full">
-                  <option :value="null">Kunde wählen</option>
-                  <option v-for="customer in customers" :key="customer.id" :value="customer.id">
-                    {{ customer.name }}
-                  </option>
-                </select>
+                <label class="label" for="template-customer">Kunde *</label>
+                <Select
+                  id="template-customer"
+                  :model-value="form.defaults.customer_id"
+                  :options="customerOptions"
+                  placeholder="Kunde wählen"
+                  @update:model-value="setCustomer"
+                />
               </div>
               <div class="md:col-span-2">
                 <label class="label">Beschreibung</label>
@@ -446,13 +465,13 @@ watch(
                 />
               </div>
               <div>
-                <label class="label">Projekt (optional)</label>
-                <select v-model="form.defaults.project_id" class="input-base w-full">
-                  <option :value="null">Kein Projekt</option>
-                  <option v-for="project in projects" :key="project.id" :value="project.id">
-                    {{ project.name }}
-                  </option>
-                </select>
+                <label class="label" for="template-project">Projekt (optional)</label>
+                <Select
+                  id="template-project"
+                  :model-value="form.defaults.project_id"
+                  :options="projectOptions"
+                  @update:model-value="setProject"
+                />
               </div>
               <div class="md:col-span-2">
                 <label class="label">Standard-Notiz</label>

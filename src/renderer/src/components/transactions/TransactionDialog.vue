@@ -21,6 +21,7 @@ import Button from '../ui/button/Button.vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
 import CustomSelect from '../ui/CustomSelect.vue'
+import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
 
 const TYPE_META = [
@@ -349,7 +350,7 @@ const save = async () => {
           </InputField>
 
           <InputField label="Projekt (optional)">
-            <CustomSelect
+            <Select
               :model-value="form.project_id || null"
               :options="projectOptions"
               @update:model-value="setProject"

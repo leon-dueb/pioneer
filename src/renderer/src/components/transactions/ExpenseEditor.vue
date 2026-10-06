@@ -28,6 +28,7 @@ import DropZone from '../ui/DropZone.vue'
 import InputField from '../ui/InputField.vue'
 import Input from '../ui/input/Input.vue'
 import CustomSelect from '../ui/CustomSelect.vue'
+import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
 import Button from '../ui/button/Button.vue'
 import StatusPill from '../ui/StatusPill.vue'
@@ -684,7 +685,7 @@ onMounted(async () => {
       </template>
 
       <InputField label="Projekt (optional)">
-        <CustomSelect
+        <Select
           :model-value="form.projectId"
           :options="projectOptions"
           @update:model-value="setProject"

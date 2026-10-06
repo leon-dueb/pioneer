@@ -21,7 +21,7 @@ import PageHeader from '../components/PageHeader.vue'
 import Button from '../components/ui/button/Button.vue'
 import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
-import CustomSelect from '../components/ui/CustomSelect.vue'
+import Select from '../components/ui/Select.vue'
 import Icon from '../components/ui/Icon.vue'
 import ThemeToggle from '../components/ui/ThemeToggle.vue'
 import Tabs from '../components/ui/Tabs.vue'
@@ -572,7 +572,7 @@ const restartAndInstallUpdate = async () => {
             <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div class="w-40">
                 <InputField label="Aktives Buchungsjahr">
-                  <CustomSelect
+                  <Select
                     :model-value="activeYear"
                     :options="yearOptions"
                     aria-label="Aktives Jahr"

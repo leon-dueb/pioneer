@@ -8,8 +8,8 @@ import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
 import Button from '../../components/ui/button/Button.vue'
 import CustomDatePicker from '../../components/ui/CustomDatePicker.vue'
-import CustomSelect from '../../components/ui/CustomSelect.vue'
-import type { SelectOption } from '../../components/ui/CustomSelect.vue'
+import Select from '../../components/ui/Select.vue'
+import type { SelectOption } from '../../components/ui/Select.vue'
 import InputField from '../../components/ui/InputField.vue'
 import Input from '../../components/ui/input/Input.vue'
 import PageHeader from '../../components/PageHeader.vue'
@@ -220,7 +220,7 @@ onBeforeRouteLeave(async () => {
           </InputField>
 
           <InputField label="Projekt *">
-            <CustomSelect
+            <Select
               v-model="form.project_id"
               :options="projectOptions"
               placeholder="Projekt wählen"
