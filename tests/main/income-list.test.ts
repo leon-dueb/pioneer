@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from './cases'
-import { buildIncomeRows } from '../../src/renderer/src/lib/income-list'
+import {
+  buildIncomeRows,
+  countsTowardTotal,
+  daysOverdue,
+  incomeStatusOf,
+  incomeStatusPill,
+  toIncomeRows
+} from '../../src/renderer/src/lib/income-list'
 import type { Invoice, Transaction } from '../../src/shared/types'
 
 function invoice(overrides: Partial<Invoice>): Invoice {
@@ -112,4 +119,75 @@ test('income-list: sorted by date descending', () => {
     rows.map((r) => r.key),
     ['invoice-2', 'transaction-1', 'invoice-1']
   )
+})
+
+test('income-list: one status per row, with due soon and overdue derived from the due date', () => {
+  const today = '2026-10-06'
+  const [draft, soon, open, late, paid, direct] = buildIncomeRows(
+    [
+      invoice({ id: 1, date: '2026-10-06', status: 'draft' }),
+      invoice({ id: 2, date: '2026-10-05', status: 'sent', due_date: '2026-10-10' }),
+      invoice({ id: 3, date: '2026-10-04', status: 'sent', due_date: '2026-11-30' }),
+      invoice({ id: 4, date: '2026-10-03', status: 'sent', due_date: '2026-10-01' }),
+      invoice({ id: 5, date: '2026-10-02', status: 'paid', due_date: '2026-10-01' })
+    ],
+    [transaction({ id: 6, date: '2026-10-01', invoice_id: null })]
+  )
+  assert.deepEqual(
+    [draft, soon, open, late, paid, direct].map((entry) => incomeStatusOf(entry, today)),
+    ['draft', 'due_soon', 'sent', 'overdue', 'paid', 'paid']
+  )
+})
+
+test('income-list: drafts and cancelled invoices stay out of the total', () => {
+  assert.equal(countsTowardTotal('draft'), false)
+  assert.equal(countsTowardTotal('cancelled'), false)
+  for (const status of ['sent', 'due_soon', 'overdue', 'paid'] as const) {
+    assert.equal(countsTowardTotal(status), true)
+  }
+})
+
+test('income-list: an overdue pill names the days since the due date', () => {
+  assert.equal(daysOverdue('2026-10-01', '2026-10-06'), 5)
+  assert.equal(daysOverdue('2026-10-10', '2026-10-06'), 0)
+  assert.equal(daysOverdue(null, '2026-10-06'), 0)
+  assert.deepEqual(incomeStatusPill('overdue', '2026-10-05', '2026-10-06'), {
+    label: 'Überfällig · 1 Tag',
+    variant: 'negative'
+  })
+  assert.equal(
+    incomeStatusPill('overdue', '2026-09-26', '2026-10-06').label,
+    'Überfällig · 10 Tage'
+  )
+  assert.deepEqual(incomeStatusPill('due_soon', '2026-10-08', '2026-10-06'), {
+    label: 'Fällig bald',
+    variant: 'caution'
+  })
+  assert.equal(incomeStatusPill('cancelled', null, '2026-10-06').label, 'Storniert')
+})
+
+test('income-list: rows carry the customer name and an imported invoice shows its own number', () => {
+  const rows = toIncomeRows(
+    buildIncomeRows(
+      [
+        invoice({
+          id: 1,
+          customer_id: 7,
+          number: 'IMP-2026-001',
+          external_number: 'RE-88',
+          source: 'imported'
+        }),
+        invoice({ id: 2, customer_id: 9, number: 'INV-2026-004', date: '2025-12-31' })
+      ],
+      []
+    ),
+    (id) => (id === 7 ? 'Alpenblick AG' : 'Unbekannter Kunde'),
+    '2026-10-06'
+  )
+  assert.equal(rows[0].number, 'RE-88')
+  assert.equal(rows[0].internalNumber, 'IMP-2026-001')
+  assert.equal(rows[0].customer, 'Alpenblick AG')
+  assert.equal(rows[0].imported, true)
+  assert.equal(rows[1].number, 'INV-2026-004')
+  assert.equal(rows[1].customer, 'Unbekannter Kunde')
 })
