@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { provideField } from './field'
 
 const props = defineProps<{
@@ -14,12 +14,13 @@ const id = useId()
 const labelId = `${id}-label`
 const messageId = `${id}-message`
 
-let claimed = false
+// A label only points at a control that claimed the id; a read-only value or drop zone has none.
+const claimed = ref(false)
 provideField({
   labelId,
   claimId: () => {
-    if (claimed) return undefined
-    claimed = true
+    if (claimed.value) return undefined
+    claimed.value = true
     return id
   },
   describedBy: computed(() => (props.error || props.help ? messageId : undefined)),
@@ -30,7 +31,12 @@ provideField({
 
 <template>
   <div class="flex min-w-0 flex-col gap-1.5">
-    <label v-if="label" :id="labelId" :for="id" class="text-label font-medium text-ink-2">
+    <label
+      v-if="label"
+      :id="labelId"
+      :for="claimed ? id : undefined"
+      class="text-label font-medium text-ink-2"
+    >
       {{ label }}<span v-if="required" class="text-ink-3" aria-hidden="true"> *</span>
     </label>
     <slot />
