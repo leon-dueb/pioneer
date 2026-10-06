@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhTrayArrowDown, PhTrayArrowUp, PhUser, PhSuitcase } from '@phosphor-icons/vue'
-import Badge from '../ui/Badge.vue'
+import Tag from '../ui/Tag.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import InlineSelect from '../ui/InlineSelect.vue'
 import {
@@ -82,10 +82,8 @@ const getDirectionIcon = (type: string) => {
           </span>
         </div>
         <div class="flex items-center justify-end gap-1.5 mt-2 flex-wrap">
-          <Badge v-if="row.category_name" variant="neutral">{{
-            row.category_name as string
-          }}</Badge>
-          <Badge v-if="row._projectName" variant="neutral">{{ row._projectName as string }}</Badge>
+          <Tag v-if="row.category_name">{{ row.category_name as string }}</Tag>
+          <Tag v-if="row._projectName">{{ row._projectName as string }}</Tag>
           <InlineSelect
             v-if="canEditStatus()"
             :model-value="currentStatus()"

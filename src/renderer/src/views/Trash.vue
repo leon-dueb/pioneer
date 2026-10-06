@@ -23,7 +23,7 @@ import { useFeedback } from '../composables/useFeedback'
 import PageShell from '../components/ui/PageShell.vue'
 import RecordList from '../components/ui/RecordList.vue'
 import Button from '../components/ui/button/Button.vue'
-import Badge from '../components/ui/Badge.vue'
+import Tag from '../components/ui/Tag.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import Icon from '../components/ui/Icon.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
@@ -143,7 +143,7 @@ async function restoreRow(item: TrashItem): Promise<void> {
           >
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <Badge variant="neutral">{{ KIND_LABELS[item.kind] }}</Badge>
+                <Tag>{{ KIND_LABELS[item.kind] }}</Tag>
                 <StatusPill v-if="item.legacy" variant="caution">Alte Löschung</StatusPill>
                 <span class="truncate text-small font-medium text-ink">{{ item.label }}</span>
               </div>

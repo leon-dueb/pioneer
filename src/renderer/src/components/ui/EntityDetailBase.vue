@@ -10,7 +10,7 @@ import {
   PhSuitcase,
   PhUser
 } from '@phosphor-icons/vue'
-import Badge from './Badge.vue'
+import Tag from './Tag.vue'
 import StatusPill from './StatusPill.vue'
 import type { StatusVariant } from '../../lib/formatters'
 import IconButton from './IconButton.vue'
@@ -97,11 +97,11 @@ const accountIcon = computed<Component | null>(() => {
     <slot name="meta">
       <div class="flex flex-wrap items-center gap-2">
         <StatusPill :variant="statusVariant">{{ statusLabel }}</StatusPill>
-        <Badge v-if="categoryTag" variant="neutral">{{ categoryTag }}</Badge>
-        <Badge v-if="projectTag" variant="neutral">{{ projectTag }}</Badge>
-        <Badge v-if="accountIcon" variant="neutral">
+        <Tag v-if="categoryTag">{{ categoryTag }}</Tag>
+        <Tag v-if="projectTag">{{ projectTag }}</Tag>
+        <Tag v-if="accountIcon">
           <component :is="accountIcon" :size="13" />
-        </Badge>
+        </Tag>
       </div>
     </slot>
 

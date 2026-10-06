@@ -5,7 +5,7 @@
 // generated source is a small secondary label here, not separate navigation/tabs.
 import { computed } from 'vue'
 import { PhTrayArrowDown, PhSuitcase } from '@phosphor-icons/vue'
-import Badge from '../ui/Badge.vue'
+import Tag from '../ui/Tag.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import {
   formatCurrency,
@@ -64,7 +64,7 @@ const isImported = computed(() => props.row.source === 'imported')
           </span>
         </div>
         <div class="flex items-center justify-end gap-1.5 mt-2 flex-wrap">
-          <Badge v-if="row._projectName" variant="neutral">{{ row._projectName as string }}</Badge>
+          <Tag v-if="row._projectName">{{ row._projectName as string }}</Tag>
           <StatusPill :variant="invoiceStatusVariant[displayStatus] ?? 'neutral'">
             {{ invoiceStatusLabel[displayStatus] ?? displayStatus }}
           </StatusPill>

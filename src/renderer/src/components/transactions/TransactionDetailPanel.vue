@@ -5,7 +5,7 @@ import EntityDetailBase from '../ui/EntityDetailBase.vue'
 import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
 import InvoiceDetailAddon from '../invoices/InvoiceDetailAddon.vue'
 import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
-import Badge from '../ui/Badge.vue'
+import Tag from '../ui/Tag.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import {
   formatCurrency,
@@ -452,9 +452,7 @@ watch(
             :disabled="isPending('category_name')"
             @update:model-value="updateCategory"
           />
-          <Badge v-else-if="localTransaction.category_name" variant="neutral">{{
-            localTransaction.category_name
-          }}</Badge>
+          <Tag v-else-if="localTransaction.category_name">{{ localTransaction.category_name }}</Tag>
         </template>
 
         <InlineSelect
@@ -465,13 +463,13 @@ watch(
           :disabled="isPending('project_id')"
           @update:model-value="updateProject"
         />
-        <Badge v-else-if="projectTag" variant="neutral">{{ projectTag }}</Badge>
+        <Tag v-else-if="projectTag">{{ projectTag }}</Tag>
 
-        <Badge v-if="localTransaction.account_type" variant="neutral">
+        <Tag v-if="localTransaction.account_type">
           {{
             localTransaction.account_type === 'private' ? 'Privat bezahlt' : 'Geschäftlich bezahlt'
           }}
-        </Badge>
+        </Tag>
       </div>
     </template>
 
