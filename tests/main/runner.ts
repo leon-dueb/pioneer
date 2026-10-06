@@ -38,7 +38,8 @@ async function main(): Promise<void> {
     import('./invoice-editor-validation.test'),
     import('./use-reports.test'),
     import('./expense-form.test'),
-    import('./export-frozen-check.test')
+    import('./export-frozen-check.test'),
+    import('./formatters.test')
   ])
 
   const filterPosition = process.argv.indexOf('--filter')

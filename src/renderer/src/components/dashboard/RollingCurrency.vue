@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { formatCurrencyWhole } from '../../lib/formatters'
+import { formatAmountWhole } from '../../lib/formatters'
 
 const props = defineProps<{
   value: number
@@ -8,8 +8,7 @@ const props = defineProps<{
 
 const animationKey = ref(0)
 const roundedValue = computed(() => Math.round(props.value))
-const formattedValue = computed(() => formatCurrencyWhole(roundedValue.value))
-const amountPart = computed(() => formattedValue.value.replace(/^CHF\s?/, ''))
+const amountPart = computed(() => formatAmountWhole(roundedValue.value))
 
 watch(
   () => roundedValue.value,

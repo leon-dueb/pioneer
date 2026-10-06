@@ -16,7 +16,7 @@ import { activeYear } from '../composables/useAppState'
 import { useDialog } from '../composables/useDialog'
 import { useFeedback } from '../composables/useFeedback'
 import { useTimeTracking } from '../composables/useTimeTracking'
-import { formatDate } from '../lib/formatters'
+import { formatDate, formatHours } from '../lib/formatters'
 import Button from '../components/ui/button/Button.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
@@ -76,8 +76,6 @@ const listStats = computed(() => {
   const unbilled = filteredEntries.value.filter((entry) => !entry.billed_invoice_id).length
   return { total, unbilled }
 })
-
-const formatHours = (minutes: number): string => (minutes / 60).toFixed(2)
 
 const isSelected = (id: number): boolean => selectedIds.value.includes(id)
 

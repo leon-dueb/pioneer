@@ -587,7 +587,7 @@ onMounted(async () => {
           type="checkbox"
           class="h-4 w-4 rounded border-border-subtle accent-[var(--accent)]"
         />
-        Als Anlage erfassen (Investition über CHF 1'000 — wird abgeschrieben statt sofort abgezogen)
+        Als Anlage erfassen (Investition über CHF 1’000 — wird abgeschrieben statt sofort abgezogen)
       </label>
 
       <div

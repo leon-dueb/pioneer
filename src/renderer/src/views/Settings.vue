@@ -16,6 +16,7 @@ import { activeYear, updateActiveYear } from '../composables/useAppState'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
 import { useUpdater } from '../composables/useUpdater'
+import { formatDateTime } from '../lib/formatters'
 import PageHeader from '../components/PageHeader.vue'
 import Button from '../components/ui/button/Button.vue'
 import Input from '../components/ui/input/Input.vue'
@@ -102,16 +103,8 @@ const updaterStatus = computed(() => {
 
 const progressPercent = computed(() => updaterState.value?.progress?.percent ?? 0)
 
-const formatTimestamp = (value: string | null): string => {
-  if (!value) {
-    return 'Noch nie'
-  }
-
-  return new Intl.DateTimeFormat('de-CH', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(new Date(value))
-}
+const formatTimestamp = (value: string | null): string =>
+  value ? formatDateTime(value) : 'Noch nie'
 
 watch(
   () => route.query.tab,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { PhCalendar, PhCaretLeft, PhCaretRight, PhX } from '@phosphor-icons/vue'
+import { formatDate } from '../../lib/formatters'
 
 const props = withDefaults(
   defineProps<{
@@ -44,14 +45,7 @@ const MONTH_NAMES = [
 ]
 const DAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
-// Display: YYYY-MM-DD → TT.MM.JJJJ
-const displayValue = computed(() => {
-  if (!props.modelValue) return ''
-  const parts = props.modelValue.split('-')
-  if (parts.length !== 3) return props.modelValue
-  const [y, m, d] = parts
-  return `${d}.${m}.${y}`
-})
+const displayValue = computed(() => (props.modelValue ? formatDate(props.modelValue) : ''))
 
 const calendarDays = computed(() => {
   const year = viewYear.value

@@ -28,7 +28,7 @@ import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import { useYearEndReport, centsToChf, resolveYearEndStatus } from '../../composables/useReports'
 import type { AssetWithDepreciation, YearEndSnapshot } from '../../../../shared/types'
-import { formatDateTime } from '../../lib/formatters'
+import { formatCurrency, formatDateTime } from '../../lib/formatters'
 import Tabs from '../../components/ui/Tabs.vue'
 import Badge from '../../components/ui/Badge.vue'
 import Button from '../../components/ui/button/Button.vue'
@@ -629,7 +629,7 @@ watch(activeYear, async (year) => {
             >Vermögenslage (letzter gespeicherter Stand)</span
           >
           <span class="text-lg font-semibold font-mono tabular-nums text-text-primary">{{
-            netWorth.toLocaleString('de-CH', { style: 'currency', currency: 'CHF' })
+            formatCurrency(netWorth)
           }}</span>
         </div>
 

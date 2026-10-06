@@ -163,7 +163,7 @@ const resetFilters = (): void => {
 <template>
   <PageShell
     title="Abschreibungen"
-    subtitle="Langlebige Wirtschaftsgüter über CHF 1'000, die über mehrere Jahre abgeschrieben werden."
+    subtitle="Langlebige Wirtschaftsgüter über CHF 1’000, die über mehrere Jahre abgeschrieben werden."
   >
     <template #actions>
       <Button @click="openCreateDialog">
@@ -216,7 +216,7 @@ const resetFilters = (): void => {
               <PhTag :size="28" class="text-text-muted" aria-hidden="true" />
               <p class="text-sm font-medium text-text-primary">Keine Anlagen vorhanden</p>
               <p class="text-xs text-text-muted">
-                Erfasse Geräte, Fahrzeuge oder Möbel über CHF 1'000, die du dauerhaft geschäftlich
+                Erfasse Geräte, Fahrzeuge oder Möbel über CHF 1’000, die du dauerhaft geschäftlich
                 nutzt.
               </p>
               <Button @click="openCreateDialog">

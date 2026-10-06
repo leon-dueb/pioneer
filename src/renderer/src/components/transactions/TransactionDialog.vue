@@ -38,7 +38,7 @@ const TYPE_META = [
     value: 'capital_expenditure' as const,
     label: 'Investition',
     description:
-      "Anschaffung über CHF 1'000 (Laptop, Gerät) — wird über mehrere Jahre abgeschrieben, nicht sofort abgezogen."
+      'Anschaffung über CHF 1’000 (Laptop, Gerät) — wird über mehrere Jahre abgeschrieben, nicht sofort abgezogen.'
   },
   {
     value: 'private_einlage' as const,

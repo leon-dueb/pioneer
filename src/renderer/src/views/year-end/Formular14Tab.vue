@@ -106,7 +106,7 @@ defineProps<{
             <span class="text-text-secondary flex items-center gap-1">
               + Abschreibungen
               <HelpTooltip
-                text="Lineare Abschreibung auf Anlagevermögen (> CHF 1'000). Volle Jahresabschreibung im Kauf- und Verkaufsjahr, keine Proration."
+                text="Lineare Abschreibung auf Anlagevermögen (> CHF 1’000). Volle Jahresabschreibung im Kauf- und Verkaufsjahr, keine Proration."
               />
             </span>
             <span class="font-mono tabular-nums text-text-primary">{{
