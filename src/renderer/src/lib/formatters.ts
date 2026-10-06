@@ -93,14 +93,6 @@ export const transactionTypeLabel: Record<string, string> = {
   private_entnahme: 'Privatentnahme'
 }
 
-export const transactionTypeColor: Record<string, StatusVariant> = {
-  income: 'positive',
-  expense: 'negative',
-  capital_expenditure: 'neutral',
-  private_einlage: 'neutral',
-  private_entnahme: 'neutral'
-}
-
 export const PAYMENT_STATUS_OPTIONS: { value: string; label: string; variant: StatusVariant }[] = [
   { value: 'open', label: 'Offen', variant: 'neutral' },
   { value: 'to_pay', label: 'Zu bezahlen', variant: 'caution' },
