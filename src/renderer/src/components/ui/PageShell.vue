@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The frame every page uses: a header (title, optional back link, actions,
 // optional tabs) that doubles as the window's drag region, and a scrolling
-// body with the page gutter.
+// body with the page gutter (or, with `fill`, a body its content scrolls itself).
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import { PhArrowLeft } from '@phosphor-icons/vue'
 import Button from './Button.vue'
@@ -15,12 +15,16 @@ withDefaults(
     backLabel?: string
     /** Centre the body in a page-wide column instead of running full-bleed. */
     narrow?: boolean
+    /** The body becomes a non-scrolling flex column without vertical padding, for content
+     * that scrolls itself (LedgerLayout). */
+    fill?: boolean
   }>(),
   {
     subtitle: '',
     back: undefined,
     backLabel: 'Zurück',
-    narrow: false
+    narrow: false,
+    fill: false
   }
 )
 
@@ -58,8 +62,14 @@ const router = useRouter()
       </div>
     </header>
 
-    <div class="min-h-0 flex-1 overflow-y-auto">
-      <div :class="['px-8 py-6', narrow && 'mx-auto w-full max-w-page']">
+    <div :class="['min-h-0 flex-1', fill ? 'flex flex-col' : 'overflow-y-auto']">
+      <div
+        :class="[
+          'px-8',
+          fill ? 'flex min-h-0 flex-1 flex-col' : 'py-6',
+          narrow && 'mx-auto w-full max-w-page'
+        ]"
+      >
         <slot />
       </div>
     </div>
