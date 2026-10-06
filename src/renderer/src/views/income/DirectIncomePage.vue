@@ -1,14 +1,10 @@
 <script setup lang="ts">
 import { todayIso } from '../../lib/dates'
-// Task 9 (Pioneer refinement): direct income entry for standalone income that has no Pioneer
+// Direct income entry for standalone income that has no Pioneer
 // invoice behind it (e.g. a cash sale, a platform payout) — amount/date/description/account plus
 // an optional attachment. Creates through the one real, guarded transaction-creation path
 // (transactions.create/update — same IPC the expense/private wizards use), so it appears exactly
 // once in any totals: this is the only write path, there is no second parallel one.
-//
-// Not wired: this page's route is not yet in router.ts (lead-owned — see this task's final
-// report for the exact entries needed, including the :id/edit variant this component also
-// handles).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import type { Settings } from '../../../../shared/types'

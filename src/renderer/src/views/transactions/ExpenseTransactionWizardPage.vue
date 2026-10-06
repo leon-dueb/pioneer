@@ -1,11 +1,7 @@
 <script setup lang="ts">
-// Task 10 (Pioneer refinement): one-page expense entry/edit — replaces the previous 4-step
-// wizard (Beleg → Details → Zuordnung → Überprüfung). All the actual form fields, receipt/OCR
-// handling and persistence now live in the shared ExpenseEditor.vue; this page is just the route
-// host (loads accounts/categories/projects + the transaction being edited, wires Save/Cancel,
-// and preserves the ?source= back-navigation contract other pages already depend on). The
-// filename and both route entries (/expenses/new, /expenses/:id/edit) are unchanged — no
-// router.ts edit needed.
+// Route host for /expenses/new and /expenses/:id/edit. The form, receipt and OCR live in
+// ExpenseEditor.vue; this page loads what it needs, wires save and cancel, and returns to the
+// list given by ?source=.
 import { computed, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import type { Category, Project, Settings, Transaction } from '../../../../shared/types'
@@ -16,7 +12,7 @@ import PageShell from '../../components/ui/PageShell.vue'
 import ExpenseEditor from '../../components/transactions/ExpenseEditor.vue'
 import { useShortcut } from '../../composables/useShortcuts'
 
-type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
+type SourceType = 'transactions' | 'invoices' | 'expenses'
 type ExpenseEditorInstance = InstanceType<typeof ExpenseEditor>
 
 const route = useRoute()
@@ -43,7 +39,6 @@ const source = computed<SourceType>(() => {
   const querySource = route.query.source
   if (querySource === 'invoices') return 'invoices'
   if (querySource === 'expenses') return 'expenses'
-  if (querySource === 'dashboard') return 'dashboard'
   if (mode.value === 'edit') return 'expenses'
   if (route.path.startsWith('/expenses')) return 'expenses'
   return 'transactions'
@@ -52,7 +47,6 @@ const source = computed<SourceType>(() => {
 const backTarget = computed(() => {
   if (source.value === 'invoices') return '/invoices'
   if (source.value === 'transactions') return '/transactions'
-  if (source.value === 'dashboard') return '/dashboard'
   return '/expenses'
 })
 

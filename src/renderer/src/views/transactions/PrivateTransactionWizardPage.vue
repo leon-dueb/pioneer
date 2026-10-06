@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { todayIso } from '../../lib/dates'
-// Task 10 (Pioneer refinement): compact single form for a private deposit/withdrawal — direction,
+// A compact single form for a private deposit/withdrawal — direction,
 // date, amount, account, all visible at once. Route: /transactions/private/new (create only).
 //
 // This writes a `private_einlage`/`private_entnahme` transaction through the ordinary
@@ -23,7 +23,7 @@ import DatePicker from '../../components/ui/DatePicker.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 import { useShortcut } from '../../composables/useShortcuts'
 
-type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
+type SourceType = 'transactions' | 'invoices' | 'expenses'
 type PrivateDirection = 'einlage' | 'entnahme'
 
 const route = useRoute()
@@ -46,14 +46,12 @@ const source = computed<SourceType>(() => {
   const querySource = route.query.source
   if (querySource === 'invoices') return 'invoices'
   if (querySource === 'expenses') return 'expenses'
-  if (querySource === 'dashboard') return 'dashboard'
   return 'transactions'
 })
 
 const backTarget = computed(() => {
   if (source.value === 'invoices') return '/invoices'
   if (source.value === 'expenses') return '/expenses'
-  if (source.value === 'dashboard') return '/dashboard'
   return '/transactions'
 })
 

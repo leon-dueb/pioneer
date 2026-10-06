@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { todayIso as localToday } from '../lib/dates'
-// Task 9 (Pioneer refinement): the Einnahmen (income) screen. Combines Pioneer
+// The Einnahmen (income) screen. Combines Pioneer
 // invoices with standalone income transactions into one list via buildIncomeRows
 // (lib/income-list.ts) — a payment transaction linked to an invoice is never shown as a
 // second row (it's already represented by the invoice's paid status). Built on

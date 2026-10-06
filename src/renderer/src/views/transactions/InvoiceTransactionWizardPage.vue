@@ -9,7 +9,7 @@ import Button from '../../components/ui/Button.vue'
 import InvoiceEditor from '../../components/invoices/InvoiceEditor.vue'
 import { useShortcut } from '../../composables/useShortcuts'
 
-type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
+type SourceType = 'transactions' | 'invoices' | 'expenses'
 
 const route = useRoute()
 const router = useRouter()
@@ -34,7 +34,6 @@ const source = computed<SourceType>(() => {
   const querySource = route.query.source
   if (querySource === 'invoices') return 'invoices'
   if (querySource === 'expenses') return 'expenses'
-  if (querySource === 'dashboard') return 'dashboard'
   if (isEditMode.value) return 'invoices'
   if (route.path.startsWith('/invoices')) return 'invoices'
   return 'transactions'
@@ -43,7 +42,6 @@ const source = computed<SourceType>(() => {
 const backTarget = computed(() => {
   if (source.value === 'expenses') return '/expenses'
   if (source.value === 'transactions') return '/transactions'
-  if (source.value === 'dashboard') return '/dashboard'
   return '/invoices'
 })
 
@@ -51,7 +49,7 @@ const onCancel = () => {
   router.push(backTarget.value)
 }
 
-// "Return to the selected record after save" (design spec / Task 9 checklist): when the
+// Return to the saved record: when the
 // destination is the invoice list, carry the saved invoice's id as ?select= so Invoices.vue can
 // re-select it instead of just landing on an unfocused list.
 const onSaved = (invoice: Invoice) => {
