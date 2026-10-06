@@ -433,23 +433,15 @@ async function reloadAll(): Promise<void> {
   ])
 }
 
-function ensureNumber(value: number, fallback = 0): number {
-  if (!Number.isFinite(value)) return fallback
-  return value
-}
-
+// NetWorthTab only ever writes finite numbers into the form.
 function snapshotPayload(): {
   bank_balance: number
   receivables_end: number
   supplier_payables: number
   notes: string | null
 } {
-  return {
-    bank_balance: ensureNumber(snapshotForm.value.bank_balance),
-    receivables_end: ensureNumber(snapshotForm.value.receivables_end),
-    supplier_payables: ensureNumber(snapshotForm.value.supplier_payables),
-    notes: snapshotForm.value.notes?.trim() || null
-  }
+  const { bank_balance, receivables_end, supplier_payables, notes } = snapshotForm.value
+  return { bank_balance, receivables_end, supplier_payables, notes: notes.trim() || null }
 }
 
 async function saveSnapshot(): Promise<boolean> {
