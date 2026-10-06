@@ -1,251 +1,163 @@
 <script setup lang="ts">
-// Projects editor for Settings' "Kategorien & Projekte" tab.
-import { ref, computed, onMounted, toRaw } from 'vue'
-import { PhPlus, PhPencil, PhTrash, PhArrowCounterClockwise } from '@phosphor-icons/vue'
-import Button from '../ui/Button.vue'
-import IconButton from '../ui/IconButton.vue'
-import Input from '../ui/Input.vue'
-import Field from '../ui/Field.vue'
-import Dialog from '../ui/Dialog.vue'
+import { computed, onMounted, ref } from 'vue'
+import { PhPlus } from '@phosphor-icons/vue'
 import { useFeedback } from '../../composables/useFeedback'
-import { useDialog } from '../../composables/useDialog'
 import { formatCurrency } from '../../lib/formatters'
+import Button from '../ui/Button.vue'
+import Field from '../ui/Field.vue'
+import Input from '../ui/Input.vue'
+import Sheet from '../ui/Sheet.vue'
+import StatusPill from '../ui/StatusPill.vue'
 import type { Project } from '../../../../shared/types'
 
 const { showError, showSuccess } = useFeedback()
-const dialog = useDialog()
 
 const projects = ref<Project[]>([])
-const showNewProjectModal = ref(false)
-const editingProjectId = ref<string | null>(null)
-const projectForm = ref({ name: '', hourly_rate: 0 })
-const savingProject = ref(false)
-const showArchived = ref(false)
+const sheetOpen = ref(false)
+const editingId = ref<string | null>(null)
+// The number input hands back '' while it is empty.
+const form = ref<{ name: string; hourly_rate: number | string }>({ name: '', hourly_rate: '' })
+const saving = ref(false)
 
-const activeProjects = computed(() => projects.value.filter((p) => !p.is_archived))
-const archivedProjects = computed(() => projects.value.filter((p) => p.is_archived))
+const editing = computed(() => projects.value.find((p) => p.id === editingId.value) ?? null)
 
-const loadProjects = async (): Promise<void> => {
-  const data = await window.api.settings.getProjects()
-  projects.value = (data as unknown as { projects?: Project[] }).projects || data || []
-}
+const sorted = computed(() => [
+  ...projects.value.filter((p) => !p.is_archived),
+  ...projects.value.filter((p) => p.is_archived)
+])
 
-defineExpose({ loadProjects })
-
-const saveProjects = async (): Promise<void> => {
-  await window.api.settings.setProjects(projects.value.map((p) => ({ ...toRaw(p) })))
-}
-
-const openNewProject = (): void => {
-  editingProjectId.value = null
-  projectForm.value = { name: '', hourly_rate: 0 }
-  showNewProjectModal.value = true
-}
-
-const openEditProject = (project: Project): void => {
-  editingProjectId.value = project.id
-  projectForm.value = { name: project.name, hourly_rate: project.hourly_rate ?? 0 }
-  showNewProjectModal.value = true
-}
-
-const saveProject = async (): Promise<void> => {
-  if (!projectForm.value.name.trim()) return
-  savingProject.value = true
+async function load(): Promise<void> {
   try {
-    if (editingProjectId.value) {
-      const proj = projects.value.find((p) => p.id === editingProjectId.value)
-      if (proj) {
-        proj.name = projectForm.value.name.trim()
-        proj.hourly_rate = Number(projectForm.value.hourly_rate || 0)
-      }
-    } else {
-      projects.value.push({
-        id: crypto.randomUUID(),
-        name: projectForm.value.name.trim(),
-        hourly_rate: Number(projectForm.value.hourly_rate || 0),
-        is_archived: false
-      })
-    }
-    await saveProjects()
-    showNewProjectModal.value = false
-    showSuccess(editingProjectId.value ? 'Projekt aktualisiert.' : 'Projekt erstellt.')
-  } catch {
-    showError('Fehler beim Speichern des Projekts.')
+    projects.value = (await window.api.settings.getProjects()) ?? []
+  } catch (error) {
+    showError(`Projekte nicht lesbar: ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+onMounted(load)
+
+async function persist(next: Project[]): Promise<void> {
+  await window.api.settings.setProjects(next.map((p) => ({ ...p })))
+  projects.value = next
+}
+
+function open(project: Project | null): void {
+  editingId.value = project?.id ?? null
+  form.value = {
+    name: project?.name ?? '',
+    hourly_rate: project?.hourly_rate ? project.hourly_rate : ''
+  }
+  sheetOpen.value = true
+}
+
+async function save(): Promise<void> {
+  const name = form.value.name.trim()
+  if (!name || saving.value) return
+  saving.value = true
+  try {
+    const changes = { name, hourly_rate: Number(form.value.hourly_rate || 0) }
+    await persist(
+      editingId.value
+        ? projects.value.map((p) => (p.id === editingId.value ? { ...p, ...changes } : p))
+        : [...projects.value, { id: crypto.randomUUID(), ...changes, is_archived: false }]
+    )
+    showSuccess(editingId.value ? 'Projekt gespeichert.' : 'Projekt hinzugefügt.')
+    sheetOpen.value = false
+  } catch (error) {
+    showError(`Speichern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
   } finally {
-    savingProject.value = false
+    saving.value = false
   }
 }
 
-const confirmArchiveProject = async (id: string): Promise<void> => {
-  const confirmed = await dialog.confirm({
-    title: 'Projekt archivieren?',
-    message:
-      'Das Projekt wird archiviert und steht für neue Einträge nicht mehr zur Verfügung. Bestehende Buchungen bleiben erhalten und weiterhin sichtbar.',
-    confirmText: 'Archivieren',
-    cancelText: 'Abbrechen',
-    variant: 'danger'
-  })
-  if (!confirmed) return
-
+async function setArchived(is_archived: boolean): Promise<void> {
+  const id = editingId.value
+  if (!id) return
   try {
-    const proj = projects.value.find((p) => p.id === id)
-    if (proj) proj.is_archived = true
-    await saveProjects()
-    showSuccess('Projekt archiviert.')
-  } catch {
-    showError('Fehler beim Archivieren.')
+    await persist(projects.value.map((p) => (p.id === id ? { ...p, is_archived } : p)))
+    showSuccess(is_archived ? 'Projekt archiviert.' : 'Projekt reaktiviert.')
+    sheetOpen.value = false
+  } catch (error) {
+    showError(`Ändern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
   }
 }
-
-const unarchiveProject = async (project: Project): Promise<void> => {
-  project.is_archived = false
-  await saveProjects()
-  showSuccess('Projekt reaktiviert.')
-}
-
-onMounted(loadProjects)
 </script>
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <p class="text-small text-ink-2">
-        {{ activeProjects.length }} aktive Projekte<template v-if="archivedProjects.length > 0">
-          · {{ archivedProjects.length }} archiviert</template
-        >
-      </p>
-      <Button size="sm" @click="openNewProject">
-        <PhPlus :size="15" />
-        Projekt
-      </Button>
-    </div>
-
-    <div class="bg-surface border border-line-subtle rounded-md rounded-md overflow-hidden">
-      <table class="w-full text-small border-collapse">
-        <thead>
-          <tr>
-            <th
-              class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
-            >
-              Projektname
-            </th>
-            <th
-              class="px-4 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line-subtle"
-            >
-              Stundensatz
-            </th>
-            <th
-              class="px-4 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line-subtle"
-            >
-              Aktionen
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="project in activeProjects"
-            :key="project.id"
-            class="border-b border-line-subtle last:border-0 hover:bg-hover transition-colors"
-          >
-            <td class="px-4 py-3 font-medium text-ink">{{ project.name }}</td>
-            <td class="px-4 py-3 text-right text-ink-2 tabular-nums">
-              {{ formatCurrency(project.hourly_rate || 0) }}
-            </td>
-            <td class="px-4 py-3 text-right">
-              <div class="inline-flex items-center gap-1">
-                <IconButton
-                  size="sm"
-                  :icon="PhPencil"
-                  label="Projekt bearbeiten"
-                  @click="openEditProject(project)"
-                />
-                <IconButton
-                  size="sm"
-                  :icon="PhTrash"
-                  label="Projekt archivieren"
-                  variant="danger"
-                  @click="confirmArchiveProject(project.id)"
-                />
-              </div>
-            </td>
-          </tr>
-          <tr v-if="activeProjects.length === 0">
-            <td colspan="3" class="px-4 py-10 text-center text-ink-3 text-small">
-              Noch keine Projekte vorhanden.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div v-if="archivedProjects.length > 0">
-      <button
-        type="button"
-        class="text-label text-ink-3 hover:text-ink transition-colors"
-        @click="showArchived = !showArchived"
-      >
-        {{
-          showArchived
-            ? 'Archivierte ausblenden'
-            : `${archivedProjects.length} archivierte Projekt(e) anzeigen`
-        }}
-      </button>
-      <div
-        v-if="showArchived"
-        class="mt-2 bg-surface border border-line-subtle rounded-md overflow-hidden"
-      >
-        <table class="w-full text-small border-collapse">
-          <tbody>
-            <tr
-              v-for="project in archivedProjects"
-              :key="project.id"
-              class="border-b border-line-subtle last:border-0"
-            >
-              <td class="px-4 py-2.5 text-ink-3">{{ project.name }}</td>
-              <td class="px-4 py-2.5 text-right">
-                <Button variant="ghost" size="sm" @click="unarchiveProject(project)">
-                  <PhArrowCounterClockwise :size="14" class="mr-1" />
-                  Reaktivieren
-                </Button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+    <div class="flex items-end justify-between gap-4">
+      <div>
+        <h3 class="text-body font-semibold text-ink">Projekte</h3>
+        <p class="mt-1 text-small text-ink-2">
+          Der Stundensatz gilt, wenn du Zeiteinträge in Rechnung stellst.
+        </p>
       </div>
+      <Button :icon="PhPlus" @click="open(null)">Projekt hinzufügen</Button>
     </div>
 
-    <!-- Project modal -->
-    <Dialog
-      :open="showNewProjectModal"
-      :title="editingProjectId ? 'Projekt bearbeiten' : 'Neues Projekt'"
-      @close="showNewProjectModal = false"
+    <ul
+      class="divide-y divide-line-subtle overflow-hidden rounded-md border border-line bg-surface"
     >
-      <template #body>
-        <Field label="Projektname" required>
-          <Input v-model="projectForm.name" placeholder="z.B. Website Redesign" autofocus />
+      <li v-for="project in sorted" :key="project.id">
+        <button
+          type="button"
+          class="flex h-row w-full items-center gap-3 px-3 text-left transition-colors duration-hover ease-out hover:bg-hover"
+          @click="open(project)"
+        >
+          <span
+            class="min-w-0 flex-1 truncate text-body"
+            :class="project.is_archived ? 'text-ink-2' : 'text-ink'"
+          >
+            {{ project.name }}
+          </span>
+          <StatusPill v-if="project.is_archived">Archiviert</StatusPill>
+          <span class="w-32 shrink-0 text-right text-small text-ink-2 tabular">
+            {{ project.hourly_rate ? `${formatCurrency(project.hourly_rate)} / h` : 'Kein Satz' }}
+          </span>
+        </button>
+      </li>
+      <li v-if="sorted.length === 0" class="px-3 py-8 text-center text-small text-ink-3">
+        Noch keine Projekte.
+      </li>
+    </ul>
+
+    <Sheet v-model:open="sheetOpen" :title="editing ? 'Projekt bearbeiten' : 'Projekt hinzufügen'">
+      <form id="project-form" class="space-y-4" @submit.prevent="save">
+        <Field label="Name" required>
+          <Input v-model="form.name" placeholder="z.B. Website Redesign" data-autofocus />
         </Field>
         <Field label="Stundensatz">
           <Input
+            v-model.number="form.hourly_rate"
             amount
-            v-model.number="projectForm.hourly_rate"
             type="number"
             min="0"
             step="0.05"
             placeholder="z.B. 120"
           />
         </Field>
-      </template>
+      </form>
+
       <template #footer>
-        <Button variant="ghost" @click="showNewProjectModal = false">Abbrechen</Button>
         <Button
-          variant="signal"
-          :disabled="!projectForm.name.trim() || savingProject"
-          :loading="savingProject"
-          @click="saveProject"
+          v-if="editing"
+          variant="ghost"
+          class="mr-auto"
+          @click="setArchived(!editing.is_archived)"
         >
-          {{ editingProjectId ? 'Speichern' : 'Erstellen' }}
+          {{ editing.is_archived ? 'Reaktivieren' : 'Archivieren' }}
+        </Button>
+        <Button variant="ghost" @click="sheetOpen = false">Abbrechen</Button>
+        <Button
+          type="submit"
+          form="project-form"
+          variant="signal"
+          :disabled="!form.name.trim()"
+          :loading="saving"
+        >
+          Speichern
         </Button>
       </template>
-    </Dialog>
+    </Sheet>
   </div>
 </template>

@@ -1,266 +1,163 @@
 <script setup lang="ts">
-// Categories editor for Settings' "Kategorien & Projekte" tab.
-//
-// Archived categories are intentionally never deleted from the underlying
-// list — is_archived just hides them from `activeCategories` (used here and
-// by every category picker elsewhere) while leaving old transactions that
-// still reference the name fully readable, per the plan's "archived
-// categories remain displayable/filterable on old entries" requirement.
-import { ref, computed, onMounted, toRaw } from 'vue'
-import { PhPlus, PhPencil, PhTrash, PhArrowCounterClockwise } from '@phosphor-icons/vue'
+// Archiving only hides a category from the pickers; transactions that use it keep showing it,
+// which is why categories are never deleted.
+import { computed, onMounted, ref } from 'vue'
+import { PhPlus } from '@phosphor-icons/vue'
+import { useFeedback } from '../../composables/useFeedback'
 import Button from '../ui/Button.vue'
-import IconButton from '../ui/IconButton.vue'
-import Input from '../ui/Input.vue'
 import Checkbox from '../ui/Checkbox.vue'
 import Field from '../ui/Field.vue'
-import Dialog from '../ui/Dialog.vue'
-import { useFeedback } from '../../composables/useFeedback'
-import { useDialog } from '../../composables/useDialog'
+import Input from '../ui/Input.vue'
+import Sheet from '../ui/Sheet.vue'
+import StatusPill from '../ui/StatusPill.vue'
 import type { Category } from '../../../../shared/types'
 
 const { showError, showSuccess } = useFeedback()
-const dialog = useDialog()
 
 const categories = ref<Category[]>([])
-const showNewCategoryModal = ref(false)
-const editingCategory = ref<{ index: number; name: string; is_deductible: boolean } | null>(null)
-const newCategoryForm = ref({ name: '', is_deductible: true })
-const savingCategory = ref(false)
-const showArchived = ref(false)
+const sheetOpen = ref(false)
+const editing = ref<Category | null>(null)
+const form = ref({ name: '', is_deductible: true })
+const saving = ref(false)
 
-const activeCategories = computed(() => categories.value.filter((c) => !c.is_archived))
-const archivedCategories = computed(() => categories.value.filter((c) => c.is_archived))
+const sorted = computed(() => [
+  ...categories.value.filter((c) => !c.is_archived),
+  ...categories.value.filter((c) => c.is_archived)
+])
 
-const loadCategories = async (): Promise<void> => {
-  categories.value = await window.api.settings.getCategories()
-}
+const nameError = computed(() => {
+  const name = form.value.name.trim().toLowerCase()
+  const taken = categories.value.some(
+    (c) => c !== editing.value && c.name.trim().toLowerCase() === name
+  )
+  return name && taken ? 'Diese Kategorie gibt es schon. Wähle einen anderen Namen.' : ''
+})
 
-defineExpose({ loadCategories })
-
-const saveCategories = async (): Promise<void> => {
-  await window.api.settings.setCategories(toRaw(categories.value).map((c) => ({ ...c })))
-}
-
-const openNewCategory = (): void => {
-  editingCategory.value = null
-  newCategoryForm.value = { name: '', is_deductible: true }
-  showNewCategoryModal.value = true
-}
-
-const openEditCategory = (index: number, cat: Category): void => {
-  editingCategory.value = { index, name: cat.name, is_deductible: cat.is_deductible }
-  newCategoryForm.value = { name: cat.name, is_deductible: cat.is_deductible }
-  showNewCategoryModal.value = true
-}
-
-const saveCategory = async (): Promise<void> => {
-  if (!newCategoryForm.value.name.trim()) return
-  savingCategory.value = true
+async function load(): Promise<void> {
   try {
-    if (editingCategory.value !== null) {
-      const activeCats = activeCategories.value
-      const cat = activeCats[editingCategory.value.index]
-      if (cat) {
-        cat.name = newCategoryForm.value.name.trim()
-        cat.is_deductible = newCategoryForm.value.is_deductible
-      }
-    } else {
-      categories.value.push({
-        name: newCategoryForm.value.name.trim(),
-        is_deductible: newCategoryForm.value.is_deductible,
-        is_archived: false
-      })
-    }
-    await saveCategories()
-    showNewCategoryModal.value = false
-    showSuccess(editingCategory.value ? 'Kategorie aktualisiert.' : 'Kategorie erstellt.')
-  } catch {
-    showError('Fehler beim Speichern der Kategorie.')
+    categories.value = await window.api.settings.getCategories()
+  } catch (error) {
+    showError(`Kategorien nicht lesbar: ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+onMounted(load)
+
+async function persist(next: Category[]): Promise<void> {
+  await window.api.settings.setCategories(next.map((c) => ({ ...c })))
+  categories.value = next
+}
+
+function open(category: Category | null): void {
+  editing.value = category
+  form.value = category
+    ? { name: category.name, is_deductible: category.is_deductible }
+    : { name: '', is_deductible: true }
+  sheetOpen.value = true
+}
+
+async function save(): Promise<void> {
+  const name = form.value.name.trim()
+  if (!name || nameError.value || saving.value) return
+  saving.value = true
+  try {
+    const changes = { name, is_deductible: form.value.is_deductible }
+    await persist(
+      editing.value
+        ? categories.value.map((c) => (c === editing.value ? { ...c, ...changes } : c))
+        : [...categories.value, { ...changes, is_archived: false }]
+    )
+    showSuccess(editing.value ? 'Kategorie gespeichert.' : 'Kategorie hinzugefügt.')
+    sheetOpen.value = false
+  } catch (error) {
+    showError(`Speichern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
   } finally {
-    savingCategory.value = false
+    saving.value = false
   }
 }
 
-const archiveCategory = async (index: number): Promise<void> => {
-  const confirmed = await dialog.confirm({
-    title: 'Kategorie archivieren?',
-    message:
-      'Die Kategorie wird archiviert und steht für neue Einträge nicht mehr zur Verfügung. Bestehende Buchungen bleiben erhalten und weiterhin sichtbar.',
-    confirmText: 'Archivieren',
-    cancelText: 'Abbrechen',
-    variant: 'default'
-  })
-  if (!confirmed) return
-
-  const activeCats = activeCategories.value
-  const cat = activeCats[index]
-  if (cat) {
-    cat.is_archived = true
-    await saveCategories()
-    showSuccess('Kategorie archiviert.')
+async function setArchived(is_archived: boolean): Promise<void> {
+  const target = editing.value
+  if (!target) return
+  try {
+    await persist(categories.value.map((c) => (c === target ? { ...c, is_archived } : c)))
+    showSuccess(is_archived ? 'Kategorie archiviert.' : 'Kategorie reaktiviert.')
+    sheetOpen.value = false
+  } catch (error) {
+    showError(`Ändern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
   }
 }
-
-const unarchiveCategory = async (cat: Category): Promise<void> => {
-  cat.is_archived = false
-  await saveCategories()
-  showSuccess('Kategorie reaktiviert.')
-}
-
-const toggleDeductible = async (index: number): Promise<void> => {
-  const activeCats = activeCategories.value
-  const cat = activeCats[index]
-  if (cat) {
-    cat.is_deductible = !cat.is_deductible
-    await saveCategories()
-  }
-}
-
-onMounted(loadCategories)
 </script>
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-between">
-      <p class="text-small text-ink-2">
-        Abziehbare Kategorien fliessen in den Jahresabschluss ein.
-      </p>
-      <Button size="sm" @click="openNewCategory">
-        <PhPlus :size="15" />
-        Kategorie
-      </Button>
-    </div>
-
-    <div class="bg-surface border border-line-subtle rounded-md rounded-md overflow-hidden">
-      <table class="w-full text-small border-collapse">
-        <thead>
-          <tr>
-            <th
-              class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
-            >
-              Name
-            </th>
-            <th
-              class="px-4 py-2.5 text-left text-label font-medium text-ink-2 border-b border-line-subtle"
-            >
-              Steuer
-            </th>
-            <th
-              class="px-4 py-2.5 text-right text-label font-medium text-ink-2 border-b border-line-subtle"
-            >
-              Aktionen
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="(cat, index) in activeCategories"
-            :key="cat.name"
-            class="border-b border-line-subtle last:border-0 hover:bg-hover transition-colors"
-          >
-            <td class="px-4 py-3 font-medium text-ink">{{ cat.name }}</td>
-            <td class="px-4 py-3">
-              <button
-                type="button"
-                class="text-label px-2.5 py-1 rounded-full border transition-colors"
-                :class="
-                  cat.is_deductible
-                    ? 'bg-positive-wash text-positive border-positive/30 hover:opacity-75'
-                    : 'bg-canvas text-ink-3 border-line hover:text-ink'
-                "
-                @click="toggleDeductible(index)"
-              >
-                {{ cat.is_deductible ? 'Abziehbar' : 'Nicht abziehbar' }}
-              </button>
-            </td>
-            <td class="px-4 py-3 text-right">
-              <div class="inline-flex items-center gap-1">
-                <IconButton
-                  size="sm"
-                  :icon="PhPencil"
-                  label="Kategorie bearbeiten"
-                  @click="openEditCategory(index, cat)"
-                />
-                <IconButton
-                  size="sm"
-                  :icon="PhTrash"
-                  label="Kategorie archivieren"
-                  variant="danger"
-                  @click="archiveCategory(index)"
-                />
-              </div>
-            </td>
-          </tr>
-          <tr v-if="activeCategories.length === 0">
-            <td colspan="3" class="px-4 py-10 text-center text-ink-3 text-small">
-              Noch keine Kategorien vorhanden.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div v-if="archivedCategories.length > 0">
-      <button
-        type="button"
-        class="text-label text-ink-3 hover:text-ink transition-colors"
-        @click="showArchived = !showArchived"
-      >
-        {{
-          showArchived
-            ? 'Archivierte ausblenden'
-            : `${archivedCategories.length} archivierte Kategorie(n) anzeigen`
-        }}
-      </button>
-      <div
-        v-if="showArchived"
-        class="mt-2 bg-surface border border-line-subtle rounded-md overflow-hidden"
-      >
-        <table class="w-full text-small border-collapse">
-          <tbody>
-            <tr
-              v-for="cat in archivedCategories"
-              :key="cat.name"
-              class="border-b border-line-subtle last:border-0"
-            >
-              <td class="px-4 py-2.5 text-ink-3">{{ cat.name }}</td>
-              <td class="px-4 py-2.5 text-right">
-                <Button variant="ghost" size="sm" @click="unarchiveCategory(cat)">
-                  <PhArrowCounterClockwise :size="14" class="mr-1" />
-                  Reaktivieren
-                </Button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+    <div class="flex items-end justify-between gap-4">
+      <div>
+        <h3 class="text-body font-semibold text-ink">Kategorien</h3>
+        <p class="mt-1 text-small text-ink-2">
+          Abziehbare Kategorien fliessen in den Jahresabschluss ein.
+        </p>
       </div>
+      <Button :icon="PhPlus" @click="open(null)">Kategorie hinzufügen</Button>
     </div>
 
-    <!-- Category modal -->
-    <Dialog
-      :open="showNewCategoryModal"
-      :title="editingCategory ? 'Kategorie bearbeiten' : 'Neue Kategorie'"
-      @close="showNewCategoryModal = false"
+    <ul
+      class="divide-y divide-line-subtle overflow-hidden rounded-md border border-line bg-surface"
     >
-      <template #body>
-        <div class="space-y-4">
-          <Field label="Name" required>
-            <Input v-model="newCategoryForm.name" placeholder="z.B. Büromaterial" autofocus />
-          </Field>
-          <Checkbox v-model="newCategoryForm.is_deductible">Steuerlich abziehbar</Checkbox>
-        </div>
-      </template>
-      <template #footer>
-        <Button variant="ghost" @click="showNewCategoryModal = false">Abbrechen</Button>
-        <Button
-          variant="signal"
-          :disabled="!newCategoryForm.name.trim() || savingCategory"
-          :loading="savingCategory"
-          @click="saveCategory"
+      <li v-for="category in sorted" :key="category.name">
+        <button
+          type="button"
+          class="flex h-row w-full items-center gap-3 px-3 text-left transition-colors duration-hover ease-out hover:bg-hover"
+          @click="open(category)"
         >
-          {{ editingCategory ? 'Speichern' : 'Erstellen' }}
+          <span
+            class="min-w-0 flex-1 truncate text-body"
+            :class="category.is_archived ? 'text-ink-2' : 'text-ink'"
+          >
+            {{ category.name }}
+          </span>
+          <StatusPill v-if="category.is_archived">Archiviert</StatusPill>
+          <span class="w-32 shrink-0 text-right text-small text-ink-2">
+            {{ category.is_deductible ? 'Abziehbar' : 'Nicht abziehbar' }}
+          </span>
+        </button>
+      </li>
+      <li v-if="sorted.length === 0" class="px-3 py-8 text-center text-small text-ink-3">
+        Noch keine Kategorien.
+      </li>
+    </ul>
+
+    <Sheet
+      v-model:open="sheetOpen"
+      :title="editing ? 'Kategorie bearbeiten' : 'Kategorie hinzufügen'"
+    >
+      <form id="category-form" class="space-y-4" @submit.prevent="save">
+        <Field label="Name" required :error="nameError">
+          <Input v-model="form.name" placeholder="z.B. Büromaterial" data-autofocus />
+        </Field>
+        <Checkbox v-model="form.is_deductible">Steuerlich abziehbar</Checkbox>
+      </form>
+
+      <template #footer>
+        <Button
+          v-if="editing"
+          variant="ghost"
+          class="mr-auto"
+          @click="setArchived(!editing.is_archived)"
+        >
+          {{ editing.is_archived ? 'Reaktivieren' : 'Archivieren' }}
+        </Button>
+        <Button variant="ghost" @click="sheetOpen = false">Abbrechen</Button>
+        <Button
+          type="submit"
+          form="category-form"
+          variant="signal"
+          :disabled="!form.name.trim() || !!nameError"
+          :loading="saving"
+        >
+          Speichern
         </Button>
       </template>
-    </Dialog>
+    </Sheet>
   </div>
 </template>
