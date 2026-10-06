@@ -7,7 +7,7 @@ import { activeYear } from '../../composables/useAppState'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
 import Button from '../../components/ui/button/Button.vue'
-import CustomDatePicker from '../../components/ui/CustomDatePicker.vue'
+import DatePicker from '../../components/ui/DatePicker.vue'
 import Select from '../../components/ui/Select.vue'
 import type { SelectOption } from '../../components/ui/Select.vue'
 import InputField from '../../components/ui/InputField.vue'
@@ -216,7 +216,7 @@ onBeforeRouteLeave(async () => {
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="Datum *">
-            <CustomDatePicker v-model="form.date" />
+            <DatePicker v-model="form.date" />
           </InputField>
 
           <InputField label="Projekt *">

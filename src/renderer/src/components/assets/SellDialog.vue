@@ -5,6 +5,7 @@ import Modal from '../ui/Modal.vue'
 import Button from '../ui/button/Button.vue'
 import InputField from '../ui/InputField.vue'
 import Input from '../ui/input/Input.vue'
+import DatePicker from '../ui/DatePicker.vue'
 
 interface Props {
   open: boolean
@@ -92,9 +93,8 @@ const handleSell = async () => {
         </div>
 
         <InputField label="Verkaufsdatum" required :error="errors.date_sold">
-          <Input
+          <DatePicker
             v-model="dateSold"
-            type="date"
             :disabled="loading"
             :error="!!errors.date_sold"
             data-autofocus

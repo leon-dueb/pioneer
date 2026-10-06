@@ -21,6 +21,7 @@ import Button from '../ui/button/Button.vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
 import Combobox from '../ui/Combobox.vue'
+import DatePicker from '../ui/DatePicker.vue'
 import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
 
@@ -304,7 +305,7 @@ const save = async () => {
         <div class="space-y-4">
           <div class="grid grid-cols-2 gap-3">
             <InputField label="Datum">
-              <Input type="date" v-model="form.date" data-autofocus class="w-full" />
+              <DatePicker v-model="form.date" data-autofocus />
             </InputField>
             <InputField label="Betrag (CHF)">
               <Input type="number" step="0.05" min="0" v-model="form.amount" class="w-full" />
@@ -377,7 +378,7 @@ const save = async () => {
       <div v-else class="max-w-sm mx-auto space-y-4">
         <div class="grid grid-cols-2 gap-3">
           <InputField label="Datum">
-            <Input type="date" v-model="form.date" data-autofocus class="w-full" />
+            <DatePicker v-model="form.date" data-autofocus />
           </InputField>
           <InputField label="Betrag (CHF)">
             <Input type="number" step="0.05" min="0" v-model="form.amount" class="w-full" />

@@ -28,7 +28,7 @@ import InputField from '../ui/InputField.vue'
 import Textarea from '../ui/Textarea.vue'
 import Combobox from '../ui/Combobox.vue'
 import Select from '../ui/Select.vue'
-import CustomDatePicker from '../ui/CustomDatePicker.vue'
+import DatePicker from '../ui/DatePicker.vue'
 import IconButton from '../ui/IconButton.vue'
 import Collapsible from '../ui/Collapsible.vue'
 import CustomerCreateModal from './CustomerCreateModal.vue'
@@ -378,7 +378,7 @@ onBeforeRouteLeave(async () => {
           </InputField>
 
           <InputField label="Datum" required>
-            <CustomDatePicker v-model="form.date" :disabled="isReadOnly" />
+            <DatePicker v-model="form.date" :disabled="isReadOnly" />
           </InputField>
         </div>
 
@@ -387,7 +387,7 @@ onBeforeRouteLeave(async () => {
           hint="Individuell anpassbar — die Schnellwahl füllt das Feld nur einmalig."
         >
           <div class="flex flex-col md:flex-row gap-2 md:items-center">
-            <CustomDatePicker v-model="form.due_date" clearable :disabled="isReadOnly" />
+            <DatePicker v-model="form.due_date" clearable :disabled="isReadOnly" />
             <div class="flex gap-1.5">
               <Button
                 variant="secondary"
@@ -415,11 +415,7 @@ onBeforeRouteLeave(async () => {
         </InputField>
 
         <InputField label="Projekt (optional)">
-          <Select
-            v-model="form.project_id"
-            :options="projectOptions"
-            :disabled="isReadOnly"
-          />
+          <Select v-model="form.project_id" :options="projectOptions" :disabled="isReadOnly" />
         </InputField>
 
         <InputField label="Beschreibung (optional)">

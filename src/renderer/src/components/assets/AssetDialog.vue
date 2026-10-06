@@ -6,6 +6,7 @@ import Modal from '../ui/Modal.vue'
 import Button from '../ui/button/Button.vue'
 import InputField from '../ui/InputField.vue'
 import Input from '../ui/input/Input.vue'
+import DatePicker from '../ui/DatePicker.vue'
 import Textarea from '../ui/Textarea.vue'
 import DropZone from '../ui/DropZone.vue'
 import { formatCurrency } from '../../lib/formatters'
@@ -238,7 +239,7 @@ const handleSave = async () => {
           </InputField>
 
           <InputField label="Kaufdatum" required :error="errors.purchase_date">
-            <Input v-model="purchaseDate" type="date" :error="!!errors.purchase_date" />
+            <DatePicker v-model="purchaseDate" :error="!!errors.purchase_date" />
           </InputField>
         </div>
 

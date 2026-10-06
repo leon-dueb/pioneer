@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import Button from '../ui/button/Button.vue'
-import Input from '../ui/input/Input.vue'
+import DatePicker from '../ui/DatePicker.vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
 import Textarea from '../ui/Textarea.vue'
@@ -88,7 +88,7 @@ const handleConfirm = () => {
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <InputField label="Zahlungsdatum">
-              <Input v-model="form.date" type="date" class="w-full" />
+              <DatePicker v-model="form.date" />
             </InputField>
 
             <InputField label="Betrag (CHF)">

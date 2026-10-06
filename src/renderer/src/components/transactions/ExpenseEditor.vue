@@ -28,6 +28,7 @@ import DropZone from '../ui/DropZone.vue'
 import InputField from '../ui/InputField.vue'
 import Input from '../ui/input/Input.vue'
 import Combobox from '../ui/Combobox.vue'
+import DatePicker from '../ui/DatePicker.vue'
 import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
 import Button from '../ui/button/Button.vue'
@@ -611,7 +612,7 @@ onMounted(async () => {
 
       <div class="grid grid-cols-2 gap-3">
         <InputField label="Datum" required>
-          <Input v-model="form.documentDate" type="date" class="w-full" />
+          <DatePicker v-model="form.documentDate" />
         </InputField>
         <InputField label="Betrag (CHF)" required>
           <!-- Input.vue doesn't implement modelModifiers, so `.number` would be a silent no-op

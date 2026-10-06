@@ -20,6 +20,7 @@ import Button from '../../components/ui/button/Button.vue'
 import InputField from '../../components/ui/InputField.vue'
 import Input from '../../components/ui/input/Input.vue'
 import Select from '../../components/ui/Select.vue'
+import DatePicker from '../../components/ui/DatePicker.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
@@ -182,7 +183,7 @@ onBeforeRouteLeave(async () => {
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <InputField label="Datum" required>
-          <Input v-model="form.date" type="date" class="w-full" />
+          <DatePicker v-model="form.date" />
         </InputField>
 
         <InputField label="Betrag (CHF)" required>

@@ -10,7 +10,7 @@ import type { AccountType, Settings } from '../../../../shared/types'
 import type { ExpensePaymentToggleStatus } from '../../lib/expenseForm'
 import { resolvePaymentFieldVisibility } from '../../lib/expenseForm'
 import InputField from '../ui/InputField.vue'
-import Input from '../ui/input/Input.vue'
+import DatePicker from '../ui/DatePicker.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -77,11 +77,10 @@ const toggleClass = (active: boolean): string =>
 
     <div v-if="visibility.showPaymentDate" class="grid grid-cols-2 gap-3">
       <InputField label="Zahlungsdatum">
-        <Input
-          type="date"
+        <DatePicker
           :model-value="paymentDate"
           :disabled="disabled"
-          @update:model-value="emit('update:paymentDate', String($event))"
+          @update:model-value="emit('update:paymentDate', $event)"
         />
       </InputField>
 
@@ -113,11 +112,11 @@ const toggleClass = (active: boolean): string =>
     </div>
 
     <InputField v-if="visibility.showDueDate" label="Fällig am (optional)">
-      <Input
-        type="date"
-        :model-value="dueDate ?? ''"
+      <DatePicker
+        :model-value="dueDate"
+        clearable
         :disabled="disabled"
-        @update:model-value="emit('update:dueDate', $event ? String($event) : null)"
+        @update:model-value="emit('update:dueDate', $event || null)"
       />
     </InputField>
   </div>

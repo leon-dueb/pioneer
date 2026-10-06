@@ -23,7 +23,7 @@ import Button from '../../components/ui/button/Button.vue'
 import InputField from '../../components/ui/InputField.vue'
 import Input from '../../components/ui/input/Input.vue'
 import Combobox from '../../components/ui/Combobox.vue'
-import CustomDatePicker from '../../components/ui/CustomDatePicker.vue'
+import DatePicker from '../../components/ui/DatePicker.vue'
 import DropZone from '../../components/ui/DropZone.vue'
 import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.vue'
 import type { SelectOption } from '../../components/ui/Select.vue'
@@ -281,10 +281,10 @@ const onCancel = () => router.push('/invoices')
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField label="Dokumentdatum" required>
-            <CustomDatePicker v-model="form.date" />
+            <DatePicker v-model="form.date" />
           </InputField>
           <InputField label="Fällig am (optional)">
-            <CustomDatePicker v-model="form.due_date" clearable />
+            <DatePicker v-model="form.due_date" clearable />
           </InputField>
         </div>
 
@@ -350,7 +350,7 @@ const onCancel = () => router.push('/invoices')
 
           <div v-if="form.alreadyPaid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <InputField label="Zahlungsdatum" required>
-              <CustomDatePicker v-model="form.paymentDate" />
+              <DatePicker v-model="form.paymentDate" />
             </InputField>
             <InputField label="Konto">
               <div

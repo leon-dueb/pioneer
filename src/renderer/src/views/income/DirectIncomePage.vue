@@ -20,7 +20,7 @@ import Button from '../../components/ui/button/Button.vue'
 import Input from '../../components/ui/input/Input.vue'
 import InputField from '../../components/ui/InputField.vue'
 import Textarea from '../../components/ui/Textarea.vue'
-import CustomDatePicker from '../../components/ui/CustomDatePicker.vue'
+import DatePicker from '../../components/ui/DatePicker.vue'
 import DropZone from '../../components/ui/DropZone.vue'
 
 const route = useRoute()
@@ -239,7 +239,7 @@ onBeforeRouteLeave(async () => {
     >
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <InputField label="Datum" required>
-          <CustomDatePicker v-model="form.date" />
+          <DatePicker v-model="form.date" />
         </InputField>
         <InputField label="Betrag CHF" required>
           <Input v-model.number="form.amount" type="number" min="0.01" step="0.05" class="w-full" />
