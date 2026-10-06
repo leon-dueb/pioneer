@@ -38,7 +38,10 @@ async function createPreMigrationBackup(
     database: path.join(snapshotName, backupName),
     matchingFiles: matchingFiles.map((file) => path.join(snapshotName, path.basename(file)))
   }
-  writeFileSync(path.join(backupsDir, 'pre-migration-manifest.json'), JSON.stringify(manifest, null, 2))
+  writeFileSync(
+    path.join(backupsDir, 'pre-migration-manifest.json'),
+    JSON.stringify(manifest, null, 2)
+  )
 }
 
 /** Opens, safely backs up before an upgrade, then migrates the accounting database. */
@@ -59,7 +62,9 @@ export async function initDB(accountingFolder: string): Promise<void> {
     db = connection
   } catch (error) {
     connection?.close()
-    throw new Error(`Die Buchhaltungsdaten konnten sicher nicht geöffnet werden; keine Dateien wurden ersetzt. ${error instanceof Error ? error.message : String(error)}`)
+    throw new Error(
+      `Die Buchhaltungsdaten konnten sicher nicht geöffnet werden; keine Dateien wurden ersetzt. ${error instanceof Error ? error.message : String(error)}`
+    )
   }
 }
 

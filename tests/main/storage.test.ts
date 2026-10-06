@@ -19,17 +19,26 @@ test('storage recovers committed WAL data and creates a pre-migration backup man
     const appDir = join(folder, '.app')
     mkdirSync(appDir, { recursive: true })
     const dbPath = join(appDir, 'accounting.db')
-    const child = spawnSync(process.execPath, ['-e', `
+    const child = spawnSync(
+      process.execPath,
+      [
+        '-e',
+        `
       const Database = require('better-sqlite3')
       const db = new Database(${JSON.stringify(dbPath)})
       db.pragma('journal_mode = WAL')
       db.exec('CREATE TABLE journal_rows (value TEXT NOT NULL); INSERT INTO journal_rows VALUES (\\'committed before crash\\')')
       process.exit(0)
-    `], { cwd: process.cwd(), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } })
+    `
+      ],
+      { cwd: process.cwd(), env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }
+    )
     assert.equal(child.status, 0, child.stderr.toString())
 
     await initDB(folder)
-    assert.deepEqual(getDB().prepare('SELECT value FROM journal_rows').get(), { value: 'committed before crash' })
+    assert.deepEqual(getDB().prepare('SELECT value FROM journal_rows').get(), {
+      value: 'committed before crash'
+    })
     assert.equal(existsSync(`${dbPath}-wal`), true)
     const manifestPath = join(appDir, 'backups', 'pre-migration-manifest.json')
     assert.equal(existsSync(manifestPath), true)
@@ -37,7 +46,9 @@ test('storage recovers committed WAL data and creates a pre-migration backup man
     assert.equal(manifest.schemaVersion, 0)
     const backup = new Database(join(appDir, 'backups', manifest.database), { readonly: true })
     try {
-      assert.deepEqual(backup.prepare('SELECT value FROM journal_rows').get(), { value: 'committed before crash' })
+      assert.deepEqual(backup.prepare('SELECT value FROM journal_rows').get(), {
+        value: 'committed before crash'
+      })
     } finally {
       backup.close()
     }

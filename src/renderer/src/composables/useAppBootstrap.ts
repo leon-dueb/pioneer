@@ -69,7 +69,11 @@ async function initializeInternal(): Promise<void> {
       return
     }
 
-    const status = await withTimeout(window.api.settings.checkInitialized(), 10000, 'checkInitialized')
+    const status = await withTimeout(
+      window.api.settings.checkInitialized(),
+      10000,
+      'checkInitialized'
+    )
 
     if (!status.ready) {
       reason.value = status.reason

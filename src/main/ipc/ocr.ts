@@ -26,16 +26,16 @@ export function registerOCRHandlers(): void {
   ipcMain.handle(
     'ocr:scanReceipt',
     async (_event, filePath: string, categoryOptions?: string[]) => {
-    const apiKey = getGeminiApiKey()
-    if (!apiKey) {
-      throw new Error('Gemini API key is not configured')
-    }
+      const apiKey = getGeminiApiKey()
+      if (!apiKey) {
+        throw new Error('Gemini API key is not configured')
+      }
 
-    const resolvedPath = resolveReceiptPath(filePath)
+      const resolvedPath = resolveReceiptPath(filePath)
 
-    if (!existsSync(resolvedPath)) {
-      throw new Error('Receipt file was not found')
-    }
+      if (!existsSync(resolvedPath)) {
+        throw new Error('Receipt file was not found')
+      }
 
       return scanReceiptWithGemini(resolvedPath, apiKey, categoryOptions || [])
     }

@@ -7,9 +7,19 @@ import { join } from 'node:path'
 import { test } from './cases'
 
 function electronPath(root: string): string {
-  if (process.platform === 'win32') return join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
+  if (process.platform === 'win32')
+    return join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
   if (process.platform === 'darwin') {
-    return join(root, 'node_modules', 'electron', 'dist', 'Electron.app', 'Contents', 'MacOS', 'Electron')
+    return join(
+      root,
+      'node_modules',
+      'electron',
+      'dist',
+      'Electron.app',
+      'Contents',
+      'MacOS',
+      'Electron'
+    )
   }
   return join(root, 'node_modules', 'electron', 'dist', 'electron')
 }

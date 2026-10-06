@@ -43,7 +43,11 @@ export function assertIsoDate(date: string, name = 'Date'): void {
   }
   const [year, month, day] = date.split('-').map(Number)
   const parsed = new Date(Date.UTC(year, month - 1, day))
-  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
     throw new Error(`${name} must be a valid calendar date`)
   }
 }

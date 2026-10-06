@@ -10,9 +10,19 @@ const booksFolder = join(profileRoot, 'books')
 const userDataFolder = join(profileRoot, 'user-data')
 
 function electronPath() {
-  if (process.platform === 'win32') return join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
+  if (process.platform === 'win32')
+    return join(root, 'node_modules', 'electron', 'dist', 'electron.exe')
   if (process.platform === 'darwin') {
-    return join(root, 'node_modules', 'electron', 'dist', 'Electron.app', 'Contents', 'MacOS', 'Electron')
+    return join(
+      root,
+      'node_modules',
+      'electron',
+      'dist',
+      'Electron.app',
+      'Contents',
+      'MacOS',
+      'Electron'
+    )
   }
   return join(root, 'node_modules', 'electron', 'dist', 'electron')
 }
@@ -77,7 +87,10 @@ if (process.env.PIONEER_DEV_AUDIT_SETUP_ONLY === '1') {
       stdio: 'inherit'
     })
   } catch (error) {
-    complete(1, `Could not start synthetic Electron process: ${error instanceof Error ? error.message : String(error)}`)
+    complete(
+      1,
+      `Could not start synthetic Electron process: ${error instanceof Error ? error.message : String(error)}`
+    )
   }
 
   if (child) {

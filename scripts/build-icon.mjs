@@ -22,7 +22,10 @@ const svg = readFileSync(join(root, 'resources', 'icon.svg'))
 const { default: sharp } = await import('sharp')
 
 // ── 1. resources/icon.png (1024×1024) ───────────────────────────
-await sharp(svg).resize(1024, 1024).png().toFile(join(root, 'resources', 'icon.png'))
+await sharp(svg)
+  .resize(1024, 1024)
+  .png()
+  .toFile(join(root, 'resources', 'icon.png'))
 console.log('✓ resources/icon.png')
 
 // ── 2. macOS iconset ─────────────────────────────────────────────

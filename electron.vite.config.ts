@@ -8,7 +8,9 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin({ exclude: ['electron-store'] })]
   },
   preload: {
-    plugins: [externalizeDepsPlugin({ exclude: ['@electron-toolkit/preload', '@electron-toolkit/utils'] })]
+    plugins: [
+      externalizeDepsPlugin({ exclude: ['@electron-toolkit/preload', '@electron-toolkit/utils'] })
+    ]
   },
   renderer: {
     resolve: {

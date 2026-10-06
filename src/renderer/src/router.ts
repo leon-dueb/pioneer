@@ -5,19 +5,49 @@ const routes = [
   { path: '/dashboard', component: () => import('./views/Dashboard.vue') },
   { path: '/organisation', component: () => import('./views/Organisation.vue') },
   { path: '/expenses', component: () => import('./views/Expenses.vue') },
-  { path: '/expenses/new', component: () => import('./views/transactions/ExpenseTransactionWizardPage.vue') },
-  { path: '/expenses/:id/edit', component: () => import('./views/transactions/ExpenseTransactionWizardPage.vue') },
+  {
+    path: '/expenses/new',
+    component: () => import('./views/transactions/ExpenseTransactionWizardPage.vue')
+  },
+  {
+    path: '/expenses/:id/edit',
+    component: () => import('./views/transactions/ExpenseTransactionWizardPage.vue')
+  },
   { path: '/transactions', component: () => import('./views/Transactions.vue') },
-  { path: '/buchung/neu', component: () => import('./views/transactions/TransactionCreatePage.vue') },
-  { path: '/buchung/rechnung/neu', component: () => import('./views/transactions/InvoiceTransactionWizardPage.vue') },
-  { path: '/buchung/ausgabe/neu', component: () => import('./views/transactions/ExpenseTransactionWizardPage.vue') },
-  { path: '/buchung/privat/neu', component: () => import('./views/transactions/PrivateTransactionWizardPage.vue') },
+  {
+    path: '/buchung/neu',
+    component: () => import('./views/transactions/TransactionCreatePage.vue')
+  },
+  {
+    path: '/buchung/rechnung/neu',
+    component: () => import('./views/transactions/InvoiceTransactionWizardPage.vue')
+  },
+  {
+    path: '/buchung/ausgabe/neu',
+    component: () => import('./views/transactions/ExpenseTransactionWizardPage.vue')
+  },
+  {
+    path: '/buchung/privat/neu',
+    component: () => import('./views/transactions/PrivateTransactionWizardPage.vue')
+  },
   { path: '/time-tracking', component: () => import('./views/TimeTracking.vue') },
-  { path: '/time-tracking/new', component: () => import('./views/time-tracking/TimeEntryEditorPage.vue') },
-  { path: '/time-tracking/:id/edit', component: () => import('./views/time-tracking/TimeEntryEditorPage.vue') },
+  {
+    path: '/time-tracking/new',
+    component: () => import('./views/time-tracking/TimeEntryEditorPage.vue')
+  },
+  {
+    path: '/time-tracking/:id/edit',
+    component: () => import('./views/time-tracking/TimeEntryEditorPage.vue')
+  },
   { path: '/invoices', component: () => import('./views/Invoices.vue') },
-  { path: '/invoices/new', component: () => import('./views/transactions/InvoiceTransactionWizardPage.vue') },
-  { path: '/invoices/:id/edit', component: () => import('./views/transactions/InvoiceTransactionWizardPage.vue') },
+  {
+    path: '/invoices/new',
+    component: () => import('./views/transactions/InvoiceTransactionWizardPage.vue')
+  },
+  {
+    path: '/invoices/:id/edit',
+    component: () => import('./views/transactions/InvoiceTransactionWizardPage.vue')
+  },
   { path: '/invoice-templates', component: () => import('./views/InvoiceTemplates.vue') },
   { path: '/income/import', component: () => import('./views/income/IncomeImportPage.vue') },
   { path: '/income/new', component: () => import('./views/income/DirectIncomePage.vue') },

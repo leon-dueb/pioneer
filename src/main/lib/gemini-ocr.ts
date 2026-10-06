@@ -135,10 +135,7 @@ function normalizeCurrency(raw: string | null | undefined): string | null {
 
 function normalizeShortText(raw: string | null | undefined): string | null {
   if (!raw) return null
-  const value = raw
-    .trim()
-    .replace(/\s+/g, ' ')
-    .slice(0, 50)
+  const value = raw.trim().replace(/\s+/g, ' ').slice(0, 50)
   return value || null
 }
 
