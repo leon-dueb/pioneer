@@ -78,6 +78,8 @@ export type ImportIncomeInput = {
   payment: PaymentInput | null
   confirmedChf: boolean
 }
+/** An imported invoice's metadata (invoices.updateImported); its stored PDF stays as it is. */
+export type UpdateImportedInvoiceInput = Omit<ImportIncomeInput, 'pdf' | 'payment'>
 export type SaveExpenseInput = {
   id?: number
   document_date: string

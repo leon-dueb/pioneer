@@ -32,6 +32,7 @@ import type {
   RestoreResult,
   SaveExpenseInput,
   SaveInvoiceInput,
+  UpdateImportedInvoiceInput,
   TrashItem,
   OverviewReport,
   YearEndReport,
@@ -144,6 +145,8 @@ declare global {
         previewDraft: (draft: InvoiceDraftInput) => Promise<PdfResult>
         importPdf: (input: ImportIncomeInput) => Promise<ImportIncomeResult>
         replaceImportedPdf: (id: number, input: ImportIncomeInput) => Promise<Invoice>
+        /** Corrects an imported invoice's metadata; its stored PDF stays as it is. */
+        updateImported: (id: number, input: UpdateImportedInvoiceInput) => Promise<Invoice>
         uncancel: (id: number) => Promise<Invoice>
       }
       invoiceItems: {

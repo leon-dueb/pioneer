@@ -3,8 +3,16 @@ import { existsSync, mkdirSync, renameSync, copyFileSync, unlinkSync, writeFileS
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { Customer, Invoice, Settings } from '../../shared/types'
-import type { ImportIncomeInput, ImportIncomeResult } from '../../shared/contracts'
-import { validateImportIncomeInput, assertPaymentInput } from '../lib/validation'
+import type {
+  ImportIncomeInput,
+  ImportIncomeResult,
+  UpdateImportedInvoiceInput
+} from '../../shared/contracts'
+import {
+  validateImportIncomeInput,
+  validateImportedInvoiceMetadata,
+  assertPaymentInput
+} from '../lib/validation'
 import { assertPdfSignature, assertWithinSizeLimit, sha256Hex } from '../lib/pdf-file-validation'
 import {
   extractInvoiceYear,
@@ -13,6 +21,7 @@ import {
 } from '../lib/invoice-utils'
 import { getRelativeInvoicePath } from '../lib/qr-invoice'
 import { assertPathWithin, assertSafeRelativePath } from '../lib/path-safety'
+import { assertYearOpen, yearOf } from './period-guards'
 
 const MAX_IMPORT_PDF_BYTES = 25 * 1024 * 1024
 
@@ -25,6 +34,7 @@ export type IncomeImportServiceDeps = {
 export function createIncomeImportService(deps: IncomeImportServiceDeps): {
   importPdf: (input: ImportIncomeInput) => ImportIncomeResult
   replaceImportedPdf: (id: number, input: ImportIncomeInput) => Invoice
+  updateImported: (id: number, input: UpdateImportedInvoiceInput) => Invoice
 } {
   const { db, folder } = deps
 
@@ -260,5 +270,72 @@ export function createIncomeImportService(deps: IncomeImportServiceDeps): {
     }
   }
 
-  return { importPdf, replaceImportedPdf }
+  /**
+   * Corrects what was typed in at import time (customer, dates, amount, description, the
+   * invoice's own number). The stored PDF bytes stay untouched; the file only moves when the
+   * customer or date change its deterministic path, the same way replaceImportedPdf files it.
+   */
+  function updateImported(id: number, input: UpdateImportedInvoiceInput): Invoice {
+    validateImportedInvoiceMetadata(input)
+
+    const run = db.transaction((): Invoice => {
+      const existing = getInvoice(id)
+      if (existing.source !== 'imported') {
+        throw new Error('Nur importierte Rechnungen lassen sich so bearbeiten.')
+      }
+      if (existing.status === 'paid') {
+        throw new Error(
+          'Bezahlte Rechnungen sind schreibgeschützt. Mach zuerst die Zahlung rückgängig.'
+        )
+      }
+      if (existing.status === 'cancelled') {
+        throw new Error('Stornierte Rechnungen sind schreibgeschützt. Heb zuerst das Storno auf.')
+      }
+      assertYearOpen(db, yearOf(existing.date))
+      assertYearOpen(db, yearOf(input.date))
+
+      const customer = getCustomer(input.customer_id)
+      let relativePath = existing.pdf_path
+      let move: { from: string; to: string } | null = null
+      if (existing.pdf_path) {
+        const target = getRelativeInvoicePath(
+          { number: existing.number, date: input.date },
+          customer.name
+        )
+        const from = absoluteOf(existing.pdf_path)
+        if (target !== existing.pdf_path && existsSync(from)) {
+          relativePath = target
+          move = { from, to: absoluteOf(target) }
+        }
+      }
+
+      db.prepare(
+        `UPDATE invoices
+           SET customer_id = ?, date = ?, due_date = ?, total = ?, description = ?, external_number = ?,
+               pdf_path = ?, content_revision = content_revision + 1
+         WHERE id = ?`
+      ).run(
+        input.customer_id,
+        input.date,
+        input.due_date,
+        input.amount,
+        input.description,
+        input.external_number,
+        relativePath,
+        id
+      )
+
+      // Last, so a failed rename rolls the row back and leaves the file where it was.
+      if (move) {
+        mkdirSync(path.dirname(move.to), { recursive: true })
+        renameSync(move.from, move.to)
+      }
+
+      return getInvoice(id)
+    })
+
+    return run()
+  }
+
+  return { importPdf, replaceImportedPdf, updateImported }
 }

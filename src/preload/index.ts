@@ -30,6 +30,7 @@ import type {
   RestoreResult,
   SaveExpenseInput,
   SaveInvoiceInput,
+  UpdateImportedInvoiceInput,
   TrashItem,
   OverviewReport,
   YearEndReport,
@@ -126,6 +127,8 @@ const api = {
       ipcRenderer.invoke('invoices:importPdf', input),
     replaceImportedPdf: (id: number, input: ImportIncomeInput): Promise<Invoice> =>
       ipcRenderer.invoke('invoices:replaceImportedPdf', id, input),
+    updateImported: (id: number, input: UpdateImportedInvoiceInput): Promise<Invoice> =>
+      ipcRenderer.invoke('invoices:updateImported', id, input),
     uncancel: (id: number): Promise<Invoice> => ipcRenderer.invoke('invoices:uncancel', id)
   },
   invoiceItems: {

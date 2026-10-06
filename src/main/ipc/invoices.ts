@@ -9,7 +9,8 @@ import type {
   InvoiceDraftInput,
   PaymentInput,
   PdfResult,
-  SaveInvoiceInput
+  SaveInvoiceInput,
+  UpdateImportedInvoiceInput
 } from '../../shared/contracts'
 import { getAccountingFolder, getSettingsStore } from '../stores'
 import { assertPathWithin, assertSafeRelativePath } from '../lib/path-safety'
@@ -357,6 +358,13 @@ export function registerInvoiceHandlers(): void {
   ipcMain.handle('invoices:replaceImportedPdf', (_event, id: number, input: ImportIncomeInput) => {
     return incomeImportService().replaceImportedPdf(id, input)
   })
+
+  ipcMain.handle(
+    'invoices:updateImported',
+    (_event, id: number, input: UpdateImportedInvoiceInput) => {
+      return incomeImportService().updateImported(id, input)
+    }
+  )
 
   ipcMain.handle('invoices:markPaid', (_event, id: number, payment: PaymentInput) => {
     return invoiceService().markPaid(id, payment)

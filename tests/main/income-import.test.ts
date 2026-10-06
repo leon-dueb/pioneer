@@ -6,7 +6,7 @@ import { withBooks } from './fixtures'
 import { migrateDatabase } from '../../src/main/migrations'
 import { createIncomeImportService } from '../../src/main/services/income-import'
 import type { Settings } from '../../src/shared/types'
-import type { ImportIncomeInput } from '../../src/shared/contracts'
+import type { ImportIncomeInput, UpdateImportedInvoiceInput } from '../../src/shared/contracts'
 
 const VALID_ACCOUNTS: Settings['accounts'] = [
   { name: 'Geschäftskonto', type: 'business', is_default: true },
@@ -229,6 +229,112 @@ test('replaceImportedPdf refuses a paid invoice', async () => {
           })
         ),
       /read-only/
+    )
+  })
+})
+
+function metadata(
+  customerId: number,
+  overrides: Partial<UpdateImportedInvoiceInput> = {}
+): UpdateImportedInvoiceInput {
+  const input = baseImport(customerId)
+  return {
+    customer_id: input.customer_id,
+    date: input.date,
+    due_date: input.due_date,
+    amount: input.amount,
+    description: input.description,
+    external_number: input.external_number,
+    confirmedChf: input.confirmedChf,
+    ...overrides
+  }
+}
+
+test('updateImported corrects the metadata, keeps the PDF bytes and files them under the new customer', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const customerId = seedCustomer(db)
+    const otherId = db.prepare("INSERT INTO customers (name) VALUES ('Neukunde GmbH')").run()
+      .lastInsertRowid as number
+    const { importPdf, updateImported } = createIncomeImportService({
+      db,
+      folder,
+      accounts: VALID_ACCOUNTS
+    })
+
+    const created = importPdf(baseImport(customerId))
+    assert.equal(created.kind, 'created')
+    if (created.kind !== 'created') return
+    const before = created.invoice
+
+    const updated = updateImported(
+      before.id,
+      metadata(otherId, {
+        date: '2026-02-03',
+        due_date: null,
+        amount: 345.5,
+        description: 'Materiallieferung korrigiert',
+        external_number: 'RE-9982'
+      })
+    )
+
+    assert.equal(updated.number, before.number)
+    assert.equal(updated.customer_id, otherId)
+    assert.equal(updated.date, '2026-02-03')
+    assert.equal(updated.due_date, null)
+    assert.equal(updated.total, 345.5)
+    assert.equal(updated.description, 'Materiallieferung korrigiert')
+    assert.equal(updated.external_number, 'RE-9982')
+    assert.equal(updated.status, 'sent')
+    assert.equal(updated.file_sha256, before.file_sha256)
+    assert.equal(updated.content_revision, before.content_revision + 1)
+    assert.notEqual(updated.pdf_path, before.pdf_path)
+    assert.match(updated.pdf_path as string, /Neukunde/)
+    assert.deepEqual(
+      readFileSync(join(folder, updated.pdf_path as string)),
+      syntheticPdf('original')
+    )
+    assert.equal(existsSync(join(folder, before.pdf_path as string)), false)
+  })
+})
+
+test('updateImported refuses generated, paid, cancelled and closed-year invoices and unconfirmed CHF', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const customerId = seedCustomer(db)
+    const { importPdf, updateImported } = createIncomeImportService({
+      db,
+      folder,
+      accounts: VALID_ACCOUNTS
+    })
+    const created = importPdf(baseImport(customerId))
+    assert.equal(created.kind, 'created')
+    if (created.kind !== 'created') return
+    const id = created.invoice.id
+
+    assert.throws(() => updateImported(id, metadata(customerId, { confirmedChf: false })), /CHF/)
+    assert.throws(() => updateImported(id, metadata(customerId, { amount: 0 })), /positive/)
+
+    const generatedId = db
+      .prepare(
+        "INSERT INTO invoices (number, customer_id, date, status, total, source) VALUES ('INV-2026-001', ?, '2026-01-10', 'draft', 100, 'generated')"
+      )
+      .run(customerId).lastInsertRowid as number
+    assert.throws(() => updateImported(generatedId, metadata(customerId)), /importierte/)
+
+    db.prepare("UPDATE invoices SET status = 'cancelled' WHERE id = ?").run(id)
+    assert.throws(() => updateImported(id, metadata(customerId)), /Storno/)
+    db.prepare("UPDATE invoices SET status = 'paid' WHERE id = ?").run(id)
+    assert.throws(() => updateImported(id, metadata(customerId)), /schreibgeschützt/)
+
+    db.prepare("UPDATE invoices SET status = 'sent' WHERE id = ?").run(id)
+    db.prepare(
+      "INSERT INTO year_end_reports (year, revision, payload_json) VALUES (2026, 1, '{}')"
+    ).run()
+    assert.throws(() => updateImported(id, metadata(customerId)), /abgeschlossen/)
+    assert.equal(
+      (db.prepare('SELECT total FROM invoices WHERE id = ?').get(id) as { total: number }).total,
+      320
     )
   })
 })

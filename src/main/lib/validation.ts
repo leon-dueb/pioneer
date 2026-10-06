@@ -3,7 +3,8 @@ import type {
   InvoiceSource,
   PaymentInput,
   SaveExpenseInput,
-  SaveInvoiceInput
+  SaveInvoiceInput,
+  UpdateImportedInvoiceInput
 } from '../../shared/contracts'
 
 /**
@@ -97,6 +98,14 @@ export function validateSaveInvoiceInput(input: SaveInvoiceInput): SaveInvoiceIn
 }
 
 export function validateImportIncomeInput(input: ImportIncomeInput): ImportIncomeInput {
+  validateImportedInvoiceMetadata(input)
+  if (input.payment) assertPaymentInput(input.payment)
+  return input
+}
+
+export function validateImportedInvoiceMetadata(
+  input: UpdateImportedInvoiceInput
+): UpdateImportedInvoiceInput {
   assertPositiveEntityId(input.customer_id, 'Customer ID')
   assertIsoDate(input.date, 'Invoice date')
   if (input.due_date !== null) assertIsoDate(input.due_date, 'Due date')
@@ -104,6 +113,5 @@ export function validateImportIncomeInput(input: ImportIncomeInput): ImportIncom
     throw new Error('Amount must be a finite positive amount')
   }
   if (!input.confirmedChf) throw new Error('CHF confirmation is required for imported income')
-  if (input.payment) assertPaymentInput(input.payment)
   return input
 }
