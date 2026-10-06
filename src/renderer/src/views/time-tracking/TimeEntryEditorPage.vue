@@ -69,9 +69,11 @@ const canSave = computed(() => {
 })
 
 const loadDependencies = async () => {
-  projects.value = await window.api.settings.getActiveProjects()
-  if (!isEditMode.value && projects.value.length > 0 && !form.value.project_id) {
-    form.value.project_id = projects.value[0].id
+  // All projects: an entry on a since-archived project keeps showing (and saving) its project.
+  projects.value = await window.api.settings.getProjects()
+  const firstActive = projects.value.find((project) => !project.is_archived)
+  if (!isEditMode.value && firstActive && !form.value.project_id) {
+    form.value.project_id = firstActive.id
   }
 }
 

@@ -187,7 +187,8 @@ const tableData = computed(() =>
 
 onMounted(async () => {
   try {
-    projects.value = await window.api.settings.getActiveProjects()
+    // All projects, so entries on an archived project still show its name.
+    projects.value = await window.api.settings.getProjects()
   } catch (error) {
     showError(
       `Stammdaten konnten nicht geladen werden: ${error instanceof Error ? error.message : String(error)}`
@@ -261,7 +262,11 @@ onMounted(async () => {
             aria-label="Nach Projekt filtern"
           >
             <option value="">Projekt</option>
-            <option v-for="project in projects" :key="project.id" :value="project.id">
+            <option
+              v-for="project in projects.filter((p) => !p.is_archived)"
+              :key="project.id"
+              :value="project.id"
+            >
               {{ project.name }}
             </option>
           </FilterSelect>
