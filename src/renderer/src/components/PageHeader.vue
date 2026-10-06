@@ -15,7 +15,7 @@ const props = withDefaults(
     subtitle: '',
     eyebrow: '',
     backLabel: 'Zurück',
-    showBack: false,
+    showBack: false
   }
 )
 
@@ -41,7 +41,10 @@ const emit = defineEmits<{
       </Button>
 
       <div>
-        <p v-if="props.eyebrow" class="ui-noselect text-xs font-semibold uppercase tracking-wide text-text-muted mb-0.5">
+        <p
+          v-if="props.eyebrow"
+          class="ui-noselect text-xs font-semibold uppercase tracking-wide text-text-muted mb-0.5"
+        >
           {{ props.eyebrow }}
         </p>
         <h1 class="ui-page-title text-text-primary">{{ props.title }}</h1>

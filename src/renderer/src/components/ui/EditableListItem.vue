@@ -17,7 +17,7 @@ const props = withDefaults(
     placeholder: '',
     removeLabel: 'Archivieren',
     canRemove: true,
-    compact: false,
+    compact: false
   }
 )
 

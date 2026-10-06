@@ -55,11 +55,31 @@ defineProps<{
       <table class="w-full text-sm border-collapse">
         <thead>
           <tr class="bg-bg-surface">
-            <th class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Kategorie</th>
-            <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Brutto</th>
-            <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Effektiv</th>
-            <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Privatanteil</th>
-            <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Nicht abzugsfähig</th>
+            <th
+              class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Kategorie
+            </th>
+            <th
+              class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Brutto
+            </th>
+            <th
+              class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Effektiv
+            </th>
+            <th
+              class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Privatanteil
+            </th>
+            <th
+              class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Nicht abzugsfähig
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -69,13 +89,23 @@ defineProps<{
             class="border-b border-border-subtle hover:bg-bg-hover transition-colors duration-100"
           >
             <td class="px-3 py-2.5 text-text-primary">{{ row.category }}</td>
-            <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">{{ formatCurrency(row.grossDeductible) }}</td>
-            <td class="px-3 py-2.5 text-right text-success font-mono tabular-nums">{{ formatCurrency(row.effectiveDeductible) }}</td>
-            <td class="px-3 py-2.5 text-right text-warning font-mono tabular-nums">{{ formatCurrency(row.privateShare) }}</td>
-            <td class="px-3 py-2.5 text-right text-danger font-mono tabular-nums">{{ formatCurrency(row.nonDeductible) }}</td>
+            <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+              {{ formatCurrency(row.grossDeductible) }}
+            </td>
+            <td class="px-3 py-2.5 text-right text-success font-mono tabular-nums">
+              {{ formatCurrency(row.effectiveDeductible) }}
+            </td>
+            <td class="px-3 py-2.5 text-right text-warning font-mono tabular-nums">
+              {{ formatCurrency(row.privateShare) }}
+            </td>
+            <td class="px-3 py-2.5 text-right text-danger font-mono tabular-nums">
+              {{ formatCurrency(row.nonDeductible) }}
+            </td>
           </tr>
           <tr v-if="categoryBreakdown.length === 0">
-            <td colspan="5" class="px-3 py-8 text-center text-text-muted text-sm">Keine Ausgaben erfasst.</td>
+            <td colspan="5" class="px-3 py-8 text-center text-text-muted text-sm">
+              Keine Ausgaben erfasst.
+            </td>
           </tr>
         </tbody>
       </table>

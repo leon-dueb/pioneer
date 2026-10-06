@@ -56,7 +56,7 @@ const monthOptions = [
   { value: '09', label: 'September' },
   { value: '10', label: 'Oktober' },
   { value: '11', label: 'November' },
-  { value: '12', label: 'Dezember' },
+  { value: '12', label: 'Dezember' }
 ]
 
 onMounted(async () => {
@@ -72,13 +72,13 @@ onMounted(async () => {
       expense: '/buchung/ausgabe/neu',
       private: '/buchung/privat/neu',
       private_einlage: '/buchung/privat/neu',
-      private_entnahme: '/buchung/privat/neu',
+      private_entnahme: '/buchung/privat/neu'
     }
     await router.replace({
-      path: type ? (routeByType[type] || '/buchung/neu') : '/buchung/neu',
+      path: type ? routeByType[type] || '/buchung/neu' : '/buchung/neu',
       query: {
-        source: 'transactions',
-      },
+        source: 'transactions'
+      }
     })
   }
 })
@@ -97,7 +97,8 @@ const filteredTransactions = computed(() => {
     if (filterAccount.value && t.account_name !== filterAccount.value) return false
     if (filterProject.value && t.project_id !== filterProject.value) return false
     if (filterHasReceipt.value && !t.file_path) return false
-    if (filterMonth.value && !t.date.startsWith(`${activeYear.value}-${filterMonth.value}`)) return false
+    if (filterMonth.value && !t.date.startsWith(`${activeYear.value}-${filterMonth.value}`))
+      return false
     if (filterSearch.value) {
       const search = filterSearch.value.toLowerCase()
       const desc = t.description?.toLowerCase() || ''
@@ -129,10 +130,13 @@ const paidMetrics = computed(() => {
 })
 
 const tableData = computed(() =>
-  filteredTransactions.value.map((t) => ({
-    ...t,
-    _projectName: projects.value.find((p) => p.id === t.project_id)?.name || null,
-  } as Record<string, unknown>))
+  filteredTransactions.value.map(
+    (t) =>
+      ({
+        ...t,
+        _projectName: projects.value.find((p) => p.id === t.project_id)?.name || null
+      }) as Record<string, unknown>
+  )
 )
 
 const hasSecondaryFilters = computed(
@@ -181,7 +185,7 @@ const handleSaveTransaction = async (params: any) => {
         message: 'Bist du sicher, dass du diese Buchung löschen möchtest?',
         confirmText: 'Löschen',
         cancelText: 'Abbrechen',
-        variant: 'danger',
+        variant: 'danger'
       })
       if (!shouldDelete) return
 
@@ -210,10 +214,14 @@ const handleSaveTransaction = async (params: any) => {
       const baseName = `REC-${activeYear.value}-${seq}_${safeDesc}`
       const ext = (fileNameToSave?.split('.').pop() || 'bin').toLowerCase()
 
-      const relativePath = await window.api.transactions.saveReceiptBuffer(activeYear.value, baseName, {
-        base64: fileBase64ToSave,
-        ext,
-      })
+      const relativePath = await window.api.transactions.saveReceiptBuffer(
+        activeYear.value,
+        baseName,
+        {
+          base64: fileBase64ToSave,
+          ext
+        }
+      )
 
       params.file_path = relativePath
       showSuccess(`Beleg gespeichert unter ${relativePath}`)
@@ -226,7 +234,10 @@ const handleSaveTransaction = async (params: any) => {
       const seq = String(nextNumber).padStart(3, '0')
       const baseName = `REC-${activeYear.value}-${seq}_${safeDesc}`
 
-      const relativePath = await window.api.transactions.pickAndSaveReceipt(activeYear.value, baseName)
+      const relativePath = await window.api.transactions.pickAndSaveReceipt(
+        activeYear.value,
+        baseName
+      )
       if (relativePath) {
         params.file_path = relativePath
         showSuccess(`Beleg gespeichert unter ${relativePath}`)
@@ -261,21 +272,25 @@ const openDetail = (row: Record<string, unknown>) => {
   }
 }
 
-watch([tableData, isWideDetail], ([rows, wide]) => {
-  if (rows.length === 0) {
-    selectedRow.value = null
-    isPanelOpen.value = false
-    return
-  }
+watch(
+  [tableData, isWideDetail],
+  ([rows, wide]) => {
+    if (rows.length === 0) {
+      selectedRow.value = null
+      isPanelOpen.value = false
+      return
+    }
 
-  const selectedId = selectedRow.value?.id as number | undefined
-  const freshRow = rows.find((row) => row.id === selectedId)
-  selectedRow.value = freshRow ?? rows[0]
+    const selectedId = selectedRow.value?.id as number | undefined
+    const freshRow = rows.find((row) => row.id === selectedId)
+    selectedRow.value = freshRow ?? rows[0]
 
-  if (wide) {
-    isPanelOpen.value = false
-  }
-}, { immediate: true })
+    if (wide) {
+      isPanelOpen.value = false
+    }
+  },
+  { immediate: true }
+)
 
 const handlePanelUpdated = (row: Record<string, unknown>) => {
   upsertLocal(row as unknown as Transaction)
@@ -323,7 +338,9 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
           aria-label="Nach Kategorie filtern"
         >
           <option value="">Kategorie</option>
-          <option v-for="cat in categories" :key="cat.name" :value="cat.name">{{ cat.name }}</option>
+          <option v-for="cat in categories" :key="cat.name" :value="cat.name">
+            {{ cat.name }}
+          </option>
         </FilterSelect>
 
         <FilterSelect
@@ -370,7 +387,9 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
       </template>
 
       <template #list>
-        <div class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0">
+        <div
+          class="bg-bg-surface border border-border-subtle rounded-lg overflow-hidden flex-1 flex flex-col min-h-0"
+        >
           <EmptyState
             v-if="!loading && transactions.length === 0"
             :icon="PhReceipt"
@@ -417,10 +436,14 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
               v-if="tableData.length > 0"
               class="border-t border-border-subtle flex items-center gap-4 px-4 py-2.5 text-sm bg-bg-elevated shrink-0 mt-auto"
             >
-              <span class="text-text-muted text-xs">{{ paidMetrics.paidCount }} Buchungen (bezahlt)</span>
+              <span class="text-text-muted text-xs"
+                >{{ paidMetrics.paidCount }} Buchungen (bezahlt)</span
+              >
               <span v-if="paidMetrics.income > 0" class="flex items-center gap-1.5 ml-auto">
                 <span class="text-text-muted text-xs">Einnahmen</span>
-                <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidMetrics.income) }}</span>
+                <span class="font-medium tabular-nums text-text-primary">{{
+                  formatCurrency(paidMetrics.income)
+                }}</span>
               </span>
               <span
                 v-if="paidMetrics.expenses > 0"
@@ -428,7 +451,9 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
                 :class="paidMetrics.income === 0 ? 'ml-auto' : ''"
               >
                 <span class="text-text-muted text-xs">Ausgaben</span>
-                <span class="font-medium tabular-nums text-text-primary">{{ formatCurrency(paidMetrics.expenses) }}</span>
+                <span class="font-medium tabular-nums text-text-primary">{{
+                  formatCurrency(paidMetrics.expenses)
+                }}</span>
               </span>
             </div>
           </div>

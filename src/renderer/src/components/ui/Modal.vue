@@ -30,10 +30,14 @@ const instanceToken = Symbol('modal')
 
 const maxWidth = computed(() => {
   switch (props.size) {
-    case 'sm': return 'max-w-[540px]'
-    case 'lg': return 'max-w-[980px]'
-    case 'xl': return 'max-w-[1200px]'
-    default:   return 'max-w-[760px]'
+    case 'sm':
+      return 'max-w-[540px]'
+    case 'lg':
+      return 'max-w-[980px]'
+    case 'xl':
+      return 'max-w-[1200px]'
+    default:
+      return 'max-w-[760px]'
   }
 })
 
@@ -44,13 +48,11 @@ const FOCUSABLE = [
   'input:not([disabled])',
   'select:not([disabled])',
   'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
+  '[tabindex]:not([tabindex="-1"])'
 ].join(', ')
 
 function getFocusable(): HTMLElement[] {
-  return panelRef.value
-    ? Array.from(panelRef.value.querySelectorAll<HTMLElement>(FOCUSABLE))
-    : []
+  return panelRef.value ? Array.from(panelRef.value.querySelectorAll<HTMLElement>(FOCUSABLE)) : []
 }
 
 function isTopmost(): boolean {
@@ -99,27 +101,33 @@ function removeFromStack() {
 
 let previouslyFocused: HTMLElement | null = null
 
-watch(() => props.open, async (isOpen) => {
-  if (isOpen) {
-    previouslyFocused = document.activeElement as HTMLElement
-    document.addEventListener('keydown', onEscape)
-    document.addEventListener('keydown', trapFocus)
-    pushToStack()
-    await nextTick()
-    const autofocusTarget = panelRef.value?.querySelector<HTMLElement>('[data-autofocus], [autofocus]')
-    const focusable = getFocusable()
-    if (autofocusTarget) {
-      autofocusTarget.focus()
-      return
+watch(
+  () => props.open,
+  async (isOpen) => {
+    if (isOpen) {
+      previouslyFocused = document.activeElement as HTMLElement
+      document.addEventListener('keydown', onEscape)
+      document.addEventListener('keydown', trapFocus)
+      pushToStack()
+      await nextTick()
+      const autofocusTarget = panelRef.value?.querySelector<HTMLElement>(
+        '[data-autofocus], [autofocus]'
+      )
+      const focusable = getFocusable()
+      if (autofocusTarget) {
+        autofocusTarget.focus()
+        return
+      }
+      if (focusable.length) focusable[0].focus()
+    } else {
+      document.removeEventListener('keydown', onEscape)
+      document.removeEventListener('keydown', trapFocus)
+      removeFromStack()
+      previouslyFocused?.focus()
     }
-    if (focusable.length) focusable[0].focus()
-  } else {
-    document.removeEventListener('keydown', onEscape)
-    document.removeEventListener('keydown', trapFocus)
-    removeFromStack()
-    previouslyFocused?.focus()
-  }
-}, { immediate: true })
+  },
+  { immediate: true }
+)
 
 onUnmounted(() => {
   document.removeEventListener('keydown', onEscape)
@@ -141,7 +149,7 @@ onUnmounted(() => {
       <div
         v-if="open"
         class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-5"
-        style="background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);"
+        style="background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(2px)"
         @click.self="props.closeOnBackdrop === false ? null : emit('close')"
       >
         <Transition
@@ -161,16 +169,14 @@ onUnmounted(() => {
             :class="[
               'relative w-full bg-bg-elevated ui-card shadow-xl',
               'flex flex-col max-h-[90vh]',
-              maxWidth,
+              maxWidth
             ]"
           >
             <!-- Header -->
-            <div class="flex items-center justify-between px-6 py-4 border-b border-border-subtle shrink-0">
-              <h2
-                v-if="title"
-                :id="titleId"
-                class="text-base font-semibold text-text-primary"
-              >
+            <div
+              class="flex items-center justify-between px-6 py-4 border-b border-border-subtle shrink-0"
+            >
+              <h2 v-if="title" :id="titleId" class="text-base font-semibold text-text-primary">
                 {{ title }}
               </h2>
               <slot v-else name="title" />

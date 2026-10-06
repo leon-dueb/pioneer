@@ -34,15 +34,15 @@ Use the strongest available Claude lead for design decisions, contract/migration
 
 One worker owns schema, shared types and preload edits. Other workers return requested contract changes to that owner rather than editing shared files simultaneously. Maximum three workers alongside the lead; use fewer when dependencies are sequential. Do not delegate financial definitions or visual direction independently to each worker.
 
-| Wave | Work | Dependency / gate |
-| --- | --- | --- |
-| 0 | Task 0: environment recovery and synthetic preview | Reproducible native run |
-| 1 | Task 1: durability; lead prepares Task 8 reference designs | Independent work; no live data |
-| 2 | Task 2: shared contracts/migration | Lead review before consumers start |
-| 3 | Task 3: files/PDF copy; Task 4: invoice service; Task 5: expenses/assets | Disjoint service files; contract owner serialises bridge changes |
-| 4 | Task 6: recovery; Task 7: reports | Depend on consistent domain services |
-| 5 | Tasks 9 and 10 UI, after Task 8 shared shell/components | Reference design approved; no shared-file collisions |
-| 6 | Task 11 secondary views/year-end/settings; Task 12 integration | Completed services, regression evidence and native QA |
+| Wave | Work                                                                     | Dependency / gate                                                |
+| ---- | ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| 0    | Task 0: environment recovery and synthetic preview                       | Reproducible native run                                          |
+| 1    | Task 1: durability; lead prepares Task 8 reference designs               | Independent work; no live data                                   |
+| 2    | Task 2: shared contracts/migration                                       | Lead review before consumers start                               |
+| 3    | Task 3: files/PDF copy; Task 4: invoice service; Task 5: expenses/assets | Disjoint service files; contract owner serialises bridge changes |
+| 4    | Task 6: recovery; Task 7: reports                                        | Depend on consistent domain services                             |
+| 5    | Tasks 9 and 10 UI, after Task 8 shared shell/components                  | Reference design approved; no shared-file collisions             |
+| 6    | Task 11 secondary views/year-end/settings; Task 12 integration           | Completed services, regression evidence and native QA            |
 
 For every task: read its dependencies and the spec; write the named behavioural tests first; verify failure; implement; run focused tests; inspect the diff; lead reviews correctness and scope. Commit only completed, verified task changes when execution is authorised and git permissions allow it. Do not commit failing fixtures as a completed deliverable. Do not claim a pending build passed.
 
@@ -105,7 +105,10 @@ The service named in this example is defined in Task 4; the test is not expected
 test('fresh books migrate successfully', async () => {
   await withBooks(async ({ db }) => {
     assert.equal(db.pragma('integrity_check', { simple: true }), 'ok')
-    assert.equal(db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name='time_entries'").get().n, 1)
+    assert.equal(
+      db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name='time_entries'").get().n,
+      1
+    )
     assert.deepEqual(db.pragma('foreign_key_check'), [])
   })
 })
@@ -119,12 +122,12 @@ test('fresh books migrate successfully', async () => {
 
 Proposed next migration is schema 9 if HEAD still ends at 8; re-check before reserving it. Add these fields/tables without renumbering any existing record or moving a visible file:
 
-| Table | Additions / migration behaviour |
-| --- | --- |
-| invoices | `source` generated/imported default generated; `external_number`; `file_sha256`; `content_revision` default 1; nullable `pdf_revision`; nullable `pdf_pending_path`; nullable `pdf_pending_revision` |
-| transactions | `document_date` backfilled from `date`; nullable `due_date`; `payment_date_inferred` default 0, set 1 for legacy paid/null records because their payment date is unknown |
-| deletion_batches | UUID id, kind, entity_id, payload_json, created_at, restored_at; payload records exact affected IDs and previous links, not all historical children |
-| year_end_reports | year, revision, payload_json, created_at, superseded_at; unique year/revision and one active frozen report per year |
+| Table            | Additions / migration behaviour                                                                                                                                                                      |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| invoices         | `source` generated/imported default generated; `external_number`; `file_sha256`; `content_revision` default 1; nullable `pdf_revision`; nullable `pdf_pending_path`; nullable `pdf_pending_revision` |
+| transactions     | `document_date` backfilled from `date`; nullable `due_date`; `payment_date_inferred` default 0, set 1 for legacy paid/null records because their payment date is unknown                             |
+| deletion_batches | UUID id, kind, entity_id, payload_json, created_at, restored_at; payload records exact affected IDs and previous links, not all historical children                                                  |
+| year_end_reports | year, revision, payload_json, created_at, superseded_at; unique year/revision and one active frozen report per year                                                                                  |
 
 Retain the existing status CHECK values in storage to avoid a transaction-table rebuild. New expense writes use `paid` or `to_pay`; legacy `overdue` remains recognisable and is presented as an open legacy bill with unknown due date until edited. Null means paid for historical records; normalise it without inventing an actual new payment date. Stop writing unsupported `open` to the DB. Display overdue is derived when a due date exists.
 
@@ -134,28 +137,60 @@ Contract shapes to define once (ISO date strings validated in main; entity IDs p
 type InvoiceSource = 'generated' | 'imported'
 type AccountChoice = 'business' | 'private'
 type PaymentInput = { date: string; account: AccountChoice; notes?: string }
-type InvoiceLineInput = { id?: number; description: string; quantity: number; unit: string | null; unit_price: number }
+type InvoiceLineInput = {
+  id?: number
+  description: string
+  quantity: number
+  unit: string | null
+  unit_price: number
+}
 type SaveInvoiceInput = {
-  id?: number; expectedRevision?: number; customer_id: number; date: string;
-  due_date: string | null; description: string; notes: string | null;
-  project_id: string | null; items: InvoiceLineInput[]; timeEntryIds?: number[]
+  id?: number
+  expectedRevision?: number
+  customer_id: number
+  date: string
+  due_date: string | null
+  description: string
+  notes: string | null
+  project_id: string | null
+  items: InvoiceLineInput[]
+  timeEntryIds?: number[]
 }
 type PdfUpload = { name: string; base64: string }
 type ImportIncomeInput = {
-  customer_id: number; date: string; due_date: string | null; amount: number;
-  description: string; external_number: string | null; pdf: PdfUpload;
-  payment: PaymentInput | null; confirmedChf: boolean
+  customer_id: number
+  date: string
+  due_date: string | null
+  amount: number
+  description: string
+  external_number: string | null
+  pdf: PdfUpload
+  payment: PaymentInput | null
+  confirmedChf: boolean
 }
 type SaveExpenseInput = {
-  id?: number; document_date: string; due_date: string | null; amount: number;
-  description: string; category_name: string; business_use_percent: number;
-  project_id: string | null; notes: string | null; payment: PaymentInput | null;
-  receipt?: { name: string; base64: string };
+  id?: number
+  document_date: string
+  due_date: string | null
+  amount: number
+  description: string
+  category_name: string
+  business_use_percent: number
+  project_id: string | null
+  notes: string | null
+  payment: PaymentInput | null
+  receipt?: { name: string; base64: string }
   asset?: { name: string; useful_life_years: number }
 }
 type PdfResult = { relativePath: string; revision: number; dataUrl?: string }
 type TrashKind = 'invoice' | 'transaction' | 'asset' | 'customer' | 'timeEntry' | 'template'
-type TrashItem = { batchId: string; kind: TrashKind; entityId: string; label: string; deletedAt: string }
+type TrashItem = {
+  batchId: string
+  kind: TrashKind
+  entityId: string
+  label: string
+  deletedAt: string
+}
 type RestoreResult = { restored: true } | { restored: false; reason: string }
 ```
 
@@ -219,7 +254,12 @@ test('retrying a payment never doubles income', async () => {
     const input = { date: '2026-09-18', account: 'business' as const }
     recordInvoicePayment(db, invoice.id, input) // implementation in invoices service
     assert.throws(() => recordInvoicePayment(db, invoice.id, input))
-    assert.equal(db.prepare("SELECT COUNT(*) n FROM transactions WHERE invoice_id=? AND deleted_at IS NULL").get(invoice.id).n, 1)
+    assert.equal(
+      db
+        .prepare('SELECT COUNT(*) n FROM transactions WHERE invoice_id=? AND deleted_at IS NULL')
+        .get(invoice.id).n,
+      1
+    )
   })
 })
 ```
@@ -242,8 +282,12 @@ test('retrying a payment never doubles income', async () => {
 ```ts
 test('paying next year retains the original bill date', async () => {
   await withBooks(async ({ db }) => {
-    const bill = seedTransaction(db, { date:'2026-12-20', document_date:'2026-12-20', payment_status:'to_pay' })
-    const paid = recordExpensePayment(db, bill.id, { date:'2027-01-05', account:'private' })
+    const bill = seedTransaction(db, {
+      date: '2026-12-20',
+      document_date: '2026-12-20',
+      payment_status: 'to_pay'
+    })
+    const paid = recordExpensePayment(db, bill.id, { date: '2027-01-05', account: 'private' })
     assert.equal(paid.document_date, '2026-12-20')
     assert.equal(paid.date, '2027-01-05')
     assert.equal(paid.account_type, 'private')
@@ -267,11 +311,14 @@ test('paying next year retains the original bill date', async () => {
 ```ts
 test('restore does not revive previously deleted invoice lines', async () => {
   await withBooks(async ({ db }) => {
-    const invoice = seedInvoice(db, { status:'draft' })
+    const invoice = seedInvoice(db, { status: 'draft' })
     const oldId = seedDeletedInvoiceLine(db, invoice.id) // fixture helper added here
     const { batchId } = moveInvoiceToTrash(db, invoice.id)
-    assert.deepEqual(restoreBatch(db, batchId), { restored:true })
-    assert.notEqual(db.prepare('SELECT deleted_at FROM invoice_items WHERE id=?').get(oldId).deleted_at, null)
+    assert.deepEqual(restoreBatch(db, batchId), { restored: true })
+    assert.notEqual(
+      db.prepare('SELECT deleted_at FROM invoice_items WHERE id=?').get(oldId).deleted_at,
+      null
+    )
   })
 })
 ```
@@ -293,9 +340,14 @@ test('restore does not revive previously deleted invoice lines', async () => {
 ```ts
 test('private funding does not become business revenue', async () => {
   await withBooks(async ({ db }) => {
-    seedTransaction(db, { type:'income', amount:1000, date:'2026-09-01' })
-    seedTransaction(db, { type:'private_einlage', amount:500, date:'2026-09-01' })
-    seedTransaction(db, { type:'expense', amount:100, account_type:'private', date:'2026-09-01' })
+    seedTransaction(db, { type: 'income', amount: 1000, date: '2026-09-01' })
+    seedTransaction(db, { type: 'private_einlage', amount: 500, date: '2026-09-01' })
+    seedTransaction(db, {
+      type: 'expense',
+      amount: 100,
+      account_type: 'private',
+      date: '2026-09-01'
+    })
     const r = buildOverviewReport(db, 2026)
     assert.equal(r.paidIncomeCents, 100000)
     assert.equal(r.paidExpenseCents, 10000)
@@ -375,19 +427,19 @@ test('private funding does not become business revenue', async () => {
 
 ## Acceptance matrix
 
-| Requirement | Owning tasks | Proof |
-| --- | --- | --- |
-| Fresh setup and safe reopen | 0–1 | Empty/legacy DB tests, committed WAL row survives crash |
-| Current PDF after price change | 3–4, 9 | Preview plus pasted/exported file shows new amount |
-| Trackable/external PDF income | 2–4, 9 | Original hash unchanged, one income effect after full payment |
-| Manual full payment only | 4–5, 9–10 | No partial/payment-initiation controls; date/account tested |
-| Restore deletion/reverse action | 6, 11 | Restart then restore; correct children and financial effect |
-| Business/private expenses | 5, 7, 10 | Full cash vs business share and private funding fixture |
-| Net flow clearly labelled | 7, 11 | Paid/date-based overview; private transfers excluded |
-| Simple Thurgau year-end | 7, 11 | UI/PDF/Excel named totals agree and frozen output stays stable |
-| Folder/PDF preservation | 1–3, 6, 12 | File manifest, hashes and rollback rehearsal |
-| Neutral macOS dark UI | 8–11 | Approved native screenshots and keyboard checks |
-| No unnecessary expansion | All | No bank/Trackable integration, VAT, partial payments or framework rewrite |
+| Requirement                     | Owning tasks | Proof                                                                     |
+| ------------------------------- | ------------ | ------------------------------------------------------------------------- |
+| Fresh setup and safe reopen     | 0–1          | Empty/legacy DB tests, committed WAL row survives crash                   |
+| Current PDF after price change  | 3–4, 9       | Preview plus pasted/exported file shows new amount                        |
+| Trackable/external PDF income   | 2–4, 9       | Original hash unchanged, one income effect after full payment             |
+| Manual full payment only        | 4–5, 9–10    | No partial/payment-initiation controls; date/account tested               |
+| Restore deletion/reverse action | 6, 11        | Restart then restore; correct children and financial effect               |
+| Business/private expenses       | 5, 7, 10     | Full cash vs business share and private funding fixture                   |
+| Net flow clearly labelled       | 7, 11        | Paid/date-based overview; private transfers excluded                      |
+| Simple Thurgau year-end         | 7, 11        | UI/PDF/Excel named totals agree and frozen output stays stable            |
+| Folder/PDF preservation         | 1–3, 6, 12   | File manifest, hashes and rollback rehearsal                              |
+| Neutral macOS dark UI           | 8–11         | Approved native screenshots and keyboard checks                           |
+| No unnecessary expansion        | All          | No bank/Trackable integration, VAT, partial payments or framework rewrite |
 
 ## Evidence and unresolved verification work
 

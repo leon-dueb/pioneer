@@ -54,7 +54,9 @@ const navigateTo = async (path: string) => {
           <div class="flex items-center justify-between gap-3">
             <div>
               <p class="text-sm font-semibold text-text-primary">Rechnung</p>
-              <p class="text-xs text-text-secondary mt-1">Vorlage, Kunde, Rechnungsdaten, Positionen, Prüfung</p>
+              <p class="text-xs text-text-secondary mt-1">
+                Vorlage, Kunde, Rechnungsdaten, Positionen, Prüfung
+              </p>
             </div>
             <PhArrowRight :size="16" class="text-text-muted" />
           </div>
@@ -82,7 +84,9 @@ const navigateTo = async (path: string) => {
           <div class="flex items-center justify-between gap-3">
             <div>
               <p class="text-sm font-semibold text-text-primary">Privateinlage / Privatentnahme</p>
-              <p class="text-xs text-text-secondary mt-1">Kurzer 3-Schritte-Ablauf mit Richtung, Details und Prüfung</p>
+              <p class="text-xs text-text-secondary mt-1">
+                Kurzer 3-Schritte-Ablauf mit Richtung, Details und Prüfung
+              </p>
             </div>
             <PhArrowRight :size="16" class="text-text-muted" />
           </div>

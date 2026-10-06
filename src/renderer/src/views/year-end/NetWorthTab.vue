@@ -30,21 +30,26 @@ const form = ref<SnapshotForm>({ ...props.modelValue })
 
 watch(
   () => props.modelValue,
-  (val) => { form.value = { ...val } },
+  (val) => {
+    form.value = { ...val }
+  },
   { deep: true }
 )
 
 watch(
   form,
-  (val) => { emit('update:modelValue', { ...val }) },
+  (val) => {
+    emit('update:modelValue', { ...val })
+  },
   { deep: true }
 )
 
-const businessNetWorth = computed(() =>
-  form.value.bank_balance +
-  form.value.receivables_end -
-  form.value.supplier_payables +
-  props.assetBookValueActive
+const businessNetWorth = computed(
+  () =>
+    form.value.bank_balance +
+    form.value.receivables_end -
+    form.value.supplier_payables +
+    props.assetBookValueActive
 )
 
 function applyComputedReceivables() {
@@ -55,7 +60,9 @@ function applyComputedReceivables() {
 <template>
   <div class="space-y-4">
     <div>
-      <h2 class="text-base font-semibold text-text-primary">Vermögenslage per 31.12.{{ activeYear }}</h2>
+      <h2 class="text-base font-semibold text-text-primary">
+        Vermögenslage per 31.12.{{ activeYear }}
+      </h2>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -115,36 +122,28 @@ function applyComputedReceivables() {
     <div class="bg-bg-surface border border-border rounded-lg p-4 space-y-2">
       <div class="flex items-center justify-between text-sm">
         <span class="text-text-secondary">Aktive Anlagen (Buchwert)</span>
-        <span class="font-mono tabular-nums text-text-primary">{{ formatCurrency(assetBookValueActive) }}</span>
+        <span class="font-mono tabular-nums text-text-primary">{{
+          formatCurrency(assetBookValueActive)
+        }}</span>
       </div>
       <div class="flex items-center justify-between border-t border-border-subtle pt-2">
         <span class="text-sm text-text-secondary">Geschäftsvermögen netto</span>
-        <span class="text-lg font-semibold font-mono tabular-nums text-text-primary">{{ formatCurrency(businessNetWorth) }}</span>
+        <span class="text-lg font-semibold font-mono tabular-nums text-text-primary">{{
+          formatCurrency(businessNetWorth)
+        }}</span>
       </div>
     </div>
 
     <div class="flex flex-wrap gap-3">
-      <Button
-        :disabled="saving || isFinalized"
-        :loading="saving"
-        @click="emit('save')"
-      >
+      <Button :disabled="saving || isFinalized" :loading="saving" @click="emit('save')">
         Snapshot speichern
       </Button>
 
-      <Button
-        variant="secondary"
-        :disabled="saving || isFinalized"
-        @click="emit('finalize')"
-      >
+      <Button variant="secondary" :disabled="saving || isFinalized" @click="emit('finalize')">
         Finalisieren
       </Button>
 
-      <Button
-        variant="ghost"
-        :disabled="saving || !isFinalized"
-        @click="emit('unfinalize')"
-      >
+      <Button variant="ghost" :disabled="saving || !isFinalized" @click="emit('unfinalize')">
         Finalisierung aufheben
       </Button>
     </div>

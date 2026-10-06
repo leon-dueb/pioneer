@@ -2,16 +2,19 @@
 import { ref } from 'vue'
 import { PhMagnifyingGlass, PhX, PhFunnelSimple } from '@phosphor-icons/vue'
 
-const props = withDefaults(defineProps<{
-  modelValue: string
-  placeholder?: string
-  hasActiveFilters?: boolean
-  defaultCollapsed?: boolean
-}>(), {
-  placeholder: 'Suchen…',
-  hasActiveFilters: false,
-  defaultCollapsed: true,
-})
+const props = withDefaults(
+  defineProps<{
+    modelValue: string
+    placeholder?: string
+    hasActiveFilters?: boolean
+    defaultCollapsed?: boolean
+  }>(),
+  {
+    placeholder: 'Suchen…',
+    hasActiveFilters: false,
+    defaultCollapsed: true
+  }
+)
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
@@ -87,7 +90,9 @@ const clearSearch = () => emit('update:modelValue', '')
    coupled to) this one component. Filter dropdowns live in ui/FilterSelect.vue. */
 .filters-collapse-enter-active,
 .filters-collapse-leave-active {
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
 }
 
 .filters-collapse-enter-from,

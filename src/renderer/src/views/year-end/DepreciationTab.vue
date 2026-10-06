@@ -29,13 +29,41 @@ defineProps<{
       <table class="w-full text-sm border-collapse">
         <thead>
           <tr class="bg-bg-surface">
-            <th class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Anlage</th>
-            <th class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Kaufdatum</th>
-            <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Basis</th>
-            <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">p.a.</th>
-            <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Bisher</th>
-            <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Dieses Jahr</th>
-            <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Buchwert</th>
+            <th
+              class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Anlage
+            </th>
+            <th
+              class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Kaufdatum
+            </th>
+            <th
+              class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Basis
+            </th>
+            <th
+              class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              p.a.
+            </th>
+            <th
+              class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Bisher
+            </th>
+            <th
+              class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Dieses Jahr
+            </th>
+            <th
+              class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+            >
+              Buchwert
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -46,14 +74,26 @@ defineProps<{
           >
             <td class="px-3 py-2.5 text-text-primary font-medium">{{ row.name }}</td>
             <td class="px-3 py-2.5 text-text-secondary">{{ formatDate(row.purchase_date) }}</td>
-            <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">{{ formatCurrency(row.depreciable_base) }}</td>
-            <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">{{ formatCurrency(row.annual_depreciation) }}</td>
-            <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">{{ formatCurrency(row.prior_total) }}</td>
-            <td class="px-3 py-2.5 text-right text-accent font-mono tabular-nums">{{ formatCurrency(row.this_year_depreciation) }}</td>
-            <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">{{ formatCurrency(row.book_value) }}</td>
+            <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+              {{ formatCurrency(row.depreciable_base) }}
+            </td>
+            <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+              {{ formatCurrency(row.annual_depreciation) }}
+            </td>
+            <td class="px-3 py-2.5 text-right text-text-secondary font-mono tabular-nums">
+              {{ formatCurrency(row.prior_total) }}
+            </td>
+            <td class="px-3 py-2.5 text-right text-accent font-mono tabular-nums">
+              {{ formatCurrency(row.this_year_depreciation) }}
+            </td>
+            <td class="px-3 py-2.5 text-right text-text-primary font-mono tabular-nums">
+              {{ formatCurrency(row.book_value) }}
+            </td>
           </tr>
           <tr v-if="depreciationRows.length === 0">
-            <td colspan="7" class="px-3 py-8 text-center text-text-muted text-sm">Keine Anlagen für dieses Jahr.</td>
+            <td colspan="7" class="px-3 py-8 text-center text-text-muted text-sm">
+              Keine Anlagen für dieses Jahr.
+            </td>
           </tr>
         </tbody>
       </table>

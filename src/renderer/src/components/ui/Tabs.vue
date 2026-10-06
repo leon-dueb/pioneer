@@ -61,7 +61,7 @@ function onKeydown(e: KeyboardEvent, index: number) {
         'disabled:opacity-40 disabled:cursor-not-allowed',
         modelValue === tab.id
           ? 'bg-bg-elevated text-text-primary shadow-sm'
-          : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+          : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'
       ]"
       @click="select(tab)"
       @keydown="onKeydown($event, index)"

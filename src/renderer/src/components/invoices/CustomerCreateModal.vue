@@ -27,7 +27,7 @@ const form = reactive({
   street_number: '',
   zip: '',
   city: '',
-  country: 'CH',
+  country: 'CH'
 })
 
 const resetForm = () => {
@@ -54,7 +54,10 @@ const save = async () => {
     emit('created', created)
     resetForm()
   } catch (error) {
-    showError('Kunde konnte nicht erstellt werden: ' + (error instanceof Error ? error.message : String(error)))
+    showError(
+      'Kunde konnte nicht erstellt werden: ' +
+        (error instanceof Error ? error.message : String(error))
+    )
   } finally {
     saving.value = false
   }
@@ -102,7 +105,12 @@ const save = async () => {
     </template>
     <template #footer>
       <Button variant="ghost" @click="close">Abbrechen</Button>
-      <Button variant="primary" :disabled="!form.name.trim() || saving" :loading="saving" @click="save">
+      <Button
+        variant="primary"
+        :disabled="!form.name.trim() || saving"
+        :loading="saving"
+        @click="save"
+      >
         Kunde erstellen
       </Button>
     </template>

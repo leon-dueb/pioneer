@@ -96,7 +96,7 @@ anything, keeping only the actually-intended change.
 ## Native acceptance — still blocked, new evidence recorded
 
 This session runs in a different host than every prior task's documented blocker (Linux
-container as root, not macOS): the *specific* documented failure ("SIGABRT in
+container as root, not macOS): the _specific_ documented failure ("SIGABRT in
 `_RegisterApplication`/`NSApplication`") does not apply here and was not re-diagnosed, per the
 standing instruction not to loop on this. What was checked instead: launching the built
 `out/main/index.js` directly under `xvfb-run` with `--no-sandbox` does **not** crash in this

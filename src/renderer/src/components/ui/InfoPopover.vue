@@ -50,7 +50,7 @@ const panelPositionClass = computed(() => {
         :class="[
           'pointer-events-none absolute z-[var(--z-dropdown)] w-max rounded-lg border border-border-strong bg-bg-elevated px-3 py-2 shadow-lg',
           panelPositionClass,
-          maxWidthClass,
+          maxWidthClass
         ]"
       >
         <p v-if="title" class="ui-label text-xs text-text-primary">{{ title }}</p>

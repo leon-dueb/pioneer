@@ -3,10 +3,7 @@
     class="rounded-lg border border-border-subtle bg-bg-surface text-text-primary shadow-none"
     v-bind="$attrs"
   >
-    <div
-      v-if="$slots.header"
-      class="flex items-center px-5 py-4 border-b border-border-subtle"
-    >
+    <div v-if="$slots.header" class="flex items-center px-5 py-4 border-b border-border-subtle">
       <slot name="header" />
     </div>
 

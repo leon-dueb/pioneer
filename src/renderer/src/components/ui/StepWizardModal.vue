@@ -30,7 +30,10 @@ watch(
   () => props.open,
   (isOpen) => {
     if (isOpen) {
-      currentIndex.value = Math.min(Math.max(props.startIndex ?? 0, 0), Math.max(props.steps.length - 1, 0))
+      currentIndex.value = Math.min(
+        Math.max(props.startIndex ?? 0, 0),
+        Math.max(props.steps.length - 1, 0)
+      )
     }
   },
   { immediate: true }
@@ -65,7 +68,9 @@ function goBack() {
             v-for="(step, index) in steps"
             :key="step.id"
             class="ui-card rounded-xl border p-3 transition-colors"
-            :class="index === currentIndex ? 'border-accent bg-accent-bg' : 'border-border bg-bg-surface'"
+            :class="
+              index === currentIndex ? 'border-accent bg-accent-bg' : 'border-border bg-bg-surface'
+            "
           >
             <div class="flex items-start gap-2">
               <component
@@ -84,7 +89,9 @@ function goBack() {
 
         <section class="ui-card rounded-xl border border-border bg-bg-surface p-4 sm:p-5">
           <header class="mb-3">
-            <p class="ui-label text-xs uppercase tracking-wide text-text-muted">Schritt {{ currentIndex + 1 }} von {{ steps.length }}</p>
+            <p class="ui-label text-xs uppercase tracking-wide text-text-muted">
+              Schritt {{ currentIndex + 1 }} von {{ steps.length }}
+            </p>
             <h3 class="ui-section-title mt-1 text-text-primary">{{ currentStep?.title }}</h3>
             <p class="mt-1 text-sm text-text-secondary">{{ currentStep?.description }}</p>
           </header>
@@ -95,7 +102,7 @@ function goBack() {
 
     <template #footer>
       <Button variant="secondary" :disabled="isFirst" @click="goBack">Zurück</Button>
-      <Button @click="goNext">{{ isLast ? (finishLabel || 'Abschliessen') : 'Weiter' }}</Button>
+      <Button @click="goNext">{{ isLast ? finishLabel || 'Abschliessen' : 'Weiter' }}</Button>
     </template>
   </Modal>
 </template>

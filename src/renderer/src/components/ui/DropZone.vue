@@ -76,7 +76,7 @@ function openFilePicker() {
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
         isDragOver
           ? 'border-accent bg-accent-bg text-accent'
-          : 'border-border text-text-muted hover:border-border-strong hover:text-text-secondary',
+          : 'border-border text-text-muted hover:border-border-strong hover:text-text-secondary'
       ]"
       @click="openFilePicker"
       @keydown.enter.space.prevent="openFilePicker"

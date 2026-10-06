@@ -59,13 +59,17 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
               'px-4 py-3 text-xs font-medium text-text-secondary border-b border-border',
               alignClass(col),
               col.headerClass,
-              col.sortable ? 'cursor-pointer select-none hover:text-text-primary' : '',
+              col.sortable ? 'cursor-pointer select-none hover:text-text-primary' : ''
             ]"
             @click="handleSort(col)"
             :aria-sort="
               col.sortable && sortKey === col.key
-                ? sortDir === 'asc' ? 'ascending' : 'descending'
-                : col.sortable ? 'none' : undefined
+                ? sortDir === 'asc'
+                  ? 'ascending'
+                  : 'descending'
+                : col.sortable
+                  ? 'none'
+                  : undefined
             "
           >
             <span class="inline-flex items-center gap-1">
@@ -83,12 +87,7 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
                   class="text-accent"
                   aria-hidden="true"
                 />
-                <PhCaretUpDown
-                  v-else
-                  :size="12"
-                  class="opacity-40"
-                  aria-hidden="true"
-                />
+                <PhCaretUpDown v-else :size="12" class="opacity-40" aria-hidden="true" />
               </template>
             </span>
           </th>
@@ -130,11 +129,7 @@ const isEmpty = computed(() => !props.loading && props.data.length === 0)
           <td
             v-for="col in columns"
             :key="col.key"
-            :class="[
-              'px-4 py-4 text-text-primary',
-              alignClass(col),
-              col.class,
-            ]"
+            :class="['px-4 py-4 text-text-primary', alignClass(col), col.class]"
           >
             <slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]">
               {{ row[col.key] ?? '—' }}

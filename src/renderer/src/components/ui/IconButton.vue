@@ -14,7 +14,7 @@ const props = withDefaults(
     variant: 'default',
     size: 'sm',
     disabled: false,
-    loading: false,
+    loading: false
   }
 )
 
@@ -39,7 +39,7 @@ const iconSize = props.size === 'sm' ? 15 : 17
         ? 'text-text-muted hover:text-danger hover:bg-danger-bg'
         : variant === 'primary'
           ? 'text-accent hover:bg-accent-bg'
-          : 'text-text-muted hover:text-text-primary hover:bg-bg-hover',
+          : 'text-text-muted hover:text-text-primary hover:bg-bg-hover'
     ]"
   >
     <component :is="icon" :size="iconSize" />

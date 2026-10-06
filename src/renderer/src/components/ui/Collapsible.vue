@@ -13,7 +13,7 @@ const props = withDefaults(
   {
     subtitle: '',
     defaultOpen: true,
-    disabled: false,
+    disabled: false
   }
 )
 

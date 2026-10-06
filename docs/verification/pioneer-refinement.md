@@ -67,7 +67,7 @@ $ npm run typecheck                 # claimed passing
 Both recorded findings verified fixed at the write boundary:
 
 - **Rollback evidence:** `migrateDatabase`'s test-only `afterV9Mutations` hook now throws
-  *after* v9's real DDL/data mutations, still inside the transaction. The test proves
+  _after_ v9's real DDL/data mutations, still inside the transaction. The test proves
   `user_version` stays at 8, the `source` column and `deletion_batches` table disappear, legacy
   `payment_status` is restored to `NULL`, and a subsequent normal run reaches v9 correctly.
 - **Invoice-source boundary:** `validateLegacyInvoiceSource` now runs inside the
@@ -202,12 +202,12 @@ Full narrative in `.superpowers/sdd/2026-09-18-pioneer-refinement/task-3-report.
   specific, correctable error before writing any file. Shared with the still-active legacy
   `invoices:generatePdf` path, so that fix applies there too with no separate change needed.
 - `src/main/lib/file-clipboard.ts::copyFileToClipboard`: implemented via macOS `osascript …
-  "set the clipboard to (POSIX file …)"`, not Electron's clipboard API — the installed
+"set the clipboard to (POSIX file …)"`, not Electron's clipboard API — the installed
   Electron 39.8.3's own `electron.d.ts` only has the old synchronous clipboard API, not the
   newer async `ClipboardItem`/`text/uri-list` API the "latest" electronjs.org docs describe
   (checked the installed type definitions directly rather than trusting the docs site's
   version). The macOS mechanism itself is empirically verified on this host (`osascript -e
-  'clipboard info'` reports a real file reference after the call); Pioneer calling it
+'clipboard info'` reports a real file reference after the call); Pioneer calling it
   end-to-end through a real paste into Finder/Mail is **not** verified, for the same blocked-GUI
   reason as every native check since Task 0.
 - `src/main/ipc/documents.ts` wires all five plan-specified `documents:*` channels; the preload
@@ -248,7 +248,7 @@ every prior native-GUI limitation.
 
 A second self-review after committing `a622f7c` found a real ordering bug: on a path-changing
 edit (customer renamed, so the deterministic filename moves), `regenerate` deleted the old
-visible file *before* confirming the `renameSync` that places the new one had actually
+visible file _before_ confirming the `renameSync` that places the new one had actually
 succeeded — so a rename failure (cross-device link, permission, a sync client holding a lock)
 left neither file in place, violating "always preserve a prior good PDF on failure." None of
 the original four tests caught it; all exercised the happy path.
@@ -268,8 +268,8 @@ $ npm run typecheck / npm run build / npx eslint --fix (2 files)
 all clean
 ```
 
-DB_SCHEMA.sql was also checked against schema 9 (source/content_revision/pdf_revision/
-pdf_pending_*/document_date/payment_date_inferred/deletion_batches/year_end_reports) — already
+DB*SCHEMA.sql was also checked against schema 9 (source/content_revision/pdf_revision/
+pdf_pending*\*/document_date/payment_date_inferred/deletion_batches/year_end_reports) — already
 correct, no update needed.
 
 ## Task 4 (batch 1) — atomic invoices: write-path correctness
@@ -438,7 +438,7 @@ New `src/main/services/period-guards.ts` (`isYearClosed`/`assertYearOpen`) is no
 rule, replacing Task 6's local copy, and is wired into every mutation path the plan names:
 `expenses.ts` (saveExpense/recordPayment/undoPayment), `invoices.ts`
 (saveInvoice/markPaid/undoPayment), `invoice-items.ts` (create/update/delete). Each guard checks
-the *correct* year for its own effect — a payment/undo checks only the payment year, never the
+the _correct_ year for its own effect — a payment/undo checks only the payment year, never the
 document year, so a closed December bill/invoice can still receive a January payment, matching
 the plan's own literal acceptance line.
 
@@ -449,7 +449,7 @@ The year-end formula was ported verbatim from `YearEndPage.vue`'s existing worki
 rather than re-derived — and in porting it, found `exports.ts`'s independent copy had drifted:
 its `privateDepositsImplicit` was missing the UI's `is_deductible === 1` filter, so a business
 expense paid privately under the shipped non-deductible `"Steuern/AHV"` category would silently
-inflate the *exported PDF's* private-contributions figure without showing up that way in the app
+inflate the _exported PDF's_ private-contributions figure without showing up that way in the app
 — a real UI/export disagreement, confirmed via a genuine RED/GREEN cycle (`300 !== 0` when the
 filter is removed). `exports.ts` now calls the shared function instead of keeping its own copy.
 
@@ -630,6 +630,7 @@ Still not primary-source-verified (every relevant domain remained unreachable fr
 environment across multiple sessions); flagged as such in the doc itself.
 
 **Still genuinely open, not resolved this session:**
+
 - **Native acceptance**: still blocked. Not re-diagnosed this session (same documented root cause
   as every prior session — no working Electron GUI launch path in this environment). Nothing
   above should be read as visual/native confirmation; every check this session was

@@ -30,15 +30,15 @@ npm run dev
 
 Useful commands:
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Start the app with hot reload |
-| `npm run typecheck` | Type-check both the Node and the renderer side |
-| `npm run lint` | ESLint |
-| `npm run format` | Prettier |
-| `npm run build:mac` | Build an unsigned macOS app |
-| `npm run build:win` | Build an unsigned Windows installer |
-| `npm run rebuild` | Rebuild native modules after an Electron version change |
+| Command             | What it does                                            |
+| ------------------- | ------------------------------------------------------- |
+| `npm run dev`       | Start the app with hot reload                           |
+| `npm run typecheck` | Type-check both the Node and the renderer side          |
+| `npm run lint`      | ESLint                                                  |
+| `npm run format`    | Prettier                                                |
+| `npm run build:mac` | Build an unsigned macOS app                             |
+| `npm run build:win` | Build an unsigned Windows installer                     |
+| `npm run rebuild`   | Rebuild native modules after an Electron version change |
 
 Before opening a pull request, make sure this passes:
 

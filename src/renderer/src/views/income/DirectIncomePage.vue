@@ -163,6 +163,11 @@ onBeforeUnmount(() => {
   if (filePreviewUrl.value) URL.revokeObjectURL(filePreviewUrl.value)
 })
 
+function selectAccount(account: (typeof accounts.value)[number]): void {
+  form.value.account_name = account.name
+  form.value.account_type = account.type
+}
+
 onMounted(async () => {
   loading.value = true
   try {
@@ -259,10 +264,7 @@ onBeforeRouteLeave(async () => {
                 ? 'bg-accent text-accent-ink'
                 : 'text-text-secondary hover:text-text-primary'
             "
-            @click="
-              form.account_name = account.name;
-              form.account_type = account.type
-            "
+            @click="selectAccount(account)"
           >
             {{ account.name }}
           </button>

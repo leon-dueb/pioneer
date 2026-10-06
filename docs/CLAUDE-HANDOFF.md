@@ -44,15 +44,15 @@ Use at most three workers alongside the lead, and fewer when dependencies requir
 
 Follow the plan’s waves:
 
-| Wave | Deliverable | Lead gate |
-| --- | --- | --- |
-| 0 | Task 0: reliable environment, synthetic native preview and test harness | Record actual baseline results; unblock native execution |
-| 1 | Task 1 storage durability; prepare Task 8 reference designs independently | Review journal preservation and backup strategy; show reference screens |
-| 2 | Task 2 schema and shared contracts | Review migration and types before consumers start |
-| 3 | Tasks 3–5 document, invoice/import and expense services | Separate service ownership; serialize shared bridge changes |
-| 4 | Tasks 6–7 persistent recovery, reports and closed-period enforcement | Integrated financial invariants and historical fixtures pass |
-| 5 | Complete Task 8 shared UI, then Tasks 9–10 income/expense screens | Leon has approved reference appearance; workers reuse shared components |
-| 6 | Tasks 11–12 secondary screens, year-end, integration and documentation | Native acceptance, migration/rollback rehearsal and independent review |
+| Wave | Deliverable                                                               | Lead gate                                                               |
+| ---- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 0    | Task 0: reliable environment, synthetic native preview and test harness   | Record actual baseline results; unblock native execution                |
+| 1    | Task 1 storage durability; prepare Task 8 reference designs independently | Review journal preservation and backup strategy; show reference screens |
+| 2    | Task 2 schema and shared contracts                                        | Review migration and types before consumers start                       |
+| 3    | Tasks 3–5 document, invoice/import and expense services                   | Separate service ownership; serialize shared bridge changes             |
+| 4    | Tasks 6–7 persistent recovery, reports and closed-period enforcement      | Integrated financial invariants and historical fixtures pass            |
+| 5    | Complete Task 8 shared UI, then Tasks 9–10 income/expense screens         | Leon has approved reference appearance; workers reuse shared components |
+| 6    | Tasks 11–12 secondary screens, year-end, integration and documentation    | Native acceptance, migration/rollback rehearsal and independent review  |
 
 Define closed-period guard contracts with Task 2 so service workers share one rule; complete and integrate their implementation with Task 7 before considering financial services finished. Likewise, mocked document services may unblock service tests but cannot satisfy actual PDF-copy acceptance. Task order is a dependency guide, not permission to leave integration gaps.
 
@@ -80,16 +80,16 @@ Use the specification’s tokens, dimensions, navigation and exact action vocabu
 
 The primary screen structure is:
 
-| Screen | Information and primary actions |
-| --- | --- |
-| Übersicht | Selected-year paid income, paid expenses and net flow; outstanding items, recent activity; direct create/import/expense actions |
-| Einnahmen | One list for generated/imported income; search/status filters; selected detail and PDF at wide widths; create invoice/import PDF actions |
-| Invoice editor | One page: customer, dates, editable lines and totals; optional details inline; save then obtain the current PDF |
-| PDF import | Original preview with a short review form; explicit amount/date/customer and optional payment; duplicate detection and restore path |
-| Ausgaben | List/detail with shared one-page editor; receipt optional; document date, amount, category, payment state, account and business share |
-| Jahresabschluss | Review completeness, explain cash/tax totals, show closure state, export matching figures; explicit finalize/reopen |
-| Einstellungen | Grouped sections from the spec; diagnostics secondary; no large undifferentiated settings page |
-| Papierkorb | Persistent deleted records with clear restore action and actionable conflict explanation |
+| Screen          | Information and primary actions                                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Übersicht       | Selected-year paid income, paid expenses and net flow; outstanding items, recent activity; direct create/import/expense actions          |
+| Einnahmen       | One list for generated/imported income; search/status filters; selected detail and PDF at wide widths; create invoice/import PDF actions |
+| Invoice editor  | One page: customer, dates, editable lines and totals; optional details inline; save then obtain the current PDF                          |
+| PDF import      | Original preview with a short review form; explicit amount/date/customer and optional payment; duplicate detection and restore path      |
+| Ausgaben        | List/detail with shared one-page editor; receipt optional; document date, amount, category, payment state, account and business share    |
+| Jahresabschluss | Review completeness, explain cash/tax totals, show closure state, export matching figures; explicit finalize/reopen                      |
+| Einstellungen   | Grouped sections from the spec; diagnostics secondary; no large undifferentiated settings page                                           |
+| Papierkorb      | Persistent deleted records with clear restore action and actionable conflict explanation                                                 |
 
 Every affected screen needs coherent empty, loading, saving, error and success states. Disable duplicate submissions while saving, preserve input on errors, associate validation with the field and use explicit unsaved-change handling when leaving an edited form. Destructive actions and reversals explain their actual effect. Status badges are information; use explicit contextual commands to change state. Restore navigation/filter/selection context after editing.
 

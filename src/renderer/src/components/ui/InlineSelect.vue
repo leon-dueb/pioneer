@@ -27,7 +27,7 @@ const popoverStyle = ref<Record<string, string>>({})
 const listboxId = `inline-select-${Math.random().toString(36).slice(2)}`
 
 const currentOption = computed(
-  () => props.options.find((o) => o.value === props.modelValue) ?? props.options[0],
+  () => props.options.find((o) => o.value === props.modelValue) ?? props.options[0]
 )
 
 function open() {
@@ -45,7 +45,11 @@ function open() {
     const clampedLeft = Math.min(Math.max(8, preferredLeft), maxLeft)
 
     popoverStyle.value = flipUp
-      ? { top: `${rect.top - estHeight - 4}px`, left: `${clampedLeft}px`, minWidth: `${estWidth}px` }
+      ? {
+          top: `${rect.top - estHeight - 4}px`,
+          left: `${clampedLeft}px`,
+          minWidth: `${estWidth}px`
+        }
       : { top: `${rect.bottom + 4}px`, left: `${clampedLeft}px`, minWidth: `${estWidth}px` }
   })
 }
@@ -85,10 +89,10 @@ onUnmounted(() => {
 
 const dotColorClass: Record<string, string> = {
   success: 'bg-success',
-  danger:  'bg-danger',
+  danger: 'bg-danger',
   warning: 'bg-warning',
-  info:    'bg-info',
-  neutral: 'bg-text-muted',
+  info: 'bg-info',
+  neutral: 'bg-text-muted'
 }
 </script>
 
@@ -127,7 +131,9 @@ const dotColorClass: Record<string, string> = {
             role="option"
             :aria-selected="opt.value === modelValue"
             class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left hover:bg-bg-hover transition-colors"
-            :class="opt.value === modelValue ? 'text-text-primary font-medium' : 'text-text-secondary'"
+            :class="
+              opt.value === modelValue ? 'text-text-primary font-medium' : 'text-text-secondary'
+            "
             @click.stop="select(opt.value)"
           >
             <span
@@ -144,8 +150,17 @@ const dotColorClass: Record<string, string> = {
 </template>
 
 <style scoped>
-.inline-popover-enter-active { transition: opacity 0.1s ease, transform 0.1s ease; }
-.inline-popover-leave-active { transition: opacity 0.08s ease; }
+.inline-popover-enter-active {
+  transition:
+    opacity 0.1s ease,
+    transform 0.1s ease;
+}
+.inline-popover-leave-active {
+  transition: opacity 0.08s ease;
+}
 .inline-popover-enter-from,
-.inline-popover-leave-to { opacity: 0; transform: translateY(-4px); }
+.inline-popover-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
 </style>

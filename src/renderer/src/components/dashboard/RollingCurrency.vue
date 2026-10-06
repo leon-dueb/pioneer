@@ -52,7 +52,9 @@ watch(
 
 .kpi-slide-enter-active,
 .kpi-slide-leave-active {
-  transition: transform 200ms cubic-bezier(0.25, 1, 0.5, 1), opacity 200ms ease;
+  transition:
+    transform 200ms cubic-bezier(0.25, 1, 0.5, 1),
+    opacity 200ms ease;
 }
 
 .kpi-slide-enter-from {

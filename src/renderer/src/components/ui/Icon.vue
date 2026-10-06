@@ -9,7 +9,7 @@ withDefaults(
   }>(),
   {
     size: 18,
-    weight: 'regular',
+    weight: 'regular'
   }
 )
 </script>

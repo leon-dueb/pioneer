@@ -13,7 +13,9 @@ defineProps<{
   <div class="space-y-4">
     <div>
       <h2 class="text-base font-semibold text-text-primary">Einnahmen</h2>
-      <p class="text-sm text-text-secondary mt-0.5">Summe aller Einnahmen im Jahr {{ activeYear }}</p>
+      <p class="text-sm text-text-secondary mt-0.5">
+        Summe aller Einnahmen im Jahr {{ activeYear }}
+      </p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

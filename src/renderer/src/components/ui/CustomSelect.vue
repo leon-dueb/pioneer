@@ -24,7 +24,7 @@ const props = withDefaults(
     searchable: false,
     disabled: false,
     error: false,
-    emptyText: 'Keine Einträge',
+    emptyText: 'Keine Einträge'
   }
 )
 
@@ -60,7 +60,11 @@ function positionPopover() {
   const flipUp = rect.bottom + estHeight + 4 > window.innerHeight
 
   popoverStyle.value = flipUp
-    ? { bottom: `${window.innerHeight - rect.top + 4}px`, left: `${rect.left}px`, width: `${estWidth}px` }
+    ? {
+        bottom: `${window.innerHeight - rect.top + 4}px`,
+        left: `${rect.left}px`,
+        width: `${estWidth}px`
+      }
     : { top: `${rect.bottom + 4}px`, left: `${rect.left}px`, width: `${estWidth}px` }
 }
 
@@ -184,7 +188,11 @@ onUnmounted(() => {
           ? 'border-danger focus-visible:ring-danger'
           : 'border-[var(--input-border)] focus-visible:ring-accent',
         !disabled && !error ? 'hover:border-border-strong' : '',
-        open ? (error ? 'ring-2 ring-danger border-danger' : 'ring-2 ring-accent border-accent') : '',
+        open
+          ? error
+            ? 'ring-2 ring-danger border-danger'
+            : 'ring-2 ring-accent border-accent'
+          : ''
       ]"
     >
       <span
@@ -211,68 +219,71 @@ onUnmounted(() => {
           class="fixed z-[var(--z-dropdown)] bg-bg-elevated border border-border rounded-lg shadow-lg overflow-hidden"
           :style="popoverStyle"
         >
-        <!-- Search input -->
-        <div v-if="searchable" class="p-2 border-b border-border">
-          <div class="relative">
-            <PhMagnifyingGlass
-              :size="13"
-              class="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
-            />
-            <input
-              ref="searchInputRef"
-              v-model="searchQuery"
-              type="text"
-              placeholder="Suchen…"
-              class="w-full pl-7 pr-3 py-1.5 text-sm bg-bg border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-accent text-text-primary placeholder:text-text-muted"
-            />
-          </div>
-        </div>
-
-        <!-- Options -->
-        <div class="max-h-56 overflow-y-auto py-1">
-          <button
-            v-for="(option, index) in filteredOptions"
-            :key="String(option.value)"
-            type="button"
-            role="option"
-            :aria-selected="option.value === modelValue"
-            @click="selectOption(option.value)"
-            @mouseenter="activeIndex = index"
-            class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left transition-colors hover:bg-bg-hover"
-            :class="[
-              option.value === modelValue ? 'bg-bg-hover' : '',
-              activeIndex === index ? 'ring-1 ring-inset ring-accent' : '',
-            ]"
-          >
-            <PhCheck
-              :size="13"
-              class="shrink-0 text-accent"
-              :class="option.value === modelValue ? 'opacity-100' : 'opacity-0'"
-            />
-            <div class="flex-1 min-w-0">
-              <div class="truncate text-text-primary">{{ option.label }}</div>
-              <div v-if="option.description" class="text-xs text-text-muted truncate">
-                {{ option.description }}
-              </div>
+          <!-- Search input -->
+          <div v-if="searchable" class="p-2 border-b border-border">
+            <div class="relative">
+              <PhMagnifyingGlass
+                :size="13"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+              />
+              <input
+                ref="searchInputRef"
+                v-model="searchQuery"
+                type="text"
+                placeholder="Suchen…"
+                class="w-full pl-7 pr-3 py-1.5 text-sm bg-bg border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-accent text-text-primary placeholder:text-text-muted"
+              />
             </div>
-          </button>
+          </div>
 
-          <p v-if="filteredOptions.length === 0" class="px-3 py-3 text-sm text-text-muted italic text-center">
-            {{ emptyText }}
-          </p>
-        </div>
+          <!-- Options -->
+          <div class="max-h-56 overflow-y-auto py-1">
+            <button
+              v-for="(option, index) in filteredOptions"
+              :key="String(option.value)"
+              type="button"
+              role="option"
+              :aria-selected="option.value === modelValue"
+              @click="selectOption(option.value)"
+              @mouseenter="activeIndex = index"
+              class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left transition-colors hover:bg-bg-hover"
+              :class="[
+                option.value === modelValue ? 'bg-bg-hover' : '',
+                activeIndex === index ? 'ring-1 ring-inset ring-accent' : ''
+              ]"
+            >
+              <PhCheck
+                :size="13"
+                class="shrink-0 text-accent"
+                :class="option.value === modelValue ? 'opacity-100' : 'opacity-0'"
+              />
+              <div class="flex-1 min-w-0">
+                <div class="truncate text-text-primary">{{ option.label }}</div>
+                <div v-if="option.description" class="text-xs text-text-muted truncate">
+                  {{ option.description }}
+                </div>
+              </div>
+            </button>
 
-        <!-- Add new -->
-        <div v-if="addLabel" class="border-t border-border py-1">
-          <button
-            type="button"
-            @click="handleAdd"
-            class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-accent hover:bg-accent-bg transition-colors"
-          >
-            <PhPlus :size="14" class="shrink-0" />
-            <span>{{ addLabel }}</span>
-          </button>
-        </div>
+            <p
+              v-if="filteredOptions.length === 0"
+              class="px-3 py-3 text-sm text-text-muted italic text-center"
+            >
+              {{ emptyText }}
+            </p>
+          </div>
+
+          <!-- Add new -->
+          <div v-if="addLabel" class="border-t border-border py-1">
+            <button
+              type="button"
+              @click="handleAdd"
+              class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-accent hover:bg-accent-bg transition-colors"
+            >
+              <PhPlus :size="14" class="shrink-0" />
+              <span>{{ addLabel }}</span>
+            </button>
+          </div>
         </div>
       </Transition>
     </Teleport>
@@ -281,7 +292,9 @@ onUnmounted(() => {
 
 <style scoped>
 .dropdown-enter-active {
-  transition: opacity 0.1s ease, transform 0.1s ease;
+  transition:
+    opacity 0.1s ease,
+    transform 0.1s ease;
 }
 .dropdown-leave-active {
   transition: opacity 0.08s ease;

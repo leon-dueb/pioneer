@@ -189,15 +189,15 @@ for the global `getDB()`/`getAccountingFolder()` singletons — this is what mak
 isolation against a temporary SQLite file (see `tests/main/*.test.ts`). IPC handlers in
 `src/main/ipc/*.ts` stay thin: construct the service, delegate, return.
 
-| Service | Owns |
-| --- | --- |
-| `documents.ts` | Current-PDF lifecycle: staged generation, history preservation, atomic promotion, crash reconciliation |
-| `invoices.ts` | Atomic invoice+line saves, `markPaid`/`undoPayment`, cancel/uncancel |
-| `income-import.ts` | Imported-PDF income: hash-based duplicate detection, IMP numbering, byte-preserved originals |
-| `expenses.ts` | `saveExpense`/`recordPayment`/`undoPayment` for expense and capital-expenditure transactions; an equipment purchase inserts its `capital_expenditure` transaction and linked `assets` row in one `db.transaction()` |
-| `trash.ts` | Persistent Papierkorb: one `delete*`/matching `restore*` per domain (invoice, transaction, asset, customer, timeEntry, template), backed by `deletion_batches` |
-| `reports.ts` | The one shared calculation path: `buildOverviewReport` (paid cash figures) and `computeYearEndFigures`/`buildYearEndReport`/`finalizeYearEndReport` (the Formular 14 profit chain, versioned against `year_end_reports`) |
-| `period-guards.ts` | `isYearClosed`/`assertYearOpen` — the one rule ("an active, non-superseded `year_end_reports` row closes that year") every mutation service checks |
+| Service            | Owns                                                                                                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `documents.ts`     | Current-PDF lifecycle: staged generation, history preservation, atomic promotion, crash reconciliation                                                                                                                   |
+| `invoices.ts`      | Atomic invoice+line saves, `markPaid`/`undoPayment`, cancel/uncancel                                                                                                                                                     |
+| `income-import.ts` | Imported-PDF income: hash-based duplicate detection, IMP numbering, byte-preserved originals                                                                                                                             |
+| `expenses.ts`      | `saveExpense`/`recordPayment`/`undoPayment` for expense and capital-expenditure transactions; an equipment purchase inserts its `capital_expenditure` transaction and linked `assets` row in one `db.transaction()`      |
+| `trash.ts`         | Persistent Papierkorb: one `delete*`/matching `restore*` per domain (invoice, transaction, asset, customer, timeEntry, template), backed by `deletion_batches`                                                           |
+| `reports.ts`       | The one shared calculation path: `buildOverviewReport` (paid cash figures) and `computeYearEndFigures`/`buildYearEndReport`/`finalizeYearEndReport` (the Formular 14 profit chain, versioned against `year_end_reports`) |
+| `period-guards.ts` | `isYearClosed`/`assertYearOpen` — the one rule ("an active, non-superseded `year_end_reports` row closes that year") every mutation service checks                                                                       |
 
 A payment/undo-payment command only ever guards the year the cash effect actually lands in — never
 the document's own year — so a closed December bill or invoice can still receive a legitimate
@@ -214,11 +214,11 @@ theme automatically. Domain screens never hardcode a hex color.
 Three shared primitives, built once and reused by every domain screen so page/list/detail chrome
 isn't reimplemented per view:
 
-| Component | Owns |
-| --- | --- |
-| `PageShell.vue` | Heading, header actions, content padding |
-| `RecordList.vue` | Loading/error/empty/filtered-empty states and row-selection chrome (`{loading, error, empty, filteredEmpty}` props, `retry`/`clear-filters` events); row content stays in the caller's default slot — this component never renders domain fields itself |
-| `RecordDetail.vue` | Detail-pane heading/actions/body chrome (`{title}` prop, `back` event) |
+| Component          | Owns                                                                                                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PageShell.vue`    | Heading, header actions, content padding                                                                                                                                                                                                                |
+| `RecordList.vue`   | Loading/error/empty/filtered-empty states and row-selection chrome (`{loading, error, empty, filteredEmpty}` props, `retry`/`clear-filters` events); row content stays in the caller's default slot — this component never renders domain fields itself |
+| `RecordDetail.vue` | Detail-pane heading/actions/body chrome (`{title}` prop, `back` event)                                                                                                                                                                                  |
 
 `useToast()` (`composables/useToast.ts`) supports an optional actionable toast —
 `show(type, message, duration?, action?: {label, run: () => Promise<void>})` — used for undo-style

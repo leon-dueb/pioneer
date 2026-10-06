@@ -18,7 +18,7 @@ staying on the invoice it was re-billed to) — confirmed for the right reason, 
   `deletion_batches` row (schema already existed from Task 2), soft-deletes in one
   `db.transaction()`, and returns `{batchId}`. Each kind has a matching `restore*` function that
   validates every conflict (still-deleted, parent exists, year not closed, re-linked elsewhere)
-  *before* writing anything, so a blocked restore changes nothing.
+  _before_ writing anything, so a blocked restore changes nothing.
 - **`src/main/ipc/trash.ts`** (new) — thin `trash:list`/`trash:restore` handlers; the preload
   bridge for both already existed (Task 2 scaffolded it ahead of this task).
 - **Six domain delete handlers modified** to delegate to the trash service instead of a bare
@@ -39,7 +39,7 @@ staying on the invoice it was re-billed to) — confirmed for the right reason, 
   originals." Fixed: `readTemplateFromPath` now only migrates in memory for the returned value
   and never writes to disk; `migrateTemplateToV1`'s already-v1 branch also stopped stamping a
   fresh `updatedAt` on every read (`typeof raw.updatedAt === 'string' ? raw.updatedAt :
-  toIsoNow()`), so an unedited template no longer appears edited just because someone opened the
+toIsoNow()`), so an unedited template no longer appears edited just because someone opened the
   list. Actual migration-with-rewrite still only happens through an explicit `create`/`update`.
 
 ## Specific design decisions, and why

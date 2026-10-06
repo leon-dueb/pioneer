@@ -1,73 +1,78 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { PhReceipt as Receipt, PhPlus as Plus, PhTrash as Trash2, PhFloppyDisk as Save } from '@phosphor-icons/vue'
+import {
+  PhReceipt as Receipt,
+  PhPlus as Plus,
+  PhTrash as Trash2,
+  PhFloppyDisk as Save
+} from '@phosphor-icons/vue'
 
 // Components — updated existing
-import Button     from '../components/ui/button/Button.vue'
-import Input      from '../components/ui/input/Input.vue'
-import Card       from '../components/ui/card/Card.vue'
+import Button from '../components/ui/button/Button.vue'
+import Input from '../components/ui/input/Input.vue'
+import Card from '../components/ui/card/Card.vue'
 
 // New ui components
-import InputField     from '../components/ui/InputField.vue'
-import CustomSelect   from '../components/ui/CustomSelect.vue'
-import Textarea       from '../components/ui/Textarea.vue'
-import Badge          from '../components/ui/Badge.vue'
-import Modal          from '../components/ui/Modal.vue'
-import DataTable      from '../components/ui/DataTable.vue'
+import InputField from '../components/ui/InputField.vue'
+import CustomSelect from '../components/ui/CustomSelect.vue'
+import Textarea from '../components/ui/Textarea.vue'
+import Badge from '../components/ui/Badge.vue'
+import Modal from '../components/ui/Modal.vue'
+import DataTable from '../components/ui/DataTable.vue'
 import ToastContainer from '../components/ui/ToastContainer.vue'
-import Tabs           from '../components/ui/Tabs.vue'
-import EmptyState     from '../components/ui/EmptyState.vue'
-import DropZone       from '../components/ui/DropZone.vue'
-import ThemeToggle    from '../components/ui/ThemeToggle.vue'
+import Tabs from '../components/ui/Tabs.vue'
+import EmptyState from '../components/ui/EmptyState.vue'
+import DropZone from '../components/ui/DropZone.vue'
+import ThemeToggle from '../components/ui/ThemeToggle.vue'
 
 import { useToast } from '../composables/useToast'
 
 const toast = useToast()
 
 // Local state
-const inputVal      = ref('')
-const selectVal     = ref<string | number | null>('')
-const textareaVal   = ref('')
-const activeTab     = ref('one')
-const modalOpen     = ref(false)
-const modalSize     = ref<'sm' | 'md' | 'lg' | 'xl'>('md')
-const dropFile      = ref<File | null>(null)
-const btnLoading    = ref(false)
+const inputVal = ref('')
+const selectVal = ref<string | number | null>('')
+const textareaVal = ref('')
+const activeTab = ref('one')
+const modalOpen = ref(false)
+const modalSize = ref<'sm' | 'md' | 'lg' | 'xl'>('md')
+const dropFile = ref<File | null>(null)
+const btnLoading = ref(false)
 
 const typeOptions = [
-  { value: 'income',  label: 'Einnahme' },
-  { value: 'expense', label: 'Ausgabe' },
+  { value: 'income', label: 'Einnahme' },
+  { value: 'expense', label: 'Ausgabe' }
 ]
 
 const tabs = [
-  { id: 'one',   label: '1 Einnahmen' },
-  { id: 'two',   label: '2 Ausgaben' },
+  { id: 'one', label: '1 Einnahmen' },
+  { id: 'two', label: '2 Ausgaben' },
   { id: 'three', label: '3 Abschreibungen' },
-  { id: 'four',  label: '4 Deaktiviert', disabled: true },
+  { id: 'four', label: '4 Deaktiviert', disabled: true }
 ]
 
 const tableColumns = [
-  { key: 'date',   label: 'Datum',    sortable: true },
-  { key: 'desc',   label: 'Beschreibung' },
+  { key: 'date', label: 'Datum', sortable: true },
+  { key: 'desc', label: 'Beschreibung' },
   { key: 'status', label: 'Status' },
-  { key: 'amount', label: 'Betrag', align: 'right' as const, sortable: true },
+  { key: 'amount', label: 'Betrag', align: 'right' as const, sortable: true }
 ]
 
 const tableData = [
-  { date: '2026-03-01', desc: 'Honorar März',      status: 'paid',    amount: 'CHF 3\'400.00' },
-  { date: '2026-03-05', desc: 'Büromaterial',       status: 'pending', amount: 'CHF 89.50' },
-  { date: '2026-03-10', desc: 'Software-Abo',       status: 'overdue', amount: 'CHF 29.00' },
-  { date: '2026-03-15', desc: 'Beratungsleistung',  status: 'paid',    amount: 'CHF 1\'800.00' },
+  { date: '2026-03-01', desc: 'Honorar März', status: 'paid', amount: "CHF 3'400.00" },
+  { date: '2026-03-05', desc: 'Büromaterial', status: 'pending', amount: 'CHF 89.50' },
+  { date: '2026-03-10', desc: 'Software-Abo', status: 'overdue', amount: 'CHF 29.00' },
+  { date: '2026-03-15', desc: 'Beratungsleistung', status: 'paid', amount: "CHF 1'800.00" }
 ]
 
 const statusVariant = (s: string) => {
-  if (s === 'paid')    return 'success'
+  if (s === 'paid') return 'success'
   if (s === 'pending') return 'warning'
   if (s === 'overdue') return 'danger'
   return 'neutral'
 }
 const statusLabel = (s: string) => {
-  if (s === 'paid')    return 'Bezahlt'
+  if (s === 'paid') return 'Bezahlt'
   if (s === 'pending') return 'Ausstehend'
   if (s === 'overdue') return 'Überfällig'
   return s
@@ -75,7 +80,9 @@ const statusLabel = (s: string) => {
 
 function simulateLoading() {
   btnLoading.value = true
-  setTimeout(() => { btnLoading.value = false }, 2000)
+  setTimeout(() => {
+    btnLoading.value = false
+  }, 2000)
 }
 </script>
 
@@ -143,7 +150,9 @@ function simulateLoading() {
 
     <!-- ── 3. Form Controls ────────────────────────────────────── -->
     <section class="space-y-4">
-      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">Formular-Elemente</h2>
+      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">
+        Formular-Elemente
+      </h2>
 
       <div class="grid grid-cols-2 gap-6 max-w-2xl">
         <InputField label="Beschreibung" required>
@@ -205,7 +214,9 @@ function simulateLoading() {
     <section class="space-y-4">
       <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">Tabs</h2>
       <Tabs v-model="activeTab" :tabs="tabs" />
-      <p class="text-sm text-text-secondary">Aktiver Tab: <strong class="text-text-primary">{{ activeTab }}</strong></p>
+      <p class="text-sm text-text-secondary">
+        Aktiver Tab: <strong class="text-text-primary">{{ activeTab }}</strong>
+      </p>
     </section>
 
     <!-- ── 6. DataTable ───────────────────────────────────────── -->
@@ -233,11 +244,7 @@ function simulateLoading() {
 
       <p class="text-xs text-text-muted">Leere Tabelle:</p>
       <Card>
-        <DataTable
-          :columns="tableColumns"
-          :data="[]"
-          empty-text="Keine Transaktionen vorhanden"
-        />
+        <DataTable :columns="tableColumns" :data="[]" empty-text="Keine Transaktionen vorhanden" />
       </Card>
 
       <p class="text-xs text-text-muted">Loading-Zustand:</p>
@@ -248,26 +255,31 @@ function simulateLoading() {
 
     <!-- ── 7. Toast ───────────────────────────────────────────── -->
     <section class="space-y-4">
-      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">Toast / Benachrichtigungen</h2>
+      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">
+        Toast / Benachrichtigungen
+      </h2>
       <div class="flex flex-wrap gap-3">
         <Button variant="secondary" @click="toast.success('Transaktion gespeichert.')">
           Success Toast
         </Button>
-        <Button variant="secondary" @click="toast.error('Fehler beim Speichern. Bitte erneut versuchen.')">
+        <Button
+          variant="secondary"
+          @click="toast.error('Fehler beim Speichern. Bitte erneut versuchen.')"
+        >
           Error Toast
         </Button>
         <Button variant="secondary" @click="toast.warning('Jahrgang noch nicht abgeschlossen.')">
           Warning Toast
         </Button>
-        <Button variant="secondary" @click="toast.info('PDF wird generiert…')">
-          Info Toast
-        </Button>
+        <Button variant="secondary" @click="toast.info('PDF wird generiert…')"> Info Toast </Button>
       </div>
     </section>
 
     <!-- ── 8. EmptyState ──────────────────────────────────────── -->
     <section class="space-y-4">
-      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">EmptyState</h2>
+      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">
+        EmptyState
+      </h2>
       <Card>
         <EmptyState
           :icon="Receipt"
@@ -295,15 +307,62 @@ function simulateLoading() {
 
     <!-- ── 10. Modal ──────────────────────────────────────────── -->
     <section class="space-y-4">
-      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">Modal / Dialog</h2>
+      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">
+        Modal / Dialog
+      </h2>
       <div class="flex flex-wrap gap-3">
-        <Button variant="secondary" size="sm" @click="() => { modalSize = 'sm'; modalOpen = true }">sm (480px)</Button>
-        <Button variant="secondary" size="sm" @click="() => { modalSize = 'md'; modalOpen = true }">md (640px)</Button>
-        <Button variant="secondary" size="sm" @click="() => { modalSize = 'lg'; modalOpen = true }">lg (800px)</Button>
-        <Button variant="secondary" size="sm" @click="() => { modalSize = 'xl'; modalOpen = true }">xl (960px)</Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          @click="
+            () => {
+              modalSize = 'sm'
+              modalOpen = true
+            }
+          "
+          >sm (480px)</Button
+        >
+        <Button
+          variant="secondary"
+          size="sm"
+          @click="
+            () => {
+              modalSize = 'md'
+              modalOpen = true
+            }
+          "
+          >md (640px)</Button
+        >
+        <Button
+          variant="secondary"
+          size="sm"
+          @click="
+            () => {
+              modalSize = 'lg'
+              modalOpen = true
+            }
+          "
+          >lg (800px)</Button
+        >
+        <Button
+          variant="secondary"
+          size="sm"
+          @click="
+            () => {
+              modalSize = 'xl'
+              modalOpen = true
+            }
+          "
+          >xl (960px)</Button
+        >
       </div>
 
-      <Modal :open="modalOpen" :size="modalSize" title="Transaktion erfassen" @close="modalOpen = false">
+      <Modal
+        :open="modalOpen"
+        :size="modalSize"
+        title="Transaktion erfassen"
+        @close="modalOpen = false"
+      >
         <template #body>
           <div class="space-y-4">
             <InputField label="Beschreibung" required>
@@ -327,7 +386,15 @@ function simulateLoading() {
         </template>
         <template #footer>
           <Button variant="ghost" @click="modalOpen = false">Abbrechen</Button>
-          <Button variant="primary" @click="() => { modalOpen = false; toast.success('Gespeichert!') }">
+          <Button
+            variant="primary"
+            @click="
+              () => {
+                modalOpen = false
+                toast.success('Gespeichert!')
+              }
+            "
+          >
             <Save class="w-4 h-4" />
             Speichern
           </Button>
@@ -337,10 +404,14 @@ function simulateLoading() {
 
     <!-- ── 11. ThemeToggle ────────────────────────────────────── -->
     <section class="space-y-4">
-      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">ThemeToggle</h2>
+      <h2 class="text-lg font-semibold text-text-primary border-b border-border pb-2">
+        ThemeToggle
+      </h2>
       <div class="flex items-center gap-3">
         <ThemeToggle />
-        <span class="text-sm text-text-secondary">Sun/Moon Toggle — persistiert in localStorage</span>
+        <span class="text-sm text-text-secondary"
+          >Sun/Moon Toggle — persistiert in localStorage</span
+        >
       </div>
     </section>
 

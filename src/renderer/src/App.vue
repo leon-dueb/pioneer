@@ -10,17 +10,8 @@ import { useTheme } from './composables/useTheme'
 
 const router = useRouter()
 const { init: initTheme } = useTheme()
-const {
-  state,
-  isReady,
-  folderPath,
-  reason,
-  errorMessage,
-  busy,
-  start,
-  retry,
-  selectFolder
-} = useAppBootstrap()
+const { state, isReady, folderPath, reason, errorMessage, busy, start, retry, selectFolder } =
+  useAppBootstrap()
 
 onMounted(async () => {
   initTheme()

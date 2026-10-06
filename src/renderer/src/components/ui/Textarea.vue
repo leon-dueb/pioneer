@@ -24,7 +24,7 @@ const emit = defineEmits<{
         : 'border-[var(--input-border)] focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2',
       'placeholder:text-text-muted',
       'disabled:cursor-not-allowed disabled:opacity-50',
-      'resize-y min-h-[80px] max-h-[200px]',
+      'resize-y min-h-[80px] max-h-[200px]'
     ]"
     v-bind="$attrs"
   />

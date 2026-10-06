@@ -61,7 +61,7 @@ secondary-source cross-check instead, with the limitation stated plainly whereve
 - **Period guards wired into every mutation service the plan names**: `expenses.ts`
   (`saveExpense` create/update, `recordPayment`, `undoPayment`), `invoices.ts` (`saveInvoice`
   create/update, `markPaid`, `undoPayment`), and `invoice-items.ts` (create/update/delete, via
-  `assertInvoiceItemsEditable`). Every guard evaluates the *correct* year for its effect, not
+  `assertInvoiceItemsEditable`). Every guard evaluates the _correct_ year for its effect, not
   reflexively "the visible active year": an edit checks both the row's current document year and
   a changing new one; a payment/undo checks only the payment's own year, never the document year —
   so a closed December bill or invoice can still legitimately receive a January payment (the
@@ -82,8 +82,8 @@ secondary-source cross-check instead, with the limitation stated plainly whereve
     this same formula had silently drifted from the Vue version — its `privateDepositsImplicit`
     was missing the `is_deductible === 1` filter the UI applies. Concretely: a business expense
     paid from the private account under a **non-deductible** category (the app ships exactly one,
-    `"Steuern/AHV"`, in `stores.ts`'s `DEFAULT_CATEGORIES`) would silently inflate the *exported
-    PDF's* private-contributions figure without ever showing up that way in the app itself —
+    `"Steuern/AHV"`, in `stores.ts`'s `DEFAULT_CATEGORIES`) would silently inflate the _exported
+    PDF's_ private-contributions figure without ever showing up that way in the app itself —
     Leon's own year-end PDF and the app screen would disagree on a real, plausible transaction.
     Fixed in the one new shared function; `exports.ts` now calls it instead of keeping its own
     copy. Verified with a real RED/GREEN cycle (removing the filter reproduces `300 !== 0`).
@@ -105,7 +105,7 @@ secondary-source cross-check instead, with the limitation stated plainly whereve
 ## A deliberate scope decision, stated plainly
 
 The plan's literal Task 7 interface line reads `api.yearEnd.finalize(year): Promise<YearEndReport>`
-— i.e., it eventually wants the *existing* `yearEnd:finalize` channel itself to return the new
+— i.e., it eventually wants the _existing_ `yearEnd:finalize` channel itself to return the new
 report shape. I did not make that specific change: `YearEndPage.vue` and its child tabs
 (`AHVTab.vue`, `Formular14Tab.vue`, etc.) are not in Task 7's file list — they are Task 11's
 ("Build year-end review/summary/export around `YearEndReport`") — and they still consume

@@ -92,7 +92,13 @@ const handleSell = async () => {
         </div>
 
         <InputField label="Verkaufsdatum" required :error="errors.date_sold">
-          <Input v-model="dateSold" type="date" :disabled="loading" :error="!!errors.date_sold" data-autofocus />
+          <Input
+            v-model="dateSold"
+            type="date"
+            :disabled="loading"
+            :error="!!errors.date_sold"
+            data-autofocus
+          />
         </InputField>
 
         <InputField label="Verkaufspreis (CHF)" required :error="errors.sale_price">
@@ -114,11 +120,7 @@ const handleSell = async () => {
     </template>
     <template #footer>
       <Button variant="ghost" @click="handleClose" :disabled="loading">Abbrechen</Button>
-      <Button
-        @click="handleSell"
-        :disabled="loading || !dateSold || !salePrice"
-        :loading="loading"
-      >
+      <Button @click="handleSell" :disabled="loading || !dateSold || !salePrice" :loading="loading">
         Verkaufen
       </Button>
     </template>

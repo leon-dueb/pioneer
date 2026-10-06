@@ -54,12 +54,7 @@ function onClose() {
 </script>
 
 <template>
-  <Modal
-    :open="isOpen"
-    :title="title"
-    size="sm"
-    @close="onClose"
-  >
+  <Modal :open="isOpen" :title="title" size="sm" @close="onClose">
     <template #body>
       <div v-if="activeDialog" class="space-y-4">
         <p class="text-sm text-text-secondary leading-relaxed">{{ message }}</p>

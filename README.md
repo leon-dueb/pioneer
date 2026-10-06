@@ -32,8 +32,8 @@ certificates cost several hundred francs a year and this project is free. Your
 operating system will therefore tell you it can't verify the app. Here's how to
 get past it.
 
-**macOS** — you'll see *"Pioneer is damaged and can't be opened"* or *"cannot be
-opened because the developer cannot be verified"*. Drag Pioneer to your
+**macOS** — you'll see _"Pioneer is damaged and can't be opened"_ or _"cannot be
+opened because the developer cannot be verified"_. Drag Pioneer to your
 Applications folder, then run:
 
 ```bash
@@ -44,7 +44,7 @@ Then open it normally. Alternatively, right-click the app → **Open** → **Ope
 in the dialog. (Double-clicking will not offer that choice; right-clicking is
 what unlocks it.)
 
-**Windows** — SmartScreen shows *"Windows protected your PC"*. Click **More
+**Windows** — SmartScreen shows _"Windows protected your PC"_. Click **More
 info**, then **Run anyway**.
 
 If you'd rather not trust an unsigned binary — a completely reasonable position

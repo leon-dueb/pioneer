@@ -48,12 +48,19 @@ type ScheduleRow = {
  */
 const calcDepForYear = (asset: Asset, year: number) => {
   const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
-  const depreciableBase = Math.round(asset.purchase_price * (asset.business_use_percent / 100) * 100) / 100
+  const depreciableBase =
+    Math.round(asset.purchase_price * (asset.business_use_percent / 100) * 100) / 100
   const annualDepreciation = Math.round((depreciableBase / asset.useful_life_years) * 100) / 100
   const yearsElapsed = year - purchaseYear + 1
 
   if (yearsElapsed <= 0) {
-    return { depreciableBase, annualDepreciation, thisYear: 0, bookValue: depreciableBase, cumulative: 0 }
+    return {
+      depreciableBase,
+      annualDepreciation,
+      thisYear: 0,
+      bookValue: depreciableBase,
+      cumulative: 0
+    }
   }
 
   const priorYears = yearsElapsed - 1
@@ -65,7 +72,13 @@ const calcDepForYear = (asset: Asset, year: number) => {
   const totalCumulative = Math.round((priorCumulative + thisYearDepreciation) * 100) / 100
   const bookValue = Math.max(0, Math.round((depreciableBase - totalCumulative) * 100) / 100)
 
-  return { depreciableBase, annualDepreciation, thisYear: thisYearDepreciation, bookValue, cumulative: totalCumulative }
+  return {
+    depreciableBase,
+    annualDepreciation,
+    thisYear: thisYearDepreciation,
+    bookValue,
+    cumulative: totalCumulative
+  }
 }
 
 const depreciationSchedule = computed(() => {
@@ -90,7 +103,6 @@ const depreciationSchedule = computed(() => {
   return schedule
 })
 
-
 const statusBadgeVariant = (status: string) => {
   if (status === 'sold') return 'warning' as const
   if (status === 'disposed') return 'danger' as const
@@ -98,18 +110,17 @@ const statusBadgeVariant = (status: string) => {
 }
 
 const statusLabel = (status: string) => {
-  const labels: Record<string, string> = { active: 'Aktiv', sold: 'Verkauft', disposed: 'Ausgesondert' }
+  const labels: Record<string, string> = {
+    active: 'Aktiv',
+    sold: 'Verkauft',
+    disposed: 'Ausgesondert'
+  }
   return labels[status] || status
 }
 </script>
 
 <template>
-  <Modal
-    :open="open && !!asset"
-    :title="asset?.name"
-    size="lg"
-    @close="emit('close')"
-  >
+  <Modal :open="open && !!asset" :title="asset?.name" size="lg" @close="emit('close')">
     <template #body>
       <div v-if="asset" class="space-y-6">
         <!-- Summary cards -->
@@ -152,12 +163,18 @@ const statusLabel = (status: string) => {
           </div>
           <div class="flex items-center justify-between py-1.5 border-b border-border-subtle">
             <span class="text-text-secondary">Status</span>
-            <Badge :variant="statusBadgeVariant(asset.status)">{{ statusLabel(asset.status) }}</Badge>
+            <Badge :variant="statusBadgeVariant(asset.status)">{{
+              statusLabel(asset.status)
+            }}</Badge>
           </div>
-          <div v-if="asset.status === 'sold'" class="flex items-center justify-between py-1.5 border-b border-border-subtle">
+          <div
+            v-if="asset.status === 'sold'"
+            class="flex items-center justify-between py-1.5 border-b border-border-subtle"
+          >
             <span class="text-text-secondary">Verkauft</span>
             <span class="text-text-primary">
-              {{ formatDate(asset.sold_at ?? null) }} für {{ formatCurrency(asset.sale_price ?? 0) }}
+              {{ formatDate(asset.sold_at ?? null) }} für
+              {{ formatCurrency(asset.sale_price ?? 0) }}
             </span>
           </div>
           <div v-if="asset.description" class="flex items-start justify-between py-1.5">
@@ -173,10 +190,26 @@ const statusLabel = (status: string) => {
             <table class="w-full text-sm border-collapse">
               <thead>
                 <tr class="bg-bg-surface">
-                  <th class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Jahr</th>
-                  <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Abschreibung</th>
-                  <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Kumulativ</th>
-                  <th class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border">Buchwert</th>
+                  <th
+                    class="text-left px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Jahr
+                  </th>
+                  <th
+                    class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Abschreibung
+                  </th>
+                  <th
+                    class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Kumulativ
+                  </th>
+                  <th
+                    class="text-right px-3 py-2.5 text-xs font-medium text-text-secondary border-b border-border"
+                  >
+                    Buchwert
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -216,17 +249,11 @@ const statusLabel = (status: string) => {
         <PhCurrencyCircleDollar class="w-4 h-4" aria-hidden="true" />
         Verkaufen
       </Button>
-      <Button
-        variant="secondary"
-        @click="asset && emit('edit', asset)"
-      >
+      <Button variant="secondary" @click="asset && emit('edit', asset)">
         <PhPencilSimple class="w-4 h-4" aria-hidden="true" />
         Bearbeiten
       </Button>
-      <Button
-        variant="danger"
-        @click="asset && emit('delete', asset.id)"
-      >
+      <Button variant="danger" @click="asset && emit('delete', asset.id)">
         <PhTrash class="w-4 h-4" aria-hidden="true" />
         Löschen
       </Button>

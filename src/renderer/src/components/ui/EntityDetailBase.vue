@@ -8,7 +8,7 @@ import {
   PhTrayArrowDown,
   PhArrowsLeftRight,
   PhSuitcase,
-  PhUser,
+  PhUser
 } from '@phosphor-icons/vue'
 import Badge from './Badge.vue'
 import IconButton from './IconButton.vue'
@@ -34,7 +34,7 @@ const props = withDefaults(
     projectTag: null,
     accountType: null,
     attachmentDisabled: false,
-    editActive: false,
+    editActive: false
   }
 )
 
@@ -83,7 +83,9 @@ const accountIcon = computed<Component | null>(() => {
         <slot name="amount">
           <div class="flex items-center gap-2">
             <component :is="directionIcon" :size="18" class="text-text-muted shrink-0" />
-            <span class="text-3xl font-bold tabular-nums text-text-primary leading-tight">{{ amountLabel }}</span>
+            <span class="text-3xl font-bold tabular-nums text-text-primary leading-tight">{{
+              amountLabel
+            }}</span>
           </div>
         </slot>
       </div>

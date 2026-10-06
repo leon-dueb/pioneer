@@ -26,12 +26,7 @@ const reasonText: Record<string, string> = {
 </script>
 
 <template>
-  <Modal
-    :open="open"
-    size="sm"
-    title="App wird initialisiert"
-    @close="() => {}"
-  >
+  <Modal :open="open" size="sm" title="App wird initialisiert" @close="() => {}">
     <template #body>
       <div class="space-y-4">
         <div v-if="state === 'loading' || state === 'initializing'" class="space-y-2">
@@ -46,7 +41,11 @@ const reasonText: Record<string, string> = {
 
         <div v-else-if="state === 'needs-folder'" class="space-y-3">
           <p class="text-sm text-text-secondary">
-            {{ reason ? reasonText[reason] || reason : 'Ein gültiger Buchhaltungsordner wird benötigt.' }}
+            {{
+              reason
+                ? reasonText[reason] || reason
+                : 'Ein gültiger Buchhaltungsordner wird benötigt.'
+            }}
           </p>
           <p v-if="folderPath" class="text-xs text-text-muted break-all">
             Aktueller Pfad: {{ folderPath }}
@@ -64,12 +63,7 @@ const reasonText: Record<string, string> = {
     </template>
 
     <template #footer>
-      <Button
-        v-if="state === 'error'"
-        variant="secondary"
-        :disabled="busy"
-        @click="emit('retry')"
-      >
+      <Button v-if="state === 'error'" variant="secondary" :disabled="busy" @click="emit('retry')">
         Erneut versuchen
       </Button>
       <Button

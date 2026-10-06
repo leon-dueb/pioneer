@@ -37,7 +37,7 @@ const form = ref({
   date: getDefaultDate(),
   project_id: '',
   minutes: 30,
-  note: '',
+  note: ''
 })
 
 let initialFormSnapshot = JSON.stringify(form.value)
@@ -57,7 +57,7 @@ const projectOptions = computed<SelectOption[]>(() => [
   { value: '', label: 'Projekt wählen' },
   ...projects.value
     .filter((project) => !project.is_archived || project.id === form.value.project_id)
-    .map((project) => ({ value: project.id, label: project.name })),
+    .map((project) => ({ value: project.id, label: project.name }))
 ])
 
 const canSave = computed(() => {
@@ -86,7 +86,7 @@ const loadEntry = async () => {
     date: entry.date,
     project_id: entry.project_id || '',
     minutes: entry.minutes,
-    note: entry.note || '',
+    note: entry.note || ''
   }
 }
 
@@ -102,7 +102,7 @@ const saveEntry = async () => {
       date: form.value.date,
       project_id: form.value.project_id,
       minutes: Number(form.value.minutes),
-      note: form.value.note.trim() || null,
+      note: form.value.note.trim() || null
     }
 
     if (isEditMode.value && entryId.value) {
@@ -129,7 +129,7 @@ const deleteEntry = async () => {
     message: 'Diesen Zeiteintrag wirklich löschen?',
     confirmText: 'Löschen',
     cancelText: 'Abbrechen',
-    variant: 'danger',
+    variant: 'danger'
   })
   if (!ok) return
 
@@ -167,7 +167,7 @@ onBeforeRouteLeave(async () => {
     message: 'Du hast ungespeicherte Änderungen. Möchtest du die Seite wirklich verlassen?',
     confirmText: 'Verlassen',
     cancelText: 'Bleiben',
-    variant: 'danger',
+    variant: 'danger'
   })
 })
 </script>
@@ -193,7 +193,13 @@ onBeforeRouteLeave(async () => {
             <PhTrash :size="14" class="mr-1" />
             Löschen
           </Button>
-          <Button variant="primary" size="sm" :loading="saving" :disabled="!canSave" @click="saveEntry">
+          <Button
+            variant="primary"
+            size="sm"
+            :loading="saving"
+            :disabled="!canSave"
+            @click="saveEntry"
+          >
             <PhFloppyDisk :size="14" class="mr-1" />
             {{ isEditMode ? 'Speichern' : 'Eintrag erstellen' }}
           </Button>
@@ -214,11 +220,21 @@ onBeforeRouteLeave(async () => {
           </InputField>
 
           <InputField label="Projekt *">
-            <CustomSelect v-model="form.project_id" :options="projectOptions" placeholder="Projekt wählen" />
+            <CustomSelect
+              v-model="form.project_id"
+              :options="projectOptions"
+              placeholder="Projekt wählen"
+            />
           </InputField>
 
           <InputField label="Minuten *" class="md:col-span-2">
-            <Input v-model.number="form.minutes" type="number" min="1" step="1" placeholder="z.B. 90" />
+            <Input
+              v-model.number="form.minutes"
+              type="number"
+              min="1"
+              step="1"
+              placeholder="z.B. 90"
+            />
           </InputField>
 
           <InputField label="Notiz" class="md:col-span-2">

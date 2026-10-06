@@ -140,8 +140,15 @@ const handleSave = async () => {
     if (clearExistingFile.value) filePath = null
     if (selectedFile.value) {
       const year = new Date(purchaseDate.value).getFullYear()
-      const ext = (selectedFile.value.name.split('.').pop() ?? 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf'
-      const safeName = name.value.trim().replace(/[^a-zA-Z0-9\-_ ]/g, '').replace(/\s+/g, '_') || 'Anlage'
+      const ext =
+        (selectedFile.value.name.split('.').pop() ?? 'pdf')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '') || 'pdf'
+      const safeName =
+        name.value
+          .trim()
+          .replace(/[^a-zA-Z0-9\-_ ]/g, '')
+          .replace(/\s+/g, '_') || 'Anlage'
       const formatStr = `AST-${year}_${safeName}.${ext}`
       const base64 = await fileToBase64(selectedFile.value)
       filePath = await window.api.assets.saveFile(base64, year, formatStr)
@@ -154,7 +161,7 @@ const handleSave = async () => {
       useful_life_years: lifeyears,
       business_use_percent: bup,
       description: description.value || null,
-      file_path: filePath,
+      file_path: filePath
     }
 
     let saved: Asset
@@ -190,8 +197,13 @@ const handleSave = async () => {
         </div>
 
         <!-- Intro hint for new assets -->
-        <div v-if="!asset" class="rounded-md bg-bg border border-border px-3 py-2.5 text-xs text-text-secondary leading-relaxed">
-          Anlagen sind Gegenstände, die du dauerhaft für dein Geschäft nutzt (z.B. Laptop, Kamera, Fahrzeug). Sie werden nicht sofort abgezogen, sondern über ihre Nutzungsdauer <em>abgeschrieben</em>.
+        <div
+          v-if="!asset"
+          class="rounded-md bg-bg border border-border px-3 py-2.5 text-xs text-text-secondary leading-relaxed"
+        >
+          Anlagen sind Gegenstände, die du dauerhaft für dein Geschäft nutzt (z.B. Laptop, Kamera,
+          Fahrzeug). Sie werden nicht sofort abgezogen, sondern über ihre Nutzungsdauer
+          <em>abgeschrieben</em>.
         </div>
 
         <InputField
@@ -200,7 +212,12 @@ const handleSave = async () => {
           :error="errors.name"
           hint="Name des Gegenstands, z.B. MacBook Pro, Schreibtisch, Firmenfahrzeug"
         >
-          <Input v-model="name" placeholder="z.B. Laptop, Schreibtisch, Kamera" :error="!!errors.name" data-autofocus />
+          <Input
+            v-model="name"
+            placeholder="z.B. Laptop, Schreibtisch, Kamera"
+            :error="!!errors.name"
+            data-autofocus
+          />
         </InputField>
 
         <div class="grid grid-cols-2 gap-3">
@@ -220,16 +237,8 @@ const handleSave = async () => {
             />
           </InputField>
 
-          <InputField
-            label="Kaufdatum"
-            required
-            :error="errors.purchase_date"
-          >
-            <Input
-              v-model="purchaseDate"
-              type="date"
-              :error="!!errors.purchase_date"
-            />
+          <InputField label="Kaufdatum" required :error="errors.purchase_date">
+            <Input v-model="purchaseDate" type="date" :error="!!errors.purchase_date" />
           </InputField>
         </div>
 
@@ -278,18 +287,26 @@ const handleSave = async () => {
         </div>
 
         <InputField label="Notizen">
-          <Textarea v-model="description" placeholder="Optionale Informationen (Seriennummer, Händler, …)" />
+          <Textarea
+            v-model="description"
+            placeholder="Optionale Informationen (Seriennummer, Händler, …)"
+          />
         </InputField>
 
         <!-- File attachment -->
-        <InputField label="Dokument (optional)" hint="Rechnung, Garantieschein oder Kaufbeleg als PDF oder Bild.">
+        <InputField
+          label="Dokument (optional)"
+          hint="Rechnung, Garantieschein oder Kaufbeleg als PDF oder Bild."
+        >
           <!-- Existing saved file -->
           <div
             v-if="asset?.file_path && !selectedFile && !clearExistingFile"
             class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-bg-surface border border-border text-sm mb-2"
           >
             <PhFile :size="16" class="shrink-0 text-text-muted" />
-            <span class="flex-1 truncate text-text-primary">{{ asset.file_path.split('/').pop() }}</span>
+            <span class="flex-1 truncate text-text-primary">{{
+              asset.file_path.split('/').pop()
+            }}</span>
             <button
               type="button"
               @click="openExistingFile"
@@ -315,7 +332,11 @@ const handleSave = async () => {
             class="flex items-center gap-2 px-3 py-2 rounded-md bg-danger-bg border border-danger text-sm mb-2"
           >
             <span class="flex-1 text-danger text-xs">Datei wird beim Speichern entfernt.</span>
-            <button type="button" @click="clearExistingFile = false" class="text-danger hover:text-text-primary">
+            <button
+              type="button"
+              @click="clearExistingFile = false"
+              class="text-danger hover:text-text-primary"
+            >
               <PhX :size="13" />
             </button>
           </div>

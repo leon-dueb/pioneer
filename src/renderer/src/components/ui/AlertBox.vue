@@ -14,7 +14,7 @@ const toneClasses: Record<string, string> = {
   info: 'border-info/35 bg-info-bg text-text-primary',
   success: 'border-success/35 bg-success-bg text-text-primary',
   warning: 'border-warning/35 bg-warning-bg text-text-primary',
-  danger: 'border-danger/35 bg-danger-bg text-text-primary',
+  danger: 'border-danger/35 bg-danger-bg text-text-primary'
 }
 </script>
 
