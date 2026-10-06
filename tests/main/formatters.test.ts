@@ -86,6 +86,12 @@ test('formatDateTime renders dd.mm.yyyy, hh:mm', () => {
   assert.equal(formatDateTime(null), '-')
 })
 
+test('formatDateTime reads SQLite timestamps as UTC', () => {
+  const utc = new Date(Date.UTC(2026, 9, 6, 22, 30)).toISOString()
+  assert.equal(formatDateTime('2026-10-06 22:30:00'), formatDateTime(utc))
+  assert.equal(formatDate('2026-10-06 22:30:00'), formatDate(utc))
+})
+
 test('formatIban groups in fours', () => {
   assert.equal(formatIban('CH9300762011623852957'), 'CH93 0076 2011 6238 5295 7')
   assert.equal(formatIban('ch93 0076 2011 6238 5295 7'), 'CH93 0076 2011 6238 5295 7')
