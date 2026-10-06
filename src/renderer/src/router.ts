@@ -31,14 +31,6 @@ const routes = [
     component: () => import('./views/transactions/PrivateTransactionWizardPage.vue')
   },
   { path: '/time-tracking', component: () => import('./views/TimeTracking.vue') },
-  {
-    path: '/time-tracking/new',
-    component: () => import('./views/time-tracking/TimeEntryEditorPage.vue')
-  },
-  {
-    path: '/time-tracking/:id/edit',
-    component: () => import('./views/time-tracking/TimeEntryEditorPage.vue')
-  },
   { path: '/assets', component: () => import('./views/Assets.vue') },
   { path: '/customers', component: () => import('./views/Customers.vue') },
   { path: '/year-end', component: () => import('./views/year-end/YearEndPage.vue') },
