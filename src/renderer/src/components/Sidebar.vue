@@ -94,7 +94,14 @@ async function chooseYear(year: number): Promise<void> {
 
 const yearEntries = computed<MenuEntry[]>(() => {
   const current = new Date().getFullYear()
-  const years = new Set([...yearsWithData.value, current, current + 1, activeYear.value])
+  // Last year stays reachable for catching up on bookings before any exist.
+  const years = new Set([
+    ...yearsWithData.value,
+    current - 1,
+    current,
+    current + 1,
+    activeYear.value
+  ])
   return [
     { heading: 'Geschäftsjahr' },
     ...[...years]
