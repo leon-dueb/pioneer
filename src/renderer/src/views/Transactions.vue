@@ -1,478 +1,477 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
-import { PhPlus, PhPaperclip, PhReceipt } from '@phosphor-icons/vue'
+// Buchungen: the journal. Every booking of the year in one table, read-only for documents (they
+// open in their own editor); private deposits and withdrawals are recorded and edited in a sheet.
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { PhArrowsLeftRight, PhDotsThree, PhPaperclip, PhTrash } from '@phosphor-icons/vue'
+import type { Transaction } from '../../../shared/types'
 import { activeYear } from '../composables/useAppState'
-import { openCaptureMenu } from '../composables/useCaptureMenu'
 import { useTransactions } from '../composables/useTransactions'
-import { useTransactionStatusQuickEdit } from '../composables/useTransactionStatusQuickEdit'
+import { useListState } from '../composables/useListState'
+import { useSoftDelete } from '../composables/useSoftDelete'
 import { useFeedback } from '../composables/useFeedback'
-import { useDialog } from '../composables/useDialog'
 import { useMinWidth } from '../composables/useMinWidth'
-import type { Settings, Category, Project, Transaction } from '../../../shared/types'
-import { formatCurrency } from '../lib/formatters'
-import TransactionDialog from '../components/transactions/TransactionDialog.vue'
-import TransactionDetailPanel from '../components/transactions/TransactionDetailPanel.vue'
-import BookingRowItem from '../components/transactions/BookingRowItem.vue'
-import DataTable from '../components/ui/DataTable.vue'
-import EmptyState from '../components/ui/EmptyState.vue'
-import Button from '../components/ui/Button.vue'
+import {
+  formatCurrency,
+  formatDate,
+  paymentStatusPill,
+  transactionTypeLabel
+} from '../lib/formatters'
+import { getPaymentDisplayStatus } from '../lib/due-status'
+import { statusOptions } from '../lib/list-state'
+import {
+  JOURNAL_ART_LABELS,
+  accountLabel,
+  canDeleteFromJournal,
+  isPrivateBooking,
+  isUnpaid,
+  journalArt,
+  signedCents,
+  sourceRoute
+} from '../lib/journal'
 import PageShell from '../components/ui/PageShell.vue'
-import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
-import FilterSelect from '../components/ui/FilterSelect.vue'
-import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
-import type { Column } from '../components/ui/DataTable.vue'
-import { refreshTrashCount } from '../composables/useTrashCount'
+import LedgerLayout from '../components/ui/LedgerLayout.vue'
+import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue'
+import ListToolbar from '../components/ui/ListToolbar.vue'
+import Inspector from '../components/ui/Inspector.vue'
+import InspectorSection from '../components/ui/InspectorSection.vue'
+import Facts, { type Fact } from '../components/ui/Facts.vue'
+import Menu, { type MenuEntry } from '../components/ui/Menu.vue'
+import Button from '../components/ui/Button.vue'
+import IconButton from '../components/ui/IconButton.vue'
+import Select from '../components/ui/Select.vue'
+import StatusPill from '../components/ui/StatusPill.vue'
+import EmptyState from '../components/ui/EmptyState.vue'
+import NoResults from '../components/ui/NoResults.vue'
+import PrivateBookingSheet from '../components/transactions/PrivateBookingSheet.vue'
 
-const { transactions, loading, upsertLocal, removeLocal } = useTransactions(activeYear)
-const { showInfo, showSuccess, showError } = useFeedback()
-const dialog = useDialog()
-const isWideDetail = useMinWidth(1440)
+const route = useRoute()
+const router = useRouter()
+const { transactions, loading, load, upsertLocal, removeLocal } = useTransactions(activeYear)
+const { softDelete } = useSoftDelete()
+const { showInfo, showError } = useFeedback()
 
-const accounts = ref<Settings['accounts']>([])
-const categories = ref<Category[]>([])
-const projects = ref<Project[]>([])
+// ─── Linked invoices (for "Rechnung INV-… öffnen" and searching by number) ──────
 
-const filterType = ref<string>('')
-const filterCategory = ref<string>('')
-const filterAccount = ref<string>('')
-const filterProject = ref<string>('')
-const filterSearch = ref<string>('')
-const filterHasReceipt = ref<boolean>(false)
-const filterMonth = ref<string>('')
-
-const isDialogOpen = ref(false)
-const editingTransaction = ref<Partial<Transaction> | null>(null)
-
-const monthOptions = [
-  { value: '01', label: 'Januar' },
-  { value: '02', label: 'Februar' },
-  { value: '03', label: 'März' },
-  { value: '04', label: 'April' },
-  { value: '05', label: 'Mai' },
-  { value: '06', label: 'Juni' },
-  { value: '07', label: 'Juli' },
-  { value: '08', label: 'August' },
-  { value: '09', label: 'September' },
-  { value: '10', label: 'Oktober' },
-  { value: '11', label: 'November' },
-  { value: '12', label: 'Dezember' }
-]
-
-onMounted(async () => {
-  const settings = await window.api.settings.get()
-  accounts.value = settings.accounts
-  categories.value = await window.api.settings.getActiveCategories()
-  projects.value = await window.api.settings.getActiveProjects()
-})
-
-const isPrivateType = (t: Transaction) =>
-  t.type === 'private_einlage' || t.type === 'private_entnahme'
-
-const filteredTransactions = computed(() => {
-  return transactions.value.filter((t) => {
-    if (filterType.value === 'private') {
-      if (!isPrivateType(t)) return false
-    } else if (filterType.value && t.type !== filterType.value) {
-      return false
-    }
-    if (filterCategory.value && t.category_name !== filterCategory.value) return false
-    if (filterAccount.value && t.account_name !== filterAccount.value) return false
-    if (filterProject.value && t.project_id !== filterProject.value) return false
-    if (filterHasReceipt.value && !t.file_path) return false
-    if (filterMonth.value && !t.date.startsWith(`${activeYear.value}-${filterMonth.value}`))
-      return false
-    if (filterSearch.value) {
-      const search = filterSearch.value.toLowerCase()
-      const desc = t.description?.toLowerCase() || ''
-      const notes = t.notes?.toLowerCase() || ''
-      if (!desc.includes(search) && !notes.includes(search)) return false
-    }
-    return true
-  })
-})
-
-const paidMetrics = computed(() => {
-  let paidCount = 0
-  let income = 0
-  let expenses = 0
-
-  for (const t of filteredTransactions.value) {
-    const isPaid = t.payment_status == null || t.payment_status === 'paid'
-    if (!isPaid) continue
-
-    paidCount += 1
-    if (t.type === 'income') {
-      income += t.amount
-    } else if (t.type === 'expense' || t.type === 'capital_expenditure') {
-      expenses += t.amount
-    }
-  }
-
-  return { paidCount, income, expenses }
-})
-
-const tableData = computed(() =>
-  filteredTransactions.value.map(
-    (t) =>
-      ({
-        ...t,
-        _projectName: projects.value.find((p) => p.id === t.project_id)?.name || null
-      }) as Record<string, unknown>
-  )
-)
-
-const hasSecondaryFilters = computed(
-  () =>
-    !!filterType.value ||
-    !!filterCategory.value ||
-    !!filterAccount.value ||
-    !!filterProject.value ||
-    !!filterSearch.value ||
-    filterHasReceipt.value ||
-    !!filterMonth.value
-)
-
-const resetSecondaryFilters = () => {
-  filterType.value = ''
-  filterCategory.value = ''
-  filterAccount.value = ''
-  filterProject.value = ''
-  filterSearch.value = ''
-  filterHasReceipt.value = false
-  filterMonth.value = ''
-}
-
-const sanitizeFilePart = (value: string) => {
-  const cleaned = value
-    .trim()
-    .replace(/[^a-zA-Z0-9\-_ ]/g, '')
-    .replace(/\s+/g, '_')
-  return cleaned || 'Beleg'
-}
-
-const openEditDialog = (row: Record<string, unknown>) => {
-  editingTransaction.value = Object.assign({}, row as unknown as Transaction)
-  isDialogOpen.value = true
-}
-
-const handleSaveTransaction = async (params: any) => {
-  try {
-    if (params.action === 'delete' && params.id) {
-      const shouldDelete = await dialog.confirm({
-        title: 'Buchung löschen',
-        message: 'Bist du sicher, dass du diese Buchung löschen möchtest?',
-        confirmText: 'Löschen',
-        cancelText: 'Abbrechen',
-        variant: 'danger'
-      })
-      if (!shouldDelete) return
-
-      await window.api.transactions.softDelete(params.id)
-      void refreshTrashCount()
-      removeLocal(params.id)
-      isDialogOpen.value = false
-      showInfo('Buchung wurde gelöscht.')
-      return
-    }
-
-    const filePathToSave = params._filePathToSave as string | null | undefined
-    const fileNameToSave = params._fileNameToSave as string | undefined
-    const fileBase64ToSave = params._fileBase64ToSave as string | undefined
-    delete params._filePathToSave
-    delete params._fileNameToSave
-    delete params._fileBase64ToSave
-
-    let receiptSaved = false
-
-    if (fileBase64ToSave) {
-      // A file was already dropped into the DropZone — persist its actual
-      // content via IPC instead of forcing a redundant native file picker.
-      const safeDesc = sanitizeFilePart(params.description || 'Beleg')
-      const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
-      const seq = String(nextNumber).padStart(3, '0')
-      const baseName = `REC-${activeYear.value}-${seq}_${safeDesc}`
-      const ext = (fileNameToSave?.split('.').pop() || 'bin').toLowerCase()
-
-      const relativePath = await window.api.transactions.saveReceiptBuffer(
-        activeYear.value,
-        baseName,
-        {
-          base64: fileBase64ToSave,
-          ext
-        }
-      )
-
-      params.file_path = relativePath
-      showSuccess(`Beleg gespeichert unter ${relativePath}`)
-      receiptSaved = true
-    } else if (filePathToSave) {
-      // Fallback path: no in-memory buffer available for the dropped file
-      // (e.g. no base64 was computed), so fall back to the native picker.
-      const safeDesc = sanitizeFilePart(params.description || 'Beleg')
-      const nextNumber = await window.api.transactions.getNextReceiptNumber(activeYear.value)
-      const seq = String(nextNumber).padStart(3, '0')
-      const baseName = `REC-${activeYear.value}-${seq}_${safeDesc}`
-
-      const relativePath = await window.api.transactions.pickAndSaveReceipt(
-        activeYear.value,
-        baseName
-      )
-      if (relativePath) {
-        params.file_path = relativePath
-        showSuccess(`Beleg gespeichert unter ${relativePath}`)
-        receiptSaved = true
-      }
-    }
-
-    if (params.id) {
-      const updated = await window.api.transactions.update(params.id, params)
-      upsertLocal(updated)
-    } else {
-      const created = await window.api.transactions.create(params)
-      upsertLocal(created)
-    }
-
-    isDialogOpen.value = false
-    if (!receiptSaved) {
-      showSuccess('Buchung gespeichert.')
-    }
-  } catch (error) {
-    showError(error instanceof Error ? error.message : 'Buchung konnte nicht gespeichert werden.')
-  }
-}
-
-const selectedRow = ref<Record<string, unknown> | null>(null)
-const isPanelOpen = ref(false)
-
-const openDetail = (row: Record<string, unknown>) => {
-  selectedRow.value = row
-  if (!isWideDetail.value) {
-    isPanelOpen.value = true
-  }
-}
+const invoiceNumbers = ref(new Map<number, string>())
 
 watch(
-  [tableData, isWideDetail],
-  ([rows, wide]) => {
-    if (rows.length === 0) {
-      selectedRow.value = null
-      isPanelOpen.value = false
-      return
+  transactions,
+  async (rows) => {
+    const missing = [
+      ...new Set(rows.flatMap((row) => (row.invoice_id != null ? [row.invoice_id] : [])))
+    ].filter((id) => !invoiceNumbers.value.has(id))
+    if (missing.length === 0) return
+    const next = new Map(invoiceNumbers.value)
+    // A payment can settle an invoice from an earlier year, so fetch those one by one.
+    try {
+      const listed = (await window.api.invoices.list(activeYear.value)) as {
+        id: number
+        number: string
+      }[]
+      for (const invoice of listed) next.set(invoice.id, invoice.number)
+      for (const id of missing.filter((id) => !next.has(id))) {
+        const invoice = (await window.api.invoices.get(id)) as { number: string } | null
+        if (invoice) next.set(id, invoice.number)
+      }
+    } catch {
+      // Without numbers the journal still works; the button falls back to "Rechnung öffnen".
     }
-
-    const selectedId = selectedRow.value?.id as number | undefined
-    const freshRow = rows.find((row) => row.id === selectedId)
-    selectedRow.value = freshRow ?? rows[0]
-
-    if (wide) {
-      isPanelOpen.value = false
-    }
+    invoiceNumbers.value = next
   },
   { immediate: true }
 )
 
-const handlePanelUpdated = (row: Record<string, unknown>) => {
-  upsertLocal(row as unknown as Transaction)
+function invoiceNumber(row: Transaction): string {
+  return row.invoice_id != null ? (invoiceNumbers.value.get(row.invoice_id) ?? '') : ''
 }
 
-const columns: Column[] = [{ key: 'item', label: 'Buchung' }]
-const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsertLocal)
+function describe(row: Transaction): string {
+  return row.description?.trim() || invoiceNumber(row) || transactionTypeLabel[row.type]
+}
+
+// ─── List ──────────────────────────────────────────────────────────
+
+const ACCOUNT_OPTIONS = [
+  { value: null, label: 'Alle Konten' },
+  { value: 'business', label: 'Geschäft' },
+  { value: 'private', label: 'Privat' }
+]
+
+const list = useListState(
+  'transactions',
+  { sort: { key: 'date', dir: 'desc' }, filters: { account: null } },
+  {
+    status: JOURNAL_ART_LABELS,
+    statusName: 'Art',
+    filters: {
+      account: {
+        name: 'Konto',
+        value: (value) => ACCOUNT_OPTIONS.find((option) => option.value === value)?.label ?? ''
+      }
+    }
+  }
+)
+
+const result = list.apply(transactions, {
+  search: [
+    describe,
+    'notes',
+    'category_name',
+    'account_name',
+    invoiceNumber,
+    (row) => transactionTypeLabel[row.type]
+  ],
+  amount: signedCents,
+  date: (row) => row.date,
+  status: journalArt,
+  filters: { account: (row, value) => row.account_type === value },
+  sort: {
+    date: (row) => `${row.date}-${String(row.id).padStart(9, '0')}`,
+    description: describe,
+    art: (row) => transactionTypeLabel[row.type],
+    account: accountLabel,
+    amount: signedCents
+  }
+})
+
+const artOptions = computed(() => statusOptions(JOURNAL_ART_LABELS, result.value.counts))
+
+// Next to the inspector a narrow window has no room for the Konto column; the Art cell then
+// names the private account instead, the exception among business bookings.
+const roomForAccount = useMinWidth(1300)
+
+const columns = computed<LedgerColumn<Transaction>[]>(() => [
+  { key: 'date', label: 'Datum', kind: 'date', width: '6rem', sortable: true },
+  { key: 'description', label: 'Beschreibung', sortable: true, value: describe },
+  {
+    key: 'art',
+    label: 'Art',
+    width: '7.5rem',
+    sortable: true,
+    value: (row) => transactionTypeLabel[row.type]
+  },
+  ...(roomForAccount.value
+    ? [{ key: 'account', label: 'Konto', width: '5.5rem', sortable: true, value: accountLabel }]
+    : []),
+  {
+    key: 'amount',
+    label: 'Betrag',
+    unit: 'CHF',
+    kind: 'amount',
+    width: '7rem',
+    sortable: true,
+    value: signedCents
+  }
+])
+
+const groupBy = computed(() =>
+  list.state.sort.key === 'date' ? (row: Transaction) => row.date : undefined
+)
+
+function sumCents(rows: Transaction[]): number {
+  return rows.reduce((sum, row) => sum + signedCents(row), 0)
+}
+
+const total = computed(() => {
+  const unpaid = result.value.visible.filter(isUnpaid).length
+  return {
+    label: 'Saldo',
+    note: `Zuflüsse minus Abflüsse${unpaid > 0 ? `, inkl. ${unpaid} offene` : ''}`,
+    cents: result.value.totalCents
+  }
+})
+
+function payPill(row: Transaction): ReturnType<typeof paymentStatusPill> {
+  return paymentStatusPill(getPaymentDisplayStatus(row), row.type)
+}
+
+// ─── Selection ─────────────────────────────────────────────────────
+
+const selectedKey = ref<number | null>(null)
+/** A booking asked for by ?select=<id>, kept until the rows are there to select it. */
+const pendingSelect = ref<number | null>(null)
+const selected = computed(
+  () => transactions.value.find((row) => row.id === selectedKey.value) ?? null
+)
+
+// Keep a visible row selected: the asked-for one, else the current one, else the first.
+watch(
+  () => result.value.visible,
+  (rows) => {
+    if (loading.value) return
+    const wanted = pendingSelect.value ?? selectedKey.value
+    pendingSelect.value = null
+    selectedKey.value = rows.some((row) => row.id === wanted) ? wanted : (rows[0]?.id ?? null)
+  },
+  { immediate: true }
+)
+
+// ─── Private booking sheet ─────────────────────────────────────────
+
+const sheetOpen = ref(false)
+const sheetBooking = ref<Transaction | null>(null)
+
+function recordPrivate(): void {
+  sheetBooking.value = null
+  sheetOpen.value = true
+}
+
+function editPrivate(row: Transaction): void {
+  sheetBooking.value = row
+  sheetOpen.value = true
+}
+
+function onSaved(row: Transaction): void {
+  // A booking dated into another year leaves this year's journal.
+  if (row.date.startsWith(String(activeYear.value))) {
+    upsertLocal(row)
+    selectedKey.value = row.id
+  } else {
+    removeLocal(row.id)
+  }
+}
+
+// The Erfassen menu and the Übersicht link here: ?new=private opens the sheet, ?select=<id>
+// selects a booking. The query is dropped once handled, so the same link works again.
+watch(
+  () => route.query,
+  async (query) => {
+    if (query.new === undefined && query.select === undefined) return
+    if (query.new === 'private') recordPrivate()
+    const id = Number(query.select)
+    if (Number.isInteger(id) && id > 0) {
+      // Clear the filters so the booking is surely in the list.
+      pendingSelect.value = id
+      selectedKey.value = id
+      list.reset()
+    }
+    await router.replace({ query: {} })
+  },
+  { immediate: true }
+)
+
+// ─── Actions ───────────────────────────────────────────────────────
+
+function sourceLabel(row: Transaction): string {
+  if (row.type === 'income' && row.invoice_id != null) {
+    const number = invoiceNumber(row)
+    return number ? `Rechnung ${number} öffnen` : 'Rechnung öffnen'
+  }
+  if (row.type === 'income') return 'Einnahme öffnen'
+  if (row.type === 'capital_expenditure') return 'Investition öffnen'
+  return 'Ausgabe öffnen'
+}
+
+function openRow(row: Transaction): void {
+  const target = sourceRoute(row)
+  if (target) void router.push(target)
+  else editPrivate(row)
+}
+
+async function openReceipt(row: Transaction): Promise<void> {
+  if (!row.file_path) return
+  try {
+    await window.api.transactions.openReceipt(row.file_path)
+  } catch {
+    showError('Beleg konnte nicht geöffnet werden. Liegt die Datei noch im Buchhaltungsordner?')
+  }
+}
+
+async function deleteRow(row: Transaction): Promise<void> {
+  if (!canDeleteFromJournal(row)) {
+    showInfo('Eine Rechnungszahlung machst du in der Rechnung rückgängig.')
+    return
+  }
+  await softDelete({
+    run: () => window.api.transactions.softDelete(row.id),
+    label: transactionTypeLabel[row.type],
+    onDone: () => {
+      const rows = result.value.visible
+      const index = rows.findIndex((entry) => entry.id === row.id)
+      const next = rows[index + 1] ?? rows[index - 1] ?? null
+      removeLocal(row.id)
+      selectedKey.value = next?.id ?? null
+    },
+    onRestored: async () => {
+      await load()
+      selectedKey.value = row.id
+    }
+  })
+}
+
+const menuItems = computed<MenuEntry[]>(() => {
+  const row = selected.value
+  if (!row) return []
+  const items: MenuEntry[] = []
+  if (row.file_path) {
+    items.push({ label: 'Beleg öffnen', icon: PhPaperclip, onSelect: () => void openReceipt(row) })
+  }
+  if (canDeleteFromJournal(row)) {
+    items.push({
+      label: 'Löschen',
+      icon: PhTrash,
+      shortcut: '⌫',
+      danger: true,
+      onSelect: () => void deleteRow(row)
+    })
+  }
+  return items
+})
+
+// ─── Inspector facts ───────────────────────────────────────────────
+
+const facts = computed<Fact[]>(() => {
+  const row = selected.value
+  if (!row) return []
+  const items: Fact[] = [
+    { label: 'Datum', value: formatDate(row.date), numeric: true },
+    { label: 'Art', value: transactionTypeLabel[row.type] },
+    { label: 'Konto', value: row.account_name || accountLabel(row) },
+    { label: 'Betrag', value: formatCurrency(signedCents(row) / 100), numeric: true }
+  ]
+  if (row.invoice_id != null)
+    items.push({ label: 'Rechnung', value: invoiceNumber(row), mono: true })
+  if (row.category_name) items.push({ label: 'Kategorie', value: row.category_name })
+  if (row.business_use_percent < 100) {
+    items.push({ label: 'Geschäftsanteil', value: `${row.business_use_percent} %`, numeric: true })
+  }
+  if (row.type === 'expense' || row.type === 'capital_expenditure') {
+    items.push({ key: 'payment', label: 'Zahlung' })
+    if (row.document_date && row.document_date !== row.date) {
+      items.push({ label: 'Belegdatum', value: formatDate(row.document_date), numeric: true })
+    }
+  }
+  return items
+})
 </script>
 
 <template>
-  <PageShell title="Alle Buchungen" :subtitle="`${activeYear}`">
-    <div class="h-full min-h-0 flex flex-col space-y-4">
-      <SearchFilterBar
-        v-model="filterSearch"
-        placeholder="Suche"
-        :has-active-filters="hasSecondaryFilters"
-        :default-collapsed="true"
-        @reset="resetSecondaryFilters"
-      >
-        <template #filters>
-          <FilterSelect v-model="filterType" :active="!!filterType" aria-label="Nach Typ filtern">
-            <option value="">Typ</option>
-            <option value="income">Einnahmen</option>
-            <option value="expense">Ausgaben</option>
-            <option value="capital_expenditure">Investitionen</option>
-            <option value="private">Privatbuchungen</option>
-          </FilterSelect>
+  <PageShell title="Buchungen" :subtitle="`${activeYear}`" fill>
+    <template #actions>
+      <Button variant="signal" :icon="PhArrowsLeftRight" @click="recordPrivate">
+        Privatbuchung erfassen
+      </Button>
+    </template>
 
-          <FilterSelect
-            v-model="filterMonth"
-            :active="!!filterMonth"
-            aria-label="Nach Monat filtern"
-          >
-            <option value="">Monat</option>
-            <option v-for="m in monthOptions" :key="m.value" :value="m.value">{{ m.label }}</option>
-          </FilterSelect>
-
-          <FilterSelect
-            v-model="filterCategory"
-            :active="!!filterCategory"
-            aria-label="Nach Kategorie filtern"
-          >
-            <option value="">Kategorie</option>
-            <option v-for="cat in categories" :key="cat.name" :value="cat.name">
-              {{ cat.name }}
-            </option>
-          </FilterSelect>
-
-          <FilterSelect
-            v-model="filterAccount"
-            :active="!!filterAccount"
-            aria-label="Nach Konto filtern"
-          >
-            <option value="">Konto</option>
-            <option v-for="acc in accounts" :key="acc.name" :value="acc.name">
-              {{ acc.name }}
-            </option>
-          </FilterSelect>
-
-          <FilterSelect
-            v-model="filterProject"
-            :active="!!filterProject"
-            aria-label="Nach Projekt filtern"
-          >
-            <option value="">Projekt</option>
-            <option v-for="proj in projects" :key="proj.id" :value="proj.id">
-              {{ proj.name }}
-            </option>
-          </FilterSelect>
-
-          <button
-            @click="filterHasReceipt = !filterHasReceipt"
-            class="filter-toggle"
-            :class="filterHasReceipt ? 'filter-toggle--active' : ''"
-            aria-label="Nur Buchungen mit Beleg anzeigen"
-          >
-            <PhPaperclip :size="13" aria-hidden="true" />
-            Mit Beleg
-          </button>
-        </template>
-      </SearchFilterBar>
-
-      <ResponsiveListDetail
-        :is-wide="isWideDetail"
-        :panel-open="isPanelOpen"
-        panel-title="Buchung"
-        desktop-title="Buchungsdetails"
-        :has-selection="!!selectedRow"
-        empty-text="Wähle eine Buchung aus, um die Details zu sehen."
-        @close-panel="isPanelOpen = false"
-      >
-        <template #desktop-head>
-          {{ (selectedRow?.description as string) || 'Buchungsdetails' }}
-        </template>
-
-        <template #list>
-          <div
-            class="bg-surface border border-line-subtle rounded-md overflow-hidden flex-1 flex flex-col min-h-0"
-          >
-            <EmptyState
-              v-if="!loading && transactions.length === 0"
-              :icon="PhReceipt"
-              title="Noch keine Buchungen"
-              :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
-            >
-              <Button @click="openCaptureMenu">
-                <PhPlus :size="16" aria-hidden="true" />
-                Erste Buchung erfassen
-              </Button>
-            </EmptyState>
-
-            <EmptyState
-              v-else-if="!loading && filteredTransactions.length === 0"
-              :icon="PhReceipt"
-              title="Keine Treffer"
-              description="Für die gewählten Filter gibt es keine Buchungen."
-            >
-              <Button @click="resetSecondaryFilters"> Alle Filter zurücksetzen </Button>
-            </EmptyState>
-
-            <div v-else class="overflow-auto flex-1 flex flex-col">
-              <DataTable
-                :columns="columns"
-                :data="tableData"
-                :loading="loading"
-                row-key="id"
-                empty-text="Keine Buchungen vorhanden."
-                @row-click="openDetail"
-              >
-                <template #cell-item="{ row }">
-                  <BookingRowItem
-                    :row="row as Record<string, unknown>"
-                    :status-editable="true"
-                    :status-loading="isStatusSaving(row.id as number)"
-                    @status-change="updateRowStatus(row as Record<string, unknown>, $event)"
-                  />
-                </template>
-              </DataTable>
-
-              <div
-                v-if="tableData.length > 0"
-                class="border-t border-line-subtle flex items-center gap-4 px-4 py-2.5 text-small bg-raised shrink-0 mt-auto"
-              >
-                <span class="text-ink-3 text-label"
-                  >{{ paidMetrics.paidCount }} Buchungen (bezahlt)</span
-                >
-                <span v-if="paidMetrics.income > 0" class="flex items-center gap-1.5 ml-auto">
-                  <span class="text-ink-3 text-label">Einnahmen</span>
-                  <span class="font-medium tabular-nums text-ink">{{
-                    formatCurrency(paidMetrics.income)
-                  }}</span>
-                </span>
-                <span
-                  v-if="paidMetrics.expenses > 0"
-                  class="flex items-center gap-1.5"
-                  :class="paidMetrics.income === 0 ? 'ml-auto' : ''"
-                >
-                  <span class="text-ink-3 text-label">Ausgaben</span>
-                  <span class="font-medium tabular-nums text-ink">{{
-                    formatCurrency(paidMetrics.expenses)
-                  }}</span>
-                </span>
-              </div>
+    <LedgerLayout>
+      <template #toolbar>
+        <ListToolbar
+          v-model:search="list.state.search"
+          v-model:status="list.state.status"
+          v-model:period="list.state.period"
+          :status-options="artOptions"
+          status-label="Art"
+          :chips="list.activeChips"
+          :shown="result.visible.length"
+          :total="result.total"
+          :total-cents="result.totalCents"
+          search-placeholder="Beschreibung, Betrag, Rechnung"
+          @clear="list.reset()"
+        >
+          <template #filters>
+            <div class="w-36">
+              <Select
+                :model-value="list.state.filters.account"
+                :options="ACCOUNT_OPTIONS"
+                aria-label="Konto"
+                @update:model-value="list.setFilter('account', $event)"
+              />
             </div>
-          </div>
-        </template>
+          </template>
+        </ListToolbar>
+      </template>
 
-        <template #desktop-detail>
-          <TransactionDetailPanel
-            v-if="selectedRow"
-            :transaction="selectedRow"
-            :categories="categories"
-            :projects="projects"
-            @edit="openEditDialog"
-            @deleted="removeLocal($event)"
-            @updated="handlePanelUpdated"
+      <LedgerTable
+        v-model:sort="list.state.sort"
+        v-model:selected-key="selectedKey"
+        :columns="columns"
+        :rows="result.visible"
+        row-key="id"
+        label="Buchungen"
+        :group-by="groupBy"
+        :group-total="sumCents"
+        :total="total"
+        :loading="loading"
+        @open="openRow"
+        @delete="deleteRow"
+      >
+        <template #cell-description="{ row }">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate">{{ describe(row) }}</span>
+            <StatusPill v-if="isUnpaid(row)" :variant="payPill(row).variant" class="shrink-0">
+              {{ payPill(row).label }}
+            </StatusPill>
+          </span>
+        </template>
+        <template #cell-art="{ row }">
+          <span class="text-ink-2"
+            >{{ transactionTypeLabel[row.type]
+            }}<template v-if="!roomForAccount && row.account_type === 'private'">
+              · Privat</template
+            ></span
+          >
+        </template>
+        <template #cell-account="{ row }">
+          <span class="text-ink-2">{{ accountLabel(row) }}</span>
+        </template>
+        <template #empty>
+          <EmptyState
+            v-if="result.total === 0"
+            title="Noch keine Buchungen"
+            :description="`${activeYear} ist noch ein leeres Blatt. Rechnungen, Einnahmen und Ausgaben landen von selbst hier.`"
           />
+          <NoResults v-else @clear="list.reset()" />
         </template>
+      </LedgerTable>
 
-        <template #mobile-detail>
-          <TransactionDetailPanel
-            v-if="selectedRow"
-            :transaction="selectedRow"
-            :categories="categories"
-            :projects="projects"
-            @close="isPanelOpen = false"
-            @edit="openEditDialog"
-            @deleted="removeLocal($event)"
-            @updated="handlePanelUpdated"
-          />
-        </template>
-      </ResponsiveListDetail>
+      <template #inspector>
+        <Inspector
+          :empty="!selected"
+          :title="selected ? describe(selected) : ''"
+          @close="selectedKey = null"
+        >
+          <template v-if="selected" #primary>
+            <Button v-if="isPrivateBooking(selected)" @click="editPrivate(selected)">
+              Bearbeiten
+            </Button>
+            <Button v-else @click="openRow(selected)">{{ sourceLabel(selected) }}</Button>
+          </template>
+          <template v-if="menuItems.length > 0" #actions>
+            <Menu :items="menuItems" align="end">
+              <template #trigger>
+                <IconButton :icon="PhDotsThree" label="Weitere Aktionen" size="sm" />
+              </template>
+            </Menu>
+          </template>
 
-      <TransactionDialog
-        v-if="isDialogOpen"
-        :transaction="editingTransaction"
-        :accounts="accounts"
-        :categories="categories"
-        :projects="projects"
-        :active-year="activeYear"
-        @close="isDialogOpen = false"
-        @save="handleSaveTransaction"
-      />
-    </div>
+          <template v-if="selected">
+            <InspectorSection>
+              <Facts :items="facts">
+                <template #value-payment>
+                  <StatusPill :variant="payPill(selected).variant">
+                    {{ payPill(selected).label }}
+                  </StatusPill>
+                </template>
+              </Facts>
+            </InspectorSection>
+            <InspectorSection v-if="selected.notes" title="Notiz">
+              <p class="text-small whitespace-pre-line text-ink-2">{{ selected.notes }}</p>
+            </InspectorSection>
+            <InspectorSection v-if="!isPrivateBooking(selected)">
+              <p class="text-small text-ink-3">
+                {{
+                  selected.invoice_id != null
+                    ? 'Zahlung einer Rechnung. Ändern und rückgängig machen kannst du sie in der Rechnung.'
+                    : 'Diese Buchung gehört zu einem Beleg. Bearbeite ihn in seinem Editor.'
+                }}
+              </p>
+            </InspectorSection>
+          </template>
+        </Inspector>
+      </template>
+    </LedgerLayout>
+
+    <PrivateBookingSheet v-model:open="sheetOpen" :transaction="sheetBooking" @saved="onSaved" />
   </PageShell>
 </template>

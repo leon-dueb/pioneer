@@ -48,7 +48,8 @@ async function main(): Promise<void> {
     import('./list-state.test'),
     import('./soft-delete.test'),
     import('./customer-form.test'),
-    import('./duration.test')
+    import('./duration.test'),
+    import('./journal.test')
   ])
 
   const filterPosition = process.argv.indexOf('--filter')

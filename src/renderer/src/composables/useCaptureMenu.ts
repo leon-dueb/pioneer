@@ -8,7 +8,7 @@ export const captureItems = [
   { label: 'Rechnung', path: '/invoices/new', icon: PhInvoice },
   { label: 'Einnahme', path: '/income/new', icon: PhTrayArrowDown },
   { label: 'Ausgabe', path: '/expenses/new', icon: PhTrayArrowUp },
-  { label: 'Privatbuchung', path: '/transactions/private/new', icon: PhArrowsLeftRight }
+  { label: 'Privatbuchung', path: '/transactions?new=private', icon: PhArrowsLeftRight }
 ] as const
 
 export function openCaptureMenu(): void {

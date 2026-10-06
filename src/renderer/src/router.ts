@@ -26,10 +26,6 @@ const routes = [
     component: () => import('./views/transactions/ExpenseTransactionWizardPage.vue')
   },
   { path: '/transactions', component: () => import('./views/Transactions.vue') },
-  {
-    path: '/transactions/private/new',
-    component: () => import('./views/transactions/PrivateTransactionWizardPage.vue')
-  },
   { path: '/time-tracking', component: () => import('./views/TimeTracking.vue') },
   { path: '/assets', component: () => import('./views/Assets.vue') },
   { path: '/customers', component: () => import('./views/Customers.vue') },
