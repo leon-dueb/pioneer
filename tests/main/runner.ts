@@ -33,6 +33,7 @@ async function main(): Promise<void> {
     import('./ui-state.test'),
     import('./record-list-state.test'),
     import('./theme-state.test'),
+    import('./app-menu.test'),
     import('./income-list.test'),
     import('./import-outcome.test'),
     import('./invoice-editor-validation.test'),

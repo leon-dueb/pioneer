@@ -4,6 +4,7 @@ import { existsSync, statSync } from 'node:fs'
 import icon from '../../resources/icon.png?asset'
 import designTokens from '../../docs/design/system/tokens.json'
 import { withTransientFsRetry } from './lib/fs-retry'
+import { buildMenuTemplate } from './app-menu'
 
 type MainRuntime = typeof import('./stores') &
   typeof import('./db') &
@@ -117,61 +118,12 @@ function setupMenu(): void {
     copyright: `© ${new Date().getFullYear()} Leon Dübendorfer`
   })
 
-  const template: Electron.MenuItemConstructorOptions[] = [
-    // ── Pioneer ──────────────────────────────────────────────
-    {
-      label: 'Pioneer',
-      submenu: [
-        { label: 'About', role: 'about' },
-        { type: 'separator' },
-        {
-          label: 'Settings',
-          accelerator: 'CmdOrCtrl+,',
-          click: () => {
-            const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
-            win?.webContents.send('app:navigate', '/settings')
-          }
-        },
-        { type: 'separator' },
-        { label: 'Dienste', role: 'services' },
-        { type: 'separator' },
-        { label: 'Pioneer ausblenden', role: 'hide' },
-        { label: 'Andere ausblenden', role: 'hideOthers' },
-        { label: 'Alle anzeigen', role: 'unhide' },
-        { type: 'separator' },
-        { label: 'Pioneer beenden', role: 'quit' }
-      ]
-    },
-    // ── Bearbeiten ───────────────────────────────────────────
-    {
-      label: 'Bearbeiten',
-      submenu: [
-        { label: 'Rückgängig', role: 'undo' },
-        { label: 'Wiederholen', role: 'redo' },
-        { type: 'separator' },
-        { label: 'Ausschneiden', role: 'cut' },
-        { label: 'Kopieren', role: 'copy' },
-        { label: 'Einsetzen', role: 'paste' },
-        { label: 'Alle auswählen', role: 'selectAll' }
-      ]
-    },
-    // ── Darstellung ──────────────────────────────────────────
-    {
-      label: 'Darstellung',
-      submenu: [{ label: 'Vollbild', role: 'togglefullscreen' }]
-    },
-    // ── Fenster ──────────────────────────────────────────────
-    {
-      label: 'Fenster',
-      role: 'window',
-      submenu: [
-        { label: 'Minimieren', role: 'minimize' },
-        { label: 'Zoomen', role: 'zoom' },
-        { type: 'separator' },
-        { label: 'Alle in Vordergrund', role: 'front' }
-      ]
-    }
-  ]
+  const focusedWindow = (): BrowserWindow | undefined =>
+    BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+  const template = buildMenuTemplate(process.platform, {
+    command: (command) => focusedWindow()?.webContents.send('app:command', command),
+    navigate: (path) => focusedWindow()?.webContents.send('app:navigate', path)
+  })
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
