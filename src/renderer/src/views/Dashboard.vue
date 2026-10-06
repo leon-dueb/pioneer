@@ -1,288 +1,210 @@
 <script setup lang="ts">
-// Task 11 (Pioneer refinement): replaces the old chart-heavy dashboard
-// (Chart.js bar/doughnut/line charts that recomputed income/expense/account
-// splits straight from raw transactions) with the shared `reports:overview`
-// payload (buildOverviewReport in src/main/services/reports.ts — Task 7).
-// Per the design spec ("Financial definitions and year-end"): three paid
-// cash figures using payment date, a compact "Offen" list, recent activity,
-// and direct create/import/expense actions. Cash totals stay strictly
-// selected-year-only; the open-items list is intentionally NOT year-scoped
-// (see useReports.ts's mergeOpenItems doc comment for why, and the Task 11
-// report for the suggested OverviewReport contract fix).
+// Übersicht: the year's paid figures from the shared overview report (the same numbers as the
+// year-end and the exports), the months as a strip, then what is open and what was booked last.
+// Every row leads to its record.
 import { computed } from 'vue'
-import {
-  PhArrowCircleDown,
-  PhArrowCircleUp,
-  PhClipboardText,
-  PhFileArrowUp,
-  PhFilePlus,
-  PhReceipt,
-  PhWallet
-} from '@phosphor-icons/vue'
-import { useRouter } from 'vue-router'
+import { PhPlus } from '@phosphor-icons/vue'
 import { activeYear } from '../composables/useAppState'
 import { openCaptureMenu } from '../composables/useCaptureMenu'
 import { useTransactions } from '../composables/useTransactions'
-import { useOverviewReport, centsToChf, mergeOpenItems } from '../composables/useReports'
-import { formatCurrency, formatDate } from '../lib/formatters'
+import { useOverviewReport, mergeOpenItems, type OpenItemRow } from '../composables/useReports'
+import { formatAmount, formatDate, transactionTypeLabel } from '../lib/formatters'
+import { isDueSoon } from '../lib/due-status'
+import { todayIso } from '../lib/dates'
+import { signedCents, sourceRoute } from '../lib/journal'
+import type { StatusVariant } from '../lib/formatters'
+import type { Transaction } from '../../../shared/types'
 import PageShell from '../components/ui/PageShell.vue'
 import Button from '../components/ui/Button.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
-import Icon from '../components/ui/Icon.vue'
-import RollingCurrency from '../components/dashboard/RollingCurrency.vue'
+import Figure from '../components/ui/Figure.vue'
+import StatusPill from '../components/ui/StatusPill.vue'
+import MonthStrip from '../components/dashboard/MonthStrip.vue'
 
-const router = useRouter()
-
-const {
-  report,
-  loading: reportLoading,
-  error: reportError,
-  load: loadReport
-} = useOverviewReport(activeYear)
-// Recent-activity list only — this is a list of records, not a recomputed total, so pulling it
-// from the existing transactions composable doesn't reintroduce the "duplicate calculation"
-// problem the report replaces.
+const { report, error: reportError, load: loadReport } = useOverviewReport(activeYear)
 const { transactions, loading: transactionsLoading } = useTransactions(activeYear)
 
-const loading = computed(() => reportLoading.value || transactionsLoading.value)
+const ready = computed(() => report.value !== null && !transactionsLoading.value)
 
 const openItems = computed(() =>
   report.value ? mergeOpenItems(report.value.openIncome, report.value.openExpenses) : []
 )
 
-const recentActivity = computed(() =>
+const recent = computed(() =>
   [...transactions.value].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 8)
 )
 
-const openImportInvoice = async (): Promise<void> => {
-  await router.push('/income/import')
-}
-
-const openCreateExpense = async (): Promise<void> => {
-  await router.push('/expenses/new')
-}
-
-const activityLabel = (type: string): string => {
-  const labels: Record<string, string> = {
-    income: 'Einnahme',
-    expense: 'Ausgabe',
-    capital_expenditure: 'Investition',
-    private_einlage: 'Privateinlage',
-    private_entnahme: 'Privatentnahme'
-  }
-  return labels[type] || type
-}
-
 const hasAnyData = computed(() => transactions.value.length > 0 || openItems.value.length > 0)
+
+const netNote = computed(() => {
+  const net = report.value?.netCashCents ?? 0
+  if (net > 0) return 'Überschuss, Einnahmen minus Ausgaben'
+  if (net < 0) return 'Fehlbetrag, Einnahmen minus Ausgaben'
+  return 'Einnahmen minus Ausgaben'
+})
+
+// ─── Offen ─────────────────────────────────────────────────────────
+
+/** "invoice:12" → the invoice in Einnahmen; "transaction:5" → the expense editor. */
+function openItemRoute(item: OpenItemRow): string {
+  const [kind, id] = item.id.split(':')
+  return kind === 'invoice' ? `/invoices?select=invoice-${id}` : `/expenses/${id}/edit`
+}
+
+function openItemCents(item: OpenItemRow): number {
+  return item.kind === 'expense' ? -item.amountCents : item.amountCents
+}
+
+const today = todayIso()
+
+function dueStatus(item: OpenItemRow): { label: string; variant: StatusVariant } | null {
+  if (!item.dueDate) return null
+  if (item.dueDate < today) return { label: 'Überfällig', variant: 'negative' }
+  if (isDueSoon(item.dueDate, today)) return { label: 'Fällig bald', variant: 'caution' }
+  return null
+}
+
+// ─── Zuletzt ───────────────────────────────────────────────────────
+
+function bookingRoute(row: Transaction): string {
+  return sourceRoute(row) ?? `/transactions?select=${row.id}`
+}
+
+function bookingLabel(row: Transaction): string {
+  return row.description?.trim() || transactionTypeLabel[row.type]
+}
 </script>
 
 <template>
   <PageShell title="Übersicht" :subtitle="`${activeYear}`" narrow>
-    <template #actions>
-      <Button @click="openCreateExpense">
-        <PhReceipt :size="16" aria-hidden="true" />
-        Ausgabe erfassen
-      </Button>
-      <Button @click="openImportInvoice">
-        <PhFileArrowUp :size="16" aria-hidden="true" />
-        Rechnung importieren
-      </Button>
-    </template>
-
-    <div v-if="loading" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div v-for="n in 3" :key="n" class="h-32 animate-pulse rounded-md bg-hover" />
-    </div>
-
-    <div v-else-if="reportError" class="rounded-md border border-negative/40 bg-negative-wash p-5">
-      <h2 class="text-small font-semibold text-negative mb-1">
-        Übersicht konnte nicht geladen werden
-      </h2>
-      <p class="text-label text-negative/70 mb-4 break-all">{{ reportError }}</p>
+    <div
+      v-if="reportError"
+      class="flex flex-wrap items-center gap-4 rounded-md border border-line bg-surface p-4"
+    >
+      <StatusPill variant="negative">Fehler</StatusPill>
+      <p class="min-w-0 flex-1 text-small text-ink-2">
+        Die Übersicht konnte nicht geladen werden: {{ reportError }}
+      </p>
       <Button size="sm" @click="loadReport">Erneut laden</Button>
     </div>
 
-    <EmptyState
-      v-else-if="!hasAnyData"
-      :icon="PhWallet"
-      title="Noch keine Buchungen vorhanden"
-      :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
-    >
-      <Button @click="openCaptureMenu">
-        <PhFilePlus :size="16" aria-hidden="true" />
-        Erste Buchung erfassen
-      </Button>
-    </EmptyState>
+    <template v-else-if="ready && report">
+      <EmptyState
+        v-if="!hasAnyData"
+        title="Noch keine Buchungen"
+        :description="`${activeYear} ist noch ein leeres Blatt. Die erste Rechnung schreibt sich am schwersten.`"
+      >
+        <Button :icon="PhPlus" @click="openCaptureMenu">Erfassen</Button>
+      </EmptyState>
 
-    <div v-else class="space-y-5">
-      <div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <article class="metric-card">
-            <p class="metric-label">Einnahmen bezahlt</p>
-            <p class="metric-value text-positive">
-              <RollingCurrency :value="centsToChf(report!.paidIncomeCents)" />
-            </p>
-            <p class="metric-sub"><PhArrowCircleUp :size="14" /> Zahlungseingang im Jahr</p>
-          </article>
-          <article class="metric-card">
-            <p class="metric-label">Ausgaben bezahlt</p>
-            <p class="metric-value text-negative">
-              <RollingCurrency :value="centsToChf(report!.paidExpenseCents)" />
-            </p>
-            <p class="metric-sub"><PhArrowCircleDown :size="14" /> Zahlungsausgang im Jahr</p>
-          </article>
-          <article class="metric-card">
-            <p class="metric-label">Netto-Geldfluss</p>
-            <p
-              class="metric-value"
-              :class="report!.netCashCents >= 0 ? 'text-positive' : 'text-negative'"
-            >
-              <RollingCurrency :value="centsToChf(report!.netCashCents)" />
-            </p>
-            <p class="metric-sub">Einnahmen minus Ausgaben, bezahlt</p>
-          </article>
-        </div>
-        <p class="mt-2 text-label text-ink-3">
-          Erfasste Geschäftsvorgänge, beide Konten — keine Bankguthaben. Private Ein-/Auszahlungen
-          sind hier ausgeschlossen (siehe Journal / Privatkonto).
-        </p>
-      </div>
+      <div v-else class="flex flex-col gap-6">
+        <section aria-label="Kennzahlen">
+          <div
+            class="grid grid-cols-1 divide-y divide-line-subtle rounded-md border border-line bg-surface md:grid-cols-3 md:divide-x md:divide-y-0"
+          >
+            <Figure
+              class="p-4"
+              label="Einnahmen bezahlt"
+              :cents="report.paidIncomeCents"
+              note="Zahlungseingänge im Jahr"
+            />
+            <Figure
+              class="p-4"
+              label="Ausgaben bezahlt"
+              :cents="report.paidExpenseCents"
+              note="Zahlungsausgänge im Jahr"
+            />
+            <Figure class="p-4" label="Netto" :cents="report.netCashCents" :note="netNote" />
+          </div>
+          <p class="mt-2 text-label text-ink-3">
+            Nach Zahlungsdatum, beide Konten. Privatbuchungen zählen nicht dazu.
+          </p>
+        </section>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <article class="chart-card">
-          <header class="chart-head">
-            <h2>Offen</h2>
-            <p>
-              Offene Rechnungen und Ausgaben — unabhängig vom gewählten Jahr, solange sie noch offen
-              sind.
-            </p>
-          </header>
+        <section class="rounded-md border border-line bg-surface p-4" aria-labelledby="months">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="months" class="text-heading font-semibold text-ink">Monate</h2>
+            <div class="flex items-center gap-4 text-label text-ink-2" aria-hidden="true">
+              <span class="flex items-center gap-1.5">
+                <span class="size-2.5 rounded-xs bg-ink-2" />Einnahmen
+              </span>
+              <span class="flex items-center gap-1.5">
+                <span class="size-2.5 rounded-xs bg-line-control" />Ausgaben
+              </span>
+            </div>
+          </div>
+          <MonthStrip :months="report.monthly" :year="activeYear" />
+        </section>
 
-          <ul v-if="openItems.length > 0" class="space-y-2">
-            <li
-              v-for="item in openItems"
-              :key="item.id"
-              class="flex items-center justify-between gap-3 rounded-md border border-line-subtle bg-canvas px-3 py-2.5"
-            >
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span
-                    class="inline-flex items-center rounded-full px-2 py-0.5 text-label font-medium"
-                    :class="
-                      item.kind === 'income'
-                        ? 'bg-positive-wash text-positive'
-                        : 'bg-negative-wash text-negative'
-                    "
-                  >
-                    {{ item.kind === 'income' ? 'Einnahme' : 'Ausgabe' }}
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <section class="rounded-md border border-line bg-surface" aria-labelledby="open">
+            <header class="flex items-baseline justify-between gap-2 px-4 pt-4 pb-2">
+              <h2 id="open" class="text-heading font-semibold text-ink">Offen</h2>
+              <span class="text-label text-ink-3">alle Jahre</span>
+            </header>
+            <ul v-if="openItems.length > 0">
+              <li v-for="item in openItems" :key="item.id">
+                <RouterLink
+                  :to="openItemRoute(item)"
+                  class="flex min-h-row items-center gap-3 border-t border-line-subtle px-4 py-2 text-small transition-colors duration-hover ease-out hover:bg-hover"
+                >
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-ink">{{ item.label }}</span>
+                    <span class="block text-label text-ink-3">
+                      {{ item.kind === 'income' ? 'Rechnung' : 'Ausgabe'
+                      }}<template v-if="item.dueDate">
+                        · fällig {{ formatDate(item.dueDate) }}</template
+                      >
+                    </span>
                   </span>
-                  <span class="truncate text-small text-ink">{{ item.label }}</span>
-                </div>
-                <p v-if="item.dueDate" class="mt-0.5 text-label text-ink-3">
-                  Fällig {{ formatDate(item.dueDate) }}
-                </p>
-              </div>
-              <span class="shrink-0 text-small font-medium tabular-nums text-ink">
-                {{ formatCurrency(centsToChf(item.amountCents)) }}
-              </span>
-            </li>
-          </ul>
-          <p v-else class="text-small text-ink-3">Keine offenen Posten.</p>
-        </article>
+                  <StatusPill v-if="dueStatus(item)" :variant="dueStatus(item)!.variant">
+                    {{ dueStatus(item)!.label }}
+                  </StatusPill>
+                  <span class="shrink-0 text-right text-ink tabular">
+                    {{ formatAmount(openItemCents(item) / 100) }}
+                  </span>
+                </RouterLink>
+              </li>
+            </ul>
+            <p v-else class="border-t border-line-subtle px-4 py-4 text-small text-ink-3">
+              Nichts offen. So darf es bleiben.
+            </p>
+          </section>
 
-        <article class="chart-card">
-          <header class="chart-head">
-            <h2>Letzte Aktivität</h2>
-            <p>Zuletzt erfasste Buchungen im Jahr {{ activeYear }}</p>
-          </header>
-
-          <ul v-if="recentActivity.length > 0" class="space-y-2">
-            <li
-              v-for="entry in recentActivity"
-              :key="entry.id"
-              class="flex items-center justify-between gap-3 rounded-md border border-line-subtle bg-canvas px-3 py-2.5"
-            >
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <Icon
-                    :icon="PhClipboardText"
-                    :size="13"
-                    class="text-ink-3 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span class="truncate text-small text-ink">{{
-                    entry.description || activityLabel(entry.type)
-                  }}</span>
-                </div>
-                <p class="mt-0.5 text-label text-ink-3">
-                  {{ formatDate(entry.date) }} · {{ activityLabel(entry.type) }}
-                </p>
-              </div>
-              <span class="shrink-0 text-small font-medium tabular-nums text-ink">
-                {{ formatCurrency(entry.amount) }}
-              </span>
-            </li>
-          </ul>
-          <p v-else class="text-small text-ink-3">Noch keine Buchungen im gewählten Jahr.</p>
-        </article>
+          <section class="rounded-md border border-line bg-surface" aria-labelledby="recent">
+            <header class="flex items-baseline justify-between gap-2 px-4 pt-4 pb-2">
+              <h2 id="recent" class="text-heading font-semibold text-ink">Zuletzt</h2>
+              <RouterLink
+                to="/transactions"
+                class="rounded-xs text-label text-ink-2 transition-colors duration-hover ease-out hover:text-ink"
+              >
+                Alle Buchungen
+              </RouterLink>
+            </header>
+            <ul v-if="recent.length > 0">
+              <li v-for="row in recent" :key="row.id">
+                <RouterLink
+                  :to="bookingRoute(row)"
+                  class="flex min-h-row items-center gap-3 border-t border-line-subtle px-4 py-2 text-small transition-colors duration-hover ease-out hover:bg-hover"
+                >
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-ink">{{ bookingLabel(row) }}</span>
+                    <span class="block text-label text-ink-3">
+                      {{ formatDate(row.date) }} · {{ transactionTypeLabel[row.type] }}
+                    </span>
+                  </span>
+                  <span class="shrink-0 text-right text-ink tabular">
+                    {{ formatAmount(signedCents(row) / 100) }}
+                  </span>
+                </RouterLink>
+              </li>
+            </ul>
+            <p v-else class="border-t border-line-subtle px-4 py-4 text-small text-ink-3">
+              Noch keine Buchungen in {{ activeYear }}.
+            </p>
+          </section>
+        </div>
       </div>
-    </div>
+    </template>
   </PageShell>
 </template>
-
-<style scoped>
-.metric-card {
-  border: 1px solid var(--line-subtle);
-  background: var(--bg-surface);
-  border-radius: 10px;
-  padding: 16px;
-}
-
-.metric-label {
-  font-size: 12px;
-  color: var(--ink-2);
-}
-
-.metric-value {
-  margin-top: 6px;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-
-.metric-value :deep(span) {
-  display: inline-block;
-}
-
-.metric-sub {
-  margin-top: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.chart-card {
-  border: 1px solid var(--line-subtle);
-  background: var(--bg-surface);
-  border-radius: 12px;
-  padding: 14px;
-}
-
-.chart-head {
-  margin-bottom: 10px;
-}
-
-.chart-head h2 {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.chart-head p {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-</style>
