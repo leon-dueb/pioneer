@@ -252,7 +252,7 @@ const onCancel = () => router.push('/invoices')
 
         <div
           v-if="filePreviewUrl"
-          class="rounded-md border border-line-subtle bg-white overflow-hidden"
+          class="rounded-md border border-line-subtle bg-paper overflow-hidden"
           style="aspect-ratio: 210/297"
         >
           <iframe :src="filePreviewUrl" class="w-full h-full border-0" title="PDF Vorschau" />

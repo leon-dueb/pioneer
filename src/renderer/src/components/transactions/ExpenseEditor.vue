@@ -468,7 +468,7 @@ onMounted(async () => {
           <iframe
             v-if="existingReceiptPreview.mimeType === 'application/pdf'"
             :src="existingReceiptPreview.dataUrl"
-            class="w-full rounded-md border border-line-subtle bg-white"
+            class="w-full rounded-md border border-line-subtle bg-paper"
             style="aspect-ratio: 210/297"
             title="Beleg Vorschau"
           />
@@ -476,7 +476,7 @@ onMounted(async () => {
             v-else
             :src="existingReceiptPreview.dataUrl"
             alt="Beleg Vorschau"
-            class="w-full object-contain rounded-md border border-line-subtle bg-white"
+            class="w-full object-contain rounded-md border border-line-subtle bg-paper"
             style="aspect-ratio: 210/297"
           />
         </div>
@@ -494,7 +494,7 @@ onMounted(async () => {
         <iframe
           v-if="selectedFile.type === 'application/pdf'"
           :src="filePreviewUrl"
-          class="w-full rounded-sm border border-line-subtle bg-white"
+          class="w-full rounded-sm border border-line-subtle bg-paper"
           style="aspect-ratio: 210/297"
           title="Beleg Vorschau"
         />
@@ -502,7 +502,7 @@ onMounted(async () => {
           v-else
           :src="filePreviewUrl"
           alt="Beleg Vorschau"
-          class="w-full object-contain rounded-sm border border-line-subtle bg-white"
+          class="w-full object-contain rounded-sm border border-line-subtle bg-paper"
           style="aspect-ratio: 210/297"
         />
       </div>
