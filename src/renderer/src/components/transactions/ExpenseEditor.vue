@@ -30,6 +30,7 @@ import Input from '../ui/Input.vue'
 import Combobox from '../ui/Combobox.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Select from '../ui/Select.vue'
+import Checkbox from '../ui/Checkbox.vue'
 import Textarea from '../ui/Textarea.vue'
 import Button from '../ui/Button.vue'
 import StatusPill from '../ui/StatusPill.vue'
@@ -580,14 +581,9 @@ onMounted(async () => {
     <section class="space-y-4">
       <h3 class="text-small font-semibold text-ink">{{ kindLabel }}</h3>
 
-      <label v-if="props.mode === 'create'" class="flex items-center gap-2 text-small text-ink">
-        <input
-          v-model="form.isAsset"
-          type="checkbox"
-          class="h-4 w-4 rounded-sm border-line-subtle accent-signal"
-        />
+      <Checkbox v-if="props.mode === 'create'" v-model="form.isAsset">
         Als Anlage erfassen (Investition über CHF 1’000 — wird abgeschrieben statt sofort abgezogen)
-      </label>
+      </Checkbox>
 
       <div
         v-else-if="localTransaction?.type === 'capital_expenditure'"

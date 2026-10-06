@@ -16,6 +16,7 @@ import { PhPlus, PhPencil, PhTrash, PhArrowCounterClockwise } from '@phosphor-ic
 import Button from '../ui/Button.vue'
 import IconButton from '../ui/IconButton.vue'
 import Input from '../ui/Input.vue'
+import Checkbox from '../ui/Checkbox.vue'
 import Field from '../ui/Field.vue'
 import Modal from '../ui/Modal.vue'
 import { useFeedback } from '../../composables/useFeedback'
@@ -252,14 +253,7 @@ onMounted(loadCategories)
           <Field label="Name" required>
             <Input v-model="newCategoryForm.name" placeholder="z.B. Büromaterial" autofocus />
           </Field>
-          <label class="flex items-center gap-2.5 cursor-pointer select-none">
-            <input
-              v-model="newCategoryForm.is_deductible"
-              type="checkbox"
-              class="rounded-sm border-line text-signal-text focus:ring-focus-ring"
-            />
-            <span class="text-small text-ink">Steuerlich abziehbar</span>
-          </label>
+          <Checkbox v-model="newCategoryForm.is_deductible">Steuerlich abziehbar</Checkbox>
         </div>
       </template>
       <template #footer>

@@ -24,6 +24,7 @@ import Field from '../../components/ui/Field.vue'
 import Input from '../../components/ui/Input.vue'
 import Combobox from '../../components/ui/Combobox.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
+import Checkbox from '../../components/ui/Checkbox.vue'
 import DropZone from '../../components/ui/DropZone.vue'
 import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.vue'
 import type { SelectOption } from '../../components/ui/Select.vue'
@@ -303,28 +304,24 @@ const onCancel = () => router.push('/invoices')
           </Field>
         </div>
 
-        <label class="flex items-start gap-2 text-small text-ink-2">
-          <input v-model="form.foreignCurrency" type="checkbox" class="mt-0.5" />
-          <span
-            >Original-Betrag ist in einer Fremdwährung (kein automatischer Wechselkurs — CHF-Betrag
-            oben manuell eintragen).</span
-          >
-        </label>
+        <Checkbox v-model="form.foreignCurrency" class="text-ink-2">
+          Original-Betrag ist in einer Fremdwährung (kein automatischer Wechselkurs — CHF-Betrag
+          oben manuell eintragen).
+        </Checkbox>
 
-        <label
-          class="flex items-start gap-2 rounded-md border px-3 py-2.5 text-small"
+        <div
+          class="rounded-md border px-3 py-2.5"
           :class="
             form.foreignCurrency
               ? 'border-caution bg-caution-wash text-caution'
               : 'border-line-subtle bg-canvas text-ink-2'
           "
         >
-          <input v-model="form.chfConfirmed" type="checkbox" class="mt-0.5" />
-          <span>
+          <Checkbox v-model="form.chfConfirmed">
             Ich bestätige, dass <strong>{{ formatCurrency(Number(form.amount || 0)) }}</strong> der
             korrekte Betrag in Schweizer Franken ist.
-          </span>
-        </label>
+          </Checkbox>
+        </div>
 
         <div class="border-t border-line-subtle pt-4 space-y-3">
           <div
