@@ -87,5 +87,15 @@
     "typescript": "^5.9.3",
     "vite": "^7.2.6",
     "vue-tsc": "^3.2.6"
+  },
+  "allowScripts": {
+    "vue-demi@0.14.10": true,
+    "better-sqlite3@12.8.0": true,
+    "electron@39.8.3": true,
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.27.4": true,
+    "fsevents@2.3.3": true,
+    "sharp@0.34.5": true
   }
 }

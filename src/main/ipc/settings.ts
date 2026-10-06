@@ -17,6 +17,7 @@ import { closeDB, initDB, getDB } from '../db'
 import type { Settings } from '../../shared/types'
 import { deleteGeminiApiKey, hasGeminiApiKey, setGeminiApiKey } from '../lib/secure-secrets'
 import { testGeminiApiKey } from '../lib/gemini-ocr'
+import { withTransientFsRetry } from '../lib/fs-retry'
 
 type SettingsInitStatus =
   | {
@@ -236,12 +237,15 @@ export function registerSettingsHandlers(): void {
     const previousFolder = getAccountingFolder()
 
     try {
-      accessSync(newFolder, constants.R_OK | constants.W_OK)
+      // A folder inside a cloud-sync client (iCloud, Dropbox, Synology Drive, OneDrive) can
+      // make these calls fail transiently while the sync agent is touching files; retry
+      // instead of treating that as a hard failure.
+      await withTransientFsRetry(() => accessSync(newFolder, constants.R_OK | constants.W_OK))
 
       closeDB()
       setAccountingFolder(newFolder)
-      initStores(newFolder)
-      await initDB(newFolder)
+      await withTransientFsRetry(() => initStores(newFolder))
+      await withTransientFsRetry(() => initDB(newFolder))
 
       return {
         changed: true,

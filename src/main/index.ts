@@ -2,6 +2,7 @@ import { app, shell, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'path'
 import { existsSync, statSync } from 'node:fs'
 import icon from '../../resources/icon.png?asset'
+import { withTransientFsRetry } from './lib/fs-retry'
 
 type MainRuntime = typeof import('./stores') &
   typeof import('./db') &
@@ -63,26 +64,42 @@ function getDevelopmentProfile(): DevelopmentProfile | null {
   return { booksFolder, userDataFolder }
 }
 
+async function loadRuntimeModules(): Promise<MainRuntime> {
+  // Each import() reads compiled chunks off disk; on a cloud-sync folder (iCloud, Dropbox,
+  // Synology Drive, OneDrive) a freshly-written build can be mid-sync when Electron starts,
+  // so any of these can transiently fail with EINTR. Retry each one independently.
+  const modules = await Promise.all([
+    withTransientFsRetry(() => import('./stores')),
+    withTransientFsRetry(() => import('./db')),
+    withTransientFsRetry(() => import('./ipc/settings')),
+    withTransientFsRetry(() => import('./ipc/customers')),
+    withTransientFsRetry(() => import('./ipc/transactions')),
+    withTransientFsRetry(() => import('./ipc/invoices')),
+    withTransientFsRetry(() => import('./ipc/documents')),
+    withTransientFsRetry(() => import('./ipc/invoice-items')),
+    withTransientFsRetry(() => import('./ipc/assets')),
+    withTransientFsRetry(() => import('./ipc/ocr')),
+    withTransientFsRetry(() => import('./ipc/year-end')),
+    withTransientFsRetry(() => import('./ipc/exports')),
+    withTransientFsRetry(() => import('./ipc/time-tracking')),
+    withTransientFsRetry(() => import('./ipc/invoice-templates')),
+    withTransientFsRetry(() => import('./ipc/trash')),
+    withTransientFsRetry(() => import('./ipc/updater')),
+    withTransientFsRetry(() => import('./lib/startup-maintenance'))
+  ])
+
+  return Object.assign({}, ...modules) as MainRuntime
+}
+
 async function getRuntime(): Promise<MainRuntime> {
-  runtimePromise ??= Promise.all([
-    import('./stores'),
-    import('./db'),
-    import('./ipc/settings'),
-    import('./ipc/customers'),
-    import('./ipc/transactions'),
-    import('./ipc/invoices'),
-    import('./ipc/documents'),
-    import('./ipc/invoice-items'),
-    import('./ipc/assets'),
-    import('./ipc/ocr'),
-    import('./ipc/year-end'),
-    import('./ipc/exports'),
-    import('./ipc/time-tracking'),
-    import('./ipc/invoice-templates'),
-    import('./ipc/trash'),
-    import('./ipc/updater'),
-    import('./lib/startup-maintenance')
-  ]).then((modules) => Object.assign({}, ...modules) as MainRuntime)
+  if (!runtimePromise) {
+    runtimePromise = loadRuntimeModules().catch((error: unknown) => {
+      // Don't cache a dead rejection — let the next caller (e.g. the "choose another
+      // folder" retry, or macOS 'activate') get a fresh attempt instead of being stuck.
+      runtimePromise = null
+      throw error
+    })
+  }
 
   return runtimePromise
 }
@@ -338,8 +355,11 @@ async function bootstrap(): Promise<void> {
   if (developmentProfile) {
     console.info('[pioneer-dev] normal bootstrap store bypassed')
   }
-  runtime.initStores(accountingFolder)
-  await runtime.initDB(accountingFolder)
+  // A folder inside a cloud-sync client (iCloud, Dropbox, Synology Drive, OneDrive) can make
+  // these calls fail transiently while the sync agent is touching files; retry instead of
+  // sending the user straight to the bootstrap-error dialog.
+  await withTransientFsRetry(() => runtime.initStores(accountingFolder as string))
+  await withTransientFsRetry(() => runtime.initDB(accountingFolder as string))
 
   try {
     runtime.reconcilePendingInvoicePdfs(runtime.getDB(), accountingFolder)
