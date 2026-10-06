@@ -6,7 +6,7 @@ import type { Customer } from '../../shared/types'
 
 function assertValidZipForCountry(zip: unknown, country: unknown): void {
   if (country !== undefined && country !== null && typeof country !== 'string') {
-    throw new Error('Country must be a string when provided')
+    throw new Error('Das Land muss als Text angegeben werden, z. B. CH.')
   }
 
   if (zip === undefined || zip === null || zip === '') {
@@ -14,12 +14,12 @@ function assertValidZipForCountry(zip: unknown, country: unknown): void {
   }
 
   if (typeof zip !== 'string') {
-    throw new Error('ZIP must be a string when provided')
+    throw new Error('Die PLZ muss als Text angegeben werden.')
   }
 
   const normalizedCountry = typeof country === 'string' ? country.trim().toUpperCase() : 'CH'
   if (normalizedCountry === 'CH' && !/^\d{4}$/.test(zip)) {
-    throw new Error('ZIP for CH must be exactly 4 numeric digits')
+    throw new Error('Schweizer PLZ haben vier Ziffern, z. B. 8000.')
   }
 }
 
@@ -82,7 +82,7 @@ export function registerCustomersHandlers(): void {
       | Customer
       | undefined
     if (!existing) {
-      throw new Error('Customer not found')
+      throw new Error('Kunde nicht gefunden.')
     }
 
     const effectiveCountry = data.country !== undefined ? data.country : existing.country
