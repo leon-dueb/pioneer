@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
@@ -144,7 +144,7 @@ const handleConfirm = () => {
           >Abbrechen</Button
         >
         <Button
-          variant="primary"
+          variant="signal"
           type="submit"
           form="payment-dialog-form"
           data-autofocus

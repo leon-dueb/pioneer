@@ -13,7 +13,7 @@
 // categories remain displayable/filterable on old entries" requirement.
 import { ref, computed, onMounted, toRaw } from 'vue'
 import { PhPlus, PhPencil, PhTrash, PhArrowCounterClockwise } from '@phosphor-icons/vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import IconButton from '../ui/IconButton.vue'
 import Input from '../ui/input/Input.vue'
 import InputField from '../ui/InputField.vue'
@@ -129,7 +129,7 @@ onMounted(loadCategories)
       <p class="text-small text-ink-2">
         Abziehbare Kategorien fliessen in den Jahresabschluss ein.
       </p>
-      <Button variant="secondary" size="sm" @click="openNewCategory">
+      <Button size="sm" @click="openNewCategory">
         <PhPlus :size="15" />
         Kategorie
       </Button>
@@ -263,7 +263,7 @@ onMounted(loadCategories)
       <template #footer>
         <Button variant="ghost" @click="showNewCategoryModal = false">Abbrechen</Button>
         <Button
-          variant="primary"
+          variant="signal"
           :disabled="!newCategoryForm.name.trim() || savingCategory"
           :loading="savingCategory"
           @click="saveCategory"

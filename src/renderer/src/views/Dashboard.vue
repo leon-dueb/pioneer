@@ -25,7 +25,7 @@ import { useTransactions } from '../composables/useTransactions'
 import { useOverviewReport, centsToChf, mergeOpenItems } from '../composables/useReports'
 import { formatCurrency, formatDate } from '../lib/formatters'
 import PageShell from '../components/ui/PageShell.vue'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import Icon from '../components/ui/Icon.vue'
 import RollingCurrency from '../components/dashboard/RollingCurrency.vue'
@@ -82,15 +82,15 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
 <template>
   <PageShell title="Übersicht" :subtitle="`${activeYear}`" narrow>
     <template #actions>
-      <Button variant="secondary" @click="openCreateExpense">
+      <Button @click="openCreateExpense">
         <PhReceipt :size="16" aria-hidden="true" />
         Ausgabe erfassen
       </Button>
-      <Button variant="secondary" @click="openImportInvoice">
+      <Button @click="openImportInvoice">
         <PhFileArrowUp :size="16" aria-hidden="true" />
         Rechnung importieren
       </Button>
-      <Button variant="primary" @click="openCreateTransaction">
+      <Button variant="signal" @click="openCreateTransaction">
         <PhFilePlus :size="16" aria-hidden="true" />
         Neue Buchung
       </Button>
@@ -105,7 +105,7 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
         Übersicht konnte nicht geladen werden
       </h2>
       <p class="text-label text-negative/70 mb-4 break-all">{{ reportError }}</p>
-      <Button variant="secondary" size="sm" @click="loadReport">Erneut laden</Button>
+      <Button size="sm" @click="loadReport">Erneut laden</Button>
     </div>
 
     <EmptyState
@@ -114,7 +114,7 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
       title="Noch keine Buchungen vorhanden"
       :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
     >
-      <Button variant="primary" @click="openCreateTransaction">
+      <Button @click="openCreateTransaction">
         <PhFilePlus :size="16" aria-hidden="true" />
         Erste Buchung erfassen
       </Button>

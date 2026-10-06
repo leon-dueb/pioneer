@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Modal from './Modal.vue'
-import Button from './button/Button.vue'
+import Button from './Button.vue'
 import Input from './input/Input.vue'
 import { useDialog } from '../../composables/useDialog'
 
@@ -78,7 +78,7 @@ function onClose() {
       <Button variant="ghost" @click="onCancel">
         {{ cancelText }}
       </Button>
-      <Button :variant="isDanger ? 'danger' : 'primary'" data-autofocus @click="onConfirm">
+      <Button :variant="isDanger ? 'danger' : 'signal'" data-autofocus @click="onConfirm">
         {{ confirmText }}
       </Button>
     </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhArrowLeft } from '@phosphor-icons/vue'
-import Button from './ui/button/Button.vue'
+import Button from './ui/Button.vue'
 import Icon from './ui/Icon.vue'
 
 const props = withDefaults(
@@ -29,13 +29,7 @@ const emit = defineEmits<{
     class="app-drag flex flex-col gap-4 border-b border-line-subtle pb-5 md:flex-row md:items-start md:justify-between"
   >
     <div class="flex items-start gap-3">
-      <Button
-        v-if="props.showBack"
-        variant="secondary"
-        size="sm"
-        class="app-no-drag mt-0.5"
-        @click="emit('back')"
-      >
+      <Button v-if="props.showBack" size="sm" class="app-no-drag mt-0.5" @click="emit('back')">
         <Icon :icon="PhArrowLeft" :size="16" aria-hidden="true" />
         {{ props.backLabel }}
       </Button>

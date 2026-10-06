@@ -12,7 +12,7 @@ import { useInvoiceTemplates } from '../composables/useInvoiceTemplates'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
 import { formatCurrency } from '../lib/formatters'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import Modal from '../components/ui/Modal.vue'
 import PageShell from '../components/ui/PageShell.vue'
 import Select from '../components/ui/Select.vue'
@@ -236,7 +236,7 @@ watch(
     subtitle="Bausteine für wiederkehrende Rechnungen mit Kunde, Standardtexten und Positionen."
   >
     <template #actions>
-      <Button variant="primary" @click="openCreate">
+      <Button variant="signal" @click="openCreate">
         <PhPlus :size="15" class="mr-1" />
         Neue Vorlage
       </Button>
@@ -531,7 +531,7 @@ watch(
       </template>
       <template #footer>
         <Button variant="ghost" @click="isModalOpen = false">Abbrechen</Button>
-        <Button variant="primary" @click="saveTemplate">Speichern</Button>
+        <Button variant="signal" @click="saveTemplate">Speichern</Button>
       </template>
     </Modal>
   </PageShell>

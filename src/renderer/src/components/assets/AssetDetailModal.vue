@@ -5,7 +5,7 @@ import { activeYear } from '../../composables/useAppState'
 import type { Asset, AssetWithDepreciation } from '../../../../shared/types'
 import { formatCurrency, formatDate } from '../../lib/formatters'
 import Modal from '../ui/Modal.vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import StatusPill from '../ui/StatusPill.vue'
 
 interface Props {
@@ -243,15 +243,11 @@ const statusLabel = (status: string) => {
     </template>
     <template #footer>
       <Button variant="ghost" @click="emit('close')">Schliessen</Button>
-      <Button
-        v-if="asset?.status === 'active'"
-        variant="secondary"
-        @click="asset && emit('sell', asset)"
-      >
+      <Button v-if="asset?.status === 'active'" @click="asset && emit('sell', asset)">
         <PhCurrencyCircleDollar class="w-4 h-4" aria-hidden="true" />
         Verkaufen
       </Button>
-      <Button variant="secondary" @click="asset && emit('edit', asset)">
+      <Button @click="asset && emit('edit', asset)">
         <PhPencilSimple class="w-4 h-4" aria-hidden="true" />
         Bearbeiten
       </Button>

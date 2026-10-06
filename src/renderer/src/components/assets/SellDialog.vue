@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import type { Asset } from '../../../../shared/types'
 import Modal from '../ui/Modal.vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import InputField from '../ui/InputField.vue'
 import Input from '../ui/input/Input.vue'
 import DatePicker from '../ui/DatePicker.vue'
@@ -120,7 +120,12 @@ const handleSell = async () => {
     </template>
     <template #footer>
       <Button variant="ghost" @click="handleClose" :disabled="loading">Abbrechen</Button>
-      <Button @click="handleSell" :disabled="loading || !dateSold || !salePrice" :loading="loading">
+      <Button
+        variant="signal"
+        @click="handleSell"
+        :disabled="loading || !dateSold || !salePrice"
+        :loading="loading"
+      >
         Verkaufen
       </Button>
     </template>

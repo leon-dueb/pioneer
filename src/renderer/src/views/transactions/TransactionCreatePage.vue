@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PhArrowRight } from '@phosphor-icons/vue'
-import Button from '../../components/ui/button/Button.vue'
+import Button from '../../components/ui/Button.vue'
 import PageHeader from '../../components/PageHeader.vue'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
@@ -37,7 +37,7 @@ const navigateTo = async (path: string) => {
       subtitle="Wähle zuerst die Buchungsrichtung. Danach startest du den passenden geführten Ablauf."
     >
       <template #actions>
-        <Button variant="secondary" @click="router.push(backTarget)">Zurück</Button>
+        <Button @click="router.push(backTarget)">Zurück</Button>
       </template>
     </PageHeader>
 

@@ -11,7 +11,7 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import type { Category, Project, Settings, Transaction } from '../../../../shared/types'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
-import Button from '../../components/ui/button/Button.vue'
+import Button from '../../components/ui/Button.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import ExpenseEditor from '../../components/transactions/ExpenseEditor.vue'
 
@@ -130,7 +130,7 @@ onBeforeRouteLeave(async () => {
   <div class="h-full flex flex-col p-8 max-w-6xl mx-auto space-y-6 overflow-y-auto">
     <PageHeader :title="pageTitle" subtitle="Beleg, Details und Zahlung auf einer Seite.">
       <template #actions>
-        <Button variant="secondary" @click="cancel">Abbrechen</Button>
+        <Button @click="cancel">Abbrechen</Button>
       </template>
     </PageHeader>
 
@@ -152,8 +152,8 @@ onBeforeRouteLeave(async () => {
       </section>
 
       <section class="flex items-center justify-end gap-2">
-        <Button variant="secondary" @click="cancel">Abbrechen</Button>
-        <Button variant="primary" :disabled="!editorRef?.canSave() || saving" @click="submit">
+        <Button @click="cancel">Abbrechen</Button>
+        <Button variant="signal" :disabled="!editorRef?.canSave() || saving" @click="submit">
           {{ saving ? 'Speichert…' : 'Speichern' }}
         </Button>
       </section>

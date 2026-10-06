@@ -6,7 +6,7 @@ import type { Project } from '../../../../shared/types'
 import { activeYear } from '../../composables/useAppState'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
-import Button from '../../components/ui/button/Button.vue'
+import Button from '../../components/ui/Button.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
 import Select from '../../components/ui/Select.vue'
 import type { SelectOption } from '../../components/ui/Select.vue'
@@ -194,7 +194,7 @@ onBeforeRouteLeave(async () => {
             Löschen
           </Button>
           <Button
-            variant="primary"
+            variant="signal"
             size="sm"
             :loading="saving"
             :disabled="!canSave"

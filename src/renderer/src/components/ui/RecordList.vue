@@ -7,7 +7,7 @@
 // recordListState.ts for the (tested) state-precedence logic.
 import { computed } from 'vue'
 import { PhArrowClockwise } from '@phosphor-icons/vue'
-import Button from './button/Button.vue'
+import Button from './Button.vue'
 import EmptyState from './EmptyState.vue'
 import Icon from './Icon.vue'
 import { resolveRecordListState } from './recordListState'
@@ -40,7 +40,7 @@ const state = computed(() => resolveRecordListState(props))
     >
       <div class="flex flex-col items-center gap-3 text-center">
         <p class="text-small text-negative">{{ error }}</p>
-        <Button variant="secondary" size="sm" @click="emit('retry')">
+        <Button size="sm" @click="emit('retry')">
           <Icon :icon="PhArrowClockwise" :size="15" aria-hidden="true" />
           Erneut versuchen
         </Button>
@@ -56,9 +56,7 @@ const state = computed(() => resolveRecordListState(props))
     <div v-else-if="state === 'filtered-empty'" class="flex flex-1 items-center justify-center">
       <slot name="filtered-empty">
         <EmptyState title="Keine Treffer" description="Kein Eintrag erfüllt die aktuellen Filter.">
-          <Button variant="secondary" size="sm" @click="emit('clear-filters')"
-            >Filter zurücksetzen</Button
-          >
+          <Button size="sm" @click="emit('clear-filters')">Filter zurücksetzen</Button>
         </EmptyState>
       </slot>
     </div>

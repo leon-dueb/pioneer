@@ -31,7 +31,7 @@ import type { AssetWithDepreciation, YearEndSnapshot } from '../../../../shared/
 import { formatCurrency, formatDateTime } from '../../lib/formatters'
 import Tabs from '../../components/ui/Tabs.vue'
 import StatusPill from '../../components/ui/StatusPill.vue'
-import Button from '../../components/ui/button/Button.vue'
+import Button from '../../components/ui/Button.vue'
 import PageShell from '../../components/ui/PageShell.vue'
 import IncomeTab from './IncomeTab.vue'
 import ExpensesTab from './ExpensesTab.vue'
@@ -523,7 +523,7 @@ watch(activeYear, async (year) => {
           Jahresabschluss-Daten konnten nicht geladen werden
         </h2>
         <p class="text-label text-negative/70 mb-4 break-all">{{ loadError }}</p>
-        <Button variant="secondary" size="sm" @click="reloadAll">Erneut laden</Button>
+        <Button size="sm" @click="reloadAll">Erneut laden</Button>
       </div>
 
       <!-- Loading -->
@@ -655,20 +655,10 @@ watch(activeYear, async (year) => {
           </div>
 
           <div class="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              :disabled="exportingPdf"
-              :loading="exportingPdf"
-              @click="exportYearEndPdf"
-            >
+            <Button :disabled="exportingPdf" :loading="exportingPdf" @click="exportYearEndPdf">
               PDF Beilagen exportieren
             </Button>
-            <Button
-              variant="secondary"
-              :disabled="exportingExcel"
-              :loading="exportingExcel"
-              @click="exportExcel"
-            >
+            <Button :disabled="exportingExcel" :loading="exportingExcel" @click="exportExcel">
               Excel exportieren
             </Button>
           </div>

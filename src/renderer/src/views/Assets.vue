@@ -5,7 +5,7 @@ import { useAssets } from '../composables/useAssets'
 import { useDialog } from '../composables/useDialog'
 import type { Asset, AssetWithDepreciation } from '../../../shared/types'
 import { formatCurrency, formatDate } from '../lib/formatters'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import Input from '../components/ui/input/Input.vue'
@@ -166,7 +166,7 @@ const resetFilters = (): void => {
     subtitle="Langlebige Wirtschaftsgüter über CHF 1’000, die über mehrere Jahre abgeschrieben werden."
   >
     <template #actions>
-      <Button @click="openCreateDialog">
+      <Button variant="signal" @click="openCreateDialog">
         <PhPlus :size="16" aria-hidden="true" />
         Neue Anlage
       </Button>

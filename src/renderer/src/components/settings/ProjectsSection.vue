@@ -4,7 +4,7 @@
 // why this is a shared component rather than a second copy.
 import { ref, computed, onMounted, toRaw } from 'vue'
 import { PhPlus, PhPencil, PhTrash, PhArrowCounterClockwise } from '@phosphor-icons/vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import IconButton from '../ui/IconButton.vue'
 import Input from '../ui/input/Input.vue'
 import InputField from '../ui/InputField.vue'
@@ -116,7 +116,7 @@ onMounted(loadProjects)
           · {{ archivedProjects.length }} archiviert</template
         >
       </p>
-      <Button variant="secondary" size="sm" @click="openNewProject">
+      <Button size="sm" @click="openNewProject">
         <PhPlus :size="15" />
         Projekt
       </Button>
@@ -238,7 +238,7 @@ onMounted(loadProjects)
       <template #footer>
         <Button variant="ghost" @click="showNewProjectModal = false">Abbrechen</Button>
         <Button
-          variant="primary"
+          variant="signal"
           :disabled="!projectForm.name.trim() || savingProject"
           :loading="savingProject"
           @click="saveProject"

@@ -19,7 +19,7 @@ import { useToast } from '../../composables/useToast'
 import { resolveImportOutcome } from '../../lib/import-outcome'
 import { formatCurrency } from '../../lib/formatters'
 import PageShell from '../../components/ui/PageShell.vue'
-import Button from '../../components/ui/button/Button.vue'
+import Button from '../../components/ui/Button.vue'
 import InputField from '../../components/ui/InputField.vue'
 import Input from '../../components/ui/input/Input.vue'
 import Combobox from '../../components/ui/Combobox.vue'
@@ -222,7 +222,7 @@ const onCancel = () => router.push('/invoices')
     narrow
   >
     <template #actions>
-      <Button variant="secondary" @click="onCancel">Zurück</Button>
+      <Button @click="onCancel">Zurück</Button>
     </template>
 
     <div v-if="loading" class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
@@ -238,7 +238,6 @@ const onCancel = () => router.push('/invoices')
         <div class="flex items-center gap-2">
           <Button
             v-if="isGeminiConfigured"
-            variant="secondary"
             size="sm"
             :disabled="!selectedFile || isOCRScanning"
             @click="runOCR"
@@ -386,8 +385,8 @@ const onCancel = () => router.push('/invoices')
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
-          <Button variant="secondary" @click="onCancel">Abbrechen</Button>
-          <Button :disabled="!canSave || saving" @click="submit">{{
+          <Button @click="onCancel">Abbrechen</Button>
+          <Button variant="signal" :disabled="!canSave || saving" @click="submit">{{
             saving ? 'Importiert…' : 'Importieren'
           }}</Button>
         </div>

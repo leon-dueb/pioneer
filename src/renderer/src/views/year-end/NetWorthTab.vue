@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import Button from '../../components/ui/button/Button.vue'
+import Button from '../../components/ui/Button.vue'
 import { formatCurrency } from '../../lib/formatters'
 
 export type SnapshotForm = {
@@ -133,13 +133,16 @@ function applyComputedReceivables() {
     </div>
 
     <div class="flex flex-wrap gap-3">
-      <Button :disabled="saving || isFinalized" :loading="saving" @click="emit('save')">
+      <Button
+        variant="signal"
+        :disabled="saving || isFinalized"
+        :loading="saving"
+        @click="emit('save')"
+      >
         Snapshot speichern
       </Button>
 
-      <Button variant="secondary" :disabled="saving || isFinalized" @click="emit('finalize')">
-        Finalisieren
-      </Button>
+      <Button :disabled="saving || isFinalized" @click="emit('finalize')"> Finalisieren </Button>
 
       <Button variant="ghost" :disabled="saving || !isFinalized" @click="emit('unfinalize')">
         Finalisierung aufheben

@@ -13,7 +13,7 @@ import InvoiceDocumentActions from './InvoiceDocumentActions.vue'
 import InvoiceDetailAddon from './InvoiceDetailAddon.vue'
 import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
 import StatusPill from '../ui/StatusPill.vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import PaymentDialog from './PaymentDialog.vue'
 import {
   formatCurrency,
@@ -280,31 +280,19 @@ const invoiceForDocuments = computed<Invoice | null>(() => {
     @back="emit('close')"
   >
     <template #actions>
-      <Button
-        v-if="effectiveStatus === 'draft'"
-        variant="secondary"
-        size="sm"
-        :disabled="busy"
-        @click="markSent"
-      >
+      <Button v-if="effectiveStatus === 'draft'" size="sm" :disabled="busy" @click="markSent">
         Als versendet markieren
       </Button>
       <Button
         v-if="effectiveStatus === 'sent' || effectiveStatus === 'overdue'"
-        variant="primary"
+        variant="signal"
         size="sm"
         :disabled="busy"
         @click="showPaymentDialog = true"
       >
         Zahlung erfassen
       </Button>
-      <Button
-        v-if="effectiveStatus === 'paid'"
-        variant="secondary"
-        size="sm"
-        :disabled="busy"
-        @click="undoPayment"
-      >
+      <Button v-if="effectiveStatus === 'paid'" size="sm" :disabled="busy" @click="undoPayment">
         Zahlung rückgängig machen
       </Button>
       <Button
@@ -320,7 +308,6 @@ const invoiceForDocuments = computed<Invoice | null>(() => {
       </Button>
       <Button
         v-if="effectiveStatus === 'cancelled'"
-        variant="secondary"
         size="sm"
         :disabled="busy"
         @click="uncancelInvoice"

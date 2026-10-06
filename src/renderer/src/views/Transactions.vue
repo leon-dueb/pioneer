@@ -15,7 +15,7 @@ import TransactionDetailPanel from '../components/transactions/TransactionDetail
 import BookingRowItem from '../components/transactions/BookingRowItem.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
@@ -304,7 +304,7 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
   <div class="h-full w-full flex flex-col p-8 space-y-4">
     <PageHeader title="Alle Buchungen" :subtitle="`${activeYear}`">
       <template #actions>
-        <Button variant="primary" @click="openCreatePage">
+        <Button variant="signal" @click="openCreatePage">
           <PhPlus :size="16" aria-hidden="true" />
           Buchung erfassen
         </Button>
@@ -396,7 +396,7 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
             title="Noch keine Buchungen"
             :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
           >
-            <Button variant="primary" @click="openCreatePage">
+            <Button @click="openCreatePage">
               <PhPlus :size="16" aria-hidden="true" />
               Erste Buchung erfassen
             </Button>
@@ -408,9 +408,7 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
             title="Keine Treffer"
             description="Für die gewählten Filter gibt es keine Buchungen."
           >
-            <Button variant="secondary" @click="resetSecondaryFilters">
-              Alle Filter zurücksetzen
-            </Button>
+            <Button @click="resetSecondaryFilters"> Alle Filter zurücksetzen </Button>
           </EmptyState>
 
           <div v-else class="overflow-auto flex-1 flex flex-col">

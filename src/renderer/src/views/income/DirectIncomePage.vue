@@ -16,7 +16,7 @@ import { activeYear } from '../../composables/useAppState'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import PageShell from '../../components/ui/PageShell.vue'
-import Button from '../../components/ui/button/Button.vue'
+import Button from '../../components/ui/Button.vue'
 import Input from '../../components/ui/input/Input.vue'
 import InputField from '../../components/ui/InputField.vue'
 import Textarea from '../../components/ui/Textarea.vue'
@@ -226,7 +226,7 @@ onBeforeRouteLeave(async () => {
     narrow
   >
     <template #actions>
-      <Button variant="secondary" @click="onCancel">Zurück</Button>
+      <Button @click="onCancel">Zurück</Button>
     </template>
 
     <div v-if="loading" class="bg-surface border border-line-subtle rounded-md rounded-md p-6">
@@ -287,8 +287,8 @@ onBeforeRouteLeave(async () => {
       </InputField>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-line-subtle">
-        <Button variant="secondary" @click="onCancel">Abbrechen</Button>
-        <Button :disabled="!canSave || saving" @click="save">{{
+        <Button @click="onCancel">Abbrechen</Button>
+        <Button variant="signal" :disabled="!canSave || saving" @click="save">{{
           saving ? 'Speichert…' : 'Speichern'
         }}</Button>
       </div>

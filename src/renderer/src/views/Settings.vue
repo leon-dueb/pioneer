@@ -18,7 +18,7 @@ import { useDialog } from '../composables/useDialog'
 import { useUpdater } from '../composables/useUpdater'
 import { formatDateTime } from '../lib/formatters'
 import PageHeader from '../components/PageHeader.vue'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
 import Select from '../components/ui/Select.vue'
@@ -274,7 +274,7 @@ const restartAndInstallUpdate = async () => {
         </h2>
         <p class="text-label text-negative/70 mb-4 break-all">{{ loadError }}</p>
         <div class="flex gap-2">
-          <Button variant="secondary" size="sm" @click="loadSettingsData">Erneut laden</Button>
+          <Button size="sm" @click="loadSettingsData">Erneut laden</Button>
           <Button variant="danger" size="sm" @click="resetFolder">Ordner zurücksetzen</Button>
         </div>
       </div>
@@ -341,7 +341,7 @@ const restartAndInstallUpdate = async () => {
 
           <div class="flex justify-end pt-2">
             <Button
-              variant="primary"
+              variant="signal"
               @click="saveCompanyInfo"
               :disabled="isSaving"
               :loading="isSaving"
@@ -429,15 +429,14 @@ const restartAndInstallUpdate = async () => {
 
             <div class="flex flex-wrap gap-2">
               <Button
+                variant="signal"
                 size="sm"
                 :disabled="isGeminiBusy"
                 :loading="isGeminiBusy"
                 @click="saveGeminiKey"
                 >Speichern</Button
               >
-              <Button variant="secondary" size="sm" :disabled="isGeminiBusy" @click="testGeminiKey"
-                >Testen</Button
-              >
+              <Button size="sm" :disabled="isGeminiBusy" @click="testGeminiKey">Testen</Button>
               <Button
                 v-if="geminiConfigured"
                 variant="danger"
@@ -537,7 +536,7 @@ const restartAndInstallUpdate = async () => {
 
             <div class="flex flex-wrap gap-2 pt-1">
               <Button
-                variant="primary"
+                variant="signal"
                 size="sm"
                 :disabled="isChecking || isInstalling"
                 :loading="isChecking"
@@ -547,7 +546,6 @@ const restartAndInstallUpdate = async () => {
               </Button>
               <Button
                 v-if="updaterState?.status === 'downloaded'"
-                variant="secondary"
                 size="sm"
                 :disabled="isInstalling"
                 :loading="isInstalling"

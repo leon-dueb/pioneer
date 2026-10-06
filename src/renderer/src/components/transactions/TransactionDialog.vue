@@ -17,7 +17,7 @@ import { ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Settings, Category, Project, Transaction } from '../../../../shared/types'
 import Input from '../ui/input/Input.vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
 import Combobox from '../ui/Combobox.vue'
@@ -294,7 +294,7 @@ const save = async () => {
           Ausgabenerfassung — die hier eingegebenen Daten für „{{ currentTypeMeta.label }}" werden
           nicht übernommen.
         </p>
-        <Button variant="primary" type="button" @click="openInExpenseEditor">
+        <Button variant="signal" type="button" @click="openInExpenseEditor">
           Im Ausgaben-Editor öffnen
         </Button>
       </div>
@@ -415,7 +415,7 @@ const save = async () => {
       <Button variant="ghost" type="button" @click="emit('close')">Abbrechen</Button>
       <Button
         v-if="!isExpenseLike"
-        variant="primary"
+        variant="signal"
         type="button"
         @click="save"
         :disabled="!canSave"

@@ -13,7 +13,7 @@
 // form doesn't try to pre-fill a default percentage.
 import { onMounted, ref } from 'vue'
 import { useFeedback } from '../../composables/useFeedback'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 
 const { showSuccess, showError } = useFeedback()
 
@@ -123,7 +123,7 @@ async function toggleEnabled(next: boolean): Promise<void> {
       </div>
 
       <div class="flex justify-end">
-        <Button variant="primary" size="sm" :disabled="saving" :loading="saving" @click="save">
+        <Button variant="signal" size="sm" :disabled="saving" :loading="saving" @click="save">
           Speichern
         </Button>
       </div>

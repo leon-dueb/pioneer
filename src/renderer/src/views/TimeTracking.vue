@@ -17,7 +17,7 @@ import { useDialog } from '../composables/useDialog'
 import { useFeedback } from '../composables/useFeedback'
 import { useTimeTracking } from '../composables/useTimeTracking'
 import { formatDate, formatHours } from '../lib/formatters'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
@@ -197,7 +197,7 @@ onMounted(async () => {
 <template>
   <PageShell title="Zeiterfassung" :subtitle="`${activeYear}`">
     <template #actions>
-      <Button variant="primary" class="md:min-w-[220px]" @click="openCreatePage">
+      <Button variant="signal" class="md:min-w-[220px]" @click="openCreatePage">
         <PhPlus :size="16" />
         Neuer Eintrag
       </Button>
@@ -300,7 +300,7 @@ onMounted(async () => {
               Zeiteinträge konnten nicht geladen werden
             </h2>
             <p class="text-label text-negative/70 mb-4 break-all">{{ loadError }}</p>
-            <Button variant="secondary" size="sm" @click="load">Erneut laden</Button>
+            <Button size="sm" @click="load">Erneut laden</Button>
           </div>
         </div>
 
@@ -310,7 +310,7 @@ onMounted(async () => {
           title="Keine Zeiteinträge vorhanden"
           :description="`Für ${activeYear} wurden noch keine Zeiteinträge erfasst.`"
         >
-          <Button variant="primary" @click="openCreatePage">
+          <Button @click="openCreatePage">
             <PhPlus :size="16" />
             Ersten Eintrag erstellen
           </Button>
@@ -322,7 +322,7 @@ onMounted(async () => {
           title="Keine Treffer"
           description="Die Filter liefern aktuell keine Zeiteinträge."
         >
-          <Button variant="secondary" @click="resetFilters">Filter zurücksetzen</Button>
+          <Button @click="resetFilters">Filter zurücksetzen</Button>
         </EmptyState>
 
         <div v-else class="overflow-auto flex-1 flex flex-col">
@@ -396,12 +396,12 @@ onMounted(async () => {
       </div>
 
       <div class="flex flex-wrap items-center justify-end gap-2">
-        <Button variant="secondary" @click="exportCsv">
+        <Button @click="exportCsv">
           <PhDownloadSimple :size="15" class="mr-1" />
           CSV Export
         </Button>
         <Button
-          variant="primary"
+          variant="signal"
           :disabled="selectedIds.length === 0"
           @click="convertSelectedToInvoice"
         >

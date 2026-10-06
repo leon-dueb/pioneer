@@ -7,7 +7,7 @@
 // selected record, e.g. "INV-2026-008"). Used inside
 // ResponsiveListDetail's desktop-detail/mobile-detail slots.
 import { PhArrowLeft } from '@phosphor-icons/vue'
-import Button from './button/Button.vue'
+import Button from './Button.vue'
 import Icon from './Icon.vue'
 
 withDefaults(
@@ -38,13 +38,7 @@ defineEmits<{
       class="flex shrink-0 flex-wrap items-start justify-between gap-4 border-b border-line-subtle px-6 py-5"
     >
       <div class="flex min-w-0 items-start gap-3">
-        <Button
-          v-if="showBack"
-          variant="secondary"
-          size="sm"
-          class="mt-0.5 shrink-0"
-          @click="$emit('back')"
-        >
+        <Button v-if="showBack" size="sm" class="mt-0.5 shrink-0" @click="$emit('back')">
           <Icon :icon="PhArrowLeft" :size="16" aria-hidden="true" />
           {{ backLabel }}
         </Button>

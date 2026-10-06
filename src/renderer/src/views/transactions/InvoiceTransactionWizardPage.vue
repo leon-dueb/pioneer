@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Invoice } from '../../../../shared/types'
 import PageShell from '../../components/ui/PageShell.vue'
-import Button from '../../components/ui/button/Button.vue'
+import Button from '../../components/ui/Button.vue'
 import InvoiceEditor from '../../components/invoices/InvoiceEditor.vue'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses' | 'dashboard'
@@ -71,7 +71,7 @@ const onSaved = (invoice: Invoice) => {
     narrow
   >
     <template #actions>
-      <Button variant="secondary" @click="onCancel">Zurück</Button>
+      <Button @click="onCancel">Zurück</Button>
     </template>
 
     <InvoiceEditor

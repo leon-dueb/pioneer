@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Modal from './ui/Modal.vue'
-import Button from './ui/button/Button.vue'
+import Button from './ui/Button.vue'
 import type { AppBootstrapState } from '../composables/useAppBootstrap'
 
 const props = defineProps<{
@@ -63,10 +63,11 @@ const reasonText: Record<string, string> = {
     </template>
 
     <template #footer>
-      <Button v-if="state === 'error'" variant="secondary" :disabled="busy" @click="emit('retry')">
+      <Button v-if="state === 'error'" :disabled="busy" @click="emit('retry')">
         Erneut versuchen
       </Button>
       <Button
+        variant="signal"
         v-if="state === 'needs-folder' || state === 'error'"
         :loading="busy"
         :disabled="busy"

@@ -22,7 +22,7 @@ import {
   computeInvoiceTotal,
   type InvoiceLineDraft
 } from '../../lib/invoice-editor-validation'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import Input from '../ui/input/Input.vue'
 import InputField from '../ui/InputField.vue'
 import Textarea from '../ui/Textarea.vue'
@@ -389,25 +389,13 @@ onBeforeRouteLeave(async () => {
           <div class="flex flex-col md:flex-row gap-2 md:items-center">
             <DatePicker v-model="form.due_date" clearable :disabled="isReadOnly" />
             <div class="flex gap-1.5">
-              <Button
-                variant="secondary"
-                size="sm"
-                :disabled="isReadOnly"
-                @click="applyQuickDueDate(14)"
+              <Button size="sm" :disabled="isReadOnly" @click="applyQuickDueDate(14)"
                 >14 Tage</Button
               >
-              <Button
-                variant="secondary"
-                size="sm"
-                :disabled="isReadOnly"
-                @click="applyQuickDueDate(30)"
+              <Button size="sm" :disabled="isReadOnly" @click="applyQuickDueDate(30)"
                 >30 Tage</Button
               >
-              <Button
-                variant="secondary"
-                size="sm"
-                :disabled="isReadOnly"
-                @click="applyQuickDueDate(60)"
+              <Button size="sm" :disabled="isReadOnly" @click="applyQuickDueDate(60)"
                 >60 Tage</Button
               >
             </div>
@@ -448,11 +436,7 @@ onBeforeRouteLeave(async () => {
               :disabled="isReadOnly"
             />
           </div>
-          <Button
-            variant="secondary"
-            :disabled="!selectedTemplateFile || isReadOnly"
-            @click="applyTemplate"
-          >
+          <Button :disabled="!selectedTemplateFile || isReadOnly" @click="applyTemplate">
             Übernehmen
           </Button>
         </div>
@@ -461,7 +445,7 @@ onBeforeRouteLeave(async () => {
       <section class="bg-surface border border-line-subtle rounded-md rounded-md p-6 space-y-4">
         <div class="flex items-center justify-between">
           <h2 class="text-small font-semibold text-ink">Positionen</h2>
-          <Button variant="secondary" size="sm" :disabled="isReadOnly" @click="addLine">
+          <Button size="sm" :disabled="isReadOnly" @click="addLine">
             <PhPlus :size="14" class="mr-1" />
             Position hinzufügen
           </Button>
@@ -555,8 +539,8 @@ onBeforeRouteLeave(async () => {
         <p v-if="!validation.ok" class="text-small text-negative">{{ validation.reason }}</p>
         <span v-else />
         <div class="flex items-center gap-2">
-          <Button variant="secondary" @click="emit('cancel')">Abbrechen</Button>
-          <Button :disabled="!canSave || saving" @click="save">{{
+          <Button @click="emit('cancel')">Abbrechen</Button>
+          <Button variant="signal" :disabled="!canSave || saving" @click="save">{{
             saving ? 'Speichert…' : 'Speichern'
           }}</Button>
         </div>

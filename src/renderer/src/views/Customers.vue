@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, toRaw } from 'vue'
 import { PhPlus, PhMagnifyingGlass, PhUsers, PhPencil, PhTrash } from '@phosphor-icons/vue'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
 import Input from '../components/ui/input/Input.vue'
 import InputField from '../components/ui/InputField.vue'
@@ -139,7 +139,7 @@ const deleteCustomer = async (id: number) => {
     subtitle="Kontakte für die Rechnungsstellung — Name, Adresse und Kontaktdaten."
   >
     <template #actions>
-      <Button @click="openCreateDialog">
+      <Button variant="signal" @click="openCreateDialog">
         <PhPlus :size="16" aria-hidden="true" />
         Kunde hinzufügen
       </Button>
@@ -318,7 +318,12 @@ const deleteCustomer = async (id: number) => {
       </template>
       <template #footer>
         <Button variant="ghost" @click="closeDialog">Abbrechen</Button>
-        <Button @click="saveCustomer" :disabled="!form.name || isSaving" :loading="isSaving">
+        <Button
+          variant="signal"
+          @click="saveCustomer"
+          :disabled="!form.name || isSaving"
+          :loading="isSaving"
+        >
           Speichern
         </Button>
       </template>

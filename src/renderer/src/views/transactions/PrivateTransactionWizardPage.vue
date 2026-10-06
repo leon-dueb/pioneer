@@ -16,7 +16,7 @@ import { useDialog } from '../../composables/useDialog'
 import type { Settings } from '../../../../shared/types'
 import type { TransactionCreateInput } from '../../../../shared/contracts'
 import PageHeader from '../../components/PageHeader.vue'
-import Button from '../../components/ui/button/Button.vue'
+import Button from '../../components/ui/Button.vue'
 import InputField from '../../components/ui/InputField.vue'
 import Input from '../../components/ui/input/Input.vue'
 import Select from '../../components/ui/Select.vue'
@@ -147,7 +147,7 @@ onBeforeRouteLeave(async () => {
       subtitle="Privateinlage oder Privatentnahme — ein kompaktes Formular."
     >
       <template #actions>
-        <Button variant="secondary" @click="cancel">Abbrechen</Button>
+        <Button @click="cancel">Abbrechen</Button>
       </template>
     </PageHeader>
 
@@ -215,8 +215,8 @@ onBeforeRouteLeave(async () => {
     </section>
 
     <section class="flex items-center justify-end gap-2">
-      <Button variant="secondary" @click="cancel">Abbrechen</Button>
-      <Button variant="primary" :disabled="!canSave || saving" @click="save">
+      <Button @click="cancel">Abbrechen</Button>
+      <Button variant="signal" :disabled="!canSave || saving" @click="save">
         {{ saving ? 'Speichert…' : 'Speichern' }}
       </Button>
     </section>

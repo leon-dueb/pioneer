@@ -11,7 +11,7 @@ import { formatCurrency } from '../lib/formatters'
 import BookingRowItem from '../components/transactions/BookingRowItem.vue'
 import DataTable from '../components/ui/DataTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
 import PageShell from '../components/ui/PageShell.vue'
@@ -154,7 +154,7 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
 <template>
   <PageShell title="Ausgaben" :subtitle="`${activeYear}`">
     <template #actions>
-      <Button variant="primary" class="md:min-w-[220px]" @click="openCreateExpense">
+      <Button variant="signal" class="md:min-w-[220px]" @click="openCreateExpense">
         <PhFilePlus :size="16" aria-hidden="true" />
         Neue Ausgabe
       </Button>
@@ -253,7 +253,7 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
                   title="Keine Ausgaben vorhanden"
                   :description="`Für ${activeYear} wurden noch keine Ausgaben erfasst.`"
                 >
-                  <Button variant="primary" @click="openCreateExpense">
+                  <Button @click="openCreateExpense">
                     <PhFilePlus :size="16" aria-hidden="true" />
                     Erste Ausgabe erfassen
                   </Button>
@@ -266,7 +266,7 @@ const handlePanelUpdated = (row: Record<string, unknown>) => {
                   title="Keine Treffer"
                   description="Die Filter liefern aktuell keine Ausgaben."
                 >
-                  <Button variant="secondary" @click="resetFilters">Filter zurücksetzen</Button>
+                  <Button @click="resetFilters">Filter zurücksetzen</Button>
                 </EmptyState>
               </template>
 

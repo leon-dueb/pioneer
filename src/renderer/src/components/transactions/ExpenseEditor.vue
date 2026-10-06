@@ -31,7 +31,7 @@ import Combobox from '../ui/Combobox.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import StatusPill from '../ui/StatusPill.vue'
 
 const props = defineProps<{
@@ -490,9 +490,7 @@ onMounted(async () => {
             style="aspect-ratio: 210/297"
           />
         </div>
-        <Button variant="secondary" size="sm" @click="replacingReceipt = true"
-          >Beleg ersetzen</Button
-        >
+        <Button size="sm" @click="replacingReceipt = true">Beleg ersetzen</Button>
       </div>
 
       <DropZone v-else v-model="selectedFile" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" />
@@ -534,7 +532,6 @@ onMounted(async () => {
 
       <Button
         v-if="geminiConfigured && hasReceiptToScan"
-        variant="secondary"
         :disabled="isOCRScanning"
         class="w-full justify-center"
         @click="runOCR"
@@ -573,12 +570,7 @@ onMounted(async () => {
           <dt class="text-ink-3">Kategorie</dt>
           <dd class="text-ink">{{ ocrSuggestion.category_suggestion || '—' }}</dd>
         </dl>
-        <Button
-          variant="secondary"
-          size="sm"
-          class="w-full justify-center"
-          @click="applyOCRSuggestion"
-        >
+        <Button size="sm" class="w-full justify-center" @click="applyOCRSuggestion">
           Vorschlag übernehmen
         </Button>
       </div>
@@ -605,9 +597,7 @@ onMounted(async () => {
           >Diese Buchung ist als Anlage erfasst und zählt nicht zusätzlich als abzugsfähige
           Ausgabe.</span
         >
-        <Button variant="secondary" size="sm" class="shrink-0" @click="router.push('/assets')"
-          >Zu den Anlagen</Button
-        >
+        <Button size="sm" class="shrink-0" @click="router.push('/assets')">Zu den Anlagen</Button>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
@@ -722,7 +712,6 @@ onMounted(async () => {
 
           <Button
             v-else-if="currentPaymentStatus === 'paid'"
-            variant="secondary"
             size="sm"
             :disabled="undoingPayment"
             @click="confirmUndoPayment"
@@ -731,12 +720,7 @@ onMounted(async () => {
           </Button>
 
           <template v-else>
-            <Button
-              v-if="!showRecordPayment"
-              variant="secondary"
-              size="sm"
-              @click="openRecordPayment"
-            >
+            <Button v-if="!showRecordPayment" size="sm" @click="openRecordPayment">
               Zahlung erfassen
             </Button>
             <div v-else class="rounded-md border border-line-subtle bg-surface p-3 space-y-3">
@@ -761,7 +745,7 @@ onMounted(async () => {
                   Abbrechen
                 </Button>
                 <Button
-                  variant="primary"
+                  variant="signal"
                   size="sm"
                   :disabled="recordingPayment"
                   @click="confirmRecordPayment"

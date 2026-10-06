@@ -15,7 +15,7 @@ import { PhArrowClockwise, PhCopy, PhDownloadSimple, PhFolderOpen } from '@phosp
 import type { Invoice } from '../../../../shared/types'
 import { useFeedback } from '../../composables/useFeedback'
 import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 
 const props = defineProps<{
   invoice: Invoice
@@ -120,42 +120,18 @@ async function exportPdf(): Promise<void> {
 <template>
   <section class="space-y-3">
     <div class="flex flex-wrap items-center gap-2">
-      <Button
-        variant="primary"
-        size="sm"
-        :disabled="!canAct"
-        :loading="busyAction === 'copy'"
-        @click="copyPdf"
-      >
+      <Button size="sm" :disabled="!canAct" :loading="busyAction === 'copy'" @click="copyPdf">
         <PhCopy :size="15" class="mr-1" />
         PDF kopieren
       </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        :disabled="!canAct"
-        :loading="busyAction === 'open'"
-        @click="openPdf"
-      >
+      <Button size="sm" :disabled="!canAct" :loading="busyAction === 'open'" @click="openPdf">
         PDF öffnen
       </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        :disabled="!canAct"
-        :loading="busyAction === 'reveal'"
-        @click="revealPdf"
-      >
+      <Button size="sm" :disabled="!canAct" :loading="busyAction === 'reveal'" @click="revealPdf">
         <PhFolderOpen :size="15" class="mr-1" />
         Im Finder anzeigen
       </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        :disabled="!canAct"
-        :loading="busyAction === 'export'"
-        @click="exportPdf"
-      >
+      <Button size="sm" :disabled="!canAct" :loading="busyAction === 'export'" @click="exportPdf">
         <PhDownloadSimple :size="15" class="mr-1" />
         Speichern unter…
       </Button>
@@ -169,7 +145,7 @@ async function exportPdf(): Promise<void> {
         >PDF konnte nicht aktualisiert werden{{ staleMessage ? `: ${staleMessage}` : '' }}. Es wird
         die zuletzt bekannte Version angezeigt.</span
       >
-      <Button variant="secondary" size="sm" @click="loadPreview">
+      <Button size="sm" @click="loadPreview">
         <PhArrowClockwise :size="14" class="mr-1" />
         Erneut versuchen
       </Button>

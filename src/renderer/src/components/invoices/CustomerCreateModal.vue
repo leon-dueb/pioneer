@@ -3,7 +3,7 @@ import { ref, reactive } from 'vue'
 import Modal from '../ui/Modal.vue'
 import InputField from '../ui/InputField.vue'
 import Input from '../ui/input/Input.vue'
-import Button from '../ui/button/Button.vue'
+import Button from '../ui/Button.vue'
 import { useFeedback } from '../../composables/useFeedback'
 import type { Customer } from '../../../../shared/types'
 
@@ -106,7 +106,7 @@ const save = async () => {
     <template #footer>
       <Button variant="ghost" @click="close">Abbrechen</Button>
       <Button
-        variant="primary"
+        variant="signal"
         :disabled="!form.name.trim() || saving"
         :loading="saving"
         @click="save"

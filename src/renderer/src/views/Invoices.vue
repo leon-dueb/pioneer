@@ -20,7 +20,7 @@ import type { Customer, Invoice, Project } from '../../../shared/types'
 import { formatCurrency, formatDate } from '../lib/formatters'
 import { getEffectiveInvoiceStatus } from '../lib/invoice-status'
 import { buildIncomeRows, type IncomeListEntry } from '../lib/income-list'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import PageShell from '../components/ui/PageShell.vue'
 import RecordList from '../components/ui/RecordList.vue'
@@ -297,12 +297,12 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
 <template>
   <PageShell title="Einnahmen" :subtitle="`Rechnungen und direkte Einnahmen · ${activeYear}`">
     <template #actions>
-      <Button variant="secondary" @click="router.push('/income/import')">
+      <Button @click="router.push('/income/import')">
         <PhUploadSimple :size="15" class="mr-1" />
         PDF hinzufügen
       </Button>
-      <Button variant="secondary" @click="router.push('/income/new')">Direkte Einnahme</Button>
-      <Button variant="primary" @click="router.push('/invoices/new')">
+      <Button @click="router.push('/income/new')">Direkte Einnahme</Button>
+      <Button variant="signal" @click="router.push('/invoices/new')">
         <PhFilePlus :size="15" class="mr-1" />
         Rechnung erstellen
       </Button>
@@ -357,7 +357,7 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
                   <p class="text-small text-ink-3">
                     Für {{ activeYear }} wurden noch keine Einnahmen erfasst.
                   </p>
-                  <Button variant="primary" @click="router.push('/invoices/new')">
+                  <Button @click="router.push('/invoices/new')">
                     <PhFilePlus :size="15" class="mr-1" />
                     Rechnung erstellen
                   </Button>
@@ -452,7 +452,6 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
               </p>
               <Button
                 v-if="selectedRow.file_path"
-                variant="secondary"
                 size="sm"
                 @click="openStandaloneReceipt(selectedRow)"
               >
@@ -506,7 +505,6 @@ function editStandaloneIncome(row: Record<string, unknown>): void {
               </p>
               <Button
                 v-if="selectedRow.file_path"
-                variant="secondary"
                 size="sm"
                 @click="openStandaloneReceipt(selectedRow)"
               >

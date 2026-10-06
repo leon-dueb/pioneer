@@ -22,7 +22,7 @@ import type { TrashItem, TrashKind } from '../../../shared/contracts'
 import { useFeedback } from '../composables/useFeedback'
 import PageShell from '../components/ui/PageShell.vue'
 import RecordList from '../components/ui/RecordList.vue'
-import Button from '../components/ui/button/Button.vue'
+import Button from '../components/ui/Button.vue'
 import Tag from '../components/ui/Tag.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import Icon from '../components/ui/Icon.vue'
@@ -156,7 +156,6 @@ async function restoreRow(item: TrashItem): Promise<void> {
             </div>
 
             <Button
-              variant="secondary"
               size="sm"
               class="shrink-0"
               :disabled="restoringBatchId === item.batchId"
