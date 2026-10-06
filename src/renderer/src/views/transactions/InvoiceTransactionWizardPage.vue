@@ -9,7 +9,7 @@ import Button from '../../components/ui/Button.vue'
 import InvoiceEditor from '../../components/invoices/InvoiceEditor.vue'
 import { useShortcut } from '../../composables/useShortcuts'
 
-type SourceType = 'transactions' | 'invoices' | 'expenses'
+type SourceType = 'transactions' | 'invoices' | 'expenses' | 'time-tracking'
 
 const route = useRoute()
 const router = useRouter()
@@ -31,6 +31,8 @@ const timeDraftKey = computed(() => {
 // Callers may pass ?source=... to control where "Zurück"/"Abbrechen" and the post-save redirect
 // land; without it the page returns to the invoice list.
 const source = computed<SourceType>(() => {
+  // Billing time entries starts here from Zeiterfassung, which is where it should end.
+  if (timeDraftKey.value || route.query.source === 'time-tracking') return 'time-tracking'
   const querySource = route.query.source
   if (querySource === 'invoices') return 'invoices'
   if (querySource === 'expenses') return 'expenses'
@@ -40,6 +42,7 @@ const source = computed<SourceType>(() => {
 })
 
 const backTarget = computed(() => {
+  if (source.value === 'time-tracking') return '/time-tracking'
   if (source.value === 'expenses') return '/expenses'
   if (source.value === 'transactions') return '/transactions'
   return '/invoices'
