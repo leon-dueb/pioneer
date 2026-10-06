@@ -1,6 +1,7 @@
 <script setup lang="ts">
+// A new customer from inside a document editor, in a sheet so the document stays in view.
 import { ref, reactive } from 'vue'
-import Dialog from '../ui/Dialog.vue'
+import Sheet from '../ui/Sheet.vue'
 import Field from '../ui/Field.vue'
 import Input from '../ui/Input.vue'
 import Button from '../ui/Button.vue'
@@ -65,54 +66,58 @@ const save = async () => {
 </script>
 
 <template>
-  <Dialog :open="open" title="Neuer Kunde" size="lg" @close="close">
-    <template #body>
-      <div class="space-y-4">
-        <Field label="Name / Firma" required>
-          <Input v-model="form.name" placeholder="Muster AG" autofocus />
+  <Sheet
+    :open="open"
+    title="Neuer Kunde"
+    description="Nur der Name ist Pflicht; die Adresse erscheint auf der Rechnung."
+    @close="close"
+  >
+    <form id="customer-create-form" class="flex flex-col gap-4" @submit.prevent="save">
+      <Field label="Name / Firma" required>
+        <Input v-model="form.name" placeholder="Muster AG" data-autofocus />
+      </Field>
+
+      <div class="grid grid-cols-2 gap-4">
+        <Field label="E-Mail">
+          <Input v-model="form.email" type="email" placeholder="info@example.com" />
         </Field>
-
-        <div class="grid grid-cols-2 gap-4">
-          <Field label="E-Mail">
-            <Input v-model="form.email" type="email" placeholder="info@example.com" />
-          </Field>
-          <Field label="Telefon">
-            <Input v-model="form.phone" placeholder="+41 79 123 45 67" />
-          </Field>
-        </div>
-
-        <div class="grid grid-cols-[1fr_80px] gap-4">
-          <Field label="Strasse">
-            <Input v-model="form.street" placeholder="Musterstrasse" />
-          </Field>
-          <Field label="Nr.">
-            <Input v-model="form.street_number" placeholder="12a" />
-          </Field>
-        </div>
-
-        <div class="grid grid-cols-[90px_1fr_60px] gap-4">
-          <Field label="PLZ">
-            <Input v-model="form.zip" placeholder="8000" />
-          </Field>
-          <Field label="Ort">
-            <Input v-model="form.city" placeholder="Zürich" />
-          </Field>
-          <Field label="Land">
-            <Input v-model="form.country" placeholder="CH" />
-          </Field>
-        </div>
+        <Field label="Telefon">
+          <Input v-model="form.phone" placeholder="+41 79 123 45 67" />
+        </Field>
       </div>
-    </template>
+
+      <div class="grid grid-cols-4 gap-4">
+        <Field label="Strasse" class="col-span-3">
+          <Input v-model="form.street" placeholder="Musterstrasse" />
+        </Field>
+        <Field label="Nr.">
+          <Input v-model="form.street_number" placeholder="12a" />
+        </Field>
+      </div>
+
+      <div class="grid grid-cols-4 gap-4">
+        <Field label="PLZ">
+          <Input v-model="form.zip" placeholder="8000" />
+        </Field>
+        <Field label="Ort" class="col-span-2">
+          <Input v-model="form.city" placeholder="Zürich" />
+        </Field>
+        <Field label="Land">
+          <Input v-model="form.country" placeholder="CH" />
+        </Field>
+      </div>
+    </form>
     <template #footer>
       <Button variant="ghost" @click="close">Abbrechen</Button>
       <Button
         variant="signal"
-        :disabled="!form.name.trim() || saving"
+        type="submit"
+        form="customer-create-form"
+        :disabled="!form.name.trim()"
         :loading="saving"
-        @click="save"
       >
         Kunde erstellen
       </Button>
     </template>
-  </Dialog>
+  </Sheet>
 </template>
