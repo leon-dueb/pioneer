@@ -13,7 +13,7 @@ import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
 import { formatCurrency } from '../lib/formatters'
 import Button from '../components/ui/Button.vue'
-import Modal from '../components/ui/Modal.vue'
+import Dialog from '../components/ui/Dialog.vue'
 import PageShell from '../components/ui/PageShell.vue'
 import Select from '../components/ui/Select.vue'
 import type { SelectOption } from '../components/ui/Select.vue'
@@ -404,7 +404,7 @@ watch(
       </ul>
     </section>
 
-    <Modal
+    <Dialog
       :open="isModalOpen"
       :title="editingFileName ? 'Vorlage bearbeiten' : 'Neue Vorlage'"
       size="lg"
@@ -533,7 +533,7 @@ watch(
         <Button variant="ghost" @click="isModalOpen = false">Abbrechen</Button>
         <Button variant="signal" @click="saveTemplate">Speichern</Button>
       </template>
-    </Modal>
+    </Dialog>
   </PageShell>
 </template>
 

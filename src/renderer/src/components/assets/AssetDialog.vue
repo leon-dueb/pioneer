@@ -2,7 +2,7 @@
 import { ref, watch, computed } from 'vue'
 import { PhFile, PhFolderOpen, PhX } from '@phosphor-icons/vue'
 import type { Asset } from '../../../../shared/types'
-import Modal from '../ui/Modal.vue'
+import Dialog from '../ui/Dialog.vue'
 import Button from '../ui/Button.vue'
 import Field from '../ui/Field.vue'
 import Input from '../ui/Input.vue'
@@ -182,10 +182,9 @@ const handleSave = async () => {
 </script>
 
 <template>
-  <Modal
+  <Dialog
     :open="open"
     :title="asset ? 'Anlage bearbeiten' : 'Neue Anlage erfassen'"
-    size="md"
     @close="handleClose"
   >
     <template #body>
@@ -350,5 +349,5 @@ const handleSave = async () => {
         {{ asset ? 'Speichern' : 'Anlage erfassen' }}
       </Button>
     </template>
-  </Modal>
+  </Dialog>
 </template>

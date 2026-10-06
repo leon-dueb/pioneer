@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import Button from '../ui/Button.vue'
 import DatePicker from '../ui/DatePicker.vue'
-import Modal from '../ui/Modal.vue'
+import Dialog from '../ui/Dialog.vue'
 import Field from '../ui/Field.vue'
 import Textarea from '../ui/Textarea.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
@@ -77,7 +77,7 @@ const handleConfirm = () => {
 </script>
 
 <template>
-  <Modal :open="true" title="Rechnung als bezahlt markieren" size="md" @close="emit('close')">
+  <Dialog :open="true" title="Rechnung als bezahlt markieren" @close="emit('close')">
     <template #body>
       <form id="payment-dialog-form" @submit.prevent="handleConfirm">
         <div class="space-y-5">
@@ -117,22 +117,17 @@ const handleConfirm = () => {
     </template>
 
     <template #footer>
-      <div class="w-full space-y-2">
-        <Button variant="ghost" @click="emit('close')" type="button" class="w-full"
-          >Abbrechen</Button
-        >
-        <Button
-          variant="signal"
-          type="submit"
-          form="payment-dialog-form"
-          data-autofocus
-          :disabled="!isValid || saving"
-          :loading="saving"
-          class="w-full"
-        >
-          Als bezahlt markieren
-        </Button>
-      </div>
+      <Button variant="ghost" type="button" @click="emit('close')">Abbrechen</Button>
+      <Button
+        variant="signal"
+        type="submit"
+        form="payment-dialog-form"
+        data-autofocus
+        :disabled="!isValid || saving"
+        :loading="saving"
+      >
+        Als bezahlt markieren
+      </Button>
     </template>
-  </Modal>
+  </Dialog>
 </template>

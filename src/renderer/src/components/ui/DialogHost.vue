@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import Modal from './Modal.vue'
+import Dialog from './Dialog.vue'
 import Button from './Button.vue'
 import Input from './Input.vue'
 import { useDialog } from '../../composables/useDialog'
@@ -54,7 +54,7 @@ function onClose() {
 </script>
 
 <template>
-  <Modal :open="isOpen" :title="title" size="sm" @close="onClose">
+  <Dialog :open="isOpen" :title="title" @close="onClose">
     <template #body>
       <div v-if="activeDialog" class="space-y-4">
         <p class="text-small text-ink-2 leading-relaxed">{{ message }}</p>
@@ -82,5 +82,5 @@ function onClose() {
         {{ confirmText }}
       </Button>
     </template>
-  </Modal>
+  </Dialog>
 </template>

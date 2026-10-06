@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Modal from './ui/Modal.vue'
+import Dialog from './ui/Dialog.vue'
 import Button from './ui/Button.vue'
 import type { AppBootstrapState } from '../composables/useAppBootstrap'
 
@@ -26,7 +26,7 @@ const reasonText: Record<string, string> = {
 </script>
 
 <template>
-  <Modal :open="open" size="sm" title="App wird initialisiert" @close="() => {}">
+  <Dialog :open="open" title="App wird initialisiert" @close="() => {}">
     <template #body>
       <div class="space-y-4">
         <div v-if="state === 'loading' || state === 'initializing'" class="space-y-2">
@@ -76,5 +76,5 @@ const reasonText: Record<string, string> = {
         Ordner auswählen
       </Button>
     </template>
-  </Modal>
+  </Dialog>
 </template>

@@ -18,7 +18,7 @@ import IconButton from '../ui/IconButton.vue'
 import Input from '../ui/Input.vue'
 import Checkbox from '../ui/Checkbox.vue'
 import Field from '../ui/Field.vue'
-import Modal from '../ui/Modal.vue'
+import Dialog from '../ui/Dialog.vue'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import type { Category } from '../../../../shared/types'
@@ -242,10 +242,9 @@ onMounted(loadCategories)
     </div>
 
     <!-- Category modal -->
-    <Modal
+    <Dialog
       :open="showNewCategoryModal"
       :title="editingCategory ? 'Kategorie bearbeiten' : 'Neue Kategorie'"
-      size="sm"
       @close="showNewCategoryModal = false"
     >
       <template #body>
@@ -267,6 +266,6 @@ onMounted(loadCategories)
           {{ editingCategory ? 'Speichern' : 'Erstellen' }}
         </Button>
       </template>
-    </Modal>
+    </Dialog>
   </div>
 </template>

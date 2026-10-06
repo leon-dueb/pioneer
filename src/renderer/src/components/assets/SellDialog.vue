@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import type { Asset } from '../../../../shared/types'
-import Modal from '../ui/Modal.vue'
+import Dialog from '../ui/Dialog.vue'
 import Button from '../ui/Button.vue'
 import Field from '../ui/Field.vue'
 import Input from '../ui/Input.vue'
@@ -77,10 +77,9 @@ const handleSell = async () => {
 </script>
 
 <template>
-  <Modal
+  <Dialog
     :open="open && !!asset"
     :title="asset ? `${asset.name} verkaufen` : 'Anlage verkaufen'"
-    size="sm"
     @close="handleClose"
   >
     <template #body>
@@ -129,5 +128,5 @@ const handleSell = async () => {
         Verkaufen
       </Button>
     </template>
-  </Modal>
+  </Dialog>
 </template>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
-import Modal from '../ui/Modal.vue'
+import Dialog from '../ui/Dialog.vue'
 import Field from '../ui/Field.vue'
 import Input from '../ui/Input.vue'
 import Button from '../ui/Button.vue'
@@ -65,7 +65,7 @@ const save = async () => {
 </script>
 
 <template>
-  <Modal :open="open" title="Neuer Kunde" size="lg" @close="close">
+  <Dialog :open="open" title="Neuer Kunde" size="lg" @close="close">
     <template #body>
       <div class="space-y-4">
         <Field label="Name / Firma" required>
@@ -114,5 +114,5 @@ const save = async () => {
         Kunde erstellen
       </Button>
     </template>
-  </Modal>
+  </Dialog>
 </template>

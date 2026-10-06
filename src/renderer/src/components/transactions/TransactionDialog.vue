@@ -18,7 +18,7 @@ import { useRouter } from 'vue-router'
 import type { Settings, Category, Project, Transaction } from '../../../../shared/types'
 import Input from '../ui/Input.vue'
 import Button from '../ui/Button.vue'
-import Modal from '../ui/Modal.vue'
+import Dialog from '../ui/Dialog.vue'
 import Field from '../ui/Field.vue'
 import Combobox from '../ui/Combobox.vue'
 import DatePicker from '../ui/DatePicker.vue'
@@ -255,7 +255,7 @@ const accountOptions: { value: 'business' | 'private'; label: string }[] = [
 </script>
 
 <template>
-  <Modal
+  <Dialog
     :open="true"
     :title="isEditing ? 'Buchung bearbeiten' : 'Buchung erfassen'"
     size="lg"
@@ -263,7 +263,7 @@ const accountOptions: { value: 'business' | 'private'; label: string }[] = [
   >
     <template #body>
       <!-- Type tabs — full bleed across modal body -->
-      <div class="-mx-6 -mt-5 mb-5 border-b border-line overflow-x-auto">
+      <div class="-mx-4 -mt-4 mb-4 border-b border-line overflow-x-auto">
         <div class="flex">
           <button
             v-for="tab in TYPE_META"
@@ -416,5 +416,5 @@ const accountOptions: { value: 'business' | 'private'; label: string }[] = [
         Buchung speichern
       </Button>
     </template>
-  </Modal>
+  </Dialog>
 </template>

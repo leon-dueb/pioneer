@@ -4,7 +4,7 @@ import { PhPencilSimple, PhTrash, PhCurrencyCircleDollar } from '@phosphor-icons
 import { activeYear } from '../../composables/useAppState'
 import type { Asset, AssetWithDepreciation } from '../../../../shared/types'
 import { formatCurrency, formatDate } from '../../lib/formatters'
-import Modal from '../ui/Modal.vue'
+import Dialog from '../ui/Dialog.vue'
 import Button from '../ui/Button.vue'
 import StatusPill from '../ui/StatusPill.vue'
 
@@ -120,7 +120,7 @@ const statusLabel = (status: string) => {
 </script>
 
 <template>
-  <Modal :open="open && !!asset" :title="asset?.name" size="lg" @close="emit('close')">
+  <Dialog :open="open && !!asset" :title="asset?.name" size="lg" @close="emit('close')">
     <template #body>
       <div v-if="asset" class="space-y-6">
         <!-- Summary cards -->
@@ -256,5 +256,5 @@ const statusLabel = (status: string) => {
         Löschen
       </Button>
     </template>
-  </Modal>
+  </Dialog>
 </template>

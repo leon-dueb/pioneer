@@ -8,7 +8,7 @@ import Button from '../ui/Button.vue'
 import IconButton from '../ui/IconButton.vue'
 import Input from '../ui/Input.vue'
 import Field from '../ui/Field.vue'
-import Modal from '../ui/Modal.vue'
+import Dialog from '../ui/Dialog.vue'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import { formatCurrency } from '../../lib/formatters'
@@ -217,10 +217,9 @@ onMounted(loadProjects)
     </div>
 
     <!-- Project modal -->
-    <Modal
+    <Dialog
       :open="showNewProjectModal"
       :title="editingProjectId ? 'Projekt bearbeiten' : 'Neues Projekt'"
-      size="sm"
       @close="showNewProjectModal = false"
     >
       <template #body>
@@ -249,6 +248,6 @@ onMounted(loadProjects)
           {{ editingProjectId ? 'Speichern' : 'Erstellen' }}
         </Button>
       </template>
-    </Modal>
+    </Dialog>
   </div>
 </template>

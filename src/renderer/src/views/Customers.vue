@@ -5,7 +5,7 @@ import Button from '../components/ui/Button.vue'
 import IconButton from '../components/ui/IconButton.vue'
 import Input from '../components/ui/Input.vue'
 import Field from '../components/ui/Field.vue'
-import Modal from '../components/ui/Modal.vue'
+import Dialog from '../components/ui/Dialog.vue'
 import PageShell from '../components/ui/PageShell.vue'
 import RecordList from '../components/ui/RecordList.vue'
 import { useFeedback } from '../composables/useFeedback'
@@ -267,7 +267,7 @@ const deleteCustomer = async (id: number) => {
     </div>
 
     <!-- Create / Edit Dialog -->
-    <Modal
+    <Dialog
       :open="isDialogOpen"
       :title="editingId ? 'Kunde bearbeiten' : 'Neuer Kunde'"
       size="lg"
@@ -329,6 +329,6 @@ const deleteCustomer = async (id: number) => {
           Speichern
         </Button>
       </template>
-    </Modal>
+    </Dialog>
   </PageShell>
 </template>
