@@ -13,6 +13,7 @@ import {
   SelectViewport
 } from 'reka-ui'
 import { PhCaretDown, PhCheck } from '@phosphor-icons/vue'
+import { useField } from './field'
 
 export interface SelectOption {
   value: string | number | null
@@ -58,12 +59,9 @@ function onUpdate(key: string) {
   if (option) emit('update:modelValue', option.value)
 }
 
-// Modal and SidePanel close on any Escape at document level, which runs before
-// reka's own listener. Closing here keeps Escape to the menu.
-function onEscape(event: KeyboardEvent) {
-  event.stopPropagation()
-  open.value = false
-}
+const field = useField()
+const fieldId = field?.claimId()
+const invalid = computed(() => props.error || !!field?.invalid.value)
 </script>
 
 <template>
@@ -76,8 +74,11 @@ function onEscape(event: KeyboardEvent) {
     <SelectTrigger
       v-bind="$attrs"
       class="inline-flex h-control w-full min-w-0 items-center gap-2 rounded-sm border bg-surface px-3 text-left text-body text-ink transition-colors duration-hover ease-out disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-ink-3"
-      :class="error ? 'border-negative' : 'border-line-control'"
-      :aria-invalid="error || undefined"
+      :class="invalid ? 'border-negative' : 'border-line-control'"
+      :id="fieldId ?? ($attrs.id as string | undefined)"
+      :aria-invalid="invalid || undefined"
+      :aria-describedby="field?.describedBy.value"
+      :aria-required="field?.required.value || undefined"
     >
       <!-- reka only knows item labels while the menu is open, so render ours. -->
       <SelectValue :placeholder="placeholder" class="flex-1 truncate">
@@ -93,7 +94,6 @@ function onEscape(event: KeyboardEvent) {
         position="popper"
         :side-offset="4"
         class="z-popover max-h-(--reka-select-content-available-height) min-w-(--reka-select-trigger-width) overflow-hidden rounded-md bg-raised shadow-float"
-        @keydown.escape="onEscape"
       >
         <SelectViewport class="max-h-72 py-1">
           <SelectItem

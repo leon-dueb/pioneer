@@ -13,6 +13,7 @@ import {
 } from 'reka-ui'
 import { PhCaretDown, PhCheck, PhPlus } from '@phosphor-icons/vue'
 import type { SelectOption } from './Select.vue'
+import { useField } from './field'
 
 defineOptions({ inheritAttrs: false })
 
@@ -102,13 +103,9 @@ function onAdd(event: Event) {
   emit('add')
 }
 
-// Modal and SidePanel close on any Escape at document level, which runs before
-// reka's own listener. Closing here keeps Escape to the list.
-function onEscape(event: KeyboardEvent) {
-  if (!open.value) return
-  event.stopPropagation()
-  open.value = false
-}
+const field = useField()
+const fieldId = field?.claimId()
+const invalid = computed(() => props.error || !!field?.invalid.value)
 </script>
 
 <template>
@@ -125,18 +122,20 @@ function onEscape(event: KeyboardEvent) {
     <!-- The ring goes on the whole field, not on the bare input inside it. -->
     <ComboboxAnchor
       class="flex h-control w-full min-w-0 items-center rounded-sm border bg-surface transition-colors duration-hover ease-out focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring has-disabled:cursor-not-allowed has-disabled:opacity-50"
-      :class="error ? 'border-negative' : 'border-line-control'"
+      :class="invalid ? 'border-negative' : 'border-line-control'"
     >
       <ComboboxInput
         ref="inputRef"
         v-model="inputText"
         v-bind="$attrs"
         :placeholder="placeholder"
-        :aria-invalid="error || undefined"
+        :id="fieldId ?? ($attrs.id as string | undefined)"
+        :aria-invalid="invalid || undefined"
+        :aria-describedby="field?.describedBy.value"
+        :aria-required="field?.required.value || undefined"
         class="h-full min-w-0 flex-1 bg-transparent pl-3 outline-none text-body text-ink placeholder:text-ink-3 disabled:cursor-not-allowed"
         @input="onInput"
         @focus="($event.target as HTMLInputElement).select()"
-        @keydown.escape="onEscape"
       />
       <ComboboxTrigger
         tabindex="-1"

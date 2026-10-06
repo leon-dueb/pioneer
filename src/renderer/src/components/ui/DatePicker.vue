@@ -23,6 +23,7 @@ import type { DateValue } from 'reka-ui'
 import { CalendarDate, getLocalTimeZone, parseDate, today } from '@internationalized/date'
 import { PhCalendarBlank, PhCaretLeft, PhCaretRight, PhX } from '@phosphor-icons/vue'
 import { formatDate } from '../../lib/formatters'
+import { useField } from './field'
 
 defineOptions({ inheritAttrs: false })
 
@@ -137,14 +138,6 @@ function clear() {
   inputRef.value?.focus()
 }
 
-// Modal and SidePanel close on any Escape at document level, which runs before
-// reka's own listener. Closing here keeps Escape to the calendar.
-function onEscape(event: KeyboardEvent) {
-  if (!open.value) return
-  event.stopPropagation()
-  open.value = false
-}
-
 function onInteractOutside(event: Event) {
   // Clicks on the field itself keep the calendar open while typing.
   if (fieldRef.value?.contains(event.target as Node)) event.preventDefault()
@@ -154,6 +147,10 @@ function onCloseAutoFocus(event: Event) {
   event.preventDefault()
   inputRef.value?.focus()
 }
+
+const field = useField()
+const fieldId = field?.claimId()
+const invalid = computed(() => props.error || !!field?.invalid.value)
 </script>
 
 <template>
@@ -164,7 +161,7 @@ function onCloseAutoFocus(event: Event) {
         ref="fieldRef"
         class="flex h-control w-full min-w-0 items-center rounded-sm border bg-surface transition-colors duration-hover ease-out focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring"
         :class="[
-          error ? 'border-negative' : 'border-line-control',
+          invalid ? 'border-negative' : 'border-line-control',
           disabled ? 'cursor-not-allowed opacity-50' : '',
           attrs.class
         ]"
@@ -178,13 +175,15 @@ function onCloseAutoFocus(event: Event) {
           autocomplete="off"
           :placeholder="placeholder"
           :disabled="disabled"
-          :aria-invalid="error || undefined"
+          :id="fieldId ?? ($attrs.id as string | undefined)"
+          :aria-invalid="invalid || undefined"
+          :aria-describedby="field?.describedBy.value"
+          :aria-required="field?.required.value || undefined"
           class="h-full min-w-0 flex-1 bg-transparent pl-3 text-body text-ink tabular outline-none placeholder:text-ink-3 disabled:cursor-not-allowed"
           @click="openFromInput"
           @blur="commitText"
           @keydown.enter="commitText"
           @keydown.down.prevent="openFromInput"
-          @keydown.escape="onEscape"
         />
         <button
           v-if="clearable && modelValue && !disabled"
@@ -214,7 +213,6 @@ function onCloseAutoFocus(event: Event) {
         @open-auto-focus.prevent
         @close-auto-focus="onCloseAutoFocus"
         @interact-outside="onInteractOutside"
-        @keydown.escape="onEscape"
       >
         <CalendarRoot
           v-slot="{ grid }"
