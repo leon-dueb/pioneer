@@ -26,7 +26,11 @@ function apply(): void {
 export function useTheme(): UseThemeApi {
   function setMode(next: ThemeMode): void {
     mode.value = next
-    localStorage.setItem(THEME_STORAGE_KEY, next)
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next)
+    } catch {
+      // Storage unavailable: the choice still applies for this session.
+    }
     apply()
   }
 
