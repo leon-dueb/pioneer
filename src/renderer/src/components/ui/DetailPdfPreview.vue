@@ -82,21 +82,18 @@ const zoomOut = () => {
         <IconButton
           :icon="PhMagnifyingGlassMinus"
           label="Verkleinern"
-          size="md"
           :disabled="loading || !dataUrl"
           @click="zoomOut"
         />
         <IconButton
           :icon="PhMagnifyingGlassPlus"
           label="Vergrössern"
-          size="md"
           :disabled="loading || !dataUrl"
           @click="zoomIn"
         />
         <IconButton
           :icon="PhFolderOpen"
           label="Datei öffnen"
-          size="md"
           :disabled="!canOpen"
           @click="emit('open')"
         />

@@ -244,11 +244,13 @@ const deleteCustomer = async (id: number) => {
                   <td class="px-4 py-3 text-right">
                     <div class="inline-flex items-center gap-1">
                       <IconButton
+                        size="sm"
                         :icon="PhPencil"
                         label="Kunden bearbeiten"
                         @click="openEditDialog(customer)"
                       />
                       <IconButton
+                        size="sm"
                         :icon="PhTrash"
                         label="Kunden löschen"
                         variant="danger"

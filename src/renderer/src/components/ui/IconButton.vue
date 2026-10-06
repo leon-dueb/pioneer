@@ -1,28 +1,21 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     icon: Component
+    /** Accessible name, also shown as the native tooltip. */
     label: string
-    variant?: 'default' | 'danger' | 'primary'
-    size?: 'sm' | 'md'
+    variant?: 'default' | 'danger'
+    size?: 'default' | 'sm'
     disabled?: boolean
-    loading?: boolean
   }>(),
   {
     variant: 'default',
-    size: 'sm',
-    disabled: false,
-    loading: false
+    size: 'default',
+    disabled: false
   }
 )
-
-defineEmits<{
-  (e: 'click', event: MouseEvent): void
-}>()
-
-const iconSize = props.size === 'sm' ? 15 : 17
 </script>
 
 <template>
@@ -30,18 +23,17 @@ const iconSize = props.size === 'sm' ? 15 : 17
     type="button"
     :title="label"
     :aria-label="label"
-    :disabled="disabled || loading"
-    @click="$emit('click', $event)"
-    class="inline-flex items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-40 disabled:cursor-not-allowed"
+    :disabled="disabled"
+    class="inline-flex shrink-0 items-center justify-center rounded-sm text-ink-2 transition duration-hover ease-out enabled:hover:bg-hover enabled:active:translate-y-px enabled:active:scale-98 enabled:active:bg-pressed enabled:active:duration-press disabled:cursor-not-allowed disabled:opacity-45"
     :class="[
-      size === 'sm' ? 'p-1.5' : 'p-2',
-      variant === 'danger'
-        ? 'text-ink-3 hover:text-negative hover:bg-negative-wash'
-        : variant === 'primary'
-          ? 'text-signal-text hover:bg-signal-wash'
-          : 'text-ink-3 hover:text-ink hover:bg-hover'
+      size === 'sm' ? 'size-control-sm' : 'size-control',
+      variant === 'danger' ? 'enabled:hover:text-negative' : 'enabled:hover:text-ink'
     ]"
   >
-    <component :is="icon" :size="iconSize" />
+    <component
+      :is="icon"
+      :class="size === 'sm' ? 'size-icon-dense' : 'size-icon'"
+      aria-hidden="true"
+    />
   </button>
 </template>

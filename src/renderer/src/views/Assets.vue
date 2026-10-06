@@ -302,23 +302,26 @@ const resetFilters = (): void => {
                   <td class="px-3 py-2.5" @click.stop>
                     <div class="flex items-center gap-1">
                       <IconButton
+                        size="sm"
                         :icon="PhEye"
                         label="Details anzeigen"
-                        variant="primary"
                         @click="openDetailModal(asset)"
                       />
                       <IconButton
+                        size="sm"
                         :icon="PhPencil"
                         label="Anlage bearbeiten"
                         @click="handleEditAsset(asset)"
                       />
                       <IconButton
+                        size="sm"
                         v-if="asset.status === 'active'"
                         :icon="PhArrowSquareOut"
                         label="Anlage verkaufen"
                         @click="openSellDialog(asset)"
                       />
                       <IconButton
+                        size="sm"
                         :icon="PhTrash"
                         label="Anlage löschen"
                         variant="danger"

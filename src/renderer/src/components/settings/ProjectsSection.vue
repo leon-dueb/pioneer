@@ -156,11 +156,13 @@ onMounted(loadProjects)
             <td class="px-4 py-3 text-right">
               <div class="inline-flex items-center gap-1">
                 <IconButton
+                  size="sm"
                   :icon="PhPencil"
                   label="Projekt bearbeiten"
                   @click="openEditProject(project)"
                 />
                 <IconButton
+                  size="sm"
                   :icon="PhTrash"
                   label="Projekt archivieren"
                   variant="danger"

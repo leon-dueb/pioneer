@@ -510,6 +510,7 @@ onBeforeRouteLeave(async () => {
                 </td>
                 <td class="py-2 px-2 w-10 text-right">
                   <IconButton
+                    size="sm"
                     :icon="PhTrash"
                     label="Position entfernen"
                     variant="danger"

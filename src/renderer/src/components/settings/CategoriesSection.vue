@@ -180,11 +180,13 @@ onMounted(loadCategories)
             <td class="px-4 py-3 text-right">
               <div class="inline-flex items-center gap-1">
                 <IconButton
+                  size="sm"
                   :icon="PhPencil"
                   label="Kategorie bearbeiten"
                   @click="openEditCategory(index, cat)"
                 />
                 <IconButton
+                  size="sm"
                   :icon="PhTrash"
                   label="Kategorie archivieren"
                   variant="danger"

@@ -71,12 +71,18 @@ const accountIcon = computed<Component | null>(() => {
       </slot>
       <div class="inline-flex items-center gap-0.5 shrink-0">
         <IconButton
+          size="sm"
           :icon="props.editActive ? PhCheck : PhPencilSimple"
           :label="props.editActive ? 'Speichern' : 'Bearbeiten'"
-          :variant="props.editActive ? 'primary' : 'default'"
           @click="emit('edit')"
         />
-        <IconButton :icon="PhTrash" label="Löschen" variant="danger" @click="emit('delete')" />
+        <IconButton
+          size="sm"
+          :icon="PhTrash"
+          label="Löschen"
+          variant="danger"
+          @click="emit('delete')"
+        />
       </div>
     </div>
 
