@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso as localToday } from '../lib/dates'
 // Task 9 (Pioneer refinement): the Einnahmen (income) screen. Combines Pioneer
 // invoices with standalone income transactions into one list via buildIncomeRows
 // (lib/income-list.ts) — a payment transaction linked to an invoice is never shown as a
@@ -64,7 +65,7 @@ const selectedKey = ref<string | null>(null)
 const isPanelOpen = ref(false)
 const initialSelectApplied = ref(false)
 
-const todayIso = new Date().toISOString().split('T')[0]
+const todayIso = localToday()
 
 const loading = computed(() => invoicesLoading.value || transactionsLoading.value)
 const error = computed(() => invoicesError.value || transactionsError.value)

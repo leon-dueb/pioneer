@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 // Task 10 (Pioneer refinement): compact single form for a private deposit/withdrawal — direction,
 // date, amount, account, all visible at once (replaces the previous 3-step wizard; the filename
 // and both route entries, /buchung/privat/neu and this page's own edit-less create flow, are
@@ -36,7 +37,7 @@ const accounts = ref<Settings['accounts']>([])
 
 const form = reactive({
   direction: 'einlage' as PrivateDirection,
-  date: new Date().toISOString().split('T')[0],
+  date: todayIso(),
   amount: null as number | null,
   account_name: '',
   notes: ''

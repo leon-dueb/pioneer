@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 import { ref, computed, onMounted } from 'vue'
 import Button from '../ui/Button.vue'
 import DatePicker from '../ui/DatePicker.vue'
@@ -34,7 +35,7 @@ const accountOptions: { value: AccountType; label: string }[] = [
 ]
 
 const form = ref({
-  date: new Date().toISOString().split('T')[0],
+  date: todayIso(),
   notes: ''
 })
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 // Task 9 (Pioneer refinement): direct income entry for standalone income that has no Pioneer
 // invoice behind it (e.g. a cash sale, a platform payout) — amount/date/description/account plus
 // an optional attachment. Creates through the one real, guarded transaction-creation path
@@ -44,7 +45,7 @@ const transactionId = computed(() => {
 const isEditMode = computed(() => transactionId.value !== null)
 
 const form = ref({
-  date: new Date().toISOString().split('T')[0],
+  date: todayIso(),
   amount: 0,
   description: '',
   notes: '',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 // Task 9 (Pioneer refinement): one-page invoice editor, replacing the old 4-step wizard
 // (InvoiceTransactionWizardPage.vue is now a thin route wrapper around this component). Saves
 // exclusively through `invoices.save` (the atomic saveInvoice service) — never direct
@@ -63,7 +64,7 @@ const sourceTimeEntryIds = ref<number[]>([])
 
 const form = ref({
   customer_id: null as number | null,
-  date: new Date().toISOString().split('T')[0],
+  date: todayIso(),
   due_date: '' as string,
   description: '',
   notes: '',

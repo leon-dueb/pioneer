@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import EntityDetailBase from '../ui/EntityDetailBase.vue'
@@ -252,7 +253,7 @@ async function updateStatus(value: string) {
       if (currentStatus === 'paid') return
       const account = await resolveDefaultBusinessAccount()
       updated = await window.api.transactions.recordPayment(id, {
-        date: new Date().toISOString().slice(0, 10),
+        date: todayIso(),
         account
       })
     } else if (currentStatus === 'paid') {

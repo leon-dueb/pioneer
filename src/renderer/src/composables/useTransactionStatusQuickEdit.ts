@@ -1,3 +1,4 @@
+import { todayIso } from '../lib/dates'
 import { ref } from 'vue'
 import type { PaymentStatus, Transaction } from '../../../shared/types'
 import { useFeedback } from './useFeedback'
@@ -48,7 +49,7 @@ export function useTransactionStatusQuickEdit(upsertLocal: (transaction: Transac
         if (currentStatus === 'paid') return
         const account = await resolveDefaultBusinessAccount()
         const updated = await window.api.transactions.recordPayment(id, {
-          date: new Date().toISOString().slice(0, 10),
+          date: todayIso(),
           account
         })
         upsertLocal(updated)

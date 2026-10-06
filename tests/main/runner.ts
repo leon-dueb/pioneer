@@ -41,6 +41,7 @@ async function main(): Promise<void> {
     import('./export-frozen-check.test'),
     import('./formatters.test'),
     import('./due-status.test'),
+    import('./dates.test'),
     import('./design-guard.test')
   ])
 

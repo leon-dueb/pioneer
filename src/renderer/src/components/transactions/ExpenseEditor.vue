@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 // Task 10 (Pioneer refinement): the one shared expense form — business-use % and payment account
 // stay visible by default, receipt/project/notes are optional and never force a multi-step
 // wizard. Used both as the body of the full-page editor (ExpenseTransactionWizardPage.vue) and
@@ -52,7 +53,7 @@ const router = useRouter()
 const { showSuccess, showError } = useFeedback()
 const dialog = useDialog()
 
-const today = (): string => new Date().toISOString().slice(0, 10)
+const today = (): string => todayIso()
 
 function defaultsForCreate(): ExpenseFormState {
   return {

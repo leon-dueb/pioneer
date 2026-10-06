@@ -1,3 +1,4 @@
+import { todayIso as localToday } from './dates'
 import { getEffectiveInvoiceStatus } from './invoice-status'
 
 /** How far ahead an open item counts as "Fällig bald". */
@@ -30,7 +31,7 @@ export function isDueSoon(
  */
 export function getInvoiceDisplayStatus(
   invoice: { status: string; due_date?: string | null },
-  todayIso: string = new Date().toISOString().slice(0, 10)
+  todayIso: string = localToday()
 ): string {
   const effective = getEffectiveInvoiceStatus(invoice, todayIso)
   if (effective === 'sent' && isDueSoon(invoice.due_date, todayIso)) return 'due_soon'
@@ -43,7 +44,7 @@ export function getInvoiceDisplayStatus(
  */
 export function getPaymentDisplayStatus(
   transaction: { payment_status?: string | null; due_date?: string | null },
-  todayIso: string = new Date().toISOString().slice(0, 10)
+  todayIso: string = localToday()
 ): string {
   const status = transaction.payment_status || 'paid'
   if ((status === 'to_pay' || status === 'open') && isDueSoon(transaction.due_date, todayIso)) {

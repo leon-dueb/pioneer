@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso as localToday } from '../../lib/dates'
 // Task 9 (Pioneer refinement): rebuilt on RecordDetail.vue (Task 8's shared detail chrome)
 // instead of EntityDetailBase.vue — the mockup's invoice detail (detail-header/detail-actions +
 // document-field) needs a header actions row of explicit state-appropriate buttons rather than
@@ -47,7 +48,7 @@ const { showError, showSuccess } = useFeedback()
 const busy = ref(false)
 const showPaymentDialog = ref(false)
 
-const todayIso = new Date().toISOString().slice(0, 10)
+const todayIso = localToday()
 
 const title = computed(() => {
   if (!props.invoice) return ''

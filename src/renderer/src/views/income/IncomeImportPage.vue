@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 // Task 9 (Pioneer refinement): PDF import for income ("PDF hinzufügen" in Invoices.vue / the
 // mockup's Einnahmen screen). Drop/pick a PDF, review a short form beside the original document,
 // optionally mark it already paid, and save through invoices.importPdf (the atomic
@@ -46,14 +47,14 @@ const filePreviewUrl = ref<string | null>(null)
 const form = ref({
   customer_id: null as number | null,
   description: '',
-  date: new Date().toISOString().split('T')[0],
+  date: todayIso(),
   due_date: '',
   amount: 0,
   external_number: '',
   foreignCurrency: false,
   chfConfirmed: false,
   alreadyPaid: false,
-  paymentDate: new Date().toISOString().split('T')[0],
+  paymentDate: todayIso(),
   paymentAccount: 'business' as 'business' | 'private'
 })
 

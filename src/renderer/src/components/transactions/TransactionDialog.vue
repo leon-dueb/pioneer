@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 // Task 10 (Pioneer refinement): this journal-edit dialog (opened only from Transactions.vue's
 // "Alle Buchungen" list, always with an existing row — see openEditDialog) used to carry its own
 // full expense form, including a second copy of the OCR/receipt/category-suggestion logic that
@@ -161,7 +162,7 @@ watch(
     } else {
       form.value = {
         type: 'expense',
-        date: new Date().toISOString().split('T')[0],
+        date: todayIso(),
         amount: 0,
         business_use_percent: 100,
         is_deductible: 1,

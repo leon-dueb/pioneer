@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 import { ref, watch } from 'vue'
 import type { Asset } from '../../../../shared/types'
 import Dialog from '../ui/Dialog.vue'
@@ -26,7 +27,7 @@ const errors = ref<Record<string, string>>({})
 const loading = ref(false)
 
 const resetForm = () => {
-  dateSold.value = new Date().toISOString().split('T')[0]
+  dateSold.value = todayIso()
   salePrice.value = ''
   errors.value = {}
 }

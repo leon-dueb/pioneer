@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { todayIso } from '../../lib/dates'
 import { computed, onMounted, ref } from 'vue'
 import { PhFloppyDisk, PhTrash } from '@phosphor-icons/vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -28,7 +29,7 @@ const projects = ref<Project[]>([])
 const getDefaultDate = () => {
   const now = new Date()
   if (activeYear.value === now.getFullYear()) {
-    return now.toISOString().slice(0, 10)
+    return todayIso(now)
   }
   return `${activeYear.value}-01-01`
 }

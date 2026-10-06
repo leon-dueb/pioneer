@@ -1,3 +1,5 @@
+import { todayIso as localToday } from './dates'
+
 /**
  * Computes the effective status of an invoice, accounting for overdue detection.
  *
@@ -9,7 +11,7 @@
  */
 export function getEffectiveInvoiceStatus(
   invoice: { status: string; due_date?: string | null },
-  todayIso: string = new Date().toISOString().slice(0, 10)
+  todayIso: string = localToday()
 ): string {
   if (invoice.status === 'sent' && invoice.due_date && invoice.due_date < todayIso) {
     return 'overdue'
