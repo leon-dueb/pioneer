@@ -117,6 +117,8 @@
   --size-sidebar: 224px;
   --size-sidebar-collapsed: 56px;
   --size-inspector: 420px;
+  --size-inspector-compact: 360px;
+  --size-window-wide: 1320px;
   --size-sheet: 480px;
   --size-dialog: 440px;
   --size-dialog-lg: 640px;

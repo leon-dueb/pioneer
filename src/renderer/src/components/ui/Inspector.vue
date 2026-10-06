@@ -32,7 +32,7 @@ defineSlots<{
 
 <template>
   <aside
-    class="flex w-inspector shrink-0 flex-col overflow-y-auto border-l border-line bg-surface"
+    class="flex w-inspector-compact wide:w-inspector shrink-0 flex-col overflow-y-auto border-l border-line bg-surface"
     :aria-label="title || 'Details'"
   >
     <p v-if="empty" class="m-auto px-4 text-small text-ink-3">Wähle links einen Eintrag.</p>

@@ -51,6 +51,9 @@
   --spacing-sidebar: var(--size-sidebar);
   --spacing-sidebar-collapsed: var(--size-sidebar-collapsed);
   --spacing-inspector: var(--size-inspector);
+  --spacing-inspector-compact: var(--size-inspector-compact);
+  /* Media queries can't read custom properties; this mirrors size-window-wide. */
+  --breakpoint-wide: 1320px;
   --spacing-sheet: var(--size-sheet);
   --spacing-dialog: var(--size-dialog);
   --spacing-dialog-lg: var(--size-dialog-lg);

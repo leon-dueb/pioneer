@@ -169,7 +169,7 @@ const lines = computed<Line[]>(() => {
 const minWidth = computed(() => {
   const fixed = props.columns.flatMap((column) => (column.width ? [column.width] : []))
   const flexible = props.columns.length - fixed.length
-  return `calc(${[...fixed, `${flexible} * 10rem`].join(' + ')})`
+  return `calc(${[...fixed, `${flexible} * 8rem`].join(' + ')})`
 })
 
 const selectedIndex = computed(() =>
