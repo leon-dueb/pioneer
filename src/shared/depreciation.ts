@@ -1,4 +1,4 @@
-import type { Asset } from '../../shared/types'
+import type { Asset } from './types'
 
 export interface AssetDepreciation {
   depreciableBase: number
@@ -76,4 +76,31 @@ export function calculateDepreciation(asset: Asset, year: number): AssetDeprecia
     thisYear: round2(thisYear),
     bookValue: round2(bookValue)
   }
+}
+
+export interface DepreciationScheduleRow {
+  year: number
+  depreciation: number
+  /** Book value at the end of the year; in the sale year, the value the asset left with. */
+  bookValue: number
+}
+
+/**
+ * Year by year, exactly as calculateDepreciation books it: from the purchase year until the book
+ * value reaches zero, or up to the sale year for a sold asset.
+ */
+export function depreciationSchedule(asset: Asset): DepreciationScheduleRow[] {
+  const purchaseYear = parseYear(asset.purchase_date)
+  if (!Number.isFinite(purchaseYear)) return []
+  const soldYear = asset.status === 'sold' && asset.sold_at ? parseYear(asset.sold_at) : null
+
+  // Rounding the annual amount can leave a few centimes for one extra year; the margin covers it.
+  const lastYear = soldYear ?? purchaseYear + asset.useful_life_years + 1
+  const rows: DepreciationScheduleRow[] = []
+  for (let year = purchaseYear; year <= lastYear; year++) {
+    const dep = calculateDepreciation(asset, year)
+    if (dep.thisYear === 0) break
+    rows.push({ year, depreciation: dep.thisYear, bookValue: dep.bookValue })
+  }
+  return rows
 }

@@ -7,7 +7,7 @@ import type {
   YearEndReport,
   YearEndReportLine
 } from '../../shared/contracts'
-import { calculateDepreciation } from '../lib/depreciation'
+import { calculateDepreciation } from '../../shared/depreciation'
 import { estimateAhvSelfEmployed, estimateFakThurgau, type FakConfig } from '../lib/ahv-rates'
 
 function round2(value: number): number {

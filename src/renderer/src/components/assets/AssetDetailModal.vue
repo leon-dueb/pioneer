@@ -4,17 +4,14 @@ import { PhPencilSimple, PhTrash, PhCurrencyCircleDollar } from '@phosphor-icons
 import { activeYear } from '../../composables/useAppState'
 import type { Asset, AssetWithDepreciation } from '../../../../shared/types'
 import { formatCurrency, formatDate } from '../../lib/formatters'
+import { depreciationSchedule as buildSchedule } from '../../../../shared/depreciation'
 import Dialog from '../ui/Dialog.vue'
 import Button from '../ui/Button.vue'
 import StatusPill from '../ui/StatusPill.vue'
 
 interface Props {
   open: boolean
-  /**
-   * Carries the server's depreciation figures (annual_depreciation, book_value).
-   * Those are authoritative: only the main process handles the sold-asset rules
-   * (half-year in the sale year, zero book value afterwards).
-   */
+  /** Carries the server's depreciation figures for the active year. */
   asset: AssetWithDepreciation | null
 }
 
@@ -36,71 +33,21 @@ type ScheduleRow = {
   isCurrentYear: boolean
 }
 
-/**
- * Local projection for the multi-year schedule table only — the IPC returns
- * figures for the active year alone, so the future rows have to be projected here.
- *
- * The headline "Abschreibung p.a." / "Buchwert" values must NOT come from this:
- * they use the server's annual_depreciation / book_value. This projection does
- * not model the sold-asset rules that main/lib/depreciation.ts applies (half-year
- * in the sale year, zero book value after), so rows for a sold asset overstate
- * the schedule. Fixing that properly needs a server-side schedule IPC.
- */
-const calcDepForYear = (asset: Asset, year: number) => {
-  const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
-  const depreciableBase =
-    Math.round(asset.purchase_price * (asset.business_use_percent / 100) * 100) / 100
-  const annualDepreciation = Math.round((depreciableBase / asset.useful_life_years) * 100) / 100
-  const yearsElapsed = year - purchaseYear + 1
-
-  if (yearsElapsed <= 0) {
-    return {
-      depreciableBase,
-      annualDepreciation,
-      thisYear: 0,
-      bookValue: depreciableBase,
-      cumulative: 0
-    }
-  }
-
-  const priorYears = yearsElapsed - 1
-  const priorCumulative = Math.round(annualDepreciation * priorYears * 100) / 100
-  const thisYearDepreciation = Math.max(
-    0,
-    Math.min(annualDepreciation, Math.round((depreciableBase - priorCumulative) * 100) / 100)
-  )
-  const totalCumulative = Math.round((priorCumulative + thisYearDepreciation) * 100) / 100
-  const bookValue = Math.max(0, Math.round((depreciableBase - totalCumulative) * 100) / 100)
-
-  return {
-    depreciableBase,
-    annualDepreciation,
-    thisYear: thisYearDepreciation,
-    bookValue,
-    cumulative: totalCumulative
-  }
-}
-
+// The same rules the main process books (shared/depreciation.ts): half a year in the sale year,
+// nothing after it.
 const depreciationSchedule = computed(() => {
   if (!props.asset) return [] as ScheduleRow[]
-  const asset = props.asset
-  const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
-  const maxYear = purchaseYear + asset.useful_life_years + (asset.status === 'sold' ? 2 : 0)
-  const schedule: ScheduleRow[] = []
-
-  for (let year = purchaseYear; year <= maxYear; year++) {
-    const data = calcDepForYear(asset, year)
-    if (data && data.bookValue > 0) {
-      schedule.push({
-        year,
-        annualDepreciation: data.annualDepreciation,
-        cumulative: data.cumulative,
-        bookValue: data.bookValue,
-        isCurrentYear: year === activeYear.value
-      })
+  let cumulative = 0
+  return buildSchedule(props.asset).map((row) => {
+    cumulative = Math.round((cumulative + row.depreciation) * 100) / 100
+    return {
+      year: row.year,
+      annualDepreciation: row.depreciation,
+      cumulative,
+      bookValue: row.bookValue,
+      isCurrentYear: row.year === activeYear.value
     }
-  }
-  return schedule
+  })
 })
 
 const statusPillVariant = (status: string) => {
