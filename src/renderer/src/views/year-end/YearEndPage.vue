@@ -5,7 +5,8 @@
 // detail the report has no field for: the per-category and per-asset breakdowns, the private
 // sub-figures, the active assets' book value and the suggested receivables.
 import { computed, ref, watch } from 'vue'
-import { PhCheckCircle, PhWarningCircle } from '@phosphor-icons/vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { PhArrowRight, PhCheckCircle, PhWarningCircle } from '@phosphor-icons/vue'
 import { activeYear } from '../../composables/useAppState'
 import { useTransactions } from '../../composables/useTransactions'
 import { useAssets } from '../../composables/useAssets'
@@ -285,9 +286,33 @@ type Check = {
   id: string
   title: string
   detail?: string
+  /** Where the records behind the check can be fixed. */
+  link?: { to: RouteLocationRaw; label: string }
+}
+
+function plural(count: number, one: string, many: string): string {
+  return count === 1 ? one : many
+}
+
+// One record opens directly, several open the list. Only deep links the target views read:
+// Invoices.vue's ?select= and the expense editor route.
+function invoiceLink(ids: number[]): Check['link'] {
+  return ids.length === 1
+    ? {
+        to: { path: '/invoices', query: { select: `invoice-${ids[0]}` } },
+        label: 'Rechnung öffnen'
+      }
+    : { to: '/invoices', label: 'Rechnungen öffnen' }
+}
+
+function expenseLink(ids: number[]): Check['link'] {
+  return ids.length === 1
+    ? { to: `/expenses/${ids[0]}/edit`, label: 'Ausgabe öffnen' }
+    : { to: '/expenses', label: 'Ausgaben öffnen' }
 }
 
 const checks = computed<Check[]>(() => {
+  const year = activeYear.value
   const list: Check[] = []
   if (requiresFirstYearSetup.value) {
     list.push({
@@ -302,6 +327,63 @@ const checks = computed<Check[]>(() => {
     (warning) => !(requiresFirstYearSetup.value && warning.startsWith('Kein Vorjahres-Snapshot'))
   )
   warnings.forEach((warning, index) => list.push({ id: `report-${index}`, title: warning }))
+
+  const sent = invoices.value.filter((invoice) => invoice.status === 'sent')
+  if (sent.length > 0) {
+    const total = sent.reduce((sum, invoice) => sum + invoice.total, 0)
+    list.push({
+      id: 'invoices-open',
+      title: `${sent.length} ${plural(sent.length, 'Rechnung', 'Rechnungen')} aus ${year} ${plural(sent.length, 'ist', 'sind')} noch nicht bezahlt.`,
+      detail: `Sie zählen per 31.12. als Kundenguthaben (CHF ${formatAmount(total)}). Erfasse Zahlungen, die schon eingegangen sind.`,
+      link: invoiceLink(sent.map((invoice) => invoice.id))
+    })
+  }
+
+  const drafts = invoices.value.filter((invoice) => invoice.status === 'draft')
+  if (drafts.length > 0) {
+    list.push({
+      id: 'invoices-draft',
+      title: `${drafts.length} ${plural(drafts.length, 'Rechnungsentwurf', 'Rechnungsentwürfe')} aus ${year}.`,
+      detail: 'Entwürfe zählen nicht zum Umsatz. Verschick sie oder lösch sie.',
+      link: invoiceLink(drafts.map((invoice) => invoice.id))
+    })
+  }
+
+  const expenses = transactions.value.filter(
+    (tx) => tx.type === 'expense' || tx.type === 'capital_expenditure'
+  )
+
+  const unpaid = expenses.filter((tx) => tx.payment_status !== null && tx.payment_status !== 'paid')
+  if (unpaid.length > 0) {
+    list.push({
+      id: 'expenses-unpaid',
+      title: `${unpaid.length} ${plural(unpaid.length, 'Ausgabe', 'Ausgaben')} aus ${year} ${plural(unpaid.length, 'ist', 'sind')} noch nicht bezahlt.`,
+      detail:
+        'Erfasse die Zahlung, oder trag den offenen Betrag unter Vermögenslage als Lieferantenverbindlichkeit ein.',
+      link: expenseLink(unpaid.map((tx) => tx.id))
+    })
+  }
+
+  const uncategorised = expenses.filter((tx) => tx.type === 'expense' && !tx.category_name)
+  if (uncategorised.length > 0) {
+    list.push({
+      id: 'expenses-category',
+      title: `${uncategorised.length} ${plural(uncategorised.length, 'Ausgabe hat', 'Ausgaben haben')} keine Kategorie.`,
+      detail: 'Ordne sie zu, damit die Aufstellung nach Kategorien stimmt.',
+      link: expenseLink(uncategorised.map((tx) => tx.id))
+    })
+  }
+
+  const withoutReceipt = expenses.filter((tx) => !tx.file_path)
+  if (withoutReceipt.length > 0) {
+    list.push({
+      id: 'expenses-receipt',
+      title: `${withoutReceipt.length} ${plural(withoutReceipt.length, 'Ausgabe hat', 'Ausgaben haben')} keinen Beleg.`,
+      detail: 'Die Steuerverwaltung kann zu jeder Ausgabe einen Beleg verlangen.',
+      link: expenseLink(withoutReceipt.map((tx) => tx.id))
+    })
+  }
+
   return list
 })
 
@@ -598,6 +680,14 @@ watch(activeYear, (year) => {
             <div class="flex min-w-0 flex-1 flex-col gap-1">
               <p class="text-body text-ink">{{ check.title }}</p>
               <p v-if="check.detail" class="text-small text-ink-2">{{ check.detail }}</p>
+              <RouterLink
+                v-if="check.link"
+                :to="check.link.to"
+                class="mt-1 inline-flex items-center gap-1 self-start rounded-sm text-small font-medium text-ink underline decoration-line-control underline-offset-4 transition-colors duration-hover ease-out hover:decoration-ink"
+              >
+                {{ check.link.label }}
+                <PhArrowRight class="size-icon-dense" aria-hidden="true" />
+              </RouterLink>
               <div v-if="check.id === 'previous-year'" class="mt-1">
                 <Button size="sm" :disabled="savingSnapshot" @click="createPreviousYearSnapshot">
                   Vorjahres-Snapshot {{ previousYearRef }} anlegen
