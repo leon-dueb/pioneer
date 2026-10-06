@@ -23,6 +23,7 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
 import PageShell from '../components/ui/PageShell.vue'
 import type { Column } from '../components/ui/DataTable.vue'
+import { refreshTrashCount } from '../composables/useTrashCount'
 
 const router = useRouter()
 const dialog = useDialog()
@@ -123,6 +124,7 @@ const deleteEntry = async (id: number): Promise<void> => {
   deletingId.value = id
   try {
     await window.api.timeTracking.softDelete(id)
+    void refreshTrashCount()
     selectedIds.value = selectedIds.value.filter((entryId) => entryId !== id)
     showInfo('Zeiteintrag gelöscht.')
     await load()

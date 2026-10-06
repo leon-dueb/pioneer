@@ -16,6 +16,7 @@ import Input from '../../components/ui/Input.vue'
 import PageShell from '../../components/ui/PageShell.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 import { useShortcut } from '../../composables/useShortcuts'
+import { refreshTrashCount } from '../../composables/useTrashCount'
 
 const route = useRoute()
 const router = useRouter()
@@ -139,6 +140,7 @@ const deleteEntry = async () => {
   deleting.value = true
   try {
     await window.api.timeTracking.softDelete(entryId.value)
+    void refreshTrashCount()
     showInfo('Zeiteintrag gelöscht.')
     await router.push('/time-tracking')
   } catch (error) {

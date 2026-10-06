@@ -31,6 +31,7 @@ import FilterSelect from '../components/ui/FilterSelect.vue'
 import InvoiceDetailPanel from '../components/invoices/InvoiceDetailPanel.vue'
 import InvoiceRowItem from '../components/invoices/InvoiceRowItem.vue'
 import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
+import { refreshTrashCount } from '../composables/useTrashCount'
 
 const {
   invoices,
@@ -262,6 +263,7 @@ async function deleteStandaloneIncome(row: Record<string, unknown>): Promise<voi
 
   try {
     const result = await window.api.transactions.softDelete(id)
+    void refreshTrashCount()
     removeTransactionLocal(id)
     toast.show('success', 'Einnahme gelöscht.', {
       label: 'Rückgängig',
@@ -270,6 +272,7 @@ async function deleteStandaloneIncome(row: Record<string, unknown>): Promise<voi
         if (!restoreResult.restored) {
           throw new Error(restoreResult.reason)
         }
+        void refreshTrashCount()
         await loadTransactions()
       }
     })

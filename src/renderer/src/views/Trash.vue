@@ -28,6 +28,7 @@ import StatusPill from '../components/ui/StatusPill.vue'
 import Icon from '../components/ui/Icon.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
 import { formatDateTime } from '../lib/formatters'
+import { refreshTrashCount } from '../composables/useTrashCount'
 
 const { showSuccess, showError } = useFeedback()
 
@@ -84,6 +85,7 @@ async function restoreRow(item: TrashItem): Promise<void> {
   try {
     const result = await window.api.trash.restore(item.batchId)
     if (result.restored) {
+      void refreshTrashCount()
       showSuccess(`${item.label} wurde wiederhergestellt.`)
       items.value = items.value.filter((row) => row.batchId !== item.batchId)
     } else {

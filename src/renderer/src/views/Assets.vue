@@ -15,6 +15,7 @@ import RecordList from '../components/ui/RecordList.vue'
 import AssetDialog from '../components/assets/AssetDialog.vue'
 import AssetDetailModal from '../components/assets/AssetDetailModal.vue'
 import SellDialog from '../components/assets/SellDialog.vue'
+import { refreshTrashCount } from '../composables/useTrashCount'
 
 const { assets, loading, error: loadError, load } = useAssets()
 const dialog = useDialog()
@@ -143,6 +144,7 @@ const handleDeleteAsset = async (id: number) => {
   })
   if (!shouldDelete) return
   await window.api.assets.softDelete(id)
+  void refreshTrashCount()
   closeDetailModal()
   await load()
 }

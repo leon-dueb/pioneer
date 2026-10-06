@@ -27,6 +27,7 @@ import { getInvoiceDisplayStatus } from '../../lib/due-status'
 import { useDialog } from '../../composables/useDialog'
 import { useFeedback } from '../../composables/useFeedback'
 import type { Invoice, Project } from '../../../../shared/types'
+import { refreshTrashCount } from '../../composables/useTrashCount'
 
 const props = defineProps<{
   invoice: Record<string, unknown> | null
@@ -239,6 +240,7 @@ async function deleteInvoice(): Promise<void> {
 
   try {
     await window.api.invoices.softDelete(id)
+    void refreshTrashCount()
     showSuccess('Rechnung gelöscht.')
     emit('deleted', id)
     emit('close')

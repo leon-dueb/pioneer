@@ -11,6 +11,7 @@ import RecordList from '../components/ui/RecordList.vue'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
 import type { Customer } from '../../../shared/types'
+import { refreshTrashCount } from '../composables/useTrashCount'
 
 const customers = ref<Customer[]>([])
 const invoiceCounts = ref<Record<number, number>>({})
@@ -125,6 +126,7 @@ const deleteCustomer = async (id: number) => {
 
   try {
     await window.api.customers.softDelete(id)
+    void refreshTrashCount()
     showSuccess('Kunde wurde gelöscht.')
     await loadCustomers()
   } catch (error: unknown) {

@@ -18,6 +18,7 @@ import PageShell from '../components/ui/PageShell.vue'
 import IncomeTabs from '../components/invoices/IncomeTabs.vue'
 import Select from '../components/ui/Select.vue'
 import type { SelectOption } from '../components/ui/Select.vue'
+import { refreshTrashCount } from '../composables/useTrashCount'
 
 const { templates, loading, load } = useInvoiceTemplates()
 const { showError, showSuccess, showInfo } = useFeedback()
@@ -199,6 +200,7 @@ const deleteTemplate = async (fileName: string): Promise<void> => {
 
   try {
     await window.api.invoiceTemplates.delete(fileName)
+    void refreshTrashCount()
     if (selectedFile.value === fileName) {
       selectedFile.value = null
     }

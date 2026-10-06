@@ -21,6 +21,7 @@ import SearchFilterBar from '../components/ui/SearchFilterBar.vue'
 import FilterSelect from '../components/ui/FilterSelect.vue'
 import ResponsiveListDetail from '../components/ui/ResponsiveListDetail.vue'
 import type { Column } from '../components/ui/DataTable.vue'
+import { refreshTrashCount } from '../composables/useTrashCount'
 
 const { transactions, loading, upsertLocal, removeLocal } = useTransactions(activeYear)
 const { showInfo, showSuccess, showError } = useFeedback()
@@ -167,6 +168,7 @@ const handleSaveTransaction = async (params: any) => {
       if (!shouldDelete) return
 
       await window.api.transactions.softDelete(params.id)
+      void refreshTrashCount()
       removeLocal(params.id)
       isDialogOpen.value = false
       showInfo('Buchung wurde gelöscht.')

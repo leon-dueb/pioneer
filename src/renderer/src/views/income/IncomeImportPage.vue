@@ -1,17 +1,9 @@
 <script setup lang="ts">
 import { todayIso } from '../../lib/dates'
-// Task 9 (Pioneer refinement): PDF import for income ("PDF hinzufügen" in Invoices.vue / the
-// mockup's Einnahmen screen). Drop/pick a PDF, review a short form beside the original document,
-// optionally mark it already paid, and save through invoices.importPdf (the atomic
-// createIncomeImportService — SHA-256 dedup + staged file write, see income-import.ts). Plain
-// import never requires an OCR key or a customer address (CustomerCreateModal.vue's only
-// required field is the name).
-//
-// Not wired: this page's route is not yet in router.ts (lead-owned — see this task's final
-// report for the exact entry needed). Also intentionally NOT reading the shared
-// `pendingDropFile` ref (composables/usePendingFile.ts): Sidebar.vue is its only writer today and
-// routes drops to the expense wizard; consuming the same ref from a second, not-yet-reachable
-// page would silently steal drops meant for expenses. This page has its own independent DropZone.
+// PDF import for income. Drop or pick a PDF (or arrive with one dropped on the sidebar), review a
+// short form beside the original document, optionally mark it already paid, and save through
+// invoices.importPdf (SHA-256 dedup + staged file write, see income-import.ts). Plain import never
+// requires an OCR key or a customer address.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Customer } from '../../../../shared/types'
@@ -31,6 +23,8 @@ import DropZone from '../../components/ui/DropZone.vue'
 import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.vue'
 import type { SelectOption } from '../../components/ui/Select.vue'
 import { useShortcut } from '../../composables/useShortcuts'
+import { refreshTrashCount } from '../../composables/useTrashCount'
+import { takePendingFile } from '../../composables/usePendingFile'
 
 const router = useRouter()
 const { showError, showSuccess } = useFeedback()
@@ -170,6 +164,7 @@ async function submit(): Promise<void> {
             if (!restoreResult.restored) {
               throw new Error(restoreResult.reason)
             }
+            void refreshTrashCount()
             await router.push({ path: '/invoices', query: { select: `invoice-${invoiceId}` } })
           }
         }
@@ -202,6 +197,7 @@ onBeforeUnmount(() => {
   if (filePreviewUrl.value) URL.revokeObjectURL(filePreviewUrl.value)
 })
 onMounted(async () => {
+  selectedFile.value = takePendingFile('income')
   loading.value = true
   try {
     customers.value = await window.api.customers.list()

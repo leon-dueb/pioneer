@@ -9,17 +9,20 @@ withDefaults(
     side?: 'top' | 'right' | 'bottom' | 'left'
     /** Accessible name of the default info button; unused with a custom trigger. */
     label?: string
+    /** Keeps the trigger but never shows the tooltip, e.g. while the label is visible anyway. */
+    disabled?: boolean
   }>(),
   {
     title: '',
     side: 'top',
-    label: 'Erklärung anzeigen'
+    label: 'Erklärung anzeigen',
+    disabled: false
   }
 )
 </script>
 
 <template>
-  <TooltipRoot>
+  <TooltipRoot :disabled="disabled">
     <TooltipTrigger as-child>
       <slot>
         <button

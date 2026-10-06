@@ -27,6 +27,7 @@ import type {
   Transaction
 } from '../../../../shared/types'
 import type { SaveExpenseInput } from '../../../../shared/contracts'
+import { refreshTrashCount } from '../../composables/useTrashCount'
 
 const props = defineProps<{
   transaction: Record<string, unknown>
@@ -338,6 +339,7 @@ async function deleteTransaction() {
 
   try {
     await window.api.transactions.softDelete(id)
+    void refreshTrashCount()
     showSuccess('Buchung gelöscht.')
     emit('deleted', id)
     emit('close')
