@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { PhPlus, PhPaperclip, PhReceipt } from '@phosphor-icons/vue'
-import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
+import { openCaptureMenu } from '../composables/useCaptureMenu'
 import { useTransactions } from '../composables/useTransactions'
 import { useTransactionStatusQuickEdit } from '../composables/useTransactionStatusQuickEdit'
 import { useFeedback } from '../composables/useFeedback'
@@ -25,7 +25,6 @@ import type { Column } from '../components/ui/DataTable.vue'
 const { transactions, loading, upsertLocal, removeLocal } = useTransactions(activeYear)
 const { showInfo, showSuccess, showError } = useFeedback()
 const dialog = useDialog()
-const router = useRouter()
 const isWideDetail = useMinWidth(1440)
 
 const accounts = ref<Settings['accounts']>([])
@@ -148,10 +147,6 @@ const sanitizeFilePart = (value: string) => {
     .replace(/[^a-zA-Z0-9\-_ ]/g, '')
     .replace(/\s+/g, '_')
   return cleaned || 'Beleg'
-}
-
-const openCreatePage = async () => {
-  await router.push({ path: '/buchung/neu', query: { source: 'transactions' } })
 }
 
 const openEditDialog = (row: Record<string, unknown>) => {
@@ -286,9 +281,9 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
   <div class="h-full w-full flex flex-col p-8 space-y-4">
     <PageHeader title="Alle Buchungen" :subtitle="`${activeYear}`">
       <template #actions>
-        <Button variant="signal" @click="openCreatePage">
+        <Button variant="signal" @click="openCaptureMenu">
           <PhPlus :size="16" aria-hidden="true" />
-          Buchung erfassen
+          Erfassen
         </Button>
       </template>
     </PageHeader>
@@ -378,7 +373,7 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
             title="Noch keine Buchungen"
             :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
           >
-            <Button @click="openCreatePage">
+            <Button @click="openCaptureMenu">
               <PhPlus :size="16" aria-hidden="true" />
               Erste Buchung erfassen
             </Button>

@@ -21,6 +21,7 @@ import {
 } from '@phosphor-icons/vue'
 import { useRouter } from 'vue-router'
 import { activeYear } from '../composables/useAppState'
+import { openCaptureMenu } from '../composables/useCaptureMenu'
 import { useTransactions } from '../composables/useTransactions'
 import { useOverviewReport, centsToChf, mergeOpenItems } from '../composables/useReports'
 import { formatCurrency, formatDate } from '../lib/formatters'
@@ -52,10 +53,6 @@ const openItems = computed(() =>
 const recentActivity = computed(() =>
   [...transactions.value].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 8)
 )
-
-const openCreateTransaction = async (): Promise<void> => {
-  await router.push({ path: '/buchung/neu', query: { source: 'dashboard' } })
-}
 
 const openImportInvoice = async (): Promise<void> => {
   await router.push('/income/import')
@@ -90,9 +87,9 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
         <PhFileArrowUp :size="16" aria-hidden="true" />
         Rechnung importieren
       </Button>
-      <Button variant="signal" @click="openCreateTransaction">
+      <Button variant="signal" @click="openCaptureMenu">
         <PhFilePlus :size="16" aria-hidden="true" />
-        Neue Buchung
+        Erfassen
       </Button>
     </template>
 
@@ -114,7 +111,7 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
       title="Noch keine Buchungen vorhanden"
       :description="`Für ${activeYear} wurden noch keine Buchungen erfasst.`"
     >
-      <Button @click="openCreateTransaction">
+      <Button @click="openCaptureMenu">
         <PhFilePlus :size="16" aria-hidden="true" />
         Erste Buchung erfassen
       </Button>
