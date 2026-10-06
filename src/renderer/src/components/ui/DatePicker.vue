@@ -87,7 +87,10 @@ function parseTyped(input: string): CalendarDate | null {
     day = Number(swiss[1])
     month = Number(swiss[2])
     const y = swiss[3]
-    year = !y ? today(getLocalTimeZone()).year : y.length === 2 ? 2000 + Number(y) : Number(y)
+    const current = today(getLocalTimeZone()).year
+    // Two-digit years within 20 years ahead are this century; older ones (receipts from '99) the last.
+    const century = Number(y) <= (current % 100) + 20 ? 2000 : 1900
+    year = !y ? current : y.length === 2 ? century + Number(y) : Number(y)
   } else {
     return null
   }
