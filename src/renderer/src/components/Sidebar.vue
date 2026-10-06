@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, type Component } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import {
   PhAddressBook,
   PhCaretUpDown,
@@ -197,7 +197,10 @@ async function captureDrop(kind: PendingFileKind): Promise<void> {
   setPendingFile(file, kind)
   const failure = await router.push(kind === 'expense' ? '/expenses/new' : '/income/import')
   // Navigation was cancelled (e.g. "Bleiben" on unsaved changes): don't leave the file waiting.
-  if (failure) takePendingFile(kind)
+  // Already on that editor, the open page picks the file up itself.
+  if (failure && !isNavigationFailure(failure, NavigationFailureType.duplicated)) {
+    takePendingFile(kind)
+  }
 }
 
 watch(dropMenuOpen, (open) => {

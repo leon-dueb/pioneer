@@ -20,7 +20,7 @@ import type {
 import type { PdfUpload } from '../../../../shared/contracts'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
-import { takePendingFile } from '../../composables/usePendingFile'
+import { usePendingFile } from '../../composables/usePendingFile'
 import { resolveDefaultBusinessAccountType } from '../../lib/defaultAccount'
 import { buildSaveExpenseInput, type ExpenseFormState } from '../../lib/expenseForm'
 import { formatDate, paymentStatusPill } from '../../lib/formatters'
@@ -445,11 +445,11 @@ defineExpose({
   kindLabel: () => kindLabel.value
 })
 
-onMounted(async () => {
-  if (props.mode === 'create') {
-    selectedFile.value = takePendingFile('expense')
-  }
+if (props.mode === 'create') {
+  usePendingFile('expense', (file) => (selectedFile.value = file))
+}
 
+onMounted(async () => {
   try {
     const status = await window.api.settings.getGeminiKeyStatus()
     geminiConfigured.value = status.configured

@@ -24,7 +24,7 @@ import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.v
 import type { SelectOption } from '../../components/ui/Select.vue'
 import { useShortcut } from '../../composables/useShortcuts'
 import { refreshTrashCount } from '../../composables/useTrashCount'
-import { takePendingFile } from '../../composables/usePendingFile'
+import { usePendingFile } from '../../composables/usePendingFile'
 
 const router = useRouter()
 const { showError, showSuccess } = useFeedback()
@@ -196,8 +196,9 @@ watch(selectedFile, (file) => {
 onBeforeUnmount(() => {
   if (filePreviewUrl.value) URL.revokeObjectURL(filePreviewUrl.value)
 })
+usePendingFile('income', (file) => (selectedFile.value = file))
+
 onMounted(async () => {
-  selectedFile.value = takePendingFile('income')
   loading.value = true
   try {
     customers.value = await window.api.customers.list()
