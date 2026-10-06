@@ -281,13 +281,6 @@ const { isStatusSaving, updateRowStatus } = useTransactionStatusQuickEdit(upsert
 
 <template>
   <PageShell title="Alle Buchungen" :subtitle="`${activeYear}`">
-    <template #actions>
-      <Button variant="signal" @click="openCaptureMenu">
-        <PhPlus :size="16" aria-hidden="true" />
-        Erfassen
-      </Button>
-    </template>
-
     <div class="h-full min-h-0 flex flex-col space-y-4">
       <SearchFilterBar
         v-model="filterSearch"

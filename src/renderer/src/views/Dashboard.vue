@@ -87,10 +87,6 @@ const hasAnyData = computed(() => transactions.value.length > 0 || openItems.val
         <PhFileArrowUp :size="16" aria-hidden="true" />
         Rechnung importieren
       </Button>
-      <Button variant="signal" @click="openCaptureMenu">
-        <PhFilePlus :size="16" aria-hidden="true" />
-        Erfassen
-      </Button>
     </template>
 
     <div v-if="loading" class="grid grid-cols-1 md:grid-cols-3 gap-4">
