@@ -14,7 +14,8 @@ const tone = computed(() => {
     case 'negative':
       return 'bg-negative-wash text-negative'
     default:
-      return 'bg-hover text-ink-2'
+      // The ring keeps the pill visible on a hovered row, which shares its ground.
+      return 'bg-hover text-ink-2 ring-1 ring-inset ring-line-subtle'
   }
 })
 </script>
