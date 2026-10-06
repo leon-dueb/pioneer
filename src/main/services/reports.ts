@@ -17,6 +17,29 @@ export function toCents(value: number): number {
   return Math.round(value * 100)
 }
 
+// ─── Years with data (year switcher) ──────────────────────────────
+
+/**
+ * Every year, newest first, that holds at least one non-deleted transaction, invoice, time entry
+ * or asset, so the year switcher can offer the years the books actually cover.
+ */
+export function listYearsWithData(db: Database.Database): number[] {
+  const rows = db
+    .prepare(
+      `SELECT DISTINCT CAST(substr(day, 1, 4) AS INTEGER) AS year
+       FROM (
+         SELECT date AS day FROM transactions WHERE deleted_at IS NULL
+         UNION ALL SELECT date FROM invoices WHERE deleted_at IS NULL
+         UNION ALL SELECT date FROM time_entries WHERE deleted_at IS NULL
+         UNION ALL SELECT purchase_date FROM assets WHERE deleted_at IS NULL
+       )
+       WHERE day GLOB '[0-9][0-9][0-9][0-9]-*'
+       ORDER BY year DESC`
+    )
+    .all() as Array<{ year: number }>
+  return rows.map((row) => row.year)
+}
+
 // ─── Overview — paid cash figures (dashboard) ─────────────────────
 
 /**

@@ -7,6 +7,7 @@ import {
   computeYearEndFigures,
   buildYearEndReport,
   finalizeYearEndReport,
+  listYearsWithData,
   unfinalizeYearEndReport
 } from '../../src/main/services/reports'
 import type { FakConfig } from '../../src/main/lib/ahv-rates'
@@ -260,5 +261,28 @@ test('reports: secondaryEstimates is unavailable by default and reflects the con
       true,
       'the frozen payload must not silently pick up a later settings change'
     )
+  })
+})
+
+test('reports: years lists each year with live records, newest first, and skips deleted ones', async () => {
+  await withBooks(async ({ db }) => {
+    migrateDatabase(db)
+    assert.deepEqual(listYearsWithData(db), [])
+
+    seedTx(db, { date: '2024-03-01', document_date: '2024-03-01' })
+    seedTx(db, { date: '2024-11-01', document_date: '2024-11-01' })
+    const deletedTx = seedTx(db, { date: '2019-05-01', document_date: '2019-05-01' })
+    db.prepare('UPDATE transactions SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?').run(deletedTx)
+    db.prepare("INSERT INTO customers (id, name) VALUES (1, 'Kunde')").run()
+    db.prepare(
+      "INSERT INTO invoices (number, customer_id, date) VALUES ('INV-2026-1', 1, '2026-02-01')"
+    ).run()
+    db.prepare("INSERT INTO time_entries (date, minutes) VALUES ('2021-07-01', 30)").run()
+    db.prepare(
+      `INSERT INTO assets (name, purchase_price, purchase_date, useful_life_years)
+       VALUES ('Laptop', 1800, '2022-01-15', 3)`
+    ).run()
+
+    assert.deepEqual(listYearsWithData(db), [2026, 2024, 2022, 2021])
   })
 })

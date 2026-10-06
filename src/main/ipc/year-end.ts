@@ -8,6 +8,7 @@ import {
   buildOverviewReport,
   buildYearEndReport,
   finalizeYearEndReport,
+  listYearsWithData,
   unfinalizeYearEndReport
 } from '../services/reports'
 
@@ -27,6 +28,8 @@ export function registerYearEndHandlers(): void {
     assertYear(year)
     return buildOverviewReport(getDB(), year)
   })
+
+  ipcMain.handle('reports:years', () => listYearsWithData(getDB()))
 
   ipcMain.handle('reports:yearEnd', (_event, year: number) => {
     assertYear(year)

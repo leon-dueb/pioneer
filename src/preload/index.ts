@@ -189,6 +189,7 @@ const api = {
   reports: {
     overview: (year: number): Promise<OverviewReport> =>
       ipcRenderer.invoke('reports:overview', year),
+    years: (): Promise<number[]> => ipcRenderer.invoke('reports:years'),
     yearEnd: (year: number): Promise<YearEndReport> => ipcRenderer.invoke('reports:yearEnd', year)
   },
   timeTracking: {

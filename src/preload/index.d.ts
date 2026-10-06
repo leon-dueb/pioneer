@@ -197,6 +197,8 @@ declare global {
       }
       reports: {
         overview: (year: number) => Promise<OverviewReport>
+        /** Years with any non-deleted transaction, invoice, time entry or asset, newest first. */
+        years: () => Promise<number[]>
         yearEnd: (year: number) => Promise<YearEndReport>
       }
       timeTracking: {
