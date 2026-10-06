@@ -11,6 +11,7 @@ import type { ExpensePaymentToggleStatus } from '../../lib/expenseForm'
 import { resolvePaymentFieldVisibility } from '../../lib/expenseForm'
 import Field from '../ui/Field.vue'
 import DatePicker from '../ui/DatePicker.vue'
+import SegmentedControl from '../ui/SegmentedControl.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -46,33 +47,27 @@ const resolvedAccountName = computed(() => {
   return match?.name ?? null
 })
 
-const toggleClass = (active: boolean): string =>
-  active ? 'bg-signal text-on-signal' : 'bg-surface text-ink-2 hover:text-ink'
+const statusOptions: { value: ExpensePaymentToggleStatus; label: string }[] = [
+  { value: 'to_pay', label: 'Noch offen' },
+  { value: 'paid', label: 'Bereits bezahlt' }
+]
+
+const accountOptions: { value: AccountType; label: string }[] = [
+  { value: 'business', label: 'Geschäft' },
+  { value: 'private', label: 'Privat' }
+]
 </script>
 
 <template>
   <div class="space-y-4">
     <Field v-if="showStatusToggle" label="Status">
-      <div class="flex rounded-md border border-line overflow-hidden h-9">
-        <button
-          type="button"
-          class="flex-1 text-small font-medium transition-colors"
-          :class="toggleClass(status === 'to_pay')"
-          :disabled="disabled"
-          @click="emit('update:status', 'to_pay')"
-        >
-          Noch offen
-        </button>
-        <button
-          type="button"
-          class="flex-1 text-small font-medium transition-colors border-l border-line"
-          :class="toggleClass(status === 'paid')"
-          :disabled="disabled"
-          @click="emit('update:status', 'paid')"
-        >
-          Bereits bezahlt
-        </button>
-      </div>
+      <SegmentedControl
+        :model-value="status"
+        :options="statusOptions"
+        :disabled="disabled"
+        fill
+        @update:model-value="emit('update:status', $event)"
+      />
     </Field>
 
     <div v-if="visibility.showPaymentDate" class="grid grid-cols-2 gap-3">
@@ -85,26 +80,13 @@ const toggleClass = (active: boolean): string =>
       </Field>
 
       <Field label="Konto">
-        <div class="flex rounded-md border border-line overflow-hidden h-9">
-          <button
-            type="button"
-            class="flex-1 text-small font-medium transition-colors"
-            :class="toggleClass(account === 'business')"
-            :disabled="disabled"
-            @click="emit('update:account', 'business')"
-          >
-            Geschäft
-          </button>
-          <button
-            type="button"
-            class="flex-1 text-small font-medium transition-colors border-l border-line"
-            :class="toggleClass(account === 'private')"
-            :disabled="disabled"
-            @click="emit('update:account', 'private')"
-          >
-            Privat
-          </button>
-        </div>
+        <SegmentedControl
+          :model-value="account"
+          :options="accountOptions"
+          :disabled="disabled"
+          fill
+          @update:model-value="emit('update:account', $event)"
+        />
         <p v-if="resolvedAccountName" class="text-label text-ink-3 mt-1">
           Wird verbucht auf: {{ resolvedAccountName }}
         </p>

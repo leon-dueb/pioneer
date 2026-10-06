@@ -25,6 +25,7 @@ import Input from '../../components/ui/Input.vue'
 import Combobox from '../../components/ui/Combobox.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
 import Checkbox from '../../components/ui/Checkbox.vue'
+import SegmentedControl from '../../components/ui/SegmentedControl.vue'
 import DropZone from '../../components/ui/DropZone.vue'
 import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.vue'
 import type { SelectOption } from '../../components/ui/Select.vue'
@@ -214,6 +215,16 @@ onMounted(async () => {
 })
 
 const onCancel = () => router.push('/invoices')
+
+const paidOptions: { value: 'open' | 'paid'; label: string }[] = [
+  { value: 'open', label: 'Noch offen' },
+  { value: 'paid', label: 'Bereits bezahlt' }
+]
+
+const accountOptions: { value: 'business' | 'private'; label: string }[] = [
+  { value: 'business', label: 'Geschäftskonto' },
+  { value: 'private', label: 'Privatkonto' }
+]
 </script>
 
 <template>
@@ -324,60 +335,19 @@ const onCancel = () => router.push('/invoices')
         </div>
 
         <div class="border-t border-line-subtle pt-4 space-y-3">
-          <div
-            class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1 w-fit"
-          >
-            <button
-              type="button"
-              class="px-4 rounded-md text-small font-medium transition-colors"
-              :class="!form.alreadyPaid ? 'bg-signal text-on-signal' : 'text-ink-2 hover:text-ink'"
-              @click="form.alreadyPaid = false"
-            >
-              Noch offen
-            </button>
-            <button
-              type="button"
-              class="px-4 rounded-md text-small font-medium transition-colors"
-              :class="form.alreadyPaid ? 'bg-signal text-on-signal' : 'text-ink-2 hover:text-ink'"
-              @click="form.alreadyPaid = true"
-            >
-              Bereits bezahlt
-            </button>
-          </div>
+          <SegmentedControl
+            :model-value="form.alreadyPaid ? 'paid' : 'open'"
+            :options="paidOptions"
+            aria-label="Zahlungsstatus"
+            @update:model-value="form.alreadyPaid = $event === 'paid'"
+          />
 
           <div v-if="form.alreadyPaid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Field label="Zahlungsdatum" required>
               <DatePicker v-model="form.paymentDate" />
             </Field>
             <Field label="Konto">
-              <div
-                class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1"
-              >
-                <button
-                  type="button"
-                  class="flex-1 rounded-md text-small font-medium transition-colors"
-                  :class="
-                    form.paymentAccount === 'business'
-                      ? 'bg-signal text-on-signal'
-                      : 'border border-line-subtle text-ink-2 hover:text-ink'
-                  "
-                  @click="form.paymentAccount = 'business'"
-                >
-                  Geschäftskonto
-                </button>
-                <button
-                  type="button"
-                  class="flex-1 rounded-md text-small font-medium transition-colors"
-                  :class="
-                    form.paymentAccount === 'private'
-                      ? 'bg-signal text-on-signal'
-                      : 'border border-line-subtle text-ink-2 hover:text-ink'
-                  "
-                  @click="form.paymentAccount = 'private'"
-                >
-                  Privatkonto
-                </button>
-              </div>
+              <SegmentedControl v-model="form.paymentAccount" :options="accountOptions" fill />
             </Field>
           </div>
         </div>

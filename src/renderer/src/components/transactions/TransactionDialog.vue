@@ -24,6 +24,7 @@ import Combobox from '../ui/Combobox.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Select from '../ui/Select.vue'
 import Textarea from '../ui/Textarea.vue'
+import SegmentedControl from '../ui/SegmentedControl.vue'
 
 const TYPE_META = [
   {
@@ -246,6 +247,11 @@ const save = async () => {
 
   emit('save', params)
 }
+
+const accountOptions: { value: 'business' | 'private'; label: string }[] = [
+  { value: 'business', label: 'Geschäft' },
+  { value: 'private', label: 'Privat' }
+]
 </script>
 
 <template>
@@ -328,32 +334,12 @@ const save = async () => {
           </Field>
 
           <Field label="Konto">
-            <div class="flex rounded-md border border-line overflow-hidden h-9">
-              <button
-                type="button"
-                class="flex-1 text-small font-medium transition-colors"
-                :class="
-                  form.account_type === 'business'
-                    ? 'bg-signal text-on-signal'
-                    : 'bg-surface text-ink-2 hover:text-ink'
-                "
-                @click="setAccount('business')"
-              >
-                Geschäft
-              </button>
-              <button
-                type="button"
-                class="flex-1 text-small font-medium transition-colors border-l border-line"
-                :class="
-                  form.account_type === 'private'
-                    ? 'bg-signal text-on-signal'
-                    : 'bg-surface text-ink-2 hover:text-ink'
-                "
-                @click="setAccount('private')"
-              >
-                Privat
-              </button>
-            </div>
+            <SegmentedControl
+              :model-value="form.account_type as 'business' | 'private'"
+              :options="accountOptions"
+              fill
+              @update:model-value="setAccount"
+            />
           </Field>
 
           <Field label="Projekt (optional)">

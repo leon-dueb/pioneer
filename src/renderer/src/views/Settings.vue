@@ -16,6 +16,8 @@ import { activeYear, updateActiveYear } from '../composables/useAppState'
 import { useFeedback } from '../composables/useFeedback'
 import { useDialog } from '../composables/useDialog'
 import { useUpdater } from '../composables/useUpdater'
+import { useTheme } from '../composables/useTheme'
+import type { ThemeMode } from '../composables/themeState'
 import { formatDateTime } from '../lib/formatters'
 import PageHeader from '../components/PageHeader.vue'
 import Button from '../components/ui/Button.vue'
@@ -23,7 +25,7 @@ import Input from '../components/ui/Input.vue'
 import Field from '../components/ui/Field.vue'
 import Select from '../components/ui/Select.vue'
 import Icon from '../components/ui/Icon.vue'
-import ThemeToggle from '../components/ui/ThemeToggle.vue'
+import SegmentedControl from '../components/ui/SegmentedControl.vue'
 import Tabs from '../components/ui/Tabs.vue'
 import CategoriesSection from '../components/settings/CategoriesSection.vue'
 import ProjectsSection from '../components/settings/ProjectsSection.vue'
@@ -54,6 +56,13 @@ const {
 } = useUpdater()
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
+const { mode: themeMode, setMode: setThemeMode } = useTheme()
+
+const themeOptions: { value: ThemeMode; label: string }[] = [
+  { value: 'dark', label: 'Dunkel' },
+  { value: 'light', label: 'Hell' },
+  { value: 'system', label: 'System' }
+]
 
 const availableYears = computed(() => {
   const current = new Date().getFullYear()
@@ -579,10 +588,13 @@ const restartAndInstallUpdate = async () => {
                 </Field>
               </div>
 
-              <div class="flex items-center gap-3 rounded-md border border-line bg-canvas p-2.5">
-                <span class="text-label font-medium text-ink-2">Darstellung</span>
-                <ThemeToggle />
-              </div>
+              <Field label="Darstellung">
+                <SegmentedControl
+                  :model-value="themeMode"
+                  :options="themeOptions"
+                  @update:model-value="setThemeMode"
+                />
+              </Field>
             </div>
           </div>
 

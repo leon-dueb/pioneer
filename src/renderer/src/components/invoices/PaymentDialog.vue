@@ -5,6 +5,7 @@ import DatePicker from '../ui/DatePicker.vue'
 import Modal from '../ui/Modal.vue'
 import Field from '../ui/Field.vue'
 import Textarea from '../ui/Textarea.vue'
+import SegmentedControl from '../ui/SegmentedControl.vue'
 import { formatCurrency } from '../../lib/formatters'
 import type { AccountType } from '../../../../shared/types'
 
@@ -27,6 +28,10 @@ const emit = defineEmits<{
 
 const accounts = ref<Array<{ name: string; type: AccountType; is_default: boolean }>>([])
 const accountType = ref<AccountType>('business')
+const accountOptions: { value: AccountType; label: string }[] = [
+  { value: 'business', label: 'Geschäftskonto' },
+  { value: 'private', label: 'Privatkonto' }
+]
 
 const form = ref({
   date: new Date().toISOString().split('T')[0],
@@ -101,34 +106,7 @@ const handleConfirm = () => {
           </div>
 
           <Field label="Konto">
-            <div
-              class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1"
-            >
-              <button
-                type="button"
-                class="flex-1 rounded-md text-small font-medium transition-colors"
-                :class="
-                  accountType === 'business'
-                    ? 'bg-signal text-on-signal'
-                    : 'border border-line-subtle text-ink-2 hover:text-ink'
-                "
-                @click="accountType = 'business'"
-              >
-                Geschäftskonto
-              </button>
-              <button
-                type="button"
-                class="flex-1 rounded-md text-small font-medium transition-colors"
-                :class="
-                  accountType === 'private'
-                    ? 'bg-signal text-on-signal'
-                    : 'border border-line-subtle text-ink-2 hover:text-ink'
-                "
-                @click="accountType = 'private'"
-              >
-                Privatkonto
-              </button>
-            </div>
+            <SegmentedControl v-model="accountType" :options="accountOptions" fill />
           </Field>
 
           <Field label="Notiz (optional)">

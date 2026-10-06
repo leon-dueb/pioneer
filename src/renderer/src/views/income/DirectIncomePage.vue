@@ -18,6 +18,7 @@ import { useDialog } from '../../composables/useDialog'
 import PageShell from '../../components/ui/PageShell.vue'
 import Button from '../../components/ui/Button.vue'
 import Input from '../../components/ui/Input.vue'
+import SegmentedControl from '../../components/ui/SegmentedControl.vue'
 import Field from '../../components/ui/Field.vue'
 import Textarea from '../../components/ui/Textarea.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
@@ -163,7 +164,13 @@ onBeforeUnmount(() => {
   if (filePreviewUrl.value) URL.revokeObjectURL(filePreviewUrl.value)
 })
 
-function selectAccount(account: (typeof accounts.value)[number]): void {
+const accountOptions = computed(() =>
+  accounts.value.map((account) => ({ value: account.name, label: account.name }))
+)
+
+function selectAccountByName(name: string): void {
+  const account = accounts.value.find((entry) => entry.name === name)
+  if (!account) return
   form.value.account_name = account.name
   form.value.account_type = account.type
 }
@@ -258,24 +265,11 @@ onBeforeRouteLeave(async () => {
       </Field>
 
       <Field label="Konto" required>
-        <div
-          class="flex rounded-md border border-line overflow-hidden h-10 bg-surface p-0.5 gap-1 w-fit"
-        >
-          <button
-            v-for="account in accounts"
-            :key="account.name"
-            type="button"
-            class="px-4 rounded-md text-small font-medium transition-colors"
-            :class="
-              form.account_name === account.name
-                ? 'bg-signal text-on-signal'
-                : 'text-ink-2 hover:text-ink'
-            "
-            @click="selectAccount(account)"
-          >
-            {{ account.name }}
-          </button>
-        </div>
+        <SegmentedControl
+          :model-value="form.account_name"
+          :options="accountOptions"
+          @update:model-value="selectAccountByName"
+        />
       </Field>
 
       <Field label="Notizen (optional)">
