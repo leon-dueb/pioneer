@@ -39,9 +39,10 @@ onMounted(async () => {
     <div v-if="isReady" class="flex h-screen w-screen bg-canvas overflow-hidden font-sans text-ink">
       <Sidebar />
       <main class="flex-1 h-full overflow-y-auto bg-canvas">
-        <router-view v-slot="{ Component }">
+        <router-view v-slot="{ Component, route }">
           <transition name="fade" mode="out-in">
-            <component :is="Component" />
+            <!-- Keyed by path: /invoices/5/edit → /invoices/new must mount a fresh editor. -->
+            <component :is="Component" :key="route.path" />
           </transition>
         </router-view>
       </main>
