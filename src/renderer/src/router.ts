@@ -57,7 +57,6 @@ const routes = [
   { path: '/year-end', component: () => import('./views/year-end/YearEndPage.vue') },
   { path: '/trash', component: () => import('./views/Trash.vue') },
   { path: '/settings', component: () => import('./views/Settings.vue') },
-  { path: '/dev', component: () => import('./views/DevPage.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/dashboard' }
 ]
 
