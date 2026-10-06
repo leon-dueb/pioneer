@@ -131,10 +131,10 @@ const customerOptions = computed<SelectOption[]>(() => [
 ])
 
 const columns: LedgerColumn<IncomeRow>[] = [
-  { key: 'number', label: 'Nr.', width: '7rem', sortable: true, mono: true },
+  { key: 'number', label: 'Nr.', width: '7.75rem', sortable: true, mono: true },
   { key: 'party', label: 'Kunde / Beschreibung', sortable: true },
   { key: 'date', label: 'Datum', kind: 'date', width: '6.5rem', sortable: true },
-  { key: 'status', label: 'Status', width: '11.5rem', sortable: true },
+  { key: 'status', label: 'Status', width: '11rem', sortable: true },
   {
     key: 'amount',
     label: 'Betrag',
