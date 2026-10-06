@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { TooltipProvider } from 'reka-ui'
 import Sidebar from './components/Sidebar.vue'
 import AppGate from './components/AppGate.vue'
 import ToastContainer from './components/ui/ToastContainer.vue'
@@ -21,29 +22,31 @@ onMounted(async () => {
 </script>
 
 <template>
-  <AppGate
-    :open="!isReady"
-    :state="state"
-    :busy="busy"
-    :error-message="errorMessage"
-    :reason="reason"
-    :folder-path="folderPath"
-    @retry="retry"
-    @select-folder="selectFolder"
-  />
+  <TooltipProvider>
+    <AppGate
+      :open="!isReady"
+      :state="state"
+      :busy="busy"
+      :error-message="errorMessage"
+      :reason="reason"
+      :folder-path="folderPath"
+      @retry="retry"
+      @select-folder="selectFolder"
+    />
 
-  <div v-if="isReady" class="flex h-screen w-screen bg-canvas overflow-hidden font-sans text-ink">
-    <Sidebar />
-    <main class="flex-1 h-full overflow-y-auto bg-canvas">
-      <router-view v-slot="{ Component }">
-        <transition name="fade" mode="out-in">
-          <component :is="Component" />
-        </transition>
-      </router-view>
-    </main>
-  </div>
-  <ToastContainer />
-  <DialogHost />
+    <div v-if="isReady" class="flex h-screen w-screen bg-canvas overflow-hidden font-sans text-ink">
+      <Sidebar />
+      <main class="flex-1 h-full overflow-y-auto bg-canvas">
+        <router-view v-slot="{ Component }">
+          <transition name="fade" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
+      </main>
+    </div>
+    <ToastContainer />
+    <DialogHost />
+  </TooltipProvider>
 </template>
 
 <style>

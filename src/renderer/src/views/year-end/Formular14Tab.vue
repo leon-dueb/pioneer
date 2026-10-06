@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatCurrencyWhole } from '../../lib/formatters'
-import HelpTooltip from '../../components/ui/HelpTooltip.vue'
+import Tooltip from '../../components/ui/Tooltip.vue'
 
 defineProps<{
   requiresFirstYearSetup: boolean
@@ -41,7 +41,7 @@ defineProps<{
       <div class="bg-surface border border-line rounded-md p-4 space-y-2">
         <h3 class="text-small font-semibold text-ink flex items-center gap-1.5">
           Umsatz (Ziffer 1)
-          <HelpTooltip
+          <Tooltip
             text="Einnahmen + offene Forderungen Ende Jahr − offene Forderungen Vorjahr. Entspricht dem Rechnungs-Umsatz (Ist-Methode)."
           />
         </h3>
@@ -103,7 +103,7 @@ defineProps<{
           <div class="flex justify-between text-small">
             <span class="text-ink-2 flex items-center gap-1">
               + Abschreibungen
-              <HelpTooltip
+              <Tooltip
                 text="Lineare Abschreibung auf Anlagevermögen (> CHF 1’000). Volle Jahresabschreibung im Kauf- und Verkaufsjahr, keine Proration."
               />
             </span>
@@ -120,7 +120,7 @@ defineProps<{
           <div class="flex justify-between text-small">
             <span class="text-ink-2 flex items-center gap-1">
               davon Privatanteile (Abzug)
-              <HelpTooltip
+              <Tooltip
                 text="Anteil der abzugsfähigen Ausgaben der privat genutzt wurde. Z.B. Autokosten mit 20% Privatanteil. Wird von den Geschäftsausgaben abgezogen."
               />
             </span>
@@ -143,7 +143,7 @@ defineProps<{
       >
         <span class="text-body font-semibold text-ink flex items-center gap-1.5">
           Gewinn (Ziffer 5)
-          <HelpTooltip
+          <Tooltip
             text="Umsatz − Geschäftsausgaben (nach Abzug Privatanteile). Basis für AHV-Beiträge und Steuererklärung Formular 14."
           />
         </span>
