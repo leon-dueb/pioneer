@@ -26,6 +26,7 @@ export interface LedgerTotal {
   label: string
   /** What the total includes or leaves out, in ink-3 after the label. */
   note?: string
+  /** In cents, unless formatTotal says otherwise. */
   cents: number
 }
 </script>
@@ -47,13 +48,23 @@ const props = withDefaults(
     /** The row's ISO date: rows are grouped by month under a "Oktober 2026" row. Groups are
      * consecutive runs, so pass it only while the rows are sorted by that date. */
     groupBy?: (row: T) => string | null | undefined
-    /** A group's subtotal in cents, shown in the amount column of the month row. */
+    /** A group's subtotal in cents (or what formatTotal expects), shown in the amount column of
+     * the month row. */
     groupTotal?: (rows: T[]) => number
     /** The footer total with the accounting double rule. */
     total?: LedgerTotal
+    /** Formats the subtotals and the total; defaults to cents as 2’480.00. For a list totalling
+     * something else, e.g. minutes as hours. */
+    formatTotal?: (value: number) => string
     loading?: boolean
   }>(),
-  { groupBy: undefined, groupTotal: undefined, total: undefined, loading: false }
+  {
+    groupBy: undefined,
+    groupTotal: undefined,
+    total: undefined,
+    formatTotal: (cents: number) => formatAmount(cents / 100),
+    loading: false
+  }
 )
 
 const sort = defineModel<SortState | null>('sort', { default: null })
@@ -72,6 +83,9 @@ defineSlots<
     empty?: () => unknown
   } & {
     [K in `cell-${string}`]?: (props: { row: T }) => unknown
+  } & {
+    /** Replaces a header's label, e.g. with a select-all checkbox. */
+    [K in `head-${string}`]?: (props: { column: LedgerColumn<T> }) => unknown
   }
 >()
 
@@ -249,8 +263,13 @@ watch(selectedIndex, async (index) => {
                 ariaSort(column) ? 'text-ink' : 'text-ink-3'
               ]"
             >
+              <slot
+                v-if="$slots[`head-${column.key}`]"
+                :name="`head-${column.key}`"
+                :column="column"
+              />
               <button
-                v-if="column.sortable"
+                v-else-if="column.sortable"
                 type="button"
                 class="inline-flex max-w-full items-center gap-1 rounded-xs transition-colors duration-hover ease-out hover:text-ink-2"
                 :class="[
@@ -306,7 +325,7 @@ watch(selectedIndex, async (index) => {
                 v-if="labelSpan < columns.length"
                 class="h-control border-b border-line bg-canvas px-3 text-right text-label font-medium text-ink-2 tabular whitespace-nowrap last:pr-4"
               >
-                <template v-if="line.cents !== null">{{ formatAmount(line.cents / 100) }}</template>
+                <template v-if="line.cents !== null">{{ formatTotal(line.cents) }}</template>
               </td>
               <td
                 v-if="trailingSpan > 0"
@@ -351,7 +370,7 @@ watch(selectedIndex, async (index) => {
               class="sticky bottom-0 z-sticky h-row border-t border-line bg-surface px-3 text-right text-body font-semibold tabular whitespace-nowrap last:pr-4"
             >
               <span class="border-b-4 border-double border-ink">{{
-                formatAmount(total.cents / 100)
+                formatTotal(total.cents)
               }}</span>
             </td>
             <td
