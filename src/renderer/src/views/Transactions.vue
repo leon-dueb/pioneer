@@ -48,7 +48,7 @@ import PrivateBookingSheet from '../components/transactions/PrivateBookingSheet.
 
 const route = useRoute()
 const router = useRouter()
-const { transactions, loading, load, upsertLocal, removeLocal } = useTransactions(activeYear)
+const { transactions, loading, error, load, upsertLocal, removeLocal } = useTransactions(activeYear)
 const { softDelete } = useSoftDelete()
 const { showInfo, showError } = useFeedback()
 
@@ -393,7 +393,7 @@ const facts = computed<Fact[]>(() => {
         v-model:sort="list.state.sort"
         v-model:selected-key="selectedKey"
         :columns="columns"
-        :rows="result.visible"
+        :rows="error ? [] : result.visible"
         row-key="id"
         label="Buchungen"
         :group-by="groupBy"
@@ -423,8 +423,12 @@ const facts = computed<Fact[]>(() => {
           <span class="text-ink-2">{{ accountLabel(row) }}</span>
         </template>
         <template #empty>
+          <div v-if="error" class="flex flex-col items-center gap-3 px-4 py-12 text-center">
+            <p class="text-body text-ink-2">Die Buchungen liessen sich nicht laden: {{ error }}</p>
+            <Button size="sm" @click="load">Erneut laden</Button>
+          </div>
           <EmptyState
-            v-if="result.total === 0"
+            v-else-if="result.total === 0"
             title="Noch keine Buchungen"
             :description="`${activeYear} ist noch ein leeres Blatt. Rechnungen, Einnahmen und Ausgaben landen von selbst hier.`"
           />

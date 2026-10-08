@@ -22,7 +22,20 @@ import StatusPill from '../components/ui/StatusPill.vue'
 import MonthStrip from '../components/dashboard/MonthStrip.vue'
 
 const { report, error: reportError, load: loadReport } = useOverviewReport(activeYear)
-const { transactions, loading: transactionsLoading } = useTransactions(activeYear)
+const {
+  transactions,
+  loading: transactionsLoading,
+  error: transactionsError,
+  load: loadTransactions
+} = useTransactions(activeYear)
+
+// Either source failing would otherwise pass for an empty year.
+const loadError = computed(() => reportError.value ?? transactionsError.value)
+
+function reload(): void {
+  if (reportError.value) void loadReport()
+  if (transactionsError.value) void loadTransactions()
+}
 
 const ready = computed(() => report.value !== null && !transactionsLoading.value)
 
@@ -78,14 +91,14 @@ function bookingLabel(row: Transaction): string {
 <template>
   <PageShell title="Übersicht" :subtitle="`${activeYear}`" narrow>
     <div
-      v-if="reportError"
+      v-if="loadError"
       class="flex flex-wrap items-center gap-4 rounded-md border border-line bg-surface p-4"
     >
       <StatusPill variant="negative">Fehler</StatusPill>
       <p class="min-w-0 flex-1 text-small text-ink-2">
-        Die Übersicht konnte nicht geladen werden: {{ reportError }}
+        Die Übersicht konnte nicht geladen werden: {{ loadError }}
       </p>
-      <Button size="sm" @click="loadReport">Erneut laden</Button>
+      <Button size="sm" @click="reload">Erneut laden</Button>
     </div>
 
     <template v-else-if="ready && report">

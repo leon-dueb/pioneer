@@ -11,6 +11,7 @@
 // functions are the actual testable logic (see tests/main/use-reports.test.ts,
 // registered in tests/main/runner.ts).
 import { ref, watch, type Ref } from 'vue'
+import { errorMessage } from '../lib/error-message'
 import type {
   OpenReportRow,
   OverviewReport,
@@ -36,7 +37,7 @@ export function useOverviewReport(year: Ref<number>): {
     try {
       report.value = await window.api.reports.overview(year.value)
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Unbekannter Fehler'
+      error.value = errorMessage(e)
     } finally {
       loading.value = false
     }
@@ -69,7 +70,7 @@ export function useYearEndReport(year: Ref<number>): {
     try {
       report.value = await window.api.reports.yearEnd(year.value)
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Unbekannter Fehler'
+      error.value = errorMessage(e)
     } finally {
       loading.value = false
     }
