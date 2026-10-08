@@ -111,7 +111,8 @@ watch(
 )
 
 async function save(): Promise<void> {
-  if (!canSave.value || saving.value) return
+  // A second ⌘S during the closing animation must not book it again.
+  if (!open.value || !canSave.value || saving.value) return
   const account = accounts.value.find((entry) => entry.name === form.account_name)
   const fields = {
     date: form.date,

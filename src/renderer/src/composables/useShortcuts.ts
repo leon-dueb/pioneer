@@ -24,10 +24,11 @@ function overlayOpen(): boolean {
 }
 
 /** The overlay on top: portals append to <body>, so the last one in document order. Tooltips are
- * passing hover hints and don't count. */
+ * passing hover hints and don't count, nor does an overlay still animating out after it closed. */
 function topOverlay(): Element | null {
   const overlays = [...document.querySelectorAll(OVERLAY)].filter(
-    (element) => element.getAttribute('role') !== 'tooltip'
+    (element) =>
+      element.getAttribute('role') !== 'tooltip' && element.getAttribute('data-state') !== 'closed'
   )
   return overlays.at(-1) ?? null
 }
