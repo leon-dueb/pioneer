@@ -174,7 +174,7 @@ async function save(): Promise<void> {
     description="Füllt neue Rechnungen mit Kunde, Betreff, Positionen und Zahlungsfrist."
     @update:open="open = $event"
   >
-    <form id="template-sheet-form" class="flex flex-col gap-4" @submit.prevent="save">
+    <form id="template-sheet-form" class="flex flex-col gap-4" novalidate @submit.prevent="save">
       <Field label="Name" required>
         <Input v-model="form.name" placeholder="z.B. Monatliche Betreuung" data-autofocus />
       </Field>

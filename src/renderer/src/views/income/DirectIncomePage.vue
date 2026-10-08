@@ -304,6 +304,7 @@ useShortcut('back', () => void router.push(back.value))
       <form
         class="flex w-sheet shrink-0 flex-col gap-4 overflow-y-auto py-6 pr-1"
         aria-label="Angaben"
+        novalidate
         @submit.prevent="save"
       >
         <Field label="Beschreibung" required>

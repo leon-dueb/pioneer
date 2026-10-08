@@ -48,7 +48,12 @@ function submit(): void {
 <template>
   <Dialog :open="true" title="Zahlung erfassen" @close="emit('close')">
     <template #body>
-      <form id="payment-dialog-form" class="flex flex-col gap-4" @submit.prevent="submit">
+      <form
+        id="payment-dialog-form"
+        class="flex flex-col gap-4"
+        novalidate
+        @submit.prevent="submit"
+      >
         <Facts :items="facts" />
         <Field label="Eingegangen am" required>
           <DatePicker v-model="date" />
