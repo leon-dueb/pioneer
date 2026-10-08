@@ -58,6 +58,10 @@ export function validateCustomerDraft(draft: CustomerDraft): CustomerErrors {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     errors.email = 'Diese E-Mail-Adresse stimmt nicht, z. B. info@example.ch.'
   }
+  // The QR-bill needs an ISO country code; "Schweiz" would fail when the PDF is generated.
+  if (!/^[A-Z]{2}$/.test(countryOf(draft))) {
+    errors.country = 'Zwei Buchstaben, z. B. CH, DE oder AT.'
+  }
   const zip = draft.zip.trim()
   if (zip && countryOf(draft) === 'CH' && !/^\d{4}$/.test(zip)) {
     errors.zip = 'Vier Ziffern, z. B. 8000.'

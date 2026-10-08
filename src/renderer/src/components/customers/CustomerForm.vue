@@ -48,7 +48,7 @@ const draft = defineModel<CustomerDraft>({ required: true })
       <Field label="Ort">
         <Input v-model="draft.city" placeholder="Zürich" />
       </Field>
-      <Field label="Land">
+      <Field label="Land" :error="errors.country">
         <Input v-model="draft.country" placeholder="CH" />
       </Field>
     </div>

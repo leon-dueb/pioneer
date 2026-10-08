@@ -37,3 +37,9 @@ test('customer form: the address reads as one line', () => {
   assert.equal(customerAddress(customer), 'Hauptstrasse 1, 8000 Zürich')
   assert.equal(customerAddress({ ...customer, country: 'DE' }), 'Hauptstrasse 1, 8000 Zürich, DE')
 })
+
+test('validateCustomerDraft wants a two-letter country code for the QR-bill', () => {
+  const draft = { ...emptyCustomerDraft(), name: 'Bergbeck GmbH' }
+  assert.equal(validateCustomerDraft({ ...draft, country: 'de' }).country, undefined)
+  assert.ok(validateCustomerDraft({ ...draft, country: 'Schweiz' }).country)
+})

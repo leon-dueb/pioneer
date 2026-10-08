@@ -16,3 +16,9 @@ test('duration: hours, clock times and minutes all parse to minutes', () => {
   assert.equal(formatDurationInput(90), '1:30')
   assert.equal(formatDurationInput(5), '0:05')
 })
+
+test('parseDurationMinutes refuses more than a day per entry', () => {
+  assert.equal(parseDurationMinutes('24'), 1440)
+  assert.equal(parseDurationMinutes('30'), null)
+  assert.equal(parseDurationMinutes('1500 min'), null)
+})
