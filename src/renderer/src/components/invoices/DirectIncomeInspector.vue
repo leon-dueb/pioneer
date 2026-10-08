@@ -14,6 +14,7 @@ import Menu, { type MenuEntry } from '../ui/Menu.vue'
 import IconButton from '../ui/IconButton.vue'
 import Button from '../ui/Button.vue'
 import StatusPill from '../ui/StatusPill.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{
   row: IncomeRow & { transaction: Transaction }
@@ -48,9 +49,7 @@ async function openReceipt(): Promise<void> {
   try {
     await window.api.transactions.openReceipt(path)
   } catch (error) {
-    showError(
-      `Beleg konnte nicht geöffnet werden: ${error instanceof Error ? error.message : String(error)}`
-    )
+    showError(`Beleg konnte nicht geöffnet werden: ${errorMessage(error)}`)
   }
 }
 </script>

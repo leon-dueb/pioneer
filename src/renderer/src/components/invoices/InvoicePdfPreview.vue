@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { PhArrowClockwise } from '@phosphor-icons/vue'
 import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
 import Button from '../ui/Button.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{
   invoiceId: number
@@ -30,7 +31,7 @@ async function load(): Promise<void> {
     dataUrl.value = result.dataUrl ?? null
     staleMessage.value = null
   } catch (error) {
-    staleMessage.value = error instanceof Error ? error.message : String(error)
+    staleMessage.value = errorMessage(error)
   } finally {
     loading.value = false
   }

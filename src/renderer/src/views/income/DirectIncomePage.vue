@@ -21,6 +21,7 @@ import Textarea from '../../components/ui/Textarea.vue'
 import DatePicker from '../../components/ui/DatePicker.vue'
 import DropZone from '../../components/ui/DropZone.vue'
 import DetailPdfPreview from '../../components/ui/DetailPdfPreview.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const route = useRoute()
 const router = useRouter()
@@ -89,11 +90,6 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
-function reason(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error)
-  return text.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-}
-
 function sanitizeFilePart(value: string): string {
   return (
     value
@@ -149,7 +145,7 @@ async function save(): Promise<void> {
     leaving = true
     await router.push({ path: '/invoices', query: { select: `transaction-${savedId}` } })
   } catch (error) {
-    showError(`Einnahme konnte nicht gespeichert werden: ${reason(error)}`)
+    showError(`Einnahme konnte nicht gespeichert werden: ${errorMessage(error)}`)
   } finally {
     saving.value = false
   }
@@ -192,7 +188,7 @@ async function openStored(): Promise<void> {
   try {
     await window.api.transactions.openReceipt(existingFilePath.value)
   } catch (error) {
-    showError(`Beleg konnte nicht geöffnet werden: ${reason(error)}`)
+    showError(`Beleg konnte nicht geöffnet werden: ${errorMessage(error)}`)
   }
 }
 
@@ -230,7 +226,7 @@ onMounted(async () => {
     }
     initialSnapshot.value = snapshot()
   } catch (error) {
-    showError(`Einnahme konnte nicht geladen werden: ${reason(error)}`)
+    showError(`Einnahme konnte nicht geladen werden: ${errorMessage(error)}`)
   } finally {
     loading.value = false
   }

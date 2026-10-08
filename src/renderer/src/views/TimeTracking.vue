@@ -22,6 +22,7 @@ import { useToast } from '../composables/useToast'
 import { todayIso } from '../lib/dates'
 import { formatAmount, formatDate } from '../lib/formatters'
 import { statusOptions } from '../lib/list-state'
+import { errorMessage } from '../lib/error-message'
 
 interface TimeRow extends TimeEntry {
   projectName: string
@@ -44,11 +45,6 @@ const sheetOpen = ref(false)
 const editing = ref<TimeEntry | null>(null)
 const converting = ref(false)
 
-function message(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error)
-  return text.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')
-}
-
 const projectNames = computed(
   () => new Map(projects.value.map((project) => [project.id, project.name]))
 )
@@ -69,7 +65,7 @@ onMounted(async () => {
     // All projects, so entries on an archived project still show its name.
     projects.value = await window.api.settings.getProjects()
   } catch (error) {
-    toast.error(`Projekte konnten nicht geladen werden: ${message(error)}`)
+    toast.error(`Projekte konnten nicht geladen werden: ${errorMessage(error)}`)
   }
 })
 
@@ -189,7 +185,7 @@ async function createInvoice(): Promise<void> {
       query: { timeDraft: draftKey, source: 'time-tracking' }
     })
   } catch (error) {
-    toast.error(`Rechnung konnte nicht vorbereitet werden: ${message(error)}`)
+    toast.error(`Rechnung konnte nicht vorbereitet werden: ${errorMessage(error)}`)
   } finally {
     converting.value = false
   }
@@ -255,7 +251,7 @@ async function exportCsv(): Promise<void> {
     const exported = await window.api.exports.timeTrackingCsv(activeYear.value)
     toast.success(`CSV gespeichert: ${exported.file_path}`)
   } catch (error) {
-    toast.error(`CSV konnte nicht exportiert werden: ${message(error)}`)
+    toast.error(`CSV konnte nicht exportiert werden: ${errorMessage(error)}`)
   }
 }
 </script>

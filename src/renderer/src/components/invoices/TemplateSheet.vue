@@ -19,6 +19,7 @@ import Textarea from '../ui/Textarea.vue'
 import Combobox from '../ui/Combobox.vue'
 import Select, { type SelectOption } from '../ui/Select.vue'
 import IconButton from '../ui/IconButton.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{
   /** The template to edit; null creates a new one. */
@@ -159,9 +160,7 @@ async function save(): Promise<void> {
     open.value = false
     emit('saved', fileName)
   } catch (error) {
-    showError(
-      `Vorlage konnte nicht gespeichert werden: ${error instanceof Error ? error.message : String(error)}`
-    )
+    showError(`Vorlage konnte nicht gespeichert werden: ${errorMessage(error)}`)
   } finally {
     saving.value = false
   }

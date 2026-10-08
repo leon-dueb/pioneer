@@ -18,6 +18,7 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import Button from '../components/ui/Button.vue'
 import IncomeTabs from '../components/invoices/IncomeTabs.vue'
 import TemplateSheet from '../components/invoices/TemplateSheet.vue'
+import { errorMessage } from '../lib/error-message'
 
 const { templates, loading, error, load } = useInvoiceTemplates()
 const { showError } = useFeedback()
@@ -127,9 +128,7 @@ onMounted(async () => {
       window.api.customers.list()
     ])
   } catch (e) {
-    showError(
-      `Kunden und Projekte konnten nicht geladen werden: ${e instanceof Error ? e.message : String(e)}`
-    )
+    showError(`Kunden und Projekte konnten nicht geladen werden: ${errorMessage(e)}`)
   }
 })
 </script>

@@ -40,6 +40,7 @@ import StatusPill from '../components/ui/StatusPill.vue'
 import IncomeTabs from '../components/invoices/IncomeTabs.vue'
 import InvoiceInspector from '../components/invoices/InvoiceInspector.vue'
 import DirectIncomeInspector from '../components/invoices/DirectIncomeInspector.vue'
+import { errorMessage } from '../lib/error-message'
 
 const router = useRouter()
 const route = useRoute()
@@ -220,9 +221,7 @@ onMounted(async () => {
       window.api.settings.getActiveProjects()
     ])
   } catch (e) {
-    showError(
-      `Kunden und Projekte konnten nicht geladen werden: ${e instanceof Error ? e.message : String(e)}`
-    )
+    showError(`Kunden und Projekte konnten nicht geladen werden: ${errorMessage(e)}`)
   }
 })
 

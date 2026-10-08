@@ -27,6 +27,7 @@ import PaymentDialog from './PaymentDialog.vue'
 import InvoiceItemsSummary from './InvoiceItemsSummary.vue'
 import InvoicePdfPreview from './InvoicePdfPreview.vue'
 import { useInvoiceDocuments } from './invoice-documents'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{
   row: IncomeRow & { invoice: Invoice }
@@ -79,10 +80,6 @@ const facts = computed<Fact[]>(() => [
   { key: 'project', label: 'Projekt' }
 ])
 
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 async function run(task: () => Promise<Invoice>, done: string): Promise<void> {
   if (busy.value) return
   busy.value = true
@@ -90,7 +87,7 @@ async function run(task: () => Promise<Invoice>, done: string): Promise<void> {
     emit('updated', await task())
     showSuccess(done)
   } catch (error) {
-    showError(reason(error))
+    showError(errorMessage(error))
   } finally {
     busy.value = false
   }
@@ -171,7 +168,7 @@ async function recordPayment(payload: {
     emit('updated', result.invoice)
     showMilestone('Bezahlt. So soll es sein.')
   } catch (error) {
-    showError(`Zahlung konnte nicht erfasst werden: ${reason(error)}`)
+    showError(`Zahlung konnte nicht erfasst werden: ${errorMessage(error)}`)
   } finally {
     busy.value = false
   }
@@ -187,7 +184,7 @@ async function updateProject(value: string): Promise<void> {
       await window.api.invoices.update(invoice.value.id, { project_id: value || null })
     )
   } catch (error) {
-    showError(`Projekt konnte nicht gespeichert werden: ${reason(error)}`)
+    showError(`Projekt konnte nicht gespeichert werden: ${errorMessage(error)}`)
   } finally {
     projectSaving.value = false
   }

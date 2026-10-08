@@ -14,6 +14,7 @@ import {
   type CustomerErrors
 } from '../../lib/customer-form'
 import type { Customer } from '../../../../shared/types'
+import { errorMessage } from '../../lib/error-message'
 
 const props = withDefaults(
   defineProps<{
@@ -59,12 +60,6 @@ watch(
   { deep: true }
 )
 
-function message(error: unknown): string {
-  // IPC errors arrive as "Error invoking remote method 'x': Error: <reason>".
-  const text = error instanceof Error ? error.message : String(error)
-  return text.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')
-}
-
 async function save(): Promise<void> {
   if (saving.value) return
   errors.value = validateCustomerDraft(draft.value)
@@ -84,7 +79,7 @@ async function save(): Promise<void> {
     emit('saved', saved)
     open.value = false
   } catch (error) {
-    toast.error(`Kunde konnte nicht gespeichert werden: ${message(error)}`)
+    toast.error(`Kunde konnte nicht gespeichert werden: ${errorMessage(error)}`)
   } finally {
     saving.value = false
   }

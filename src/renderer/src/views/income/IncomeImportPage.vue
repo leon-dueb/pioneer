@@ -29,6 +29,7 @@ import Checkbox from '../../components/ui/Checkbox.vue'
 import SegmentedControl from '../../components/ui/SegmentedControl.vue'
 import DropZone from '../../components/ui/DropZone.vue'
 import CustomerSheet from '../../components/customers/CustomerSheet.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const route = useRoute()
 const router = useRouter()
@@ -123,11 +124,6 @@ function fileToBase64(file: File): Promise<string> {
   })
 }
 
-function reason(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error)
-  return text.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-}
-
 function onCustomerCreated(customer: Customer): void {
   customers.value = [...customers.value, customer]
   form.value.customer_id = customer.id
@@ -149,7 +145,7 @@ async function runOCR(): Promise<void> {
     if (result.foreignCurrency) form.value.foreignCurrency = true
     ocrInfo.value = 'Die Felder sind aus dem PDF vorgeschlagen. Prüf sie kurz.'
   } catch (error) {
-    ocrError.value = `Auslesen fehlgeschlagen: ${reason(error)}`
+    ocrError.value = `Auslesen fehlgeschlagen: ${errorMessage(error)}`
   } finally {
     isOCRScanning.value = false
   }
@@ -231,8 +227,8 @@ async function submit(): Promise<void> {
   } catch (error) {
     showError(
       isEditMode.value
-        ? `Rechnung konnte nicht gespeichert werden: ${reason(error)}`
-        : `PDF konnte nicht importiert werden: ${reason(error)}`
+        ? `Rechnung konnte nicht gespeichert werden: ${errorMessage(error)}`
+        : `PDF konnte nicht importiert werden: ${errorMessage(error)}`
     )
   } finally {
     saving.value = false
@@ -319,7 +315,7 @@ async function loadExisting(id: number): Promise<void> {
     }
   } catch (error) {
     showError(
-      `Das gespeicherte PDF fehlt: ${reason(error)} Leg eine neue Datei ab, um es zu ersetzen.`
+      `Das gespeicherte PDF fehlt: ${errorMessage(error)} Leg eine neue Datei ab, um es zu ersetzen.`
     )
   }
 }
@@ -346,7 +342,7 @@ onMounted(async () => {
     isGeminiConfigured.value = gemini.configured
     await loadTarget()
   } catch (error) {
-    showError(`Daten konnten nicht geladen werden: ${reason(error)}`)
+    showError(`Daten konnten nicht geladen werden: ${errorMessage(error)}`)
   } finally {
     loading.value = false
   }
@@ -371,7 +367,7 @@ watch(editId, async () => {
       if (file) selectedFile.value = file
     }
   } catch (error) {
-    showError(`Daten konnten nicht geladen werden: ${reason(error)}`)
+    showError(`Daten konnten nicht geladen werden: ${errorMessage(error)}`)
   } finally {
     loading.value = false
   }

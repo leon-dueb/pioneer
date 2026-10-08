@@ -3,10 +3,7 @@
 import { PhCopy, PhDownloadSimple, PhFilePdf, PhFolderOpen } from '@phosphor-icons/vue'
 import type { MenuEntry } from '../ui/Menu.vue'
 import { useFeedback } from '../../composables/useFeedback'
-
-function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
+import { errorMessage } from '../../lib/error-message'
 
 export function useInvoiceDocuments(): {
   openPdf: (id: number) => Promise<void>
@@ -19,7 +16,7 @@ export function useInvoiceDocuments(): {
       await window.api.documents.copyInvoicePdf(id)
       showSuccess('PDF in die Zwischenablage kopiert.')
     } catch (error) {
-      showError(`PDF konnte nicht kopiert werden: ${reason(error)}`)
+      showError(`PDF konnte nicht kopiert werden: ${errorMessage(error)}`)
     }
   }
 
@@ -27,7 +24,7 @@ export function useInvoiceDocuments(): {
     try {
       await window.api.documents.openInvoicePdf(id)
     } catch (error) {
-      showError(`PDF konnte nicht geöffnet werden: ${reason(error)}`)
+      showError(`PDF konnte nicht geöffnet werden: ${errorMessage(error)}`)
     }
   }
 
@@ -35,7 +32,7 @@ export function useInvoiceDocuments(): {
     try {
       await window.api.documents.revealInvoicePdf(id)
     } catch (error) {
-      showError(`PDF konnte im Finder nicht angezeigt werden: ${reason(error)}`)
+      showError(`PDF konnte im Finder nicht angezeigt werden: ${errorMessage(error)}`)
     }
   }
 
@@ -45,7 +42,7 @@ export function useInvoiceDocuments(): {
       const result = await window.api.documents.exportInvoicePdf(id)
       if (result.saved) showSuccess('PDF gespeichert.')
     } catch (error) {
-      showError(`PDF konnte nicht gespeichert werden: ${reason(error)}`)
+      showError(`PDF konnte nicht gespeichert werden: ${errorMessage(error)}`)
     }
   }
 

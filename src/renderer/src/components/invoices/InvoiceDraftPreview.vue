@@ -5,6 +5,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import type { InvoiceDraftInput } from '../../../../shared/contracts'
 import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{
   draft: InvoiceDraftInput
@@ -31,9 +32,7 @@ async function render(): Promise<void> {
     message.value = null
   } catch (error) {
     if (request !== sequence) return
-    // IPC wraps the thrown message: "Error invoking remote method '…': Error: <reason>".
-    const text = error instanceof Error ? error.message : String(error)
-    message.value = text.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+    message.value = errorMessage(error)
   } finally {
     if (request === sequence) loading.value = false
   }

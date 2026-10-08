@@ -13,6 +13,7 @@ import Textarea from '../ui/Textarea.vue'
 import { useToast } from '../../composables/useToast'
 import { formatDurationInput, parseDurationMinutes } from '../../lib/duration'
 import type { Project, TimeEntry } from '../../../../shared/types'
+import { errorMessage } from '../../lib/error-message'
 
 const props = withDefaults(
   defineProps<{
@@ -85,11 +86,6 @@ const errors = computed(() => {
   }
 })
 
-function message(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error)
-  return text.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')
-}
-
 async function save(): Promise<void> {
   if (saving.value) return
   attempted.value = true
@@ -114,7 +110,7 @@ async function save(): Promise<void> {
     emit('saved', saved)
     open.value = false
   } catch (error) {
-    toast.error(`Zeiteintrag konnte nicht gespeichert werden: ${message(error)}`)
+    toast.error(`Zeiteintrag konnte nicht gespeichert werden: ${errorMessage(error)}`)
   } finally {
     saving.value = false
   }

@@ -38,6 +38,7 @@ import DatePicker from '../ui/DatePicker.vue'
 import IconButton from '../ui/IconButton.vue'
 import CustomerSheet from '../customers/CustomerSheet.vue'
 import InvoiceDraftPreview from './InvoiceDraftPreview.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{
   /** null = create a new invoice. */
@@ -356,7 +357,7 @@ async function applyTemplate(fileName: string | number | null): Promise<void> {
           }))
         : [emptyLine()]
   } catch (error) {
-    showError(`Vorlage konnte nicht übernommen werden: ${reason(error)}`)
+    showError(`Vorlage konnte nicht übernommen werden: ${errorMessage(error)}`)
   }
 }
 
@@ -376,11 +377,6 @@ const hasUnsavedChanges = computed(
     !isReadOnly.value &&
     (linkedTimeEntryIds.value.length > 0 || snapshot() !== initialSnapshot.value)
 )
-
-function reason(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error)
-  return text.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-}
 
 function applyTimeDraft(key: string): void {
   const raw = sessionStorage.getItem(key)
@@ -474,7 +470,7 @@ onMounted(async () => {
     await nextTick()
     initialSnapshot.value = snapshot()
   } catch (error) {
-    showError(`Rechnung konnte nicht geladen werden: ${reason(error)}`)
+    showError(`Rechnung konnte nicht geladen werden: ${errorMessage(error)}`)
   } finally {
     loading.value = false
   }
@@ -505,7 +501,7 @@ async function saveDraft(): Promise<void> {
     showSuccess('Entwurf gespeichert.')
     await finish(saved)
   } catch (error) {
-    showError(`Entwurf konnte nicht gespeichert werden: ${reason(error)}`)
+    showError(`Entwurf konnte nicht gespeichert werden: ${errorMessage(error)}`)
   } finally {
     saving.value = null
   }
@@ -519,7 +515,7 @@ async function createInvoice(): Promise<void> {
   try {
     saved = await persist()
   } catch (error) {
-    showError(`Rechnung konnte nicht gespeichert werden: ${reason(error)}`)
+    showError(`Rechnung konnte nicht gespeichert werden: ${errorMessage(error)}`)
     saving.value = null
     return
   }
@@ -531,7 +527,7 @@ async function createInvoice(): Promise<void> {
     // The draft is saved; only the PDF (and with it the status) failed. Say so and leave it
     // findable rather than pretending nothing happened.
     showWarning(
-      `Als Entwurf ${saved.number} gespeichert, aber das PDF konnte nicht erzeugt werden: ${reason(error)} Erstell die Rechnung in den Einnahmen erneut, sobald das behoben ist.`
+      `Als Entwurf ${saved.number} gespeichert, aber das PDF konnte nicht erzeugt werden: ${errorMessage(error)} Erstell die Rechnung in den Einnahmen erneut, sobald das behoben ist.`
     )
     await finish(saved)
   } finally {
@@ -550,12 +546,12 @@ async function saveSent(): Promise<void> {
       showSuccess('Rechnung gespeichert.')
     } catch (pdfError) {
       showWarning(
-        `Rechnung gespeichert, aber das PDF konnte nicht neu erzeugt werden: ${reason(pdfError)}`
+        `Rechnung gespeichert, aber das PDF konnte nicht neu erzeugt werden: ${errorMessage(pdfError)}`
       )
     }
     await finish(saved)
   } catch (error) {
-    showError(`Rechnung konnte nicht gespeichert werden: ${reason(error)}`)
+    showError(`Rechnung konnte nicht gespeichert werden: ${errorMessage(error)}`)
   } finally {
     saving.value = null
   }
