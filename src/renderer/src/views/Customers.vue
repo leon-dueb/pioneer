@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { errorMessage } from '../lib/error-message'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -61,9 +62,7 @@ const list = useListState(
   { status: STATUS_LABELS }
 )
 
-function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
+const message = (error: unknown): string => errorMessage(error)
 
 async function load(): Promise<void> {
   loading.value = true

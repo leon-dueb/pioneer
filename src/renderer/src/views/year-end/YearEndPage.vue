@@ -10,6 +10,7 @@ import { PhArrowRight, PhCheckCircle, PhWarningCircle } from '@phosphor-icons/vu
 import { activeYear } from '../../composables/useAppState'
 import { useTransactions } from '../../composables/useTransactions'
 import { useAssets } from '../../composables/useAssets'
+import { errorMessage } from '../../lib/error-message'
 import { useInvoices } from '../../composables/useInvoices'
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
@@ -417,7 +418,7 @@ async function loadSnapshots(): Promise<void> {
     previousSnapshot.value = await window.api.yearEnd.get(previousYearRef.value)
     hydrateSnapshotForm()
   } catch (error) {
-    snapshotError.value = error instanceof Error ? error.message : String(error)
+    snapshotError.value = errorMessage(error)
   } finally {
     loadingSnapshots.value = false
   }
@@ -458,9 +459,7 @@ async function saveSnapshot(): Promise<boolean> {
     showSuccess('Abschlusswerte gespeichert.')
     return true
   } catch (error) {
-    showError(
-      error instanceof Error ? error.message : 'Abschlusswerte konnten nicht gespeichert werden.'
-    )
+    showError(errorMessage(error, 'Abschlusswerte konnten nicht gespeichert werden.'))
     return false
   } finally {
     savingSnapshot.value = false
@@ -490,9 +489,7 @@ async function finalizeYear(): Promise<void> {
     showSuccess(`Jahresabschluss ${activeYear.value} erledigt. Gipfel erreicht.`)
     step.value = 'exportieren'
   } catch (error) {
-    showError(
-      error instanceof Error ? error.message : 'Das Jahr konnte nicht abgeschlossen werden.'
-    )
+    showError(errorMessage(error, 'Das Jahr konnte nicht abgeschlossen werden.'))
   } finally {
     savingSnapshot.value = false
   }
@@ -513,9 +510,7 @@ async function unfinalizeYear(): Promise<void> {
     await loadReport()
     showInfo(`Das Jahr ${activeYear.value} ist wieder offen.`)
   } catch (error) {
-    showError(
-      error instanceof Error ? error.message : 'Der Abschluss konnte nicht aufgehoben werden.'
-    )
+    showError(errorMessage(error, 'Der Abschluss konnte nicht aufgehoben werden.'))
   } finally {
     savingSnapshot.value = false
   }
@@ -534,11 +529,7 @@ async function createPreviousYearSnapshot(): Promise<void> {
     await loadReport()
     showSuccess(`Vorjahres-Snapshot ${previousYearRef.value} angelegt.`)
   } catch (error) {
-    showError(
-      error instanceof Error
-        ? error.message
-        : 'Der Vorjahres-Snapshot konnte nicht angelegt werden.'
-    )
+    showError(errorMessage(error, 'Der Vorjahres-Snapshot konnte nicht angelegt werden.'))
   } finally {
     savingSnapshot.value = false
   }
@@ -550,9 +541,7 @@ async function exportYearEndPdf(): Promise<void> {
     const result = await window.api.exports.yearEndPdf(activeYear.value)
     showSuccess(`PDF-Beilagen gespeichert: ${result.file_path}`)
   } catch (error) {
-    showError(
-      error instanceof Error ? error.message : 'Die PDF-Beilagen konnten nicht erstellt werden.'
-    )
+    showError(errorMessage(error, 'Die PDF-Beilagen konnten nicht erstellt werden.'))
   } finally {
     exportingPdf.value = false
   }
@@ -564,16 +553,13 @@ async function exportExcel(): Promise<void> {
     const result = await window.api.exports.excel(activeYear.value)
     showSuccess(`Excel-Datei gespeichert: ${result.file_path}`)
   } catch (error) {
-    showError(
-      error instanceof Error ? error.message : 'Die Excel-Datei konnte nicht erstellt werden.'
-    )
+    showError(errorMessage(error, 'Die Excel-Datei konnte nicht erstellt werden.'))
   } finally {
     exportingExcel.value = false
   }
 }
 
-async function continueFromFigures(): Promise<void> {
-  if (!isFinalized.value && snapshotDirty.value && !(await saveSnapshot())) return
+function continueFromFigures(): void {
   step.value = 'finalisieren'
 }
 
@@ -597,6 +583,16 @@ watch(activeYear, (year) => {
   previousYearRef.value = year - 1
   placed.value = false
   loadSnapshots()
+  // Book values and depreciation come per active year; the other sources reload themselves.
+  void loadAssets()
+})
+
+// Leaving Abschlusswerte by any route (button or trail) saves the closing balances first, so
+// Finalisieren never shows figures other than the ones it will freeze.
+watch(step, async (next, previous) => {
+  if (previous !== 'abschlusswerte' || next === 'abschlusswerte') return
+  if (isFinalized.value || !snapshotDirty.value) return
+  if (!(await saveSnapshot())) step.value = 'abschlusswerte'
 })
 </script>
 
@@ -827,11 +823,9 @@ watch(activeYear, (year) => {
           <FigureRow label="Bankguthaben" :amount="bankBalanceFromReport" />
           <FigureRow label="+ Kundenguthaben" :amount="receivablesEndFromReport" />
           <FigureRow label="− Lieferantenverbindlichkeiten" :amount="supplierPayablesFromReport" />
+          <FigureRow label="+ Aktive Anlagen (Buchwert)" :amount="assetBookValueActive" />
           <FigureRow label="Vermögenslage" :amount="netWorth" total />
           <FigureRow class="mt-4" label="Gewinn (Ziffer 5)" :amount="formularGewinn" total />
-          <p v-if="!isFinalized && snapshotDirty" class="mt-3 text-small text-ink-2">
-            Ungespeicherte Änderungen an der Vermögenslage werden beim Abschliessen übernommen.
-          </p>
         </div>
 
         <p v-if="!isFinalized && requiresFirstYearSetup" class="text-small text-ink-2">
