@@ -23,9 +23,11 @@ function retiredBy(asset: Pick<Asset, 'status' | 'sold_at'>, year: number): bool
  * for the sale year instead.
  */
 export function yearEndBookValue(
-  asset: Pick<Asset, 'status' | 'sold_at'> & { book_value: number },
+  asset: Pick<Asset, 'status' | 'sold_at' | 'purchase_date'> & { book_value: number },
   year: number
 ): number {
+  // Not yet bought in that year: nothing on the books.
+  if (Number(asset.purchase_date.slice(0, 4)) > year) return 0
   return retiredBy(asset, year) ? 0 : asset.book_value
 }
 

@@ -21,9 +21,21 @@ test('assetListStatus calls sold and disposed assets retired', () => {
 })
 
 test('yearEndBookValue is zero once the asset left the books, the booked value before', () => {
-  const sold = { status: 'sold' as const, sold_at: '2026-04-30', book_value: 3045 }
+  const sold = {
+    status: 'sold' as const,
+    sold_at: '2026-04-30',
+    purchase_date: '2024-02-01',
+    book_value: 3045
+  }
   assert.equal(yearEndBookValue(sold, 2026), 0)
   assert.equal(yearEndBookValue(sold, 2027), 0)
   assert.equal(yearEndBookValue(sold, 2025), 3045)
-  assert.equal(yearEndBookValue({ status: 'active', sold_at: null, book_value: 1200 }, 2026), 1200)
+  const active = {
+    status: 'active' as const,
+    sold_at: null,
+    purchase_date: '2026-03-01',
+    book_value: 1200
+  }
+  assert.equal(yearEndBookValue(active, 2026), 1200)
+  assert.equal(yearEndBookValue(active, 2025), 0, 'not bought yet')
 })
