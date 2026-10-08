@@ -28,6 +28,7 @@ import {
 } from '../../lib/invoice-editor-validation'
 import PageShell from '../ui/PageShell.vue'
 import Trail, { type TrailStop } from '../ui/Trail.vue'
+import RollingDigits from '../ui/RollingDigits.vue'
 import Button from '../ui/Button.vue'
 import Input from '../ui/Input.vue'
 import Field from '../ui/Field.vue'
@@ -136,6 +137,16 @@ const templateOptions = computed<SelectOption[]>(() => [
 
 const cleanedLines = computed(() => cleanInvoiceLines(lines.value))
 const total = computed(() => computeInvoiceTotal(cleanedLines.value))
+// The total rolls only for edits; loading the invoice, a template or a time draft swaps it in.
+const rollTotal = ref(false)
+
+/** Applies a programmatic change to the lines without rolling the total. */
+async function withoutRolling(change: () => void): Promise<void> {
+  rollTotal.value = false
+  change()
+  await nextTick()
+  rollTotal.value = true
+}
 const validation = computed(() =>
   canSaveInvoiceEditor({
     customerId: form.value.customer_id,
@@ -347,15 +358,17 @@ async function applyTemplate(fileName: string | number | null): Promise<void> {
     form.value.notes = defaults.notes ?? form.value.notes
     if (defaults.project_id) form.value.project_id = defaults.project_id
     if (defaults.paymentTermDays) applyTerms(Number(defaults.paymentTermDays))
-    lines.value =
-      template.lineItems.length > 0
-        ? template.lineItems.map((item) => ({
-            description: item.description,
-            quantity: item.quantity,
-            unit: item.unit || 'h',
-            unit_price: item.unit_price
-          }))
-        : [emptyLine()]
+    await withoutRolling(() => {
+      lines.value =
+        template.lineItems.length > 0
+          ? template.lineItems.map((item) => ({
+              description: item.description,
+              quantity: item.quantity,
+              unit: item.unit || 'h',
+              unit_price: item.unit_price
+            }))
+          : [emptyLine()]
+    })
   } catch (error) {
     showError(`Vorlage konnte nicht übernommen werden: ${errorMessage(error)}`)
   }
@@ -474,6 +487,8 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+  await nextTick()
+  rollTotal.value = true
 })
 
 // ─── Saving ──────────────────────────────────────────────────────────
@@ -592,8 +607,16 @@ onBeforeUnmount(() => scroller.value?.removeEventListener('scroll', syncStopToSc
 <template>
   <PageShell :title="title" :back="back" fill>
     <template #actions>
-      <p class="mr-2 text-body text-ink-2 tabular" aria-live="polite">
-        Total <span class="font-semibold text-ink">CHF {{ formatAmount(total) }}</span>
+      <p class="mr-2 text-body text-ink-2 tabular">
+        <span aria-hidden="true">Total </span>
+        <span class="font-semibold text-ink">
+          <span aria-hidden="true">CHF </span>
+          <RollingDigits
+            :text="formatAmount(total)"
+            :animate="rollTotal"
+            :announce="`Total CHF ${formatAmount(total)}`"
+          />
+        </span>
       </p>
       <template v-if="!isReadOnly">
         <template v-if="isDraft">
