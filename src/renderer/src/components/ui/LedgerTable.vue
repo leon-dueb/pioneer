@@ -81,6 +81,9 @@ defineSlots<
   {
     /** Shown in place of the rows when there are none (and not loading). */
     empty?: () => unknown
+    /** Extra content in a month row after the count, e.g. a receipt tray. `month` is "2026-10"
+     * ('' without a date), also on the row as data-group. */
+    group?: (props: { month: string; label: string; rows: T[] }) => unknown
   } & {
     [K in `cell-${string}`]?: (props: { row: T }) => unknown
   } & {
@@ -137,7 +140,7 @@ const labelSpan = computed(() => Math.max(amountIndex.value, 1))
 const trailingSpan = computed(() => Math.max(props.columns.length - labelSpan.value - 1, 0))
 
 type Line =
-  | { type: 'group'; key: string; label: string; count: number; cents: number | null }
+  | { type: 'group'; key: string; label: string; count: number; cents: number | null; rows: T[] }
   | { type: 'row'; key: string | number; row: T; index: number }
 
 const lines = computed<Line[]>(() => {
@@ -152,7 +155,8 @@ const lines = computed<Line[]>(() => {
       if (!group || group.line.key !== month) {
         closeGroup()
         const label = monthLabel(month ? `${month}-01` : null) || 'Ohne Datum'
-        group = { line: { type: 'group', key: month, label, count: 0, cents: null }, rows: [] }
+        const rows: T[] = []
+        group = { line: { type: 'group', key: month, label, count: 0, cents: null, rows }, rows }
         result.push(group.line)
       }
       group.line.count += 1
@@ -314,13 +318,14 @@ watch(selectedIndex, async (index) => {
             </td>
           </tr>
           <template v-for="line in lines" :key="`${line.type}-${line.key}`">
-            <tr v-if="line.type === 'group'">
+            <tr v-if="line.type === 'group'" :data-group="line.key" class="scroll-mt-row">
               <td
                 :colspan="labelSpan"
                 class="h-control border-b border-line bg-canvas px-4 text-label font-medium text-ink-2"
               >
                 {{ line.label }}
                 <span class="ml-1.5 font-normal text-ink-3 tabular">{{ line.count }}</span>
+                <slot name="group" :month="line.key" :label="line.label" :rows="line.rows" />
               </td>
               <td
                 v-if="labelSpan < columns.length"
