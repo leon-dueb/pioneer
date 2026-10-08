@@ -23,6 +23,14 @@ const saving = ref(false)
 const baseline = ref('')
 const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
 
+// The form skips native validation (it would reject rates like 120.12), so check the rate here.
+const rateError = computed(() => {
+  const rate = form.value.hourly_rate
+  return rate === '' || (Number.isFinite(Number(rate)) && Number(rate) >= 0)
+    ? ''
+    : 'Gib den Stundensatz als Betrag ab 0 ein, z.B. 120.'
+})
+
 const editing = computed(() => projects.value.find((p) => p.id === editingId.value) ?? null)
 
 const sorted = computed(() => [
@@ -57,7 +65,7 @@ function open(project: Project | null): void {
 
 async function save(): Promise<void> {
   const name = form.value.name.trim()
-  if (!name || saving.value) return
+  if (!name || rateError.value || saving.value) return
   saving.value = true
   try {
     const changes = { name, hourly_rate: Number(form.value.hourly_rate || 0) }
@@ -131,17 +139,16 @@ async function setArchived(is_archived: boolean): Promise<void> {
       :dirty="dirty"
       :title="editing ? 'Projekt bearbeiten' : 'Projekt hinzufügen'"
     >
-      <form id="project-form" class="space-y-4" @submit.prevent="save">
+      <form id="project-form" class="space-y-4" novalidate @submit.prevent="save">
         <Field label="Name" required>
           <Input v-model="form.name" placeholder="z.B. Website Redesign" data-autofocus />
         </Field>
-        <Field label="Stundensatz">
+        <Field label="Stundensatz" :error="rateError">
           <Input
             v-model.number="form.hourly_rate"
             amount
             type="number"
             min="0"
-            step="0.05"
             placeholder="z.B. 120"
           />
         </Field>
@@ -161,7 +168,7 @@ async function setArchived(is_archived: boolean): Promise<void> {
           type="submit"
           form="project-form"
           variant="signal"
-          :disabled="!form.name.trim()"
+          :disabled="!form.name.trim() || !!rateError"
           :loading="saving"
         >
           Speichern

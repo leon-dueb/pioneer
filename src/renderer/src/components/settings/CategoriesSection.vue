@@ -137,7 +137,7 @@ async function setArchived(is_archived: boolean): Promise<void> {
       :dirty="dirty"
       :title="editing ? 'Kategorie bearbeiten' : 'Kategorie hinzufügen'"
     >
-      <form id="category-form" class="space-y-4" @submit.prevent="save">
+      <form id="category-form" class="space-y-4" novalidate @submit.prevent="save">
         <Field label="Name" required :error="nameError">
           <Input v-model="form.name" placeholder="z.B. Büromaterial" data-autofocus />
         </Field>
