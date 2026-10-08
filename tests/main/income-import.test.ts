@@ -228,8 +228,62 @@ test('replaceImportedPdf refuses a paid invoice', async () => {
             pdf: { name: 'x.pdf', base64: syntheticPdf('x').toString('base64') }
           })
         ),
-      /read-only/
+      /schreibgeschützt/
     )
+  })
+})
+
+test('replaceImportedPdf refuses cancelled and closed-year invoices and keeps the previous file', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const customerId = seedCustomer(db)
+    const otherId = db.prepare("INSERT INTO customers (name) VALUES ('Neukunde GmbH')").run()
+      .lastInsertRowid as number
+    const { importPdf, replaceImportedPdf } = createIncomeImportService({
+      db,
+      folder,
+      accounts: VALID_ACCOUNTS
+    })
+    const created = importPdf(baseImport(customerId))
+    assert.equal(created.kind, 'created')
+    if (created.kind !== 'created') return
+    const { id, pdf_path: pdfPath } = created.invoice
+    const replacement = (overrides: Partial<ImportIncomeInput> = {}): ImportIncomeInput =>
+      baseImport(otherId, {
+        amount: 999,
+        pdf: { name: 'new.pdf', base64: syntheticPdf('new').toString('base64') },
+        ...overrides
+      })
+    const unchanged = (): void => {
+      const row = db.prepare('SELECT total, pdf_path FROM invoices WHERE id = ?').get(id) as {
+        total: number
+        pdf_path: string
+      }
+      assert.equal(row.total, 320)
+      assert.equal(row.pdf_path, pdfPath)
+      assert.deepEqual(readFileSync(join(folder, pdfPath as string)), syntheticPdf('original'))
+    }
+
+    db.prepare("UPDATE invoices SET status = 'cancelled' WHERE id = ?").run(id)
+    assert.throws(() => replaceImportedPdf(id, replacement()), /Storno/)
+    unchanged()
+    db.prepare("UPDATE invoices SET status = 'sent' WHERE id = ?").run(id)
+
+    // Moving an open-year invoice into a closed year is refused too.
+    db.prepare(
+      "INSERT INTO year_end_reports (year, revision, payload_json) VALUES (2025, 1, '{}')"
+    ).run()
+    assert.throws(
+      () => replaceImportedPdf(id, replacement({ date: '2025-12-20' })),
+      /abgeschlossen/
+    )
+    unchanged()
+
+    db.prepare(
+      "INSERT INTO year_end_reports (year, revision, payload_json) VALUES (2026, 1, '{}')"
+    ).run()
+    assert.throws(() => replaceImportedPdf(id, replacement()), /abgeschlossen/)
+    unchanged()
   })
 })
 

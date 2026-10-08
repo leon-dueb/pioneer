@@ -207,14 +207,23 @@ export function createIncomeImportService(deps: IncomeImportServiceDeps): {
     writeFileSync(pendingAbsolute, bytes)
 
     try {
+      let previousToRemove = null as string | null
       const run = db.transaction((): Invoice => {
         const existing = getInvoice(id)
         if (existing.source !== 'imported') {
-          throw new Error('Only imported invoices can be replaced this way')
+          throw new Error('Nur importierte Rechnungen lassen sich so ersetzen.')
         }
+        // Same rules as updateImported: the replacement rewrites amount, date and customer.
         if (existing.status === 'paid') {
-          throw new Error('Paid invoices are read-only')
+          throw new Error(
+            'Bezahlte Rechnungen sind schreibgeschützt. Mach zuerst die Zahlung rückgängig.'
+          )
         }
+        if (existing.status === 'cancelled') {
+          throw new Error('Stornierte Rechnungen sind schreibgeschützt. Heb zuerst das Storno auf.')
+        }
+        assertYearOpen(db, yearOf(existing.date))
+        assertYearOpen(db, yearOf(input.date))
 
         const customer = getCustomer(input.customer_id)
         const relativePath = getRelativeInvoicePath(
@@ -236,13 +245,9 @@ export function createIncomeImportService(deps: IncomeImportServiceDeps): {
               previousAbsolute,
               path.join(historyDir, `${existing.content_revision}_${Date.now()}.pdf`)
             )
-            if (previousAbsolute !== finalAbsolute) {
-              removeQuiet(previousAbsolute)
-            }
+            if (previousAbsolute !== finalAbsolute) previousToRemove = previousAbsolute
           }
         }
-
-        renameSync(pendingAbsolute, finalAbsolute)
 
         db.prepare(
           `UPDATE invoices
@@ -261,10 +266,16 @@ export function createIncomeImportService(deps: IncomeImportServiceDeps): {
           id
         )
 
+        // Last, so a failed rename rolls the row back and the previous file is still in place.
+        renameSync(pendingAbsolute, finalAbsolute)
+
         return getInvoice(id)
       })
 
-      return run()
+      const invoice = run()
+      // Only once the row points at the new file; a failed update keeps the previous one.
+      if (previousToRemove) removeQuiet(previousToRemove)
+      return invoice
     } finally {
       removeQuiet(pendingAbsolute)
     }
