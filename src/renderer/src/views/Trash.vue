@@ -7,7 +7,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { PhArrowCounterClockwise, PhTrash } from '@phosphor-icons/vue'
 import type { TrashItem } from '../../../shared/contracts'
-import { refreshTrashCount } from '../composables/useTrashCount'
+import { refreshTrashCount, trashCount } from '../composables/useTrashCount'
 import { useListState } from '../composables/useListState'
 import { useToast } from '../composables/useToast'
 import { errorMessage } from '../lib/error-message'
@@ -51,6 +51,8 @@ async function load(): Promise<void> {
 }
 
 onMounted(load)
+// An undo toast elsewhere can restore an item while this list is open.
+watch(trashCount, () => void load())
 
 const list = useListState(
   'trash',

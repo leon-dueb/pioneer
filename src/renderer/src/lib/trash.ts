@@ -42,7 +42,7 @@ export function restoredRoute(item: Entry): RouteLocationRaw | null {
     case 'customer':
       return '/customers'
     case 'timeEntry':
-      return `/time-tracking/${id}/edit`
+      return '/time-tracking'
     case 'template':
       return '/invoices/templates'
     case 'transaction':

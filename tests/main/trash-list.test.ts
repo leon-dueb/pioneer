@@ -27,6 +27,6 @@ test('restoredRoute points each restored record at the view that shows it', () =
     query: { select: 'transaction-7' }
   })
   assert.equal(restoredRoute(entry('transaction', 'private_entnahme')), '/transactions')
-  assert.equal(restoredRoute(entry('timeEntry')), '/time-tracking/7/edit')
+  assert.equal(restoredRoute(entry('timeEntry')), '/time-tracking')
   assert.equal(restoredRoute(entry('transaction')), null)
 })
