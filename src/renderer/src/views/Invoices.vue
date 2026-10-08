@@ -4,12 +4,13 @@
 // invoice's paid status stands for it (lib/income-list.ts).
 //
 // Other views link here with ?customer=<id> (sets the Kunde filter) and ?select=invoice-<id> or
-// ?select=transaction-<id> (selects that row); both are applied once and then dropped from the URL.
+// ?select=transaction-<id> (selects that row, switching to its Geschäftsjahr if needed); both are
+// applied once and then dropped from the URL.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { PhPlus, PhUploadSimple } from '@phosphor-icons/vue'
 import type { Customer, Invoice, Project } from '../../../shared/types'
-import { activeYear } from '../composables/useAppState'
+import { activeYear, updateActiveYear } from '../composables/useAppState'
 import { useInvoices } from '../composables/useInvoices'
 import { useTransactions } from '../composables/useTransactions'
 import { useFeedback } from '../composables/useFeedback'
@@ -192,7 +193,7 @@ function applyRouteQuery(): void {
   }
 
   if (typeof query.select === 'string') {
-    if (loading.value || rows.value.length === 0) {
+    if (loading.value) {
       // Wait for the rows; the watcher below calls back once they are there.
       if (changed) router.replace({ path: route.path, query })
       return
@@ -201,12 +202,50 @@ function applyRouteQuery(): void {
     if (rows.value.some((row) => row.key === key)) {
       if (!visible.value.some((row) => row.key === key)) list.reset()
       selectedKey.value = key
+    } else if (yearLookupFor !== key) {
+      // Not in this year's rows: it may belong to another Geschäftsjahr. Keep ?select= so the
+      // reload after the switch selects it.
+      yearLookupFor = key
+      if (changed) router.replace({ path: route.path, query })
+      void openYearOf(key)
+      return
     }
+    yearLookupFor = null
     delete query.select
     changed = true
   }
 
   if (changed) router.replace({ path: route.path, query })
+}
+
+let yearLookupFor: string | null = null
+
+/** Switches to the year a linked record belongs to, or drops the link if there is none. */
+async function openYearOf(key: string): Promise<void> {
+  const match = /^(invoice|transaction)-(\d+)$/.exec(key)
+  let year: number | null = null
+  try {
+    const id = Number(match?.[2])
+    const record = !match
+      ? null
+      : match[1] === 'invoice'
+        ? await window.api.invoices.get(id)
+        : await window.api.transactions.get(id)
+    year = record ? Number(record.date.slice(0, 4)) : null
+  } catch {
+    year = null
+  }
+  if (year === null || year === activeYear.value) {
+    applyRouteQuery()
+    return
+  }
+  try {
+    await updateActiveYear(year)
+    showInfo(`Geschäftsjahr ${year} geöffnet. Dort liegt dieser Eintrag.`)
+  } catch (error) {
+    showError(`Das Geschäftsjahr ${year} konnte nicht geöffnet werden: ${errorMessage(error)}`)
+    applyRouteQuery()
+  }
 }
 
 watch([loading, () => rows.value.length], () => {
