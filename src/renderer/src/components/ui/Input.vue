@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useAttrs } from 'vue'
+import { computed, nextTick, ref, useAttrs, watch } from 'vue'
 import { formatAmount } from '../../lib/formatters'
 import { useField } from './field'
 
@@ -23,7 +23,7 @@ const attrs = useAttrs()
 const field = useField()
 const fieldId = field?.claimId()
 
-const invalid = computed(() => props.error || !!field?.invalid.value)
+const invalid = computed(() => props.error || !!field?.invalid.value || unreadable.value)
 
 // With the CHF prefix the input sits in a wrapper, which then takes the layout classes. An amount
 // is a text field (a number field can't show 12’480.50), so number-only attributes are dropped.
@@ -51,12 +51,13 @@ const inputClasses = computed(() => [
 
 // ─── Amount ───────────────────────────────────────────────────────
 
-/** Drops separators and reads a comma or the typographic minus as their plain forms. */
+/** Drops thousands separators and reads the typographic minus as a plain one. The last comma or
+ * point is the decimal mark, so "1,200.50", "1.200,50" and "1’200.50" all read as 1200.5. */
 function normalise(text: string): string {
-  return text
-    .replace(/[’'\s]/g, '')
-    .replace('−', '-')
-    .replace(',', '.')
+  const plain = text.replace(/[’'\s]/g, '').replace('−', '-')
+  const decimal = Math.max(plain.lastIndexOf(','), plain.lastIndexOf('.'))
+  if (decimal === -1) return plain
+  return `${plain.slice(0, decimal).replace(/[.,]/g, '')}.${plain.slice(decimal + 1)}`
 }
 
 function toAmount(value: string | number | null | undefined): number | null {
@@ -71,15 +72,29 @@ const draft = ref('')
 /** Typed into since it got focus: only then does leaving it snap. */
 const edited = ref(false)
 const snapping = ref(false)
+/** Left with text that isn't an amount: it stays on screen, marked invalid, instead of vanishing. */
+const unreadable = ref(false)
 
 const amountText = computed(() => {
-  if (focused.value) return draft.value
+  if (focused.value || unreadable.value) return draft.value
   const amount = toAmount(props.modelValue)
   return amount === null ? String(props.modelValue ?? '') : formatAmount(amount)
 })
 
+// A value set from outside while typing (OCR, a template) replaces the draft, so what's on screen
+// is what gets saved.
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (!focused.value) unreadable.value = false
+    else if (toAmount(value) !== toAmount(draft.value)) {
+      draft.value = value == null ? '' : String(value)
+    }
+  }
+)
+
 function onAmountFocus(): void {
-  draft.value = normalise(amountText.value)
+  draft.value = unreadable.value ? draft.value : normalise(amountText.value)
   edited.value = false
   focused.value = true
 }
@@ -88,7 +103,13 @@ function onAmountInput(event: Event): void {
   const input = event.target as HTMLInputElement
   // Only what can be part of an amount gets in.
   const kept = input.value.replace(/[^\d.,’'\s\-−]/g, '')
-  if (kept !== input.value) input.value = kept
+  if (kept !== input.value) {
+    // Keep the caret where it was, minus the characters dropped before it.
+    const caret = input.selectionStart ?? kept.length
+    const before = input.value.slice(0, caret).replace(/[^\d.,’'\s\-−]/g, '').length
+    input.value = kept
+    input.setSelectionRange(before, before)
+  }
   draft.value = kept
   edited.value = true
   // Like a number field: a plain number string, or '' while it isn't one yet ("-", ".").
@@ -98,8 +119,14 @@ function onAmountInput(event: Event): void {
 
 async function onAmountBlur(): Promise<void> {
   const typed = draft.value
+  const amount = toAmount(typed)
+  unreadable.value = typed.trim() !== '' && amount === null
+  // Stored as shown: more than two decimals are rounded to the Rappen.
+  if (edited.value && amount !== null && Math.round(amount * 100) !== amount * 100) {
+    emit('update:modelValue', String(Math.round(amount * 100) / 100))
+  }
   focused.value = false
-  if (!edited.value || toAmount(typed) === null || amountText.value === typed) return
+  if (!edited.value || amount === null || amountText.value === typed) return
   // The value snaps into Swiss format with a small bump, only when that changes what you typed.
   snapping.value = false
   await nextTick()
