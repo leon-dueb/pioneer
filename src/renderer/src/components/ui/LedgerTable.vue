@@ -210,13 +210,14 @@ function onKeydown(event: KeyboardEvent): void {
     case 'End':
       select(count - 1)
       break
+    // A held key repeats; it must not open or delete record after record.
     case 'Enter':
-      if (!selected) return
+      if (!selected || event.repeat) return
       emit('open', selected)
       break
     case 'Backspace':
     case 'Delete':
-      if (!selected) return
+      if (!selected || event.repeat) return
       emit('delete', selected)
       break
     default:
