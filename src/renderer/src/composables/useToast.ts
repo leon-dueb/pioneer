@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { errorMessage } from '../lib/error-message'
 
-/** `milestone` is the earned moment (paid, closed): the logo mark instead of an icon. */
+/** `milestone` is an earned moment (invoice created or paid, year closed): the logo mark. */
 export type ToastType = 'success' | 'error' | 'info' | 'warning' | 'milestone'
 
 export interface ToastAction {

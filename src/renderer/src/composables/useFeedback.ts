@@ -5,7 +5,7 @@ type UseFeedbackApi = {
   showError: (message: string) => number
   showInfo: (message: string) => number
   showWarning: (message: string) => number
-  /** For earned moments only (paid, closed): logo mark plus one dry line. */
+  /** Only for invoice created (when the editor leaves at once), invoice paid and year closed. */
   showMilestone: (message: string) => number
 }
 

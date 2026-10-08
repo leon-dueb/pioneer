@@ -45,7 +45,7 @@ const livePoliteness = computed(() => (props.type === 'error' ? 'assertive' : 'p
     aria-atomic="true"
     class="flex max-w-(--size-dialog) items-center gap-3 rounded-md bg-raised py-2.5 pr-2 pl-4 text-body text-ink shadow-float"
   >
-    <Logo v-if="type === 'milestone'" :size="16" aria-hidden="true" />
+    <Logo v-if="type === 'milestone'" class="size-icon" aria-hidden="true" />
     <component
       :is="icon.component"
       v-else-if="icon"
