@@ -244,7 +244,9 @@ watch(selectedFile, (file) => {
   if (file) replacing.value = false
 })
 
+let unmounted = false
 onBeforeUnmount(() => {
+  unmounted = true
   if (fileUrl.value) URL.revokeObjectURL(fileUrl.value)
   if (storedPdfUrl.value) URL.revokeObjectURL(storedPdfUrl.value)
 })
@@ -295,7 +297,10 @@ async function loadExisting(id: number): Promise<void> {
     const pdf = await window.api.documents.getInvoicePdf(id)
     if (pdf.dataUrl) {
       const bytes = Uint8Array.from(atob(pdf.dataUrl.split(',')[1]), (c) => c.charCodeAt(0))
-      storedPdfUrl.value = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+      // The page may have closed while the PDF loaded; nothing would revoke the URL then.
+      if (unmounted) URL.revokeObjectURL(url)
+      else storedPdfUrl.value = url
     }
   } catch (error) {
     showError(
