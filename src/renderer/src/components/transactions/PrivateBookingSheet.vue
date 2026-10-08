@@ -157,7 +157,7 @@ useShortcut('save', () => void save(), {
     v-model:open="open"
     :title="editing ? 'Privatbuchung bearbeiten' : 'Privatbuchung erfassen'"
   >
-    <form id="private-booking-form" ref="formEl" class="space-y-4" @submit.prevent="save">
+    <form id="private-booking-form" ref="formEl" class="space-y-4" novalidate @submit.prevent="save">
       <Field label="Richtung" :help="HINTS[form.direction]">
         <SegmentedControl v-model="form.direction" :options="DIRECTIONS" fill />
       </Field>
@@ -173,7 +173,6 @@ useShortcut('save', () => void save(), {
             :model-value="form.amount"
             type="number"
             min="0.01"
-            step="0.05"
             placeholder="0.00"
             @update:model-value="form.amount = $event === '' ? null : Number($event)"
           />
