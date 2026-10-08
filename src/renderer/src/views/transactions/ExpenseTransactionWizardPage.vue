@@ -9,6 +9,7 @@ import type { Category, Project, Settings, Transaction } from '../../../../share
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import { useShortcut } from '../../composables/useShortcuts'
+import { setPendingReceipt, takePendingReceipt } from '../../composables/usePendingReceipt'
 import Button from '../../components/ui/Button.vue'
 import PageShell from '../../components/ui/PageShell.vue'
 import ExpenseEditor from '../../components/expenses/ExpenseEditor.vue'
@@ -91,6 +92,15 @@ async function cancel(): Promise<void> {
   await router.push(back.value.to)
 }
 
+// The list prints a newly captured receipt once; a receipt attached while editing only bumps
+// its month's tray.
+function handOverReceipt(saved: Transaction): void {
+  if (!saved.file_path) return
+  if (mode.value === 'create') setPendingReceipt({ kind: 'print', expense: saved })
+  else if (saved.file_path !== transaction.value?.file_path)
+    setPendingReceipt({ kind: 'bump', month: saved.date.slice(0, 7) })
+}
+
 async function submit(): Promise<void> {
   if (!editorRef.value || saving.value) return
   saving.value = true
@@ -98,7 +108,9 @@ async function submit(): Promise<void> {
     const saved = await editorRef.value.save()
     if (saved) {
       leavingAfterSave = true
-      await router.push(back.value.to)
+      if (back.value.to === '/expenses') handOverReceipt(saved)
+      // A handoff the list never received must not play on a later visit.
+      if (await router.push(back.value.to)) takePendingReceipt()
     }
   } finally {
     saving.value = false

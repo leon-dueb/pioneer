@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { PhPaperclip, PhPlus, PhWallet } from '@phosphor-icons/vue'
+import { PhPaperclip, PhPlus, PhReceipt, PhWallet } from '@phosphor-icons/vue'
 import type { Category, Project, Transaction } from '../../../shared/types'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
@@ -30,6 +30,8 @@ import Select from '../components/ui/Select.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import Inspector from '../components/ui/Inspector.vue'
 import ExpenseInspector from '../components/expenses/ExpenseInspector.vue'
+import ReceiptPrint from '../components/expenses/ReceiptPrint.vue'
+import { takePendingReceipt } from '../composables/usePendingReceipt'
 import { useToday } from '../composables/useToday'
 
 const router = useRouter()
@@ -154,6 +156,52 @@ function onUpdated(row: Transaction): void {
   else removeLocal(row.id)
 }
 
+// ─── Receipt tray: a just-captured receipt prints, then is filed into its month ─────
+const handoff = takePendingReceipt()
+const printing = ref<Transaction | null>(null)
+const bumped = ref<string | null>(null)
+const ledger = ref<{ $el: HTMLElement } | null>(null)
+
+// Until it is filed, the printing receipt isn't in the tray yet; filing it bumps the count.
+const receiptCount = (rows: Transaction[]): number =>
+  rows.filter((row) => row.file_path && row.id !== printing.value?.id).length
+
+const trayOf = (month: string): HTMLElement | null =>
+  ledger.value?.$el.querySelector<HTMLElement>(`[data-group="${month}"] [data-receipt-tray]`) ??
+  null
+
+// The flight target; null (list not grouped by month) lets the receipt fade in place.
+function printTarget(): HTMLElement | null {
+  const tray = printing.value ? trayOf(printing.value.date.slice(0, 7)) : null
+  tray?.closest('tr')?.scrollIntoView({ block: 'nearest' })
+  return tray
+}
+
+function bump(month: string): void {
+  if (trayOf(month)) bumped.value = month
+}
+
+async function onFiled(): Promise<void> {
+  const filed = printing.value
+  printing.value = null
+  if (!filed) return
+  await nextTick()
+  bump(filed.date.slice(0, 7))
+  // A row the user clicked meanwhile stays selected.
+  if (selectedId.value === null) selectedId.value = filed.id
+}
+
+// Plays once, after the list has loaded; a receipt booked into another year has no tray here.
+if (handoff) {
+  const stop = watch(loading, async (now) => {
+    if (now) return
+    stop()
+    await nextTick()
+    if (handoff.kind === 'bump') bump(handoff.month)
+    else printing.value = expenses.value.find((row) => row.id === handoff.expense.id) ?? null
+  })
+}
+
 async function deleteExpense(row: Transaction): Promise<void> {
   const rows = result.value.visible
   const index = rows.findIndex((entry) => entry.id === row.id)
@@ -204,6 +252,7 @@ async function deleteExpense(row: Transaction): Promise<void> {
       </template>
 
       <LedgerTable
+        ref="ledger"
         v-model:sort="list.state.sort"
         v-model:selected-key="selectedId"
         :columns="columns"
@@ -249,7 +298,30 @@ async function deleteExpense(row: Transaction): Promise<void> {
           />
           <NoResults v-else @clear="list.reset()" />
         </template>
+        <template #group="{ month, rows }">
+          <span
+            v-if="receiptCount(rows) > 0 || printing?.date.slice(0, 7) === month"
+            data-receipt-tray
+            class="ml-3 inline-flex items-center gap-1 align-middle font-normal text-ink-3"
+          >
+            <PhReceipt class="size-icon-dense" aria-hidden="true" />
+            <span class="sr-only">Belege</span>
+            <span
+              class="inline-block tabular"
+              :class="bumped === month && 'tray-bump'"
+              @animationend="bumped = null"
+              >{{ receiptCount(rows) }}</span
+            >
+          </span>
+        </template>
       </LedgerTable>
+      <ReceiptPrint
+        v-if="printing"
+        :key="printing.id"
+        :expense="printing"
+        :target="printTarget"
+        @filed="onFiled"
+      />
 
       <template #inspector>
         <ExpenseInspector
@@ -268,3 +340,15 @@ async function deleteExpense(row: Transaction): Promise<void> {
     </LedgerLayout>
   </PageShell>
 </template>
+
+<style scoped>
+.tray-bump {
+  animation: tray-bump var(--duration-travel) var(--ease-moment);
+}
+
+@keyframes tray-bump {
+  50% {
+    transform: scale(1.35);
+  }
+}
+</style>
