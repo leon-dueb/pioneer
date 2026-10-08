@@ -22,6 +22,7 @@ import Menu, { type MenuEntry } from '../ui/Menu.vue'
 import IconButton from '../ui/IconButton.vue'
 import Button from '../ui/Button.vue'
 import StatusPill from '../ui/StatusPill.vue'
+import CopyText from '../ui/CopyText.vue'
 import InlineSelect, { type InlineSelectOption } from '../ui/InlineSelect.vue'
 import PaymentDialog from './PaymentDialog.vue'
 import InvoiceItemsSummary from './InvoiceItemsSummary.vue'
@@ -235,7 +236,9 @@ const menuItems = computed<MenuEntry[]>(() => {
   <Inspector :title="`Rechnung ${row.number}`" @close="emit('close')">
     <template #title>
       <span class="block truncate">{{ row.customer || 'Ohne Kunde' }}</span>
-      <span class="block font-mono text-label font-normal text-ink-2">{{ row.number }}</span>
+      <span class="block text-label font-normal text-ink-2">
+        <CopyText :text="row.number" label="Rechnungsnummer kopieren" />
+      </span>
     </template>
 
     <template #primary>
