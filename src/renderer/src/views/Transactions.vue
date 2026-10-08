@@ -18,6 +18,7 @@ import {
   transactionTypeLabel
 } from '../lib/formatters'
 import { getPaymentDisplayStatus } from '../lib/due-status'
+import { errorMessage } from '../lib/error-message'
 import { statusOptions } from '../lib/list-state'
 import {
   JOURNAL_ART_LABELS,
@@ -278,9 +279,9 @@ function openRow(row: Transaction): void {
 async function openReceipt(row: Transaction): Promise<void> {
   if (!row.file_path) return
   try {
-    await window.api.transactions.openReceipt(row.file_path)
-  } catch {
-    showError('Beleg konnte nicht geöffnet werden. Liegt die Datei noch im Buchhaltungsordner?')
+    await window.api.transactions.openReceiptFile(row.file_path)
+  } catch (error) {
+    showError(errorMessage(error, 'Der Beleg liess sich nicht öffnen.'))
   }
 }
 
