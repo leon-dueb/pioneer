@@ -300,6 +300,7 @@ async function deleteRow(row: IncomeRow): Promise<void> {
       row.kind === 'invoice'
         ? window.api.invoices.softDelete(row.id)
         : window.api.transactions.softDelete(row.id),
+    key: row.key,
     label: row.kind === 'invoice' ? `Rechnung ${row.number}` : 'Einnahme',
     onDone: () => {
       if (row.kind === 'invoice') removeLocal(row.id)

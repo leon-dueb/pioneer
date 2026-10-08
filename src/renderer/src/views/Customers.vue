@@ -209,6 +209,7 @@ async function remove(customer: Customer): Promise<void> {
   const next = neighbourOf(customer.id)
   await softDelete({
     run: () => window.api.customers.softDelete(customer.id),
+    key: customer.id,
     label: 'Kunde',
     onDone: async () => {
       customers.value = customers.value.filter((row) => row.id !== customer.id)

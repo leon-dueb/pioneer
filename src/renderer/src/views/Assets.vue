@@ -134,6 +134,7 @@ async function remove(row: Row): Promise<void> {
   const neighbour = rows[index + 1] ?? rows[index - 1] ?? null
   await softDelete({
     run: () => window.api.assets.softDelete(row.id),
+    key: row.id,
     label: 'Anlage',
     onDone: async () => {
       selectedKey.value = neighbour?.id ?? null

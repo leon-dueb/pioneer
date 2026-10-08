@@ -292,6 +292,7 @@ async function deleteRow(row: Transaction): Promise<void> {
   }
   await softDelete({
     run: () => window.api.transactions.softDelete(row.id),
+    key: row.id,
     label: transactionTypeLabel[row.type],
     onDone: () => {
       const rows = result.value.visible

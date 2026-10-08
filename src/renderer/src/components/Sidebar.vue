@@ -29,7 +29,7 @@ import {
   takePendingFile,
   type PendingFileKind
 } from '../composables/usePendingFile'
-import { refreshTrashCount, trashCount } from '../composables/useTrashCount'
+import { refreshTrashCount, trashCount, trashPulse } from '../composables/useTrashCount'
 import { useFeedback } from '../composables/useFeedback'
 
 const route = useRoute()
@@ -167,6 +167,16 @@ watch(
   () => void refreshTrashCount()
 )
 watch(activeYear, () => void refreshTrashCount())
+
+// Each delete makes the bin gulp and its count roll up; re-keying restarts the animation.
+const gulps = ref(0)
+watch(trashPulse, () => {
+  gulps.value += 1
+})
+
+function gulpKey(item: NavItem): number {
+  return item.path === '/trash' ? gulps.value : 0
+}
 
 // ─── PDF drop ─────────────────────────────────────────────────────
 
@@ -336,15 +346,19 @@ const dropEntries: MenuEntry[] = [
           >
             <component
               :is="item.icon"
+              :key="gulpKey(item)"
               :weight="isActive(item) ? 'fill' : 'regular'"
               class="size-icon shrink-0"
+              :class="gulpKey(item) > 0 && 'gulp'"
               aria-hidden="true"
             />
             <template v-if="!collapsed">
               <span class="flex-1 truncate">{{ item.name }}</span>
               <span
                 v-if="item.path === '/trash' && trashCount > 0"
+                :key="gulps"
                 class="text-label tabular text-ink-3"
+                :class="gulps > 0 && 'count-up'"
               >
                 {{ trashCount }}
               </span>
@@ -363,5 +377,29 @@ const dropEntries: MenuEntry[] = [
 
 .app-no-drag {
   -webkit-app-region: no-drag;
+}
+
+.gulp {
+  animation: bin-gulp var(--duration-travel) var(--ease-moment);
+}
+
+@keyframes bin-gulp {
+  40% {
+    scale: 1.25 0.85;
+  }
+  70% {
+    scale: 0.92 1.08;
+  }
+}
+
+.count-up {
+  animation: count-up var(--duration-travel) var(--ease-travel);
+}
+
+@keyframes count-up {
+  from {
+    translate: 0 var(--space-2);
+    opacity: 0;
+  }
 }
 </style>

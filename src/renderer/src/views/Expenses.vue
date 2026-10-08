@@ -208,6 +208,7 @@ async function deleteExpense(row: Transaction): Promise<void> {
   const next = rows[index + 1] ?? rows[index - 1] ?? null
   await softDelete({
     run: () => window.api.transactions.softDelete(row.id),
+    key: row.id,
     label: row.type === 'capital_expenditure' ? 'Investition' : 'Ausgabe',
     onDone: () => {
       removeLocal(row.id)

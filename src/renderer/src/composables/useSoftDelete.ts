@@ -1,7 +1,7 @@
 // Delete without asking, then offer to undo: soft deletes land in the Papierkorb as one batch,
 // and the toast's "Rückgängig" restores exactly that batch.
 import { errorMessage } from '../lib/error-message'
-import { refreshTrashCount } from './useTrashCount'
+import { droppingKey, dropRow, refreshTrashCount, trashPulse } from './useTrashCount'
 import { useToast } from './useToast'
 
 export interface SoftDeleteOptions {
@@ -9,6 +9,8 @@ export interface SoftDeleteOptions {
   run: () => Promise<{ batchId: string }>
   /** What was deleted, for "<label> gelöscht.", e.g. "Ausgabe". */
   label: string
+  /** The deleted row's LedgerTable key: the row drops toward the bin before onDone runs. */
+  key?: string | number
   /** After a successful delete, e.g. drop the row locally and move the selection. */
   onDone?: () => void | Promise<void>
   /** After an undo restored the batch, e.g. reload the list. */
@@ -27,8 +29,16 @@ export function useSoftDelete(): { softDelete: (options: SoftDeleteOptions) => P
       toast.error(`${options.label} konnte nicht gelöscht werden: ${errorMessage(error)}`)
       return false
     }
-    void refreshTrashCount()
-    await options.onDone?.()
+    if (options.key != null) await dropRow(options.key)
+    // The bin gulps once the count it shows has gone up.
+    void refreshTrashCount().then(() => {
+      trashPulse.value += 1
+    })
+    try {
+      await options.onDone?.()
+    } finally {
+      droppingKey.value = null
+    }
 
     toast.show('success', `${options.label} gelöscht.`, {
       label: 'Rückgängig',

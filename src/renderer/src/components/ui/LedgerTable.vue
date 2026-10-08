@@ -36,6 +36,7 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import { PhArrowDown, PhArrowUp } from '@phosphor-icons/vue'
 import { formatAmount, formatDate } from '../../lib/formatters'
 import { monthLabel, nextSort, type SortState } from '../../lib/list-state'
+import { droppingKey } from '../../composables/useTrashCount'
 
 const props = withDefaults(
   defineProps<{
@@ -221,7 +222,8 @@ function onKeydown(event: KeyboardEvent): void {
       break
     case 'Backspace':
     case 'Delete':
-      if (!selected || event.repeat) return
+      // A row already on its way to the bin is deleted once.
+      if (!selected || event.repeat || keyOf(selected) === droppingKey.value) return
       emit('delete', selected)
       break
     default:
@@ -344,7 +346,10 @@ watch(selectedIndex, async (index) => {
               :id="rowId(line.index)"
               :aria-selected="line.key === selectedKey"
               class="scroll-mt-row scroll-mb-row cursor-default transition-colors duration-hover ease-out"
-              :class="line.key === selectedKey ? 'bg-pressed' : 'hover:bg-hover'"
+              :class="[
+                line.key === selectedKey ? 'bg-pressed' : 'hover:bg-hover',
+                line.key === droppingKey && 'dropping'
+              ]"
               @click="selectedKey = line.key"
               @dblclick="emit('open', line.row)"
             >
@@ -395,3 +400,15 @@ watch(selectedIndex, async (index) => {
     />
   </div>
 </template>
+
+<style scoped>
+/* A soft-deleted row drops toward the sidebar bin (down and left) and fades before it leaves. */
+.dropping {
+  translate: calc(-1 * var(--space-6)) var(--space-3);
+  opacity: 0;
+  /* It fades faster than it falls, so it never sits legibly over the row below. */
+  transition:
+    translate var(--duration-travel) var(--ease-travel),
+    opacity var(--duration-reveal) var(--ease-out);
+}
+</style>

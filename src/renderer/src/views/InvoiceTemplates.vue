@@ -112,6 +112,7 @@ async function deleteTemplate(entry: InvoiceTemplateListItem): Promise<void> {
   const neighbour = result.value.visible[index + 1] ?? result.value.visible[index - 1] ?? null
   await softDelete({
     run: () => window.api.invoiceTemplates.delete(entry.fileName),
+    key: entry.fileName,
     label: `Vorlage «${entry.template?.name ?? entry.fileName}»`,
     onDone: async () => {
       await load()

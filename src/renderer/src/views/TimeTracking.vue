@@ -237,6 +237,7 @@ async function remove(entry: TimeEntry): Promise<void> {
   const next = index === -1 ? null : (visible[index + 1] ?? visible[index - 1])?.id
   await softDelete({
     run: () => window.api.timeTracking.softDelete(entry.id),
+    key: entry.id,
     label: 'Zeiteintrag',
     onDone: () => {
       entries.value = entries.value.filter((row) => row.id !== entry.id)
