@@ -201,43 +201,6 @@
   }
 }
 
-/* Filter-bar controls of the current list views. They go when those views move to ListToolbar. */
-@layer components {
-  .filter-control,
-  .filter-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    height: var(--size-control);
-    padding: 0 var(--space-3);
-    font-size: var(--type-small-size);
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--line-control);
-    background-color: var(--bg-surface);
-    color: var(--ink-2);
-    white-space: nowrap;
-    transition:
-      border-color var(--duration-hover) var(--ease-out),
-      color var(--duration-hover) var(--ease-out),
-      background-color var(--duration-hover) var(--ease-out);
-  }
-
-  .filter-toggle {
-    cursor: pointer;
-  }
-
-  .filter-control:hover,
-  .filter-toggle:hover {
-    background-color: var(--bg-hover);
-    color: var(--ink);
-  }
-
-  .filter-toggle--active {
-    background-color: var(--signal-wash);
-    color: var(--ink);
-  }
-}
-
 /* Every motion becomes an instant change. */
 @media (prefers-reduced-motion: reduce) {
   *,

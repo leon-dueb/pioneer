@@ -10,8 +10,7 @@
 // hold loading/error/report refs and reload on year change, matching the
 // existing useAssets.ts / useInvoices.ts pattern. The exported pure
 // functions are the actual testable logic (see tests/main/use-reports.test.ts,
-// registered in tests/main/runner.ts) — RecordList's own
-// components/ui/recordListState.ts is the precedent for this split.
+// registered in tests/main/runner.ts).
 import { ref, watch, type Ref } from 'vue'
 import type {
   OpenReportRow,
