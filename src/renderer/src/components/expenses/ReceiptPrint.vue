@@ -66,6 +66,8 @@ function onPointerDown(event: PointerEvent): void {
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
+    // Once it's on its way, Esc belongs to whatever else is open again.
+    if (phase.value !== 'printing' && phase.value !== 'printed') return
     event.preventDefault()
     file()
     return
