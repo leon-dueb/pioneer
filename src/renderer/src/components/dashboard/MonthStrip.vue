@@ -55,11 +55,14 @@ const activeColumn = computed(() => (active.value === null ? null : columns.valu
 
 const targets = ref<HTMLElement | null>(null)
 
+// Steps from the focused month, not the hovered one: the pointer may have moved or left.
 function onKeydown(event: KeyboardEvent): void {
   const step = ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[event.key]
-  if (step === undefined || active.value === null) return
+  const month = Number((event.target as HTMLElement | null)?.dataset.month)
+  const current = columns.value.findIndex((column) => column.month === month)
+  if (step === undefined || current === -1) return
   event.preventDefault()
-  const next = Math.min(Math.max(active.value + step, 0), columns.value.length - 1)
+  const next = Math.min(Math.max(current + step, 0), columns.value.length - 1)
   targets.value?.querySelectorAll('button')[next]?.focus()
 }
 
