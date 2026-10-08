@@ -148,6 +148,12 @@ function createExpense(): void {
   void router.push('/expenses/new')
 }
 
+// Paying an expense (or undoing it) can move its booking date out of this year's list.
+function onUpdated(row: Transaction): void {
+  if (row.date.startsWith(String(activeYear.value))) upsertLocal(row)
+  else removeLocal(row.id)
+}
+
 async function deleteExpense(row: Transaction): Promise<void> {
   const rows = result.value.visible
   const index = rows.findIndex((entry) => entry.id === row.id)
@@ -252,7 +258,7 @@ async function deleteExpense(row: Transaction): Promise<void> {
           :expense="selected"
           :categories="categories"
           :projects="projects"
-          @updated="upsertLocal"
+          @updated="onUpdated"
           @edit="openEditor(selected)"
           @delete="deleteExpense(selected)"
           @close="selectedId = null"
