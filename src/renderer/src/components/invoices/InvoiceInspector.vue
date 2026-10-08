@@ -96,18 +96,36 @@ async function run(task: () => Promise<Invoice>, done: string): Promise<void> {
   }
 }
 
+// An imported invoice keeps its own PDF; finalising it only reopens it (e.g. after an undone
+// storno), so it must not promise a generated PDF with QR-Rechnung.
+const finaliseLabel = computed(() =>
+  props.row.imported ? 'Als offen markieren' : 'Rechnung erstellen'
+)
+
 async function finalise(): Promise<void> {
-  const ok = await dialog.confirm({
-    title: 'Rechnung erstellen?',
-    message:
-      'Pioneer erzeugt das PDF mit QR-Rechnung und markiert die Rechnung als versendet. Danach zählt sie zu deinen Einnahmen.',
-    confirmText: 'Rechnung erstellen',
-    cancelText: 'Abbrechen'
-  })
+  const ok = await dialog.confirm(
+    props.row.imported
+      ? {
+          title: 'Als offen markieren?',
+          message:
+            'Die Rechnung gilt danach wieder als versendet und zählt zu deinen Einnahmen. Das importierte PDF bleibt, wie es ist.',
+          confirmText: 'Als offen markieren',
+          cancelText: 'Abbrechen'
+        }
+      : {
+          title: 'Rechnung erstellen?',
+          message:
+            'Pioneer erzeugt das PDF mit QR-Rechnung und markiert die Rechnung als versendet. Danach zählt sie zu deinen Einnahmen.',
+          confirmText: 'Rechnung erstellen',
+          cancelText: 'Abbrechen'
+        }
+  )
   if (!ok) return
   await run(
     () => window.api.invoices.markSent(invoice.value.id),
-    `Rechnung ${invoice.value.number} erstellt.`
+    props.row.imported
+      ? `Rechnung ${invoice.value.number} ist wieder offen.`
+      : `Rechnung ${invoice.value.number} erstellt.`
   )
 }
 
@@ -225,7 +243,7 @@ const menuItems = computed<MenuEntry[]>(() => {
 
     <template #primary>
       <Button v-if="status === 'draft'" :loading="busy" @click="finalise">
-        Rechnung erstellen
+        {{ finaliseLabel }}
       </Button>
       <Button v-else-if="isOpen" :disabled="busy" @click="showPayment = true">
         Zahlung erfassen
