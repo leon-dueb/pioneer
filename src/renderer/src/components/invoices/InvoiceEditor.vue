@@ -17,6 +17,7 @@ import type { InvoiceDraftInput, SaveInvoiceInput } from '../../../../shared/con
 import { useFeedback } from '../../composables/useFeedback'
 import { useDialog } from '../../composables/useDialog'
 import { useShortcut } from '../../composables/useShortcuts'
+import { motionMs } from '../../composables/useReducedMotion'
 import { todayIso } from '../../lib/dates'
 import { formatAmount } from '../../lib/formatters'
 import { selectableCustomers } from '../../lib/customer-options'
@@ -71,6 +72,8 @@ const loading = ref(true)
 const saving = ref<'draft' | 'create' | 'save' | null>(null)
 // Set once a save navigates away, so the leave guard lets it through.
 let leaving = false
+// Set on unmount, so leaving during the summit pause isn't overridden by the editor's own move on.
+let disposed = false
 
 const customers = ref<Customer[]>([])
 const projects = ref<Project[]>([])
@@ -232,6 +235,8 @@ const stops: TrailStop[] = [
   { id: 'vorschau', label: 'Vorschau' }
 ]
 const currentStop = ref('kunde')
+/** Set once the invoice is created: the flag stands on the summit and this line sits under it. */
+const summitHint = ref<string | null>(null)
 const scroller = ref<HTMLElement | null>(null)
 const previewPane = ref<HTMLElement | null>(null)
 const sectionEls: Record<string, HTMLElement | null> = {}
@@ -522,6 +527,26 @@ async function saveDraft(): Promise<void> {
   }
 }
 
+/**
+ * The milestone: the flag is planted on the summit and the hint under the trail says so while the
+ * plant plays; then the editor moves on. Without motion it moves on at once, so the line goes to
+ * a milestone toast instead. `saving` stays set throughout, which keeps every save disabled.
+ */
+async function reachSummit(invoice: Invoice): Promise<void> {
+  const message = `Rechnung ${invoice.number} erstellt. Gipfel erreicht.`
+  const plant = motionMs('--duration-plant')
+  if (plant === 0) {
+    showMilestone(message)
+    return
+  }
+  // Nothing is left unsaved; leaving during the plant needs no confirmation.
+  initialSnapshot.value = snapshot()
+  leaving = true
+  currentStop.value = 'vorschau'
+  summitHint.value = message
+  await new Promise((resolve) => setTimeout(resolve, plant))
+}
+
 /** Saves, then marks the invoice as sent, which renders its PDF. */
 async function createInvoice(): Promise<void> {
   if (!canSave.value) return
@@ -536,7 +561,8 @@ async function createInvoice(): Promise<void> {
   }
   try {
     const sent = await window.api.invoices.markSent(saved.id)
-    showMilestone(`Rechnung ${sent.number} erstellt. Gipfel erreicht.`)
+    await reachSummit(sent)
+    if (disposed) return
     await finish(sent)
   } catch (error) {
     // The draft is saved; only the PDF (and with it the status) failed. Say so and leave it
@@ -601,7 +627,10 @@ watch(loading, async (isLoading) => {
   await nextTick()
   scroller.value?.addEventListener('scroll', syncStopToScroll, { passive: true })
 })
-onBeforeUnmount(() => scroller.value?.removeEventListener('scroll', syncStopToScroll))
+onBeforeUnmount(() => {
+  disposed = true
+  scroller.value?.removeEventListener('scroll', syncStopToScroll)
+})
 </script>
 
 <template>
@@ -657,9 +686,11 @@ onBeforeUnmount(() => scroller.value?.removeEventListener('scroll', syncStopToSc
           :current="currentStop"
           :stops="stops"
           reached="vorschau"
+          :done="summitHint !== null"
           label="Abschnitte der Rechnung"
           @update:current="goTo"
         />
+        <p role="status" class="text-small text-ink-2">{{ summitHint }}</p>
       </div>
     </template>
 

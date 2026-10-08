@@ -58,7 +58,7 @@ const figureTabs = [
 ]
 const figureTab = ref('formular14')
 
-const { showSuccess, showError, showInfo } = useFeedback()
+const { showSuccess, showError, showInfo, showMilestone } = useFeedback()
 const dialog = useDialog()
 
 const {
@@ -486,7 +486,7 @@ async function finalizeYear(): Promise<void> {
     await window.api.yearEnd.upsert(activeYear.value, snapshotPayload())
     currentSnapshot.value = await window.api.yearEnd.finalize(activeYear.value)
     await loadReport()
-    showSuccess(`Jahresabschluss ${activeYear.value} erledigt. Gipfel erreicht.`)
+    showMilestone(`Jahresabschluss ${activeYear.value} erledigt. Gipfel erreicht.`)
     step.value = 'exportieren'
   } catch (error) {
     showError(errorMessage(error, 'Das Jahr konnte nicht abgeschlossen werden.'))
