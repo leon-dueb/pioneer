@@ -278,14 +278,24 @@ function isFilterValue(value: unknown): value is FilterValue {
 /**
  * Stored state merged over the defaults: each field is taken only when it has the right shape, so
  * a corrupt or outdated entry falls back field by field instead of breaking the list. Extra
- * filters the list no longer has are dropped.
+ * filters the list no longer has are dropped. With `statuses` (the list's status values), a
+ * stored status the list no longer knows falls back too, since it would hide every row.
  */
-export function mergeListState(stored: unknown, defaults: ListState): ListState {
+export function mergeListState(
+  stored: unknown,
+  defaults: ListState,
+  statuses?: readonly string[]
+): ListState {
   const state = cloneState(defaults)
   if (!stored || typeof stored !== 'object') return state
   const raw = stored as Partial<Record<keyof ListState, unknown>>
   if (typeof raw.search === 'string') state.search = raw.search
-  if (typeof raw.status === 'string') state.status = raw.status
+  if (
+    typeof raw.status === 'string' &&
+    (!statuses || raw.status === 'all' || statuses.includes(raw.status))
+  ) {
+    state.status = raw.status
+  }
   if (isPeriod(raw.period)) state.period = raw.period
   if (raw.filters && typeof raw.filters === 'object') {
     const filters = raw.filters as Record<string, unknown>
@@ -311,15 +321,17 @@ export function listStorageKey(listId: string): string {
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
 
-/** Reads a list's remembered state; any storage or parse failure gives the defaults. */
+/** Reads a list's remembered state; any storage or parse failure gives the defaults. `statuses`
+ * as in mergeListState. */
 export function loadListState(
   storage: StorageLike | undefined,
   listId: string,
-  defaults: ListState
+  defaults: ListState,
+  statuses?: readonly string[]
 ): ListState {
   try {
     const raw = storage?.getItem(listStorageKey(listId))
-    return mergeListState(raw ? JSON.parse(raw) : null, defaults)
+    return mergeListState(raw ? JSON.parse(raw) : null, defaults, statuses)
   } catch {
     return cloneState(defaults)
   }

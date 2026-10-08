@@ -201,6 +201,37 @@ test('list state: stored state merges over the defaults and ignores corrupt valu
   saveListState(throwing, 'x', defaults)
 })
 
+test('list state: a stored status the list no longer knows falls back to the default', () => {
+  const statuses = ['open', 'paid']
+  assert.equal(mergeListState({ status: 'paid' }, defaults, statuses).status, 'paid')
+  assert.equal(mergeListState({ status: 'all' }, defaults, statuses).status, 'all')
+  assert.equal(mergeListState({ status: 'draft' }, defaults, statuses).status, 'all')
+  const openFirst = { ...defaults, status: 'open' }
+  assert.equal(mergeListState({ status: 'gone' }, openFirst, statuses).status, 'open')
+  // Without the list's statuses there is nothing to check against.
+  assert.equal(mergeListState({ status: 'draft' }, defaults).status, 'draft')
+
+  const storage = memoryStorage({ [listStorageKey('old')]: JSON.stringify({ status: 'draft' }) })
+  assert.equal(loadListState(storage, 'old', defaults, statuses).status, 'all')
+
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: memoryStorage({ [listStorageKey('renamed')]: JSON.stringify({ status: 'draft' }) }),
+    configurable: true
+  })
+  try {
+    const list = useListState(
+      'renamed',
+      { sort: { key: 'date', dir: 'desc' } },
+      { status: { open: 'Offen', paid: 'Bezahlt' } }
+    )
+    assert.equal(list.state.status, 'all')
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
+    else delete (globalThis as { localStorage?: unknown }).localStorage
+  }
+})
+
 test('useListState: filters, counts, sorts, totals and remembers per list', async () => {
   const storage = memoryStorage()
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')

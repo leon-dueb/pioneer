@@ -92,7 +92,9 @@ export function useListState(
     sort: { ...defaults.sort }
   }
 
-  const state = reactive<ListState>(loadListState(storage(), listId, base))
+  const statusLabels = toValue(labels).status
+  const statuses = statusLabels ? Object.keys(statusLabels) : undefined
+  const state = reactive<ListState>(loadListState(storage(), listId, base, statuses))
 
   watch(state, (value) => saveListState(storage(), listId, value), { deep: true })
 
