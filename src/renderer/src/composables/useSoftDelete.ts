@@ -22,6 +22,8 @@ export function useSoftDelete(): { softDelete: (options: SoftDeleteOptions) => P
 
   /** Resolves true once deleted; a failed delete shows an error toast and resolves false. */
   async function softDelete(options: SoftDeleteOptions): Promise<boolean> {
+    // The row is still on screen while it drops; a second delete of it would hit a deleted record.
+    if (options.key != null && options.key === droppingKey.value) return false
     let batchId: string
     try {
       ;({ batchId } = await options.run())
@@ -37,7 +39,8 @@ export function useSoftDelete(): { softDelete: (options: SoftDeleteOptions) => P
     try {
       await options.onDone?.()
     } finally {
-      droppingKey.value = null
+      // Another row may have started its own drop meanwhile; leave that one alone.
+      if (droppingKey.value === options.key) droppingKey.value = null
     }
 
     toast.show('success', `${options.label} gelöscht.`, {
