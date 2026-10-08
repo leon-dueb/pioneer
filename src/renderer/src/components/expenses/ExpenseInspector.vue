@@ -1,3 +1,10 @@
+<script lang="ts">
+import { createSerialQueue } from '../../lib/serial-queue'
+
+// Shared by every inspector instance, so edits to one expense queue up across remounts.
+const serialMetadata = createSerialQueue()
+</script>
+
 <script setup lang="ts">
 // The Ausgaben list's docked detail: amount, the inline status/category/project edits, the facts
 // and the receipt. Status changes go through recordPayment/undoPayment and metadata through
@@ -153,25 +160,32 @@ async function updateStatus(value: string): Promise<void> {
 }
 
 /** saveExpense's edit path takes the whole row, so everything not changing is carried over.
- * It never touches the payment or due date. */
+ * It never touches the payment or due date. The row is read fresh, after any earlier edit to it
+ * has landed: the props can still hold the row from before a save that a remount (moving away
+ * and back) left in flight, and sending that would undo it. */
 function saveMetadata(
   field: 'category' | 'project',
   patch: { category_name?: string; project_id?: string | null }
 ): Promise<void> {
-  const expense = props.expense
-  const input: SaveExpenseInput = {
-    id: expense.id,
-    document_date: expense.document_date ?? expense.date,
-    due_date: null,
-    amount: expense.amount,
-    description: expense.description ?? '',
-    category_name: patch.category_name ?? expense.category_name ?? '',
-    business_use_percent: expense.business_use_percent,
-    project_id: patch.project_id !== undefined ? patch.project_id : expense.project_id,
-    notes: expense.notes,
-    payment: null
-  }
-  return run(field, () => window.api.transactions.saveExpense(input))
+  const id = props.expense.id
+  return run(field, () =>
+    serialMetadata(id, async () => {
+      const expense = (await window.api.transactions.get(id)) ?? props.expense
+      const input: SaveExpenseInput = {
+        id,
+        document_date: expense.document_date ?? expense.date,
+        due_date: null,
+        amount: expense.amount,
+        description: expense.description ?? '',
+        category_name: patch.category_name ?? expense.category_name ?? '',
+        business_use_percent: expense.business_use_percent,
+        project_id: patch.project_id !== undefined ? patch.project_id : expense.project_id,
+        notes: expense.notes,
+        payment: null
+      }
+      return window.api.transactions.saveExpense(input)
+    })
+  )
 }
 
 function updateCategory(value: string): Promise<void> {
