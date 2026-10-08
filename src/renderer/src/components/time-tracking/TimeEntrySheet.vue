@@ -47,6 +47,12 @@ const saving = ref(false)
 const isEdit = computed(() => props.entry !== null)
 const billed = computed(() => props.entry?.billed_invoice_id != null)
 
+// The fields as the sheet opened with them; closing changed fields asks first.
+const baseline = ref<string | null>(null)
+const snapshot = (): string =>
+  JSON.stringify([date.value, projectId.value, duration.value, note.value])
+const dirty = computed(() => baseline.value !== null && snapshot() !== baseline.value)
+
 watch(open, (isOpen) => {
   if (!isOpen) return
   const entry = props.entry
@@ -55,6 +61,7 @@ watch(open, (isOpen) => {
   duration.value = entry ? formatDurationInput(entry.minutes) : ''
   note.value = entry?.note ?? ''
   attempted.value = false
+  baseline.value = snapshot()
 })
 
 const projectOptions = computed<SelectOption[]>(() =>
@@ -121,7 +128,11 @@ function requestDelete(): void {
 </script>
 
 <template>
-  <Sheet v-model:open="open" :title="isEdit ? 'Zeiteintrag bearbeiten' : 'Zeit erfassen'">
+  <Sheet
+    v-model:open="open"
+    :dirty="dirty"
+    :title="isEdit ? 'Zeiteintrag bearbeiten' : 'Zeit erfassen'"
+  >
     <form id="time-entry-sheet-form" class="flex flex-col gap-4" novalidate @submit.prevent="save">
       <p v-if="billed" class="text-small text-ink-2">
         Verrechnet mit {{ invoiceNumber ?? 'einer Rechnung' }}. Datum, Projekt und Dauer stehen so

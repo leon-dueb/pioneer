@@ -36,11 +36,18 @@ const saving = ref(false)
 
 const isEdit = computed(() => props.customer !== null)
 
+// The draft as the sheet opened with it; closing a changed draft asks first.
+const baseline = ref<string | null>(null)
+const dirty = computed(
+  () => baseline.value !== null && JSON.stringify(draft.value) !== baseline.value
+)
+
 // A fresh form each time the sheet opens.
 watch(open, (isOpen) => {
   if (!isOpen) return
   draft.value = props.customer ? customerDraftFrom(props.customer) : emptyCustomerDraft()
   errors.value = {}
+  baseline.value = JSON.stringify(draft.value)
 })
 
 // Once the user tried to save, the messages follow their corrections.
@@ -87,6 +94,7 @@ async function save(): Promise<void> {
 <template>
   <Sheet
     v-model:open="open"
+    :dirty="dirty"
     :title="isEdit ? 'Kunde bearbeiten' : 'Neuer Kunde'"
     description="Name und Adresse erscheinen so auf deinen Rechnungen."
   >

@@ -54,6 +54,10 @@ const form = reactive({
 })
 
 const formEl = ref<HTMLFormElement | null>(null)
+// The form as reset() left it; anything else is unsaved input the sheet asks about before closing.
+const baseline = ref<string | null>(null)
+const snapshot = (): string => JSON.stringify(form)
+const dirty = computed(() => baseline.value !== null && snapshot() !== baseline.value)
 const editing = computed(() => props.transaction !== null)
 const typeLabel = computed(
   () => DIRECTIONS.find((entry) => entry.value === form.direction)?.label ?? ''
@@ -83,6 +87,7 @@ function ownDescription(description: string | null): string {
 }
 
 async function reset(): Promise<void> {
+  baseline.value = null
   if (accounts.value.length === 0) {
     accounts.value = (await window.api.settings.get()).accounts
   }
@@ -93,6 +98,7 @@ async function reset(): Promise<void> {
   form.account_name = booking?.account_name || defaultAccount()
   form.description = ownDescription(booking?.description ?? null)
   form.notes = booking?.notes ?? ''
+  baseline.value = snapshot()
 }
 
 // Immediate: the Erfassen menu mounts the page with the sheet already open.
@@ -155,9 +161,16 @@ useShortcut('save', () => void save(), {
 <template>
   <Sheet
     v-model:open="open"
+    :dirty="dirty"
     :title="editing ? 'Privatbuchung bearbeiten' : 'Privatbuchung erfassen'"
   >
-    <form id="private-booking-form" ref="formEl" class="space-y-4" novalidate @submit.prevent="save">
+    <form
+      id="private-booking-form"
+      ref="formEl"
+      class="space-y-4"
+      novalidate
+      @submit.prevent="save"
+    >
       <Field label="Richtung" :help="HINTS[form.direction]">
         <SegmentedControl v-model="form.direction" :options="DIRECTIONS" fill />
       </Field>

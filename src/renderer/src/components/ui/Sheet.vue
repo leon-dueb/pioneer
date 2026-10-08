@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { DialogContent, DialogDescription, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { PhX } from '@phosphor-icons/vue'
+import { useDialog } from '../../composables/useDialog'
 import IconButton from './IconButton.vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     open: boolean
     title?: string
     description?: string
+    /** Unsaved input: Esc, a click outside or the close button ask before discarding it. */
+    dirty?: boolean
   }>(),
   {
     title: '',
-    description: ''
+    description: '',
+    dirty: false
   }
 )
 
@@ -20,7 +24,26 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-function setOpen(value: boolean): void {
+const dialog = useDialog()
+let confirming = false
+
+async function setOpen(value: boolean): Promise<void> {
+  if (!value && props.dirty) {
+    if (confirming) return
+    confirming = true
+    try {
+      const discard = await dialog.confirm({
+        title: 'Änderungen verwerfen?',
+        message: 'Deine Eingaben sind noch nicht gespeichert.',
+        confirmText: 'Verwerfen',
+        cancelText: 'Bleiben',
+        variant: 'danger'
+      })
+      if (!discard) return
+    } finally {
+      confirming = false
+    }
+  }
   emit('update:open', value)
   if (!value) emit('close')
 }
@@ -46,7 +69,7 @@ function onInteractOutside(event: Event): void {
 </script>
 
 <template>
-  <DialogRoot :open="open" @update:open="setOpen">
+  <DialogRoot :open="open" @update:open="void setOpen($event)">
     <DialogPortal>
       <DialogContent
         class="sheet fixed inset-y-0 right-0 z-sheet flex w-sheet max-w-full flex-col border-l border-line bg-raised shadow-float"
@@ -62,7 +85,7 @@ function onInteractOutside(event: Event): void {
               {{ description }}
             </DialogDescription>
           </div>
-          <IconButton :icon="PhX" label="Schliessen" @click="setOpen(false)" />
+          <IconButton :icon="PhX" label="Schliessen" @click="void setOpen(false)" />
         </header>
 
         <div class="min-h-0 flex-1 overflow-y-auto p-4">

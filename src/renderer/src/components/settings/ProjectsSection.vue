@@ -18,6 +18,9 @@ const editingId = ref<string | null>(null)
 // The number input hands back '' while it is empty.
 const form = ref<{ name: string; hourly_rate: number | string }>({ name: '', hourly_rate: '' })
 const saving = ref(false)
+// The form as the sheet opened with it; closing a changed form asks first.
+const baseline = ref('')
+const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
 
 const editing = computed(() => projects.value.find((p) => p.id === editingId.value) ?? null)
 
@@ -47,6 +50,7 @@ function open(project: Project | null): void {
     name: project?.name ?? '',
     hourly_rate: project?.hourly_rate ? project.hourly_rate : ''
   }
+  baseline.value = JSON.stringify(form.value)
   sheetOpen.value = true
 }
 
@@ -121,7 +125,11 @@ async function setArchived(is_archived: boolean): Promise<void> {
       </li>
     </ul>
 
-    <Sheet v-model:open="sheetOpen" :title="editing ? 'Projekt bearbeiten' : 'Projekt hinzufügen'">
+    <Sheet
+      v-model:open="sheetOpen"
+      :dirty="dirty"
+      :title="editing ? 'Projekt bearbeiten' : 'Projekt hinzufügen'"
+    >
       <form id="project-form" class="space-y-4" @submit.prevent="save">
         <Field label="Name" required>
           <Input v-model="form.name" placeholder="z.B. Website Redesign" data-autofocus />

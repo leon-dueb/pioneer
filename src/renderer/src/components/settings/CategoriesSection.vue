@@ -19,6 +19,9 @@ const sheetOpen = ref(false)
 const editing = ref<Category | null>(null)
 const form = ref({ name: '', is_deductible: true })
 const saving = ref(false)
+// The form as the sheet opened with it; closing a changed form asks first.
+const baseline = ref('')
+const dirty = computed(() => JSON.stringify(form.value) !== baseline.value)
 
 const sorted = computed(() => [
   ...categories.value.filter((c) => !c.is_archived),
@@ -53,6 +56,7 @@ function open(category: Category | null): void {
   form.value = category
     ? { name: category.name, is_deductible: category.is_deductible }
     : { name: '', is_deductible: true }
+  baseline.value = JSON.stringify(form.value)
   sheetOpen.value = true
 }
 
@@ -129,6 +133,7 @@ async function setArchived(is_archived: boolean): Promise<void> {
 
     <Sheet
       v-model:open="sheetOpen"
+      :dirty="dirty"
       :title="editing ? 'Kategorie bearbeiten' : 'Kategorie hinzufügen'"
     >
       <form id="category-form" class="space-y-4" @submit.prevent="save">

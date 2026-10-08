@@ -44,6 +44,21 @@ const saving = ref(false)
 
 const fromPurchase = computed(() => Boolean(props.asset?.purchase_transaction_id))
 
+// The fields as the sheet opened with them; closing changed fields asks first.
+const baseline = ref<string | null>(null)
+const snapshot = (): string =>
+  JSON.stringify([
+    name.value,
+    price.value,
+    purchaseDate.value,
+    lifeYears.value,
+    share.value,
+    description.value,
+    file.value?.name ?? null,
+    removeFile.value
+  ])
+const dirty = computed(() => baseline.value !== null && snapshot() !== baseline.value)
+
 watch(
   () => props.open,
   (open) => {
@@ -58,6 +73,7 @@ watch(
     file.value = null
     removeFile.value = false
     errors.value = {}
+    baseline.value = snapshot()
   },
   { immediate: true }
 )
@@ -157,6 +173,7 @@ async function showFile(): Promise<void> {
 <template>
   <Sheet
     :open="open"
+    :dirty="dirty"
     :title="asset ? 'Anlage bearbeiten' : 'Anlage erfassen'"
     :description="
       asset
