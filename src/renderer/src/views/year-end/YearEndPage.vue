@@ -4,7 +4,7 @@
 // screen, the PDF and the Excel export agree. The raw transactions, assets and invoices only feed
 // detail the report has no field for: the per-category and per-asset breakdowns, the private
 // sub-figures, the active assets' book value and the suggested receivables.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { PhArrowRight, PhCheckCircle, PhWarningCircle } from '@phosphor-icons/vue'
 import { activeYear } from '../../composables/useAppState'
@@ -564,15 +564,19 @@ function continueFromFigures(): void {
 }
 
 // ─── Trail placement ───────────────────────────────────────────────────
-// A closed year opens at the export; an open one at the start of the trail.
+// A closed year opens at the export; an open one at the start of the trail. Placing it after a
+// load or a year switch isn't a step the user took, so the trail only moves once it is placed.
 const placed = ref(false)
-watch(loading, (isLoading) => {
+const trailMotion = ref(false)
+watch(loading, async (isLoading) => {
   if (isLoading || placed.value) return
   placed.value = true
   const start: Stop = isFinalized.value ? 'exportieren' : 'pruefen'
   furthestVisited.value = stops.findIndex((stop) => stop.id === start)
   figureTab.value = 'formular14'
   step.value = start
+  await nextTick()
+  trailMotion.value = placed.value
 })
 
 const reached = computed(() => (isFinalized.value ? stops.length - 1 : furthestVisited.value))
@@ -582,6 +586,7 @@ loadSnapshots()
 watch(activeYear, (year) => {
   previousYearRef.value = year - 1
   placed.value = false
+  trailMotion.value = false
   loadSnapshots()
   // Book values and depreciation come per active year; the other sources reload themselves.
   void loadAssets()
@@ -616,6 +621,7 @@ watch(step, async (next, previous) => {
         :stops="stops"
         :reached="reached"
         :done="yearEndStatus === 'finalized'"
+        :animate="trailMotion"
         label="Schritte zum Jahresabschluss"
         class="max-w-measure pb-4"
       />
