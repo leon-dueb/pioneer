@@ -529,16 +529,15 @@ async function saveDraft(): Promise<void> {
 
 /**
  * The milestone: the flag is planted on the summit and the hint under the trail says so while the
- * plant plays; then the editor moves on. Without motion it moves on at once, so the line goes to
- * a milestone toast instead. `saving` stays set throughout, which keeps every save disabled.
+ * plant plays; then the editor moves on. The plant is too short to read the hint, so the same line
+ * stays as a milestone toast on the list. `saving` stays set throughout, which keeps every save
+ * disabled.
  */
 async function reachSummit(invoice: Invoice): Promise<void> {
   const message = `Rechnung ${invoice.number} erstellt. Gipfel erreicht.`
+  showMilestone(message)
   const plant = motionMs('--duration-plant')
-  if (plant === 0) {
-    showMilestone(message)
-    return
-  }
+  if (plant === 0) return
   // Nothing is left unsaved; leaving during the plant needs no confirmation.
   initialSnapshot.value = snapshot()
   leaving = true
