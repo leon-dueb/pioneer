@@ -3,7 +3,7 @@
 // under the title only shows where you are in the form (and jumps there); it is not a wizard.
 // Saves go through invoices.save (the atomic saveInvoice service); "Rechnung erstellen" then
 // marks the saved draft as sent, which renders its PDF.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter, type RouteLocationRaw } from 'vue-router'
 import { PhPlus, PhX } from '@phosphor-icons/vue'
 import type {
@@ -76,7 +76,6 @@ const templates = ref<InvoiceTemplateListItem[]>([])
 const templateFile = ref<string | null>(null)
 const showCustomerModal = ref(false)
 const currentInvoice = ref<Invoice | null>(null)
-const sourceTimeEntryIds = ref<number[]>([])
 
 const form = ref({
   customer_id: null as number | null,
@@ -158,6 +157,17 @@ function lineKey(line: InvoiceLineDraft): string {
   return `new-${key}`
 }
 
+// Lines that came from a time-tracking draft remember their entries. Only entries whose line is
+// still on the invoice get billed with it; replacing or removing the line drops them.
+const lineTimeEntries = shallowRef(new WeakMap<InvoiceLineDraft, number[]>())
+const linkedTimeEntryIds = computed(() => {
+  const ids = new Set<number>()
+  for (const line of lines.value) {
+    for (const id of lineTimeEntries.value.get(toRaw(line)) ?? []) ids.add(id)
+  }
+  return [...ids]
+})
+
 function lineAmount(line: InvoiceLineDraft): number {
   return Number(line.quantity || 0) * Number(line.unit_price || 0)
 }
@@ -197,7 +207,7 @@ function saveInput(): SaveInvoiceInput {
       unit: line.unit,
       unit_price: Number(line.unit_price)
     })),
-    timeEntryIds: sourceTimeEntryIds.value.length > 0 ? sourceTimeEntryIds.value : undefined
+    timeEntryIds: linkedTimeEntryIds.value.length > 0 ? linkedTimeEntryIds.value : undefined
   }
 }
 
@@ -316,7 +326,10 @@ async function applyTemplate(fileName: string | number | null): Promise<void> {
   if (hasUnsavedChanges.value) {
     const ok = await dialog.confirm({
       title: 'Vorlage übernehmen?',
-      message: 'Sie ersetzt Kunde, Betreff, Positionen, Notizen und Projekt durch ihre Werte.',
+      message:
+        linkedTimeEntryIds.value.length > 0
+          ? 'Sie ersetzt Kunde, Betreff, Positionen, Notizen und Projekt durch ihre Werte. Die Positionen aus der Zeiterfassung fallen weg, ihre Zeiteinträge bleiben unverrechnet.'
+          : 'Sie ersetzt Kunde, Betreff, Positionen, Notizen und Projekt durch ihre Werte.',
       confirmText: 'Übernehmen',
       cancelText: 'Abbrechen'
     })
@@ -357,7 +370,12 @@ function onCustomerCreated(customer: Customer): void {
 
 const initialSnapshot = ref('')
 const snapshot = (): string => JSON.stringify({ form: form.value, lines: lines.value })
-const hasUnsavedChanges = computed(() => !isReadOnly.value && snapshot() !== initialSnapshot.value)
+// A billing draft from the time tracking is unsaved work even before anything is typed.
+const hasUnsavedChanges = computed(
+  () =>
+    !isReadOnly.value &&
+    (linkedTimeEntryIds.value.length > 0 || snapshot() !== initialSnapshot.value)
+)
 
 function reason(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error)
@@ -378,17 +396,24 @@ function applyTimeDraft(key: string): void {
         unit_price: number
       }>
     }
-    sourceTimeEntryIds.value = Array.isArray(parsed.sourceEntryIds)
+    const entryIds = Array.isArray(parsed.sourceEntryIds)
       ? parsed.sourceEntryIds.filter((id) => Number.isInteger(id) && id > 0)
       : []
     if (parsed.project_id) form.value.project_id = parsed.project_id
     if (Array.isArray(parsed.items) && parsed.items.length > 0) {
-      lines.value = parsed.items.map((item) => ({
+      const draftLines: InvoiceLineDraft[] = parsed.items.map((item) => ({
         description: item.description,
         quantity: Number(item.quantity),
         unit: item.unit || 'h',
         unit_price: Number(item.unit_price)
       }))
+      // The draft has one line per entry, in order; if that ever differs, every line carries all.
+      const links = new WeakMap<InvoiceLineDraft, number[]>()
+      draftLines.forEach((line, index) => {
+        links.set(line, draftLines.length === entryIds.length ? [entryIds[index]] : entryIds)
+      })
+      lineTimeEntries.value = links
+      lines.value = draftLines
     }
   } finally {
     sessionStorage.removeItem(key)
@@ -461,7 +486,7 @@ async function persist(): Promise<Invoice> {
   const saved = await window.api.invoices.save(saveInput())
   // Later saves on this page update the same invoice instead of creating another one.
   currentInvoice.value = saved
-  sourceTimeEntryIds.value = []
+  lineTimeEntries.value = new WeakMap()
   return saved
 }
 
