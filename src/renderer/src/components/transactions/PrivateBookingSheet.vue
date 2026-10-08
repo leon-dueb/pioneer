@@ -16,6 +16,7 @@ import Select from '../ui/Select.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import Textarea from '../ui/Textarea.vue'
 import SegmentedControl from '../ui/SegmentedControl.vue'
+import { errorMessage } from '../../lib/error-message'
 
 type Direction = 'private_einlage' | 'private_entnahme'
 
@@ -147,7 +148,7 @@ async function save(): Promise<void> {
     emit('saved', saved)
     open.value = false
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorMessage(error)
     showError(`Buchung konnte nicht gespeichert werden: ${message}`)
   } finally {
     saving.value = false

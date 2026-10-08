@@ -3,6 +3,7 @@
 import { computed, onMounted, ref } from 'vue'
 import Collapsible from '../ui/Collapsible.vue'
 import StatusPill from '../ui/StatusPill.vue'
+import { errorMessage } from '../../lib/error-message'
 
 type AppHealth = Awaited<ReturnType<typeof window.api.settings.getAppHealth>>
 
@@ -14,7 +15,7 @@ async function load(): Promise<void> {
   try {
     appHealth.value = await window.api.settings.getAppHealth()
   } catch (error) {
-    loadError.value = error instanceof Error ? error.message : String(error)
+    loadError.value = errorMessage(error)
   }
 }
 

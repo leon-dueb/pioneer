@@ -30,6 +30,7 @@ import InspectorSection from '../ui/InspectorSection.vue'
 import Menu, { type MenuEntry } from '../ui/Menu.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import Tag from '../ui/Tag.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{
   expense: Transaction
@@ -126,7 +127,7 @@ async function run(field: NonNullable<typeof pending.value>, task: () => Promise
   try {
     emit('updated', await task())
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Speichern fehlgeschlagen.')
+    showError(errorMessage(error, 'Speichern fehlgeschlagen.'))
   } finally {
     pending.value = null
   }
@@ -186,7 +187,7 @@ async function openReceipt(): Promise<void> {
   try {
     await window.api.transactions.openReceiptFile(props.expense.file_path)
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Der Beleg liess sich nicht öffnen.')
+    showError(errorMessage(error, 'Der Beleg liess sich nicht öffnen.'))
   }
 }
 
@@ -195,7 +196,7 @@ async function revealReceipt(): Promise<void> {
   try {
     await window.api.transactions.openReceipt(props.expense.file_path)
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Der Beleg liess sich nicht anzeigen.')
+    showError(errorMessage(error, 'Der Beleg liess sich nicht anzeigen.'))
   }
 }
 

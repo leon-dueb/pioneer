@@ -1,5 +1,6 @@
 import { ref, type Ref } from 'vue'
 import type { AssetWithDepreciation } from '../../../shared/types'
+import { errorMessage } from '../lib/error-message'
 
 export function useAssets(): {
   assets: Ref<AssetWithDepreciation[]>
@@ -17,7 +18,7 @@ export function useAssets(): {
     try {
       assets.value = await window.api.assets.list()
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Unbekannter Fehler'
+      error.value = errorMessage(e)
     } finally {
       loading.value = false
     }

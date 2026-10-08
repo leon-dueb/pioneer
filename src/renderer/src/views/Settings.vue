@@ -15,6 +15,7 @@ import AppearanceSection from '../components/settings/AppearanceSection.vue'
 import AppSection from '../components/settings/AppSection.vue'
 import UpdatesSection from '../components/settings/UpdatesSection.vue'
 import type { Settings } from '../../../shared/types'
+import { errorMessage } from '../lib/error-message'
 
 // The ids double as `?tab=` deep links, so existing ones stay as they are.
 const SECTIONS = [
@@ -115,7 +116,7 @@ async function loadSettingsData(): Promise<void> {
     folderPath.value = (await api.getFolder()) || 'Kein Ordner ausgewählt'
     settings.value = await api.get()
   } catch (error) {
-    loadError.value = error instanceof Error ? error.message : String(error)
+    loadError.value = errorMessage(error)
   }
 }
 
@@ -140,9 +141,7 @@ async function changeFolder(): Promise<void> {
     showSuccess('Ordner gewechselt. Pioneer lädt neu.')
     window.location.reload()
   } catch (error) {
-    showError(
-      `Ordnerwechsel fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`
-    )
+    showError(`Ordnerwechsel fehlgeschlagen: ${errorMessage(error)}`)
   }
 }
 </script>

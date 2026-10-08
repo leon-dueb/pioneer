@@ -11,6 +11,7 @@ import Button from '../ui/Button.vue'
 import DetailPdfPreview from '../ui/DetailPdfPreview.vue'
 import DropZone from '../ui/DropZone.vue'
 import Facts from '../ui/Facts.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{
   /** The saved receipt's path (edit mode), if there is one. */
@@ -124,7 +125,7 @@ async function scan(): Promise<void> {
       suggestion.value = await window.api.ocr.scanReceipt(props.existingPath, props.categoryNames)
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorMessage(error)
     scanError.value = `Der Beleg liess sich nicht erkennen: ${message}`
   } finally {
     scanning.value = false
@@ -142,7 +143,7 @@ async function openExisting(): Promise<void> {
   try {
     await window.api.transactions.openReceiptFile(props.existingPath)
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Der Beleg liess sich nicht öffnen.')
+    showError(errorMessage(error, 'Der Beleg liess sich nicht öffnen.'))
   }
 }
 

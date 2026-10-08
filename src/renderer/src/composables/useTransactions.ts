@@ -1,5 +1,6 @@
 import { ref, watch, type Ref } from 'vue'
 import type { Transaction } from '../../../shared/types'
+import { errorMessage } from '../lib/error-message'
 
 type UseTransactionsResult = {
   transactions: Ref<Transaction[]>
@@ -21,7 +22,7 @@ export function useTransactions(year: Ref<number>): UseTransactionsResult {
     try {
       transactions.value = await window.api.transactions.list(year.value)
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Unbekannter Fehler'
+      error.value = errorMessage(e)
     } finally {
       loading.value = false
     }

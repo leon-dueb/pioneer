@@ -11,6 +11,7 @@ import Input from '../ui/Input.vue'
 import Sheet from '../ui/Sheet.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import type { Category } from '../../../../shared/types'
+import { errorMessage } from '../../lib/error-message'
 
 const { showError, showSuccess } = useFeedback()
 
@@ -40,7 +41,7 @@ async function load(): Promise<void> {
   try {
     categories.value = await window.api.settings.getCategories()
   } catch (error) {
-    showError(`Kategorien nicht lesbar: ${error instanceof Error ? error.message : String(error)}`)
+    showError(`Kategorien nicht lesbar: ${errorMessage(error)}`)
   }
 }
 
@@ -74,7 +75,7 @@ async function save(): Promise<void> {
     showSuccess(editing.value ? 'Kategorie gespeichert.' : 'Kategorie hinzugefügt.')
     sheetOpen.value = false
   } catch (error) {
-    showError(`Speichern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
+    showError(`Speichern fehlgeschlagen: ${errorMessage(error)}`)
   } finally {
     saving.value = false
   }
@@ -88,7 +89,7 @@ async function setArchived(is_archived: boolean): Promise<void> {
     showSuccess(is_archived ? 'Kategorie archiviert.' : 'Kategorie reaktiviert.')
     sheetOpen.value = false
   } catch (error) {
-    showError(`Ändern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
+    showError(`Ändern fehlgeschlagen: ${errorMessage(error)}`)
   }
 }
 </script>

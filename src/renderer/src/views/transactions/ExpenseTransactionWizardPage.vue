@@ -12,6 +12,7 @@ import { useShortcut } from '../../composables/useShortcuts'
 import Button from '../../components/ui/Button.vue'
 import PageShell from '../../components/ui/PageShell.vue'
 import ExpenseEditor from '../../components/expenses/ExpenseEditor.vue'
+import { errorMessage } from '../../lib/error-message'
 
 type SourceType = 'transactions' | 'invoices' | 'expenses'
 
@@ -80,7 +81,7 @@ onMounted(async () => {
     await loadDependencies()
     if (mode.value === 'edit') await loadTransactionForEdit()
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Die Daten liessen sich nicht laden.')
+    showError(errorMessage(error, 'Die Daten liessen sich nicht laden.'))
   } finally {
     loading.value = false
   }

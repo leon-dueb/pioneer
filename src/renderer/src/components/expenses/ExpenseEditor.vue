@@ -33,6 +33,7 @@ import Input from '../ui/Input.vue'
 import Select from '../ui/Select.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import Textarea from '../ui/Textarea.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{
   mode: 'create' | 'edit'
@@ -262,7 +263,7 @@ async function confirmRecordPayment(): Promise<void> {
     showMilestone('Bezahlt. So soll es sein.')
     emit('saved', updated)
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Die Zahlung liess sich nicht erfassen.')
+    showError(errorMessage(error, 'Die Zahlung liess sich nicht erfassen.'))
   } finally {
     recordingPayment.value = false
   }
@@ -286,9 +287,7 @@ async function confirmUndoPayment(): Promise<void> {
     showSuccess('Zahlung rückgängig gemacht.')
     emit('saved', updated)
   } catch (error) {
-    showError(
-      error instanceof Error ? error.message : 'Die Zahlung liess sich nicht rückgängig machen.'
-    )
+    showError(errorMessage(error, 'Die Zahlung liess sich nicht rückgängig machen.'))
   } finally {
     undoingPayment.value = false
   }
@@ -330,7 +329,7 @@ async function save(): Promise<Transaction | null> {
     emit('saved', saved)
     return saved
   } catch (error) {
-    showError(error instanceof Error ? error.message : 'Speichern fehlgeschlagen.')
+    showError(errorMessage(error, 'Speichern fehlgeschlagen.'))
     return null
   } finally {
     saving.value = false

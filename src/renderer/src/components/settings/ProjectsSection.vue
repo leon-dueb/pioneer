@@ -9,6 +9,7 @@ import Input from '../ui/Input.vue'
 import Sheet from '../ui/Sheet.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import type { Project } from '../../../../shared/types'
+import { errorMessage } from '../../lib/error-message'
 
 const { showError, showSuccess } = useFeedback()
 
@@ -33,7 +34,7 @@ async function load(): Promise<void> {
   try {
     projects.value = (await window.api.settings.getProjects()) ?? []
   } catch (error) {
-    showError(`Projekte nicht lesbar: ${error instanceof Error ? error.message : String(error)}`)
+    showError(`Projekte nicht lesbar: ${errorMessage(error)}`)
   }
 }
 
@@ -68,7 +69,7 @@ async function save(): Promise<void> {
     showSuccess(editingId.value ? 'Projekt gespeichert.' : 'Projekt hinzugefügt.')
     sheetOpen.value = false
   } catch (error) {
-    showError(`Speichern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
+    showError(`Speichern fehlgeschlagen: ${errorMessage(error)}`)
   } finally {
     saving.value = false
   }
@@ -82,7 +83,7 @@ async function setArchived(is_archived: boolean): Promise<void> {
     showSuccess(is_archived ? 'Projekt archiviert.' : 'Projekt reaktiviert.')
     sheetOpen.value = false
   } catch (error) {
-    showError(`Ändern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
+    showError(`Ändern fehlgeschlagen: ${errorMessage(error)}`)
   }
 }
 </script>

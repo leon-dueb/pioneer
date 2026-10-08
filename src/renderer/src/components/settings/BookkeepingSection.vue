@@ -9,6 +9,7 @@ import Field from '../ui/Field.vue'
 import Input from '../ui/Input.vue'
 import Switch from '../ui/Switch.vue'
 import type { Settings } from '../../../../shared/types'
+import { errorMessage } from '../../lib/error-message'
 
 const props = defineProps<{ app: Settings['app'] }>()
 const emit = defineEmits<{ (e: 'saved'): void }>()
@@ -60,7 +61,7 @@ async function save(): Promise<boolean> {
     emit('saved')
     return true
   } catch (error) {
-    showError(`Speichern fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`)
+    showError(`Speichern fehlgeschlagen: ${errorMessage(error)}`)
     return false
   } finally {
     saving.value = false

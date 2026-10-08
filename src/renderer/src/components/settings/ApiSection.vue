@@ -6,6 +6,7 @@ import Button from '../ui/Button.vue'
 import Field from '../ui/Field.vue'
 import Input from '../ui/Input.vue'
 import StatusPill from '../ui/StatusPill.vue'
+import { errorMessage } from '../../lib/error-message'
 
 const { showSuccess, showError, showInfo } = useFeedback()
 const dialog = useDialog()
@@ -19,14 +20,12 @@ const busy = computed(() => saving.value || testing.value || removing.value)
 
 const dirty = computed(() => keyInput.value.trim() !== '')
 
-const message = (error: unknown): string => (error instanceof Error ? error.message : String(error))
-
 async function refreshStatus(): Promise<void> {
   configured.value = (await window.api.settings.getGeminiKeyStatus()).configured
 }
 
 onMounted(() => {
-  refreshStatus().catch((error) => showError(`Status nicht lesbar: ${message(error)}`))
+  refreshStatus().catch((error) => showError(`Status nicht lesbar: ${errorMessage(error)}`))
 })
 
 async function save(): Promise<boolean> {
@@ -40,7 +39,7 @@ async function save(): Promise<boolean> {
     showSuccess('API-Schlüssel gespeichert.')
     return true
   } catch (error) {
-    showError(`Speichern fehlgeschlagen: ${message(error)}`)
+    showError(`Speichern fehlgeschlagen: ${errorMessage(error)}`)
     return false
   } finally {
     saving.value = false
@@ -53,7 +52,7 @@ async function test(): Promise<void> {
     await window.api.settings.testGeminiKey(keyInput.value)
     showSuccess('Der Schlüssel funktioniert.')
   } catch (error) {
-    showError(`Test fehlgeschlagen: ${message(error)}`)
+    showError(`Test fehlgeschlagen: ${errorMessage(error)}`)
   } finally {
     testing.value = false
   }
@@ -75,7 +74,7 @@ async function remove(): Promise<void> {
     await refreshStatus()
     showInfo('API-Schlüssel entfernt.')
   } catch (error) {
-    showError(`Entfernen fehlgeschlagen: ${message(error)}`)
+    showError(`Entfernen fehlgeschlagen: ${errorMessage(error)}`)
   } finally {
     removing.value = false
   }
