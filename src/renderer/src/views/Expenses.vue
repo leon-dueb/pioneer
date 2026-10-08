@@ -7,7 +7,6 @@ import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
 import { useListState } from '../composables/useListState'
 import { useSoftDelete } from '../composables/useSoftDelete'
-import { todayIso } from '../lib/dates'
 import { formatAmount, formatDate, paymentStatusPill } from '../lib/formatters'
 import { getPaymentDisplayStatus } from '../lib/due-status'
 import { statusOptions, toCents } from '../lib/list-state'
@@ -31,6 +30,7 @@ import Select from '../components/ui/Select.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import Inspector from '../components/ui/Inspector.vue'
 import ExpenseInspector from '../components/expenses/ExpenseInspector.vue'
+import { useToday } from '../composables/useToday'
 
 const router = useRouter()
 const { transactions, loading, error, load, upsertLocal, removeLocal } = useTransactions(activeYear)
@@ -44,7 +44,7 @@ onMounted(async () => {
   projects.value = await window.api.settings.getProjects()
 })
 
-const today = todayIso()
+const today = useToday()
 const expenses = computed(() => transactions.value.filter(isExpense))
 
 const projectName = (row: Transaction): string | null =>
@@ -82,12 +82,12 @@ const result = list.apply(expenses, {
   search: ['description', 'notes', expenseCategory, projectName],
   amount: (row) => toCents(row.amount),
   date: (row) => row.date,
-  status: (row) => expenseStatus(row, today),
+  status: (row) => expenseStatus(row, today.value),
   filters: { category: (row, value) => matchesCategory(row, value) },
   sort: {
     date: (row) => row.date,
     description: (row) => row.description ?? '',
-    status: (row) => STATUS_ORDER[expenseStatus(row, today)],
+    status: (row) => STATUS_ORDER[expenseStatus(row, today.value)],
     amount: (row) => toCents(row.amount)
   }
 })
@@ -113,7 +113,7 @@ const columns: LedgerColumn<Transaction>[] = [
 
 const unpaidCents = computed(() =>
   result.value.visible
-    .filter((row) => expenseStatus(row, today) !== 'paid')
+    .filter((row) => expenseStatus(row, today.value) !== 'paid')
     .reduce((sum, row) => sum + toCents(row.amount), 0)
 )
 
@@ -128,7 +128,7 @@ const total = computed(() => ({
 const shortDate = (iso: string): string => formatDate(iso).slice(0, 6)
 
 const statusPill = (row: Transaction): ReturnType<typeof paymentStatusPill> =>
-  paymentStatusPill(getPaymentDisplayStatus(row, today), row.type)
+  paymentStatusPill(getPaymentDisplayStatus(row, today.value), row.type)
 
 const selectedId = ref<number | null>(null)
 const selected = computed(

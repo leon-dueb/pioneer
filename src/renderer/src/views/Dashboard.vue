@@ -10,7 +10,6 @@ import { useTransactions } from '../composables/useTransactions'
 import { useOverviewReport, mergeOpenItems, type OpenItemRow } from '../composables/useReports'
 import { formatAmount, formatDate, transactionTypeLabel } from '../lib/formatters'
 import { isDueSoon } from '../lib/due-status'
-import { todayIso } from '../lib/dates'
 import { signedCents, sourceRoute } from '../lib/journal'
 import type { StatusVariant } from '../lib/formatters'
 import type { Transaction } from '../../../shared/types'
@@ -20,6 +19,7 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import Figure from '../components/ui/Figure.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import MonthStrip from '../components/dashboard/MonthStrip.vue'
+import { useToday } from '../composables/useToday'
 
 const { report, error: reportError, load: loadReport } = useOverviewReport(activeYear)
 const {
@@ -68,12 +68,12 @@ function openItemCents(item: OpenItemRow): number {
   return item.kind === 'expense' ? -item.amountCents : item.amountCents
 }
 
-const today = todayIso()
+const today = useToday()
 
 function dueStatus(item: OpenItemRow): { label: string; variant: StatusVariant } | null {
   if (!item.dueDate) return null
-  if (item.dueDate < today) return { label: 'Überfällig', variant: 'negative' }
-  if (isDueSoon(item.dueDate, today)) return { label: 'Fällig bald', variant: 'caution' }
+  if (item.dueDate < today.value) return { label: 'Überfällig', variant: 'negative' }
+  if (isDueSoon(item.dueDate, today.value)) return { label: 'Fällig bald', variant: 'caution' }
   return null
 }
 

@@ -15,7 +15,6 @@ import { useTransactions } from '../composables/useTransactions'
 import { useFeedback } from '../composables/useFeedback'
 import { useListState } from '../composables/useListState'
 import { useSoftDelete } from '../composables/useSoftDelete'
-import { todayIso } from '../lib/dates'
 import { statusOptions, toCents } from '../lib/list-state'
 import {
   INCOME_STATUS_LABELS,
@@ -41,6 +40,7 @@ import IncomeTabs from '../components/invoices/IncomeTabs.vue'
 import InvoiceInspector from '../components/invoices/InvoiceInspector.vue'
 import DirectIncomeInspector from '../components/invoices/DirectIncomeInspector.vue'
 import { errorMessage } from '../lib/error-message'
+import { useToday } from '../composables/useToday'
 
 const router = useRouter()
 const route = useRoute()
@@ -67,7 +67,7 @@ const customers = ref<Customer[]>([])
 const projects = ref<Project[]>([])
 const selectedKey = ref<string | null>(null)
 
-const today = todayIso()
+const today = useToday()
 const loading = computed(() => invoicesLoading.value || transactionsLoading.value)
 const error = computed(() => invoicesError.value || transactionsError.value)
 
@@ -84,7 +84,7 @@ const list = useListState(
 )
 
 const rows = computed(() =>
-  toIncomeRows(buildIncomeRows(invoices.value, transactions.value), customerName, today)
+  toIncomeRows(buildIncomeRows(invoices.value, transactions.value), customerName, today.value)
 )
 
 const STATUS_ORDER: Record<IncomeStatus, number> = {
