@@ -33,6 +33,7 @@ import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue
 import ListToolbar from '../components/ui/ListToolbar.vue'
 import NoResults from '../components/ui/NoResults.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import TrailDrawing from '../components/ui/drawings/TrailDrawing.vue'
 import Inspector from '../components/ui/Inspector.vue'
 import Button from '../components/ui/Button.vue'
 import Select, { type SelectOption } from '../components/ui/Select.vue'
@@ -397,9 +398,10 @@ function onInvoiceUpdated(invoice: Invoice): void {
           </div>
           <EmptyState
             v-else-if="result.total === 0"
-            title="Noch keine Rechnungen."
+            title="Noch keine Rechnungen"
             description="Die erste schreibt sich am schwersten."
           >
+            <template #drawing><TrailDrawing /></template>
             <Button @click="router.push('/invoices/new')">Rechnung erstellen</Button>
           </EmptyState>
           <NoResults v-else @clear="list.reset()" />

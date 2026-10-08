@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { PhDownloadSimple, PhPlus, PhTimer } from '@phosphor-icons/vue'
+import { PhDownloadSimple, PhPlus } from '@phosphor-icons/vue'
 import type { Project, TimeEntry } from '../../../shared/types'
 import Button from '../components/ui/Button.vue'
 import Checkbox from '../components/ui/Checkbox.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import HourglassDrawing from '../components/ui/drawings/HourglassDrawing.vue'
 import LedgerLayout from '../components/ui/LedgerLayout.vue'
 import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue'
 import ListToolbar from '../components/ui/ListToolbar.vue'
@@ -364,10 +365,11 @@ async function exportCsv(): Promise<void> {
           </EmptyState>
           <EmptyState
             v-else-if="entries.length === 0"
-            :icon="PhTimer"
             title="Noch keine Zeit erfasst"
-            :description="`Erfasste Stunden aus ${activeYear} sammelst du hier und verrechnest sie später in einem Zug.`"
-          />
+            :description="`Hier sammeln sich deine Stunden aus ${activeYear}, bis du sie in einem Zug verrechnest.`"
+          >
+            <template #drawing><HourglassDrawing /></template>
+          </EmptyState>
           <NoResults v-else @clear="list.reset()" />
         </template>
       </LedgerTable>

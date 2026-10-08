@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { PhPaperclip, PhPlus, PhReceipt, PhWallet } from '@phosphor-icons/vue'
+import { PhPaperclip, PhPlus, PhReceipt } from '@phosphor-icons/vue'
 import type { Category, Project, Transaction } from '../../../shared/types'
 import { activeYear } from '../composables/useAppState'
 import { useTransactions } from '../composables/useTransactions'
@@ -21,6 +21,7 @@ import {
 } from '../lib/expense-list'
 import Button from '../components/ui/Button.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import TrayDrawing from '../components/ui/drawings/TrayDrawing.vue'
 import LedgerLayout from '../components/ui/LedgerLayout.vue'
 import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue'
 import ListToolbar from '../components/ui/ListToolbar.vue'
@@ -293,10 +294,11 @@ async function deleteExpense(row: Transaction): Promise<void> {
           </div>
           <EmptyState
             v-else-if="expenses.length === 0"
-            :icon="PhWallet"
             title="Noch keine Ausgaben"
-            :description="`Für ${activeYear} ist noch nichts erfasst. Der erste Beleg ist der leichteste.`"
-          />
+            :description="`Das Belegfach für ${activeYear} ist leer. Geniess es, solange es dauert.`"
+          >
+            <template #drawing><TrayDrawing /></template>
+          </EmptyState>
           <NoResults v-else @clear="list.reset()" />
         </template>
         <template #group="{ month, rows }">

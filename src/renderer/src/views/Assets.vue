@@ -17,6 +17,7 @@ import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue
 import ListToolbar from '../components/ui/ListToolbar.vue'
 import NoResults from '../components/ui/NoResults.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import RangeDrawing from '../components/ui/drawings/RangeDrawing.vue'
 import Inspector from '../components/ui/Inspector.vue'
 import Button from '../components/ui/Button.vue'
 import AssetInspector from '../components/assets/AssetInspector.vue'
@@ -202,9 +203,11 @@ async function showFile(row: Row): Promise<void> {
           </div>
           <EmptyState
             v-else-if="result.total === 0"
-            title="Noch keine Anlagen."
+            title="Noch keine Anlagen"
             description="Was mehrere Jahre hält und mehr als CHF 1’000 kostet, wird hier über die Jahre abgeschrieben."
-          />
+          >
+            <template #drawing><RangeDrawing /></template>
+          </EmptyState>
           <NoResults v-else @clear="list.reset()" />
         </template>
       </LedgerTable>

@@ -8,12 +8,12 @@ import {
   PhDotsThree,
   PhPencilSimple,
   PhPlus,
-  PhTrash,
-  PhUsers
+  PhTrash
 } from '@phosphor-icons/vue'
 import type { Customer, Invoice } from '../../../shared/types'
 import Button from '../components/ui/Button.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import BookDrawing from '../components/ui/drawings/BookDrawing.vue'
 import Facts from '../components/ui/Facts.vue'
 import IconButton from '../components/ui/IconButton.vue'
 import Inspector from '../components/ui/Inspector.vue'
@@ -283,10 +283,11 @@ const menuItems = computed<MenuEntry[]>(() => {
         <template #empty>
           <EmptyState
             v-if="customers.length === 0"
-            :icon="PhUsers"
             title="Noch keine Kunden"
-            description="Leg deinen ersten Kunden an, dann ist die nächste Rechnung schnell geschrieben."
-          />
+            description="Das Gipfelbuch ist noch leer. Wer sich zuerst einträgt, steht zuoberst."
+          >
+            <template #drawing><BookDrawing /></template>
+          </EmptyState>
           <NoResults v-else @clear="list.reset()" />
         </template>
       </LedgerTable>

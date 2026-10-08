@@ -5,7 +5,7 @@
 // Nothing is ever deleted for good here.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { PhArrowCounterClockwise, PhTrash } from '@phosphor-icons/vue'
+import { PhArrowCounterClockwise } from '@phosphor-icons/vue'
 import type { TrashItem } from '../../../shared/contracts'
 import { refreshTrashCount, trashCount } from '../composables/useTrashCount'
 import { useListState } from '../composables/useListState'
@@ -21,6 +21,7 @@ import LedgerTable, { type LedgerColumn } from '../components/ui/LedgerTable.vue
 import ListToolbar from '../components/ui/ListToolbar.vue'
 import NoResults from '../components/ui/NoResults.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import BinDrawing from '../components/ui/drawings/BinDrawing.vue'
 import Inspector from '../components/ui/Inspector.vue'
 import InspectorSection from '../components/ui/InspectorSection.vue'
 import Facts from '../components/ui/Facts.vue'
@@ -218,11 +219,9 @@ async function restore(item: TrashItem): Promise<void> {
             </p>
             <Button size="sm" @click="load">Erneut laden</Button>
           </div>
-          <EmptyState
-            v-else-if="result.total === 0"
-            :icon="PhTrash"
-            title="Papierkorb leer. Sehr ordentlich."
-          />
+          <EmptyState v-else-if="result.total === 0" title="Papierkorb leer. Sehr ordentlich.">
+            <template #drawing><BinDrawing /></template>
+          </EmptyState>
           <NoResults v-else @clear="list.reset()" />
         </template>
       </LedgerTable>

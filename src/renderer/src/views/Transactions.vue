@@ -43,6 +43,7 @@ import IconButton from '../components/ui/IconButton.vue'
 import Select from '../components/ui/Select.vue'
 import StatusPill from '../components/ui/StatusPill.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
+import SummitDrawing from '../components/ui/drawings/SummitDrawing.vue'
 import NoResults from '../components/ui/NoResults.vue'
 import PrivateBookingSheet from '../components/transactions/PrivateBookingSheet.vue'
 
@@ -431,8 +432,10 @@ const facts = computed<Fact[]>(() => {
           <EmptyState
             v-else-if="result.total === 0"
             title="Noch keine Buchungen"
-            :description="`${activeYear} ist noch ein leeres Blatt. Rechnungen, Einnahmen und Ausgaben landen von selbst hier.`"
-          />
+            :description="`${activeYear} ist noch ein leeres Blatt. Was du erfasst, landet von selbst hier.`"
+          >
+            <template #drawing><SummitDrawing /></template>
+          </EmptyState>
           <NoResults v-else @clear="list.reset()" />
         </template>
       </LedgerTable>
