@@ -233,20 +233,26 @@ function onSaved(row: Transaction): void {
 }
 
 // The Erfassen menu and the Übersicht link here: ?new=private opens the sheet, ?select=<id>
-// selects a booking. The query is dropped once handled, so the same link works again.
+// selects a booking. The query is dropped once handled, so the same link works again. The route
+// is global: while this page fades out, the next page's query must stay untouched.
 watch(
   () => route.query,
   async (query) => {
-    if (query.new === undefined && query.select === undefined) return
-    if (query.new === 'private') recordPrivate()
+    if (route.path !== '/transactions') return
+    let handled = false
+    if (query.new === 'private') {
+      recordPrivate()
+      handled = true
+    }
     const id = Number(query.select)
-    if (Number.isInteger(id) && id > 0) {
+    if (query.select !== undefined && Number.isInteger(id) && id > 0) {
       // Clear the filters so the booking is surely in the list.
       pendingSelect.value = id
       selectedKey.value = id
       list.reset()
+      handled = true
     }
-    await router.replace({ query: {} })
+    if (handled) await router.replace({ query: {} })
   },
   { immediate: true }
 )
