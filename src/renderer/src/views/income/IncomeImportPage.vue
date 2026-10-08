@@ -28,7 +28,7 @@ import DatePicker from '../../components/ui/DatePicker.vue'
 import Checkbox from '../../components/ui/Checkbox.vue'
 import SegmentedControl from '../../components/ui/SegmentedControl.vue'
 import DropZone from '../../components/ui/DropZone.vue'
-import CustomerCreateModal from '../../components/invoices/CustomerCreateModal.vue'
+import CustomerSheet from '../../components/customers/CustomerSheet.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -516,10 +516,6 @@ useShortcut('back', () => void router.push(back.value))
       </form>
     </div>
 
-    <CustomerCreateModal
-      :open="showCustomerModal"
-      @close="showCustomerModal = false"
-      @created="onCustomerCreated"
-    />
+    <CustomerSheet v-model:open="showCustomerModal" @saved="onCustomerCreated" />
   </PageShell>
 </template>

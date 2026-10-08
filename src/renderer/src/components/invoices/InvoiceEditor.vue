@@ -36,7 +36,7 @@ import Combobox from '../ui/Combobox.vue'
 import Select, { type SelectOption } from '../ui/Select.vue'
 import DatePicker from '../ui/DatePicker.vue'
 import IconButton from '../ui/IconButton.vue'
-import CustomerCreateModal from './CustomerCreateModal.vue'
+import CustomerSheet from '../customers/CustomerSheet.vue'
 import InvoiceDraftPreview from './InvoiceDraftPreview.vue'
 
 const props = defineProps<{
@@ -822,11 +822,7 @@ onBeforeUnmount(() => scroller.value?.removeEventListener('scroll', syncStopToSc
       </aside>
     </div>
 
-    <CustomerCreateModal
-      :open="showCustomerModal"
-      @close="showCustomerModal = false"
-      @created="onCustomerCreated"
-    />
+    <CustomerSheet v-model:open="showCustomerModal" @saved="onCustomerCreated" />
   </PageShell>
 </template>
 
