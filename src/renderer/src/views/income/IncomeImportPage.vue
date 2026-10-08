@@ -6,7 +6,7 @@
 // With ?invoice=<id> the same form corrects an imported invoice: invoices.updateImported changes
 // its metadata and keeps the PDF, or invoices.replaceImportedPdf when a new file was dropped.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { PhArrowsClockwise } from '@phosphor-icons/vue'
 import type { Customer, Invoice } from '../../../../shared/types'
 import { useFeedback } from '../../composables/useFeedback'
@@ -14,7 +14,7 @@ import { useToast } from '../../composables/useToast'
 import { useDialog } from '../../composables/useDialog'
 import { useShortcut } from '../../composables/useShortcuts'
 import { refreshTrashCount } from '../../composables/useTrashCount'
-import { usePendingFile } from '../../composables/usePendingFile'
+import { takePendingFile, usePendingFile } from '../../composables/usePendingFile'
 import { resolveImportOutcome } from '../../lib/import-outcome'
 import { formatAmount } from '../../lib/formatters'
 import { todayIso } from '../../lib/dates'
@@ -58,7 +58,7 @@ const replacing = ref(false)
 // Set right before a save navigates away, so the leave guard lets it through.
 let leaving = false
 
-const form = ref({
+const emptyForm = () => ({
   customer_id: null as number | null,
   description: '',
   date: todayIso(),
@@ -71,6 +71,7 @@ const form = ref({
   paymentDate: todayIso(),
   paymentAccount: 'business' as 'business' | 'private'
 })
+const form = ref(emptyForm())
 
 const isGeminiConfigured = ref(false)
 const isOCRScanning = ref(false)
@@ -251,16 +252,20 @@ onBeforeUnmount(() => {
   if (storedPdfUrl.value) URL.revokeObjectURL(storedPdfUrl.value)
 })
 
-usePendingFile('income', (file) => {
-  if (!isEditMode.value) selectedFile.value = file
-})
+// A drop meant for a new import waits while a correction is open; the route update below
+// switches to the new import and picks it up then.
+usePendingFile(
+  'income',
+  (file) => (selectedFile.value = file),
+  () => !isEditMode.value
+)
 
 let initialForm = JSON.stringify(form.value)
 const hasUnsavedChanges = computed(
   () => !!selectedFile.value || JSON.stringify(form.value) !== initialForm
 )
 
-onBeforeRouteLeave(async () => {
+async function confirmDiscard(): Promise<boolean> {
   if (leaving || !hasUnsavedChanges.value) return true
   return await dialog.confirm({
     title: 'Änderungen verwerfen?',
@@ -271,10 +276,20 @@ onBeforeRouteLeave(async () => {
     cancelText: 'Weiter bearbeiten',
     variant: 'danger'
   })
+}
+
+onBeforeRouteLeave(confirmDiscard)
+
+// /income/import?invoice=5 → /income/import (e.g. a PDF dropped on the sidebar) keeps this
+// component; ask like a leave would, then start over for the new target.
+onBeforeRouteUpdate(async (to, from) => {
+  if (to.query.invoice === from.query.invoice) return true
+  return await confirmDiscard()
 })
 
 async function loadExisting(id: number): Promise<void> {
   const invoice = await window.api.invoices.get(id)
+  if (editId.value !== id) return
   if (!invoice || invoice.source !== 'imported') {
     showError('Diese importierte Rechnung gibt es nicht mehr. Vielleicht liegt sie im Papierkorb.')
     leaving = true
@@ -299,7 +314,7 @@ async function loadExisting(id: number): Promise<void> {
       const bytes = Uint8Array.from(atob(pdf.dataUrl.split(',')[1]), (c) => c.charCodeAt(0))
       const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
       // The page may have closed while the PDF loaded; nothing would revoke the URL then.
-      if (unmounted) URL.revokeObjectURL(url)
+      if (unmounted || editId.value !== id) URL.revokeObjectURL(url)
       else storedPdfUrl.value = url
     }
   } catch (error) {
@@ -316,6 +331,11 @@ watch(
   }
 )
 
+async function loadTarget(): Promise<void> {
+  if (editId.value !== null) await loadExisting(editId.value)
+  initialForm = JSON.stringify(form.value)
+}
+
 onMounted(async () => {
   try {
     const [customerList, gemini] = await Promise.all([
@@ -324,8 +344,32 @@ onMounted(async () => {
     ])
     customers.value = customerList
     isGeminiConfigured.value = gemini.configured
-    if (editId.value !== null) await loadExisting(editId.value)
-    initialForm = JSON.stringify(form.value)
+    await loadTarget()
+  } catch (error) {
+    showError(`Daten konnten nicht geladen werden: ${reason(error)}`)
+  } finally {
+    loading.value = false
+  }
+})
+
+watch(editId, async () => {
+  leaving = false
+  existing.value = null
+  selectedFile.value = null
+  replacing.value = false
+  if (storedPdfUrl.value) URL.revokeObjectURL(storedPdfUrl.value)
+  storedPdfUrl.value = null
+  ocrError.value = null
+  ocrInfo.value = null
+  form.value = emptyForm()
+  loading.value = true
+  try {
+    await loadTarget()
+    // Only now, so the reset above can't clear a file dropped for this new import.
+    if (!isEditMode.value) {
+      const file = takePendingFile('income')
+      if (file) selectedFile.value = file
+    }
   } catch (error) {
     showError(`Daten konnten nicht geladen werden: ${reason(error)}`)
   } finally {

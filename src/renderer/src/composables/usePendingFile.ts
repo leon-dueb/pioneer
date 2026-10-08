@@ -18,9 +18,17 @@ export function takePendingFile(kind: PendingFileKind): File | null {
   return file
 }
 
-/** Hands the editor a dropped file on mount, and again if one is dropped while it is open. */
-export function usePendingFile(kind: PendingFileKind, apply: (file: File) => void): void {
+/**
+ * Hands the editor a dropped file on mount, and again if one is dropped while it is open. While
+ * `accepts` returns false the file stays waiting, e.g. for the page the editor is navigating to.
+ */
+export function usePendingFile(
+  kind: PendingFileKind,
+  apply: (file: File) => void,
+  accepts: () => boolean = () => true
+): void {
   const take = (): void => {
+    if (!accepts()) return
     const file = takePendingFile(kind)
     if (file) apply(file)
   }
