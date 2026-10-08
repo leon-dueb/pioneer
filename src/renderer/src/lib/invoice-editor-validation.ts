@@ -1,4 +1,4 @@
-// Task 9 (Pioneer refinement): pure validation/derivation logic for InvoiceEditor.vue, extracted
+// Pure validation/derivation logic for InvoiceEditor.vue, extracted
 // so the "what makes an invoice line/editor saveable" rules are testable without a
 // component-rendering harness — see tests/main/invoice-editor-validation.test.ts.
 //

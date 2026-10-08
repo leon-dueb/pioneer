@@ -4,9 +4,6 @@ import type { AccountType, Settings } from '../../../shared/types'
  * Default-of-type, else first-of-type, else the first account overall. Shared by every "quick"
  * one-click payment path (status pill, quick-edit, the editor's "Zahlung erfassen" default) that
  * doesn't ask the user to pick an account first.
- *
- * Previously duplicated verbatim in useTransactionStatusQuickEdit.ts and
- * TransactionDetailPanel.vue (Task 10 hoisted it here).
  */
 export function resolveDefaultBusinessAccountType(accounts: Settings['accounts']): AccountType {
   const resolved =

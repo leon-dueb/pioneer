@@ -1,8 +1,7 @@
-// Task 11 (Pioneer refinement): the renderer-side seam onto the shared
-// `reports:overview` / `reports:yearEnd` IPC channels (Task 7's
-// buildOverviewReport / buildYearEndReport in src/main/services/reports.ts).
+// The renderer-side seam onto the shared `reports:overview` / `reports:yearEnd` IPC channels
+// (buildOverviewReport / buildYearEndReport in src/main/services/reports.ts).
 // Screens consume this instead of recomputing paid/open cash figures or
-// Formular 14 totals themselves — the whole point of Task 7's shared
+// Formular 14 totals themselves — the point of the shared
 // calculation service is that Dashboard.vue, YearEndPage.vue, the PDF and
 // the Excel export all show the same numbers for the same underlying data.
 //
@@ -106,7 +105,7 @@ export type OpenItemRow = OpenReportRow & { kind: OpenItemKind }
  * document year, not just the selected one. That actually matches the plan's requirement to
  * "include outstanding items from older document years if still open", but it means this
  * function cannot label an individual row "from 2024" — only `dueDate`, when present, hints at
- * age. See the Task 11 report for the suggested contract fix (a `documentYear` field).
+ * age; a `documentYear` field on the report rows would fix that.
  */
 export function mergeOpenItems(
   openIncome: OpenReportRow[],
@@ -128,8 +127,8 @@ export type YearEndStatus = 'open' | 'finalized' | 'legacy'
 
 /**
  * A year can be "finalized" two different ways depending on when it was closed:
- *  - Task 7+: `YearEndReport.finalisedAt` is set — a full immutable report payload exists.
- *  - Pre-Task-7 ("legacy"): only `YearEndSnapshot.finalized_at` is set; `buildYearEndReport`
+ *  - Current: `YearEndReport.finalisedAt` is set — a full immutable report payload exists.
+ *  - Legacy (closed before year_end_reports existed): only `YearEndSnapshot.finalized_at` is set; `buildYearEndReport`
  *    finds no `year_end_reports` row for that year and falls through to a *live* projection
  *    (`finalisedAt: null`) even though the snapshot itself says the year is closed. Showing that
  *    live projection as if it were the originally filed report would misrepresent what was
