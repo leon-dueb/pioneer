@@ -532,3 +532,28 @@ test('expenses: period guards (Task 7) — a closed year blocks saveExpense/reco
     assert.equal(paid.document_date, '2025-12-20')
   })
 })
+
+test('expenses: an equipment purchase is refused while a later year is closed', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    db.prepare(
+      "INSERT INTO year_end_reports (year, revision, payload_json) VALUES (2027, 1, '{}')"
+    ).run()
+    const { saveExpense } = createExpenseService({
+      db,
+      folder,
+      accounts: VALID_ACCOUNTS,
+      categories: VALID_CATEGORIES
+    })
+
+    assert.throws(
+      () =>
+        saveExpense(
+          baseInput({ amount: 2400, asset: { name: 'MacBook Pro', useful_life_years: 3 } })
+        ),
+      /2027 ist abgeschlossen/
+    )
+    // A plain expense in the open year is unaffected.
+    assert.equal(saveExpense(baseInput()).type, 'expense')
+  })
+})

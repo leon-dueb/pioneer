@@ -6,7 +6,7 @@ import type { PaymentInput, SaveExpenseInput } from '../../shared/contracts'
 import { validateSaveExpenseInput, assertPaymentInput, assertYear } from '../lib/validation'
 import { resolveAccountForPayment } from '../lib/invoice-utils'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
-import { assertYearOpen, yearOf } from './period-guards'
+import { assertYearOpen, assertYearsOpenFrom, yearOf } from './period-guards'
 
 export type ExpenseServiceDeps = {
   db: Database.Database
@@ -140,8 +140,11 @@ export function createExpenseService(deps: ExpenseServiceDeps): {
         // are create-time-only decisions.
         // Guard both the row's current document year and, if it is changing, the new one — an
         // edit can move a row's own year, not just its amount.
-        assertYearOpen(db, yearOf(existing.document_date ?? existing.date))
-        assertYearOpen(db, yearOf(input.document_date))
+        // An equipment purchase also carries depreciation into every later year.
+        const assertOpen =
+          existing.type === 'capital_expenditure' ? assertYearsOpenFrom : assertYearOpen
+        assertOpen(db, yearOf(existing.document_date ?? existing.date))
+        assertOpen(db, yearOf(input.document_date))
 
         let categoryName: string | null = existing.category_name
         let isDeductible = existing.is_deductible
@@ -176,7 +179,9 @@ export function createExpenseService(deps: ExpenseServiceDeps): {
         return getTransaction(existing.id)
       }
 
-      assertYearOpen(db, yearOf(input.document_date))
+      // An equipment purchase depreciates in its own year and every later one.
+      if (input.asset) assertYearsOpenFrom(db, yearOf(input.document_date))
+      else assertYearOpen(db, yearOf(input.document_date))
       if (input.payment) {
         assertYearOpen(db, yearOf(input.payment.date))
       }
