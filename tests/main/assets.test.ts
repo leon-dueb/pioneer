@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3'
 import { test } from './cases'
 import { withBooks } from './fixtures'
 import { migrateDatabase } from '../../src/main/migrations'
-import { sellAsset } from '../../src/main/services/assets'
+import { createAsset, sellAsset, updateAsset } from '../../src/main/services/assets'
 
 const account = (): { name: string; type: 'business' } => ({
   name: 'Geschäftskonto',
@@ -109,5 +109,93 @@ test('assets: a sale is refused when the sale year or any later year is closed',
     }
     assert.equal(unchanged.status, 'active')
     assert.equal(incomeCount(db), 0)
+  })
+})
+
+const newAsset = {
+  name: 'Kamera',
+  purchase_price: 2400,
+  purchase_date: '2026-02-01',
+  useful_life_years: 4,
+  business_use_percent: 100,
+  description: null,
+  file_path: null
+}
+
+test('assets: creating an asset is refused when its purchase year or a later year is closed', async () => {
+  await withBooks(({ db }) => {
+    migrateDatabase(db)
+    closeYear(db, 2025)
+    assert.throws(
+      () => createAsset(db, { ...newAsset, purchase_date: '2025-07-01' }),
+      /2025 ist abgeschlossen/
+    )
+    // Bought in 2024, it would depreciate in (and sit on the books of) the finalised 2025.
+    assert.throws(
+      () => createAsset(db, { ...newAsset, purchase_date: '2024-07-01' }),
+      /2025 ist abgeschlossen/
+    )
+    const created = createAsset(db, newAsset)
+    assert.equal(created.status, 'active')
+    assert.equal(created.purchase_date, '2026-02-01')
+  })
+})
+
+test('assets: figure-changing edits need every year from the purchase on open; name and notes stay editable', async () => {
+  await withBooks(({ db }) => {
+    migrateDatabase(db)
+    const id = seedAsset(db) // Laptop, CHF 3000, 2025-05-01, 3 years
+    closeYear(db, 2025)
+
+    for (const change of [
+      { purchase_price: 3200 },
+      { purchase_date: '2025-06-01' },
+      { useful_life_years: 4 },
+      { business_use_percent: 80 }
+    ]) {
+      assert.throws(() => updateAsset(db, id, change), /2025 ist abgeschlossen/)
+    }
+    // Moving the purchase out of the closed year changes 2025 as well.
+    assert.throws(() => updateAsset(db, id, { purchase_date: '2026-01-15' }), /2025/)
+
+    // The asset sheet sends every field; unchanged figures with a new name and notes are fine.
+    const renamed = updateAsset(db, id, {
+      name: 'Laptop (Büro)',
+      description: 'Ersatzakku dabei',
+      purchase_price: 3000,
+      purchase_date: '2025-05-01',
+      useful_life_years: 3,
+      business_use_percent: 100
+    })
+    assert.equal(renamed.name, 'Laptop (Büro)')
+    assert.equal(renamed.description, 'Ersatzakku dabei')
+    assert.equal(renamed.purchase_price, 3000)
+
+    // A later closed year blocks it too, even when the purchase year itself is open.
+    const later = createAsset(db, newAsset)
+    closeYear(db, 2027)
+    assert.throws(
+      () => updateAsset(db, later.id, { purchase_price: 2000 }),
+      /2027 ist abgeschlossen/
+    )
+  })
+})
+
+test('assets: an edit never moves the purchase date past the sale, nor retires the asset', async () => {
+  await withBooks(({ db }) => {
+    migrateDatabase(db)
+    const id = seedAsset(db)
+    sellAsset(db, id, '2026-03-31', 0, account)
+    assert.throws(
+      () => updateAsset(db, id, { purchase_date: '2026-04-01' }),
+      /nach dem Verkaufsdatum/
+    )
+    const moved = updateAsset(db, id, { purchase_date: '2025-04-01' })
+    assert.equal(moved.purchase_date, '2025-04-01')
+
+    const active = createAsset(db, newAsset)
+    const untouched = updateAsset(db, active.id, { status: 'sold', sold_at: '2026-05-01' })
+    assert.equal(untouched.status, 'active', 'retiring goes through sellAsset only')
+    assert.equal(untouched.sold_at, null)
   })
 })

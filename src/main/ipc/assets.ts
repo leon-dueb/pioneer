@@ -7,13 +7,8 @@ import { getSettingsStore, getAccountingFolder } from '../stores'
 import { assertPathWithin, assertSafeFilename } from '../lib/path-safety'
 import { assertYear } from '../lib/validation'
 import { createTrashService } from '../services/trash'
-import { sellAsset } from '../services/assets'
+import { createAsset, sellAsset, updateAsset, type AssetCreateInput } from '../services/assets'
 import type { Asset, AssetWithDepreciation } from '../../shared/types'
-
-type AssetCreateInput = Omit<
-  Asset,
-  'id' | 'created_at' | 'deleted_at' | 'status' | 'sold_at' | 'sale_price' | 'transaction_id'
->
 
 function getAssetOrThrow(id: number): Asset {
   const db = getDB()
@@ -86,128 +81,16 @@ export function registerAssetHandlers(): void {
   })
 
   /**
-   * Create a new asset
-   * - Validates business_use_percent is 1-100
-   * - Defaults status to 'active'
+   * Create a new asset (status 'active'); refused when a year from its purchase year on is closed.
    */
-  ipcMain.handle('assets:create', (_event, data: AssetCreateInput) => {
-    const db = getDB()
-
-    // Validate BUP range
-    if (
-      data.business_use_percent < 1 ||
-      data.business_use_percent > 100 ||
-      !Number.isInteger(data.business_use_percent)
-    ) {
-      throw new Error('Business use percent must be an integer between 1 and 100')
-    }
-
-    // Validate positive amount
-    if (data.purchase_price <= 0) {
-      throw new Error('Purchase price must be positive')
-    }
-
-    // Validate useful_life_years
-    if (data.useful_life_years < 1 || !Number.isInteger(data.useful_life_years)) {
-      throw new Error('Useful life years must be a positive integer')
-    }
-
-    const stmt = db.prepare(`
-      INSERT INTO assets (
-        name,
-        purchase_price,
-        purchase_date,
-        useful_life_years,
-        business_use_percent,
-        description,
-        status
-      )
-      VALUES (
-        @name,
-        @purchase_price,
-        @purchase_date,
-        @useful_life_years,
-        @business_use_percent,
-        @description,
-        'active'
-      )
-    `)
-
-    const result = stmt.run({
-      name: data.name.trim(),
-      purchase_price: data.purchase_price,
-      purchase_date: data.purchase_date,
-      useful_life_years: data.useful_life_years,
-      business_use_percent: data.business_use_percent,
-      description: data.description ?? null
-    })
-
-    return getAssetOrThrow(Number(result.lastInsertRowid))
-  })
+  ipcMain.handle('assets:create', (_event, data: AssetCreateInput) => createAsset(getDB(), data))
 
   /**
-   * Update an asset's fields
-   * - Validates BUP range if provided
+   * Update an asset's own fields; figure-changing edits need every year from the purchase on open.
    */
-  ipcMain.handle('assets:update', (_event, id: number, data: Partial<Asset>) => {
-    const db = getDB()
-    const asset = getAssetOrThrow(id)
-
-    // Validate BUP if updating
-    if (data.business_use_percent !== undefined) {
-      if (
-        data.business_use_percent < 1 ||
-        data.business_use_percent > 100 ||
-        !Number.isInteger(data.business_use_percent)
-      ) {
-        throw new Error('Business use percent must be an integer between 1 and 100')
-      }
-    }
-
-    // Validate positive amount if updating purchase_price
-    if (data.purchase_price !== undefined && data.purchase_price <= 0) {
-      throw new Error('Purchase price must be positive')
-    }
-
-    // Validate useful_life_years if updating
-    if (data.useful_life_years !== undefined) {
-      if (data.useful_life_years < 1 || !Number.isInteger(data.useful_life_years)) {
-        throw new Error('Useful life years must be a positive integer')
-      }
-    }
-
-    // Build dynamic update query
-    const mutableFields = [
-      'name',
-      'purchase_price',
-      'purchase_date',
-      'useful_life_years',
-      'business_use_percent',
-      'description',
-      'file_path',
-      'status',
-      'sold_at',
-      'sale_price',
-      'transaction_id'
-    ] as const
-
-    const fieldsToUpdate = mutableFields.filter((field) => data[field] !== undefined)
-
-    if (fieldsToUpdate.length === 0) {
-      return asset
-    }
-
-    const setClause = fieldsToUpdate.map((field) => `${field} = @${field}`).join(', ')
-    const updateData: Record<string, unknown> = { id }
-
-    fieldsToUpdate.forEach((field) => {
-      updateData[field] = data[field]
-    })
-
-    db.prepare(`UPDATE assets SET ${setClause} WHERE id = @id`).run(updateData)
-
-    return getAssetOrThrow(id)
-  })
+  ipcMain.handle('assets:update', (_event, id: number, data: Partial<Asset>) =>
+    updateAsset(getDB(), id, data)
+  )
 
   /**
    * Soft-delete an asset (set deleted_at timestamp)
