@@ -24,11 +24,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configurable FAK Thurgau contribution rate in Settings (enable/disable, editable rate), shown
   alongside the AHV self-employed estimate as a secondary, explicitly-approximate figure in the
   year-end summary — neither is guessed when unconfigured
-- Redesigned interface (one-page invoice editor, PDF-import flow, one-page expense editor and
-  private-entry form, a rebuilt dashboard/year-end/settings, the new trash screen) built on a
-  shared design system (tokens, page/list/detail primitives) derived from an approved reference
-  mockup, with an accessibility pass (dialog focus handling, label association, live-region
-  correctness, readable text on accent/danger backgrounds in both themes)
+- New interface on the Alpgold design system (`docs/design/system`): one token source for colour,
+  type, size, motion and layers; dark and light themes (Dunkel, Hell, System) without a flash on
+  start; bundled Geist fonts; Swiss amount and date formatting throughout
+- New navigation: Übersicht, Einnahmen (Rechnungen and Vorlagen), Ausgaben, Buchungen, Anlagen,
+  Zeiterfassung, Kunden, Jahresabschluss; a global Erfassen menu (⌘N), a year switcher listing the
+  years with data, a Papierkorb count, and a German application menu with ⌘N, ⌘F and ⌘S
+- Every list rebuilt as a ledger: search including amounts, status counts, month groups with
+  subtotals, totals that say what they include, a docked detail panel and keyboard navigation
+- Invoice editor on one page with a section trail and a live PDF preview of the unsaved draft;
+  imported invoices can be corrected; billing time returns to Zeiterfassung
+- Small records (customers, time entries, private bookings, categories, projects, templates, assets)
+  edit in a side panel; soft deletes show an undo instead of a confirmation
+- Übersicht with three key figures, a 12-month chart and clickable open and recent items
+- Jahresabschluss as a trail (Prüfen, Abschlusswerte, Finalisieren, Exportieren) with a confirmation
+  before closing the year and checks that link to the records to fix
+- Motion for the moments that end a task: the flag planted on the summit, the printed receipt filed
+  into its month, rolling figures, rows dropping into the Papierkorb; all off under reduced motion
+- Windows and Linux icons generated from the B6 Gipfelbuch layers
 
 ### Changed
 
@@ -39,9 +52,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Electron `safeStorage`, not stored directly in the macOS Keychain
 - Invoice template reads (list/detail) no longer silently rewrite the template file on disk
 
+### Fixed
+
+- "Today" was taken from UTC, so entries made after midnight Swiss time defaulted to the day before
+- A PDF dropped on the sidebar was never read
+- Invoice totals included cancelled invoices
+- The asset depreciation schedule shown in the app differed from what was booked, and the year after
+  a sale counted the sale year in full
+- Selling an asset at CHF 0 booked a CHF 0.00 income, and an asset could be sold twice
+- Replacing an imported invoice's PDF could change an invoice in a closed year
+- Time entries could be marked billed on an invoice that no longer contained them
+- Closing the year now asks for confirmation; deletion times in the Papierkorb were shown in UTC
+
 ### Removed
 
-- Internal audit, review, and planning documents from `docs/`
+- Internal audit, review, and planning documents from `docs/`, and the superseded design reference
 
 ## [1.2.3] — 2026-04-26
 

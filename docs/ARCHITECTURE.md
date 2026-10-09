@@ -205,37 +205,53 @@ January payment.
 
 ## Renderer design system (`src/renderer/src/components/ui/`, `assets/main.css`)
 
-The 2026 refinement's Task 8 replaced the previous ad hoc blue-accent styling with tokens ported
-from an explicitly Leon-approved reference mockup (`docs/design/pioneer-reference.html`) — CSS
-custom properties on `:root`/`.dark`, consumed through Tailwind v4's `@theme inline` so ordinary
-utility classes (`bg-accent`, `text-text-primary`, `border-border`, …) resolve to the current
-theme automatically. Domain screens never hardcode a hex color.
+`docs/design/system/` is the single design reference: the brand book (`README.md`), component notes
+with previews, and `tokens.json`, from which `npm run build:tokens` generates `tokens.css`. That
+file defines every colour (dark and light), the type scale, spacing, radii, sizes, motion durations
+and easings, and z-layers. `main.css` imports it and maps it into Tailwind v4 through `@theme
+inline`, with Tailwind's own palette, radii, shadows and type scale switched off, so only token
+utilities exist (`bg-surface`, `text-ink-2`, `text-small`, `h-row`, `duration-travel`, `z-dialog`,
+…). `tests/main/design-guard.test.ts` fails the suite on hex or rgb colours, palette classes,
+retired tokens, `uppercase`, letter-spacing utilities and large radii in the renderer.
 
-Three shared primitives, built once and reused by every domain screen so page/list/detail chrome
-isn't reimplemented per view:
+Theme: `data-theme` on `<html>`, chosen in Einstellungen → Darstellung (Dunkel, Hell, System;
+`composables/useTheme.ts`). `public/theme-boot.js` applies the stored choice before first paint.
+Geist and Geist Mono are bundled under `assets/fonts/`. Swiss formatting (`CHF 12’480.50`, `−`,
+`dd.mm.yyyy`, IBAN in fours) lives in `lib/formatters.ts`; "today" is the local date (`lib/dates.ts`).
 
-| Component          | Owns                                                                                                                                                                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PageShell.vue`    | Heading, header actions, content padding                                                                                                                                                                                                                |
-| `RecordList.vue`   | Loading/error/empty/filtered-empty states and row-selection chrome (`{loading, error, empty, filteredEmpty}` props, `retry`/`clear-filters` events); row content stays in the caller's default slot — this component never renders domain fields itself |
-| `RecordDetail.vue` | Detail-pane heading/actions/body chrome (`{title}` prop, `back` event)                                                                                                                                                                                  |
+### Building blocks
 
-`useToast()` (`composables/useToast.ts`) supports an optional actionable toast —
-`show(type, message, duration?, action?: {label, run: () => Promise<void>})` — used for undo-style
-affordances (e.g. after a delete). The action button disables itself while `run()` is in flight and
-re-enables with a separate error toast if it rejects; the underlying effect it triggers must always
-also be reachable through a durable, non-toast UI path (e.g. `Trash.vue`'s own restore button),
-since a toast can be dismissed or time out before it's acted on.
+- **Primitives** (`components/ui/`) on reka-ui: Button, IconButton, Input (with an `amount`
+  mode), Field, Textarea, Select, Combobox, DatePicker, Checkbox, Switch, SegmentedControl, Tabs,
+  Menu, Dialog, Sheet, Tooltip, StatusPill, Tag, Toast, EmptyState, Logo, Trail, Figure /
+  RollingDigits, CopyText. A control inside a `Field` takes its id, label, help and error wiring
+  from `field.ts`.
+- **Page frame:** `PageShell` is the only page frame (title, optional back link, actions, a tabs
+  slot; the header is the window's drag region). `fill` hands the body's full height to a list.
+- **Lists:** `LedgerLayout` = `ListToolbar` (search incl. amounts, status counts, period, extra
+  filters, chips, "n von m · Total") + `LedgerTable` (36px rows, sortable headers, month groups with
+  subtotals, accounting double rule under totals, keyboard ↑/↓/Enter/⌫) + `Inspector` (docked detail
+  panel). State per list (search, filters, sort) comes from `composables/useListState.ts` and is
+  remembered in localStorage; the filtering, sorting and amount search are pure functions in
+  `lib/list-state.ts`.
+- **Editing rule:** documents (Rechnung, Ausgabe, Einnahme, PDF-Import) get a full-page editor;
+  small records (Kunde, Zeiteintrag, Privatbuchung, Kategorie, Projekt, Vorlage, Anlage) a right-hand
+  `Sheet`; dialogs only for confirmations and recording a payment. Soft deletes don't ask; they show
+  an undo toast (`composables/useSoftDelete.ts`) that restores the trash batch.
+- **Shell:** `Sidebar.vue` (logo, year switcher over `reports:years`, the Erfassen menu, navigation,
+  Papierkorb count, PDF drop that asks Ausgabe or Einnahme). The application menu
+  (`src/main/app-menu.ts`) forwards ⌘N, ⌘F and ⌘S to the renderer as `app:command`;
+  `composables/useShortcuts.ts` routes them, plus Esc, to the editor or sheet in front.
 
-`router.ts` and `Sidebar.vue` are intentionally not owned by any single domain task — during the
-Task 8–11 UI wave they were treated as lead-owned, shared-contract files (mirroring how
-`src/shared/contracts.ts` is treated for backend work): a task that adds a new routable page
-reports the exact route it needs rather than editing these files itself, and the lead applies all
-of them together once the corresponding page exists. This avoided the alternative failure mode —
-several parallel workers editing the same route list — and also meant a newly-created page wasn't
-proven to actually build until its route made it reachable in the Vite bundle graph; a real (if
-narrow) SFC compile error in `DirectIncomePage.vue` was caught exactly this way, after `vue-tsc`
-and the full test suite had both already reported clean.
+### Motion
+
+Durations and easings are tokens. Everything is instant under `prefers-reduced-motion`: `main.css`
+zeroes CSS durations, and script-driven motion asks `composables/useReducedMotion.ts`. Motion never
+plays on load, on a timer or in a loop, only after something the user did: the trail flag hops and
+is planted on the summit (`Trail`, invoice editor and Jahresabschluss), digits roll when the invoice
+total changes (`RollingDigits`), a captured receipt prints and is filed into its month's tray
+(`components/expenses/ReceiptPrint.vue`), deleted rows drop toward the Papierkorb, and amount fields
+snap into Swiss format on blur.
 
 ## File Naming Conventions
 
@@ -248,23 +264,14 @@ Backups:  {YYYY-MM-DD}_accounting.db
 
 ## Depreciation Calculation (live, never stored)
 
-```typescript
-function calcDepreciation(asset: Asset, year: number) {
-  const purchaseYear = new Date(asset.purchase_date).getFullYear()
-  const depreciableBase = asset.purchase_price * (asset.business_use_percent / 100)
-  const annualDepreciation = Math.round((depreciableBase / asset.useful_life_years) * 100) / 100
+`calculateDepreciation(asset, year)` in `src/shared/depreciation.ts` is the one implementation, used
+by the main process (year-end figures, exports) and the renderer (the Anlagen schedule). Linear on
+the business share of the purchase price, rounded to the Rappen:
 
-  const yearsElapsed = year - purchaseYear + 1
-  const priorTotal = Math.min(annualDepreciation * (yearsElapsed - 1), depreciableBase)
-  const thisYear = Math.min(annualDepreciation, Math.max(0, depreciableBase - priorTotal))
-  const bookValue = Math.max(
-    0,
-    depreciableBase - Math.min(annualDepreciation * yearsElapsed, depreciableBase)
-  )
-
-  return { depreciableBase, annualDepreciation, thisYear, bookValue, priorTotal }
-}
-```
+- The purchase year gets a full year's depreciation; there is no pro-rata.
+- The sale year gets half a year, capped at what is left; nothing is booked after it, and later
+  years count the sale year as that half in their prior total.
+- Rounding can leave a few Rappen for one extra year at the end of the useful life.
 
 ## Type Definitions
 
