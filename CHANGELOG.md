@@ -63,6 +63,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replacing an imported invoice's PDF could change an invoice in a closed year
 - Time entries could be marked billed on an invoice that no longer contained them
 - Closing the year now asks for confirmation; deletion times in the Papierkorb were shown in UTC
+- Closed years are now fully locked: selling an asset no longer changes an earlier closed year's net
+  worth; invoice status changes, generic bookings (private and direct income), asset creation and
+  figure edits, and equipment purchases are refused when they would change a closed year; retiring
+  an asset bought in a closed year works again
 
 ### Removed
 
