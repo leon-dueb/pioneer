@@ -31,8 +31,7 @@ const execFileAsync = promisify(execFile)
  * itself calling it end-to-end and a real paste into Finder/Mail succeeding, because the
  * installed Electron 39.8.3 build cannot reach app-ready on this host (documented macOS 27
  * abort) — there is no running Pioneer window to drive that from. Treat full native copy
- * acceptance as blocked pending a working native launch, not as passed — see
- * docs/verification/pioneer-refinement.md.
+ * acceptance as blocked pending a working native launch, not as passed.
  */
 const SET_CLIPBOARD_TO_POSIX_FILE_SCRIPT = `
 on run argv

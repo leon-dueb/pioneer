@@ -21,6 +21,7 @@ out
 *.db-wal
 *.db-shm
 
-# Local tooling state (machine-specific paths)
+# Local tooling state (machine-specific paths) and agent scratch output
 .claude/settings.local.json
 .claude/worktrees/
+.superpowers/
