@@ -456,3 +456,43 @@ test('period guards (Task 7) — a closed year blocks new/edited invoices, but a
     assert.equal(result.invoice.status, 'paid')
   })
 })
+
+test('period guards — sending, cancelling and uncancelling an invoice dated in a closed year is refused', async () => {
+  await withBooks(async ({ db, folder }) => {
+    migrateDatabase(db)
+    const customerId = seedCustomer(db)
+    const { saveInvoice, markSent, cancel, uncancel } = createInvoiceService({
+      db,
+      folder,
+      company: VALID_COMPANY,
+      accounts: VALID_ACCOUNTS
+    })
+
+    const draft = saveInvoice({ ...baseInput(customerId), date: '2025-12-01' })
+    const toCancel = saveInvoice({ ...baseInput(customerId), date: '2025-12-02' })
+    await markSent(toCancel.id)
+    const cancelled = saveInvoice({ ...baseInput(customerId), date: '2025-12-03' })
+    cancel(cancelled.id)
+    const open = saveInvoice({ ...baseInput(customerId), date: '2026-01-10' })
+
+    db.prepare(
+      "INSERT INTO year_end_reports (year, revision, payload_json) VALUES (2025, 1, '{}')"
+    ).run()
+
+    await assert.rejects(() => markSent(draft.id), /2025 ist abgeschlossen/)
+    assert.throws(() => cancel(toCancel.id), /2025 ist abgeschlossen/)
+    assert.throws(() => uncancel(cancelled.id), /2025 ist abgeschlossen/)
+    const statuses = db
+      .prepare('SELECT status FROM invoices WHERE id IN (?, ?, ?) ORDER BY id')
+      .all(draft.id, toCancel.id, cancelled.id) as Array<{ status: string }>
+    assert.deepEqual(
+      statuses.map((row) => row.status),
+      ['draft', 'sent', 'cancelled']
+    )
+
+    // An invoice dated in the open year still moves freely.
+    await markSent(open.id)
+    assert.equal(cancel(open.id).status, 'cancelled')
+    assert.equal(uncancel(open.id).status, 'draft')
+  })
+})

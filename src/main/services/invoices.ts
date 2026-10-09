@@ -31,6 +31,7 @@ function round2(value: number): number {
 export function createInvoiceService(deps: InvoiceServiceDeps): {
   saveInvoice: (input: SaveInvoiceInput) => Invoice
   markSent: (id: number) => Promise<Invoice>
+  cancel: (id: number) => Invoice
   uncancel: (id: number) => Invoice
   markPaid: (id: number, payment: PaymentInput) => { invoice: Invoice; transaction: Transaction }
   undoPayment: (id: number) => Invoice
@@ -206,6 +207,9 @@ export function createInvoiceService(deps: InvoiceServiceDeps): {
   async function markSent(id: number): Promise<Invoice> {
     const invoice = getInvoice(id)
     assertInvoiceStatusTransition(invoice.status, 'sent')
+    // A sent invoice counts as a receivable in its year's report, so the status of an invoice
+    // dated in a closed year stays as it was finalised.
+    assertYearOpen(db, extractInvoiceYear(invoice.date))
 
     // Generate (or confirm) the current PDF BEFORE the status flips, and let a failure — e.g.
     // incomplete QR company data — propagate as a visible, correctable error instead of the
@@ -216,9 +220,18 @@ export function createInvoiceService(deps: InvoiceServiceDeps): {
     return getInvoice(id)
   }
 
+  function cancel(id: number): Invoice {
+    const invoice = getInvoice(id)
+    assertInvoiceStatusTransition(invoice.status, 'cancelled')
+    assertYearOpen(db, extractInvoiceYear(invoice.date))
+    db.prepare("UPDATE invoices SET status = 'cancelled' WHERE id = ?").run(id)
+    return getInvoice(id)
+  }
+
   function uncancel(id: number): Invoice {
     const invoice = getInvoice(id)
     assertInvoiceStatusTransition(invoice.status, 'draft')
+    assertYearOpen(db, extractInvoiceYear(invoice.date))
     db.prepare("UPDATE invoices SET status = 'draft' WHERE id = ?").run(id)
     return getInvoice(id)
   }
@@ -312,5 +325,5 @@ export function createInvoiceService(deps: InvoiceServiceDeps): {
     return run()
   }
 
-  return { saveInvoice, markSent, uncancel, markPaid, undoPayment, documents }
+  return { saveInvoice, markSent, cancel, uncancel, markPaid, undoPayment, documents }
 }

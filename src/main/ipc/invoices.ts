@@ -327,13 +327,7 @@ export function registerInvoiceHandlers(): void {
   })
 
   ipcMain.handle('invoices:cancel', (_event, id: number) => {
-    const db = getDB()
-    const invoice = getInvoiceOrThrow(id)
-
-    assertInvoiceStatusTransition(invoice.status, 'cancelled')
-
-    db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run('cancelled', id)
-    return getInvoiceOrThrow(id)
+    return invoiceService().cancel(id)
   })
 
   ipcMain.handle('invoices:uncancel', (_event, id: number) => {
