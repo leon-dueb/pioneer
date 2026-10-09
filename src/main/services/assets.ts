@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import type { Asset } from '../../shared/types'
-import { assertYearOpen, yearOf } from './period-guards'
+import { assertYearsOpenFrom, yearOf } from './period-guards'
 
 export type SaleAccount = { name: string; type: 'business' | 'private' }
 
@@ -33,10 +33,10 @@ export function sellAsset(
       throw new Error('Der Verkaufspreis darf nicht negativ sein')
     }
 
-    // A sale changes both the sale year's cash effect and the asset's own depreciation
-    // history back to its purchase year — both must be open.
-    assertYearOpen(db, yearOf(date))
-    assertYearOpen(db, yearOf(asset.purchase_date))
+    // A sale books the half-year depreciation and the proceeds in the sale year and takes the
+    // asset off the books for every year after it; earlier years keep their figures. So the sale
+    // year and every later year must be open, while a closed purchase year doesn't matter.
+    assertYearsOpenFrom(db, yearOf(date))
 
     let transactionId: number | null = null
     if (price > 0) {

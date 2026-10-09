@@ -18,6 +18,18 @@ export function assertYearOpen(db: Database.Database, year: number): void {
   }
 }
 
+/** Throws assertYearOpen's error for the first closed year from `fromYear` onward. For writes
+ * whose effect carries into every later year — an asset's sale or its depreciation — so a later
+ * finalised year can't change underneath its frozen report. */
+export function assertYearsOpenFrom(db: Database.Database, fromYear: number): void {
+  const row = db
+    .prepare(
+      'SELECT MIN(year) AS year FROM year_end_reports WHERE year >= ? AND superseded_at IS NULL'
+    )
+    .get(fromYear) as { year: number | null } | undefined
+  if (row?.year != null) assertYearOpen(db, row.year)
+}
+
 export function yearOf(dateString: string): number {
   return Number(dateString.slice(0, 4))
 }

@@ -79,3 +79,35 @@ test('assets: an asset retires only once, never before its purchase, never into 
     assert.equal(incomeCount(db), 1)
   })
 })
+
+function closeYear(db: Database.Database, year: number): void {
+  db.prepare("INSERT INTO year_end_reports (year, revision, payload_json) VALUES (?, 1, '{}')").run(
+    year
+  )
+}
+
+test('assets: an asset bought in a closed year can be sold in an open year', async () => {
+  await withBooks(({ db }) => {
+    migrateDatabase(db)
+    const id = seedAsset(db) // bought 2025-05-01
+    closeYear(db, 2025)
+    const sold = sellAsset(db, id, '2026-06-30', 500, account)
+    assert.equal(sold.status, 'sold')
+  })
+})
+
+test('assets: a sale is refused when the sale year or any later year is closed', async () => {
+  await withBooks(({ db }) => {
+    migrateDatabase(db)
+    const id = seedAsset(db)
+    closeYear(db, 2026)
+    assert.throws(() => sellAsset(db, id, '2026-03-31', 500, account), /2026 ist abgeschlossen/)
+    // A 2025 sale would take the asset off the finalised 2026's books.
+    assert.throws(() => sellAsset(db, id, '2025-11-30', 500, account), /2026 ist abgeschlossen/)
+    const unchanged = db.prepare('SELECT status FROM assets WHERE id = ?').get(id) as {
+      status: string
+    }
+    assert.equal(unchanged.status, 'active')
+    assert.equal(incomeCount(db), 0)
+  })
+})
