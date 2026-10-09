@@ -6,10 +6,10 @@ import path from 'node:path'
 import type { Transaction, YearListQuery, YearListResult } from '../../shared/types'
 import type { PaymentInput, SaveExpenseInput, TransactionCreateInput } from '../../shared/contracts'
 import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '../lib/path-safety'
-import { assertYear, assertPositiveAmount, assertBUP, assertIsoDate } from '../lib/validation'
-import { buildTransactionCreateRow } from '../lib/transaction-write'
+import { assertYear } from '../lib/validation'
 import { createExpenseService } from '../services/expenses'
 import { createTrashService } from '../services/trash'
+import { createTransaction, updateTransaction } from '../services/transactions'
 
 function expenseService(): ReturnType<typeof createExpenseService> {
   const folder = getAccountingFolder()
@@ -137,90 +137,11 @@ export function registerTransactionHandlers(): void {
   })
 
   ipcMain.handle('transactions:create', (_event, data: TransactionCreateInput) => {
-    assertPositiveAmount(data.amount)
-    assertBUP(data.business_use_percent)
-    assertIsoDate(data.date)
-    if (data.payment_status === 'open') {
-      throw new Error('Open is a display state, not a storable payment status')
-    }
-    const db = getDB()
-    const stmt = db.prepare(`
-      INSERT INTO transactions (date, amount, type, business_use_percent,
-        category_name, is_deductible, account_name, account_type,
-        description, notes, file_path, invoice_id, project_id, ocr_raw, payment_status, document_date)
-      VALUES (@date, @amount, @type, @business_use_percent,
-        @category_name, @is_deductible, @account_name, @account_type,
-        @description, @notes, @file_path, @invoice_id, @project_id, @ocr_raw, @payment_status, @document_date)
-    `)
-    const info = stmt.run(buildTransactionCreateRow(data))
-
-    // Return the created transaction
-    return db.prepare('SELECT * FROM transactions WHERE id = ?').get(info.lastInsertRowid)
+    return createTransaction(getDB(), data)
   })
 
   ipcMain.handle('transactions:update', (_event, id: number, data: Partial<Transaction>) => {
-    const mutableFields = new Set([
-      'date',
-      'amount',
-      'type',
-      'business_use_percent',
-      'category_name',
-      'is_deductible',
-      'account_name',
-      'account_type',
-      'invoice_id',
-      'project_id',
-      'description',
-      'notes',
-      'file_path',
-      'ocr_raw',
-      'payment_status'
-    ])
-    const keys = Object.keys(data).filter((k) => mutableFields.has(k))
-
-    if (data.amount !== undefined) assertPositiveAmount(data.amount)
-    if (data.business_use_percent !== undefined) assertBUP(data.business_use_percent)
-    if (data.date !== undefined) assertIsoDate(data.date)
-    if (
-      data.payment_status !== undefined &&
-      data.payment_status !== null &&
-      !['paid', 'to_pay', 'overdue'].includes(data.payment_status)
-    ) {
-      throw new Error(`Invalid payment status: ${data.payment_status}`)
-    }
-
-    const db = getDB()
-
-    // Retire the direct quick-status mutation specifically for the transition INTO 'paid': that
-    // transition must capture a real payment date + account, which only transactions:recordPayment
-    // does. Every other payment_status value/transition through this generic handler is unchanged.
-    if (data.payment_status === 'paid') {
-      const current = db
-        .prepare('SELECT payment_status FROM transactions WHERE id = ? AND deleted_at IS NULL')
-        .get(id) as { payment_status: string | null } | undefined
-      if (current && current.payment_status !== 'paid') {
-        throw new Error('Use transactions.recordPayment to mark an expense paid')
-      }
-    }
-
-    if (keys.length === 0) return db.prepare('SELECT * FROM transactions WHERE id = ?').get(id)
-
-    const setClause = keys.map((k) => `${k} = @${k}`).join(', ')
-
-    const stmt = db.prepare(`
-      UPDATE transactions
-      SET ${setClause}
-      WHERE id = @id
-        AND deleted_at IS NULL
-    `)
-
-    const safeData = Object.fromEntries(keys.map((k) => [k, (data as Record<string, unknown>)[k]]))
-    const result = stmt.run({ ...safeData, id })
-    if (result.changes === 0) {
-      throw new Error('Transaction not found or already deleted.')
-    }
-
-    return db.prepare('SELECT * FROM transactions WHERE id = ? AND deleted_at IS NULL').get(id)
+    return updateTransaction(getDB(), id, data)
   })
 
   ipcMain.handle('transactions:softDelete', (_event, id: number) => {
