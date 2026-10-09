@@ -80,6 +80,8 @@ const api = {
     listPaged: (query: YearListQuery): Promise<YearListResult<Transaction>> =>
       ipcRenderer.invoke('transactions:listPaged', query),
     get: (id: number) => ipcRenderer.invoke('transactions:get', id),
+    countByCategory: (categoryName: string) =>
+      ipcRenderer.invoke('transactions:countByCategory', categoryName),
     create: (data: TransactionCreateInput) => ipcRenderer.invoke('transactions:create', data),
     update: (id: number, data: Partial<Transaction>) =>
       ipcRenderer.invoke('transactions:update', id, data),

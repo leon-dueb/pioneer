@@ -105,6 +105,8 @@ declare global {
         list: (year: number) => Promise<Transaction[]>
         listPaged: (query: YearListQuery) => Promise<YearListResult<Transaction>>
         get: (id: number) => Promise<Transaction | null>
+        /** How many live bookings carry this category name (read-only). */
+        countByCategory: (categoryName: string) => Promise<number>
         create: (data: TransactionCreateInput) => Promise<Transaction>
         update: (id: number, data: Partial<Transaction>) => Promise<Transaction>
         softDelete: (id: number) => Promise<DeleteResult>

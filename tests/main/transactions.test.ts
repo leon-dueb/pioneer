@@ -3,7 +3,11 @@ import type Database from 'better-sqlite3'
 import { test } from './cases'
 import { withBooks } from './fixtures'
 import { migrateDatabase } from '../../src/main/migrations'
-import { createTransaction, updateTransaction } from '../../src/main/services/transactions'
+import {
+  countTransactionsInCategory,
+  createTransaction,
+  updateTransaction
+} from '../../src/main/services/transactions'
 import type { TransactionCreateInput } from '../../src/shared/contracts'
 
 function booking(overrides: Partial<TransactionCreateInput> = {}): TransactionCreateInput {
@@ -112,5 +116,23 @@ test('transactions: an expense whose document year is closed can’t be edited t
       () => updateTransaction(db, id, { file_path: '2025/REC/REC-2025-001_Beleg.pdf' }),
       /2025 ist abgeschlossen/
     )
+  })
+})
+
+test('transactions: countTransactionsInCategory counts the live bookings with that exact name', async () => {
+  await withBooks(({ db }) => {
+    migrateDatabase(db)
+    const insert = db.prepare(
+      `INSERT INTO transactions (date, amount, type, business_use_percent, category_name, is_deductible, deleted_at)
+       VALUES ('2026-01-10', 10, 'expense', 100, ?, 1, ?)`
+    )
+    insert.run('Software', null)
+    insert.run('Software', null)
+    insert.run('Software', '2026-02-01 10:00:00')
+    insert.run('Reisen', null)
+    assert.equal(countTransactionsInCategory(db, 'Software'), 2)
+    assert.equal(countTransactionsInCategory(db, 'Reisen'), 1)
+    assert.equal(countTransactionsInCategory(db, 'software'), 0)
+    assert.equal(countTransactionsInCategory(db, 'Büro'), 0)
   })
 })

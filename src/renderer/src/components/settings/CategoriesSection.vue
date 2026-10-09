@@ -29,6 +29,16 @@ const sorted = computed(() => [
   ...categories.value.filter((c) => c.is_archived)
 ])
 
+// Bookings store the category name itself, so a rename leaves them on the old one. The sheet
+// says so when the edited category is in use; nothing is rewritten.
+const usageCount = ref(0)
+const renameNote = computed(() => {
+  const saved = editing.value?.name
+  if (!saved || usageCount.value === 0) return ''
+  const next = form.value.name.trim()
+  return next && next !== saved ? `Bestehende Buchungen behalten den alten Namen „${saved}“.` : ''
+})
+
 const nameError = computed(() => {
   const name = form.value.name.trim().toLowerCase()
   const taken = categories.value.some(
@@ -59,6 +69,17 @@ function open(category: Category | null): void {
     : { name: '', is_deductible: true }
   baseline.value = JSON.stringify(form.value)
   sheetOpen.value = true
+  usageCount.value = 0
+  if (category) void loadUsage(category)
+}
+
+async function loadUsage(category: Category): Promise<void> {
+  try {
+    const count = await window.api.transactions.countByCategory(category.name)
+    if (editing.value === category) usageCount.value = count
+  } catch {
+    // Only the hint depends on it; without a count the sheet simply shows none.
+  }
 }
 
 async function save(): Promise<void> {
@@ -138,7 +159,7 @@ async function setArchived(is_archived: boolean): Promise<void> {
       :title="editing ? 'Kategorie bearbeiten' : 'Kategorie hinzufügen'"
     >
       <form id="category-form" class="space-y-4" novalidate @submit.prevent="save">
-        <Field label="Name" required :error="nameError">
+        <Field label="Name" required :error="nameError" :help="renameNote">
           <Input v-model="form.name" placeholder="z.B. Büromaterial" data-autofocus />
         </Field>
         <Checkbox v-model="form.is_deductible">Steuerlich abziehbar</Checkbox>

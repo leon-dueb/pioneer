@@ -113,3 +113,14 @@ export function updateTransaction(
 
   return db.prepare('SELECT * FROM transactions WHERE id = ? AND deleted_at IS NULL').get(id)
 }
+
+/** How many live bookings carry `categoryName`. Bookings store the name itself, so renaming a
+ * category leaves them on the old one; the category sheet says so when this is above zero. */
+export function countTransactionsInCategory(db: Database.Database, categoryName: string): number {
+  const row = db
+    .prepare(
+      'SELECT COUNT(*) AS n FROM transactions WHERE category_name = ? AND deleted_at IS NULL'
+    )
+    .get(categoryName) as { n: number }
+  return row.n
+}

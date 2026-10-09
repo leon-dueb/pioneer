@@ -9,7 +9,11 @@ import { assertPathWithin, assertSafeFilename, assertSafeRelativePath } from '..
 import { assertYear } from '../lib/validation'
 import { createExpenseService } from '../services/expenses'
 import { createTrashService } from '../services/trash'
-import { createTransaction, updateTransaction } from '../services/transactions'
+import {
+  countTransactionsInCategory,
+  createTransaction,
+  updateTransaction
+} from '../services/transactions'
 
 function expenseService(): ReturnType<typeof createExpenseService> {
   const folder = getAccountingFolder()
@@ -135,6 +139,10 @@ export function registerTransactionHandlers(): void {
       db.prepare('SELECT * FROM transactions WHERE id = ? AND deleted_at IS NULL').get(id) ?? null
     )
   })
+
+  ipcMain.handle('transactions:countByCategory', (_event, categoryName: string) =>
+    countTransactionsInCategory(getDB(), String(categoryName))
+  )
 
   ipcMain.handle('transactions:create', (_event, data: TransactionCreateInput) => {
     return createTransaction(getDB(), data)
