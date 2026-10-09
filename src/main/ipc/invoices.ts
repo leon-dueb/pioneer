@@ -22,6 +22,7 @@ import {
   assertInvoiceStatusTransition
 } from '../lib/invoice-utils'
 import { createInvoiceService } from '../services/invoices'
+import { assertYearOpen } from '../services/period-guards'
 import { renderInvoiceDraftPreview } from '../services/invoice-preview'
 import { createIncomeImportService } from '../services/income-import'
 import { createTrashService } from '../services/trash'
@@ -156,6 +157,7 @@ export function registerInvoiceHandlers(): void {
       }
 
       const year = extractInvoiceYear(payload.date)
+      assertYearOpen(db, year)
       let invoiceNumber = payload.number?.trim()
 
       if (!invoiceNumber) {
@@ -237,6 +239,8 @@ export function registerInvoiceHandlers(): void {
     if (existing.status === 'paid') {
       throw new Error('Paid invoices are read-only')
     }
+    assertYearOpen(db, extractInvoiceYear(existing.date))
+    if (data.date) assertYearOpen(db, extractInvoiceYear(data.date))
 
     if (data.status) {
       assertInvoiceStatusTransition(existing.status, data.status)
