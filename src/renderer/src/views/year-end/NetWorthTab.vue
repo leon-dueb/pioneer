@@ -132,7 +132,7 @@ const businessNetWorth = computed(
       <FigureRow label="Bankguthaben" :amount="form.bank_balance" />
       <FigureRow label="+ Kundenguthaben" :amount="form.receivables_end" />
       <FigureRow label="− Lieferantenverbindlichkeiten" :amount="form.supplier_payables" />
-      <FigureRow label="+ Aktive Anlagen (Buchwert)" :amount="assetBookValueActive" />
+      <FigureRow label="+ Anlagen (Buchwert)" :amount="assetBookValueActive" />
       <FigureRow label="Geschäftsvermögen netto" :amount="businessNetWorth" total />
     </div>
 

@@ -7,7 +7,7 @@ import type {
   YearEndReport,
   YearEndReportLine
 } from '../../shared/contracts'
-import { calculateDepreciation } from '../../shared/depreciation'
+import { assetsBookValueAtYearEnd, calculateDepreciation } from '../../shared/depreciation'
 import { estimateAhvSelfEmployed, estimateFakThurgau, type FakConfig } from '../lib/ahv-rates'
 
 function round2(value: number): number {
@@ -284,11 +284,9 @@ export function computeYearEndFigures(
   const depreciationTotal = round2(
     depreciationRows.reduce((sum, row) => sum + row.depreciation.thisYear, 0)
   )
-  const activeAssetsBookValue = round2(
-    depreciationRows
-      .filter((row) => row.asset.status === 'active')
-      .reduce((sum, row) => sum + row.depreciation.bookValue, 0)
-  )
+  // Assets on the books at the end of `year`, not today: a sale in a later year must not change
+  // this year's net worth.
+  const activeAssetsBookValue = assetsBookValueAtYearEnd(assets, year)
 
   const computedReceivablesRow = db
     .prepare(

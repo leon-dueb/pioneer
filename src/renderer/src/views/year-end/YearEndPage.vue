@@ -3,13 +3,14 @@
 // Every headline figure comes from the shared YearEndReport (src/main/services/reports.ts), so this
 // screen, the PDF and the Excel export agree. The raw transactions, assets and invoices only feed
 // detail the report has no field for: the per-category and per-asset breakdowns, the private
-// sub-figures, the active assets' book value and the suggested receivables.
+// sub-figures, the assets' year-end book value and the suggested receivables.
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { PhArrowRight, PhCheckCircle, PhWarningCircle } from '@phosphor-icons/vue'
 import { activeYear } from '../../composables/useAppState'
 import { useTransactions } from '../../composables/useTransactions'
 import { useAssets } from '../../composables/useAssets'
+import { assetsBookValueAtYearEnd } from '../../../../shared/depreciation'
 import { errorMessage } from '../../lib/error-message'
 import { useInvoices } from '../../composables/useInvoices'
 import { useFeedback } from '../../composables/useFeedback'
@@ -249,15 +250,10 @@ const privateWithdrawals = computed(() =>
   )
 )
 
+// The assets on the books at 31.12. of the active year, at that year's book value (the same rule
+// as the report's net worth): an asset sold in a later year still counts here.
 const assetBookValueActive = computed(() =>
-  round2(
-    assets.value
-      .filter((asset) => {
-        const purchaseYear = Number.parseInt(asset.purchase_date.slice(0, 4), 10)
-        return asset.status === 'active' && purchaseYear <= activeYear.value
-      })
-      .reduce((sum, asset) => sum + asset.book_value, 0)
-  )
+  assetsBookValueAtYearEnd(assets.value, activeYear.value)
 )
 
 // Offered as a one-click fill for the receivables field, not used as a figure.
@@ -829,7 +825,7 @@ watch(step, async (next, previous) => {
           <FigureRow label="Bankguthaben" :amount="bankBalanceFromReport" />
           <FigureRow label="+ Kundenguthaben" :amount="receivablesEndFromReport" />
           <FigureRow label="− Lieferantenverbindlichkeiten" :amount="supplierPayablesFromReport" />
-          <FigureRow label="+ Aktive Anlagen (Buchwert)" :amount="assetBookValueActive" />
+          <FigureRow label="+ Anlagen (Buchwert)" :amount="assetBookValueActive" />
           <FigureRow label="Vermögenslage" :amount="netWorth" total />
           <FigureRow class="mt-4" label="Gewinn (Ziffer 5)" :amount="formularGewinn" total />
         </div>

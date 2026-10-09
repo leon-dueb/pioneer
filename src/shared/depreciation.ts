@@ -76,6 +76,30 @@ export function calculateDepreciation(asset: Asset, year: number): AssetDeprecia
   }
 }
 
+/**
+ * Whether the asset is still on the books at the end of `year`: bought in or before that year and
+ * not retired by then. A sale only takes the asset off the books from its sale year onward, so a
+ * later sale never changes an earlier (possibly finalised) year's net worth.
+ */
+export function isOnBooksAtYearEnd(
+  asset: Pick<Asset, 'purchase_date' | 'status' | 'sold_at'>,
+  year: number
+): boolean {
+  const purchaseYear = parseYear(asset.purchase_date)
+  if (!(purchaseYear <= year)) return false
+  if (asset.status === 'active') return true
+  return asset.sold_at ? parseYear(asset.sold_at) > year : false
+}
+
+/** Sum of the book values at the end of `year` of the assets still on the books then. */
+export function assetsBookValueAtYearEnd(assets: Asset[], year: number): number {
+  return round2(
+    assets
+      .filter((asset) => isOnBooksAtYearEnd(asset, year))
+      .reduce((sum, asset) => sum + calculateDepreciation(asset, year).bookValue, 0)
+  )
+}
+
 export interface DepreciationScheduleRow {
   year: number
   depreciation: number

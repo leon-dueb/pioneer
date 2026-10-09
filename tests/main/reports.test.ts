@@ -11,6 +11,7 @@ import {
   unfinalizeYearEndReport
 } from '../../src/main/services/reports'
 import type { FakConfig } from '../../src/main/lib/ahv-rates'
+import { sellAsset } from '../../src/main/services/assets'
 
 const NO_FAK: FakConfig = { enabled: false, ratePercent: null }
 
@@ -339,5 +340,50 @@ test('reports: years lists each year with live records, newest first, and skips 
     ).run()
 
     assert.deepEqual(listYearsWithData(db), [2026, 2024, 2022, 2021])
+  })
+})
+
+test("reports: selling an asset later never changes a finalised earlier year's net worth", async () => {
+  await withBooks(async ({ db }) => {
+    migrateDatabase(db)
+    // CHF 5000 over 5 years: book value 4000 at the end of 2024, 3000 at the end of 2025.
+    const assetId = Number(
+      db
+        .prepare(
+          "INSERT INTO assets (name, purchase_price, purchase_date, useful_life_years) VALUES ('Maschine', 5000, '2024-03-01', 5)"
+        )
+        .run().lastInsertRowid
+    )
+    db.prepare(
+      'INSERT INTO year_end_snapshots (year, bank_balance, receivables_end, supplier_payables) VALUES (2025, 10000, 0, 0)'
+    ).run()
+    const manual = {
+      bankBalance: 10000,
+      receivablesEnd: 0,
+      supplierPayables: 0,
+      previousReceivablesEnd: 0,
+      previousSupplierPayables: 0
+    }
+
+    const before = computeYearEndFigures(db, 2025, manual)
+    assert.equal(before.activeAssetsBookValue, 3000)
+    assert.equal(before.netWorth, 13000)
+    const frozen = finalizeYearEndReport(db, 2025, NO_FAK)
+
+    sellAsset(db, assetId, '2026-06-30', 2000, () => ({ name: 'Geschäftskonto', type: 'business' }))
+
+    const after = computeYearEndFigures(db, 2025, manual)
+    assert.equal(
+      after.activeAssetsBookValue,
+      3000,
+      'the asset was still on the books on 31.12.2025'
+    )
+    assert.equal(after.netWorth, before.netWorth)
+    const frozenNetWorth = frozen.rows.find((row) => row.id === 'net-worth')?.amountCents
+    assert.equal(frozenNetWorth, 1300000, 'the live recomputation still matches the frozen report')
+
+    const saleYear = computeYearEndFigures(db, 2026, manual)
+    assert.equal(saleYear.activeAssetsBookValue, 0, 'the sale year no longer carries the asset')
+    assert.equal(saleYear.netWorth, 10000)
   })
 })

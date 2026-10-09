@@ -6,7 +6,7 @@ import { getDB } from '../db'
 import { getAccountingFolder, getProjectsStore } from '../stores'
 import type { Asset, Customer, Invoice, InvoiceItem, Transaction } from '../../shared/types'
 import { round2, parseYear, formatCurrency, formatCurrencyWhole } from '../lib/formatters'
-import { calculateDepreciation } from '../../shared/depreciation'
+import { calculateDepreciation, isOnBooksAtYearEnd } from '../../shared/depreciation'
 import type { AssetDepreciation } from '../../shared/depreciation'
 import { getSnapshot, computeReceivables } from '../lib/year-end-utils'
 import { assertYear } from '../lib/validation'
@@ -249,7 +249,8 @@ function buildYearEndPdfHtml(params: {
     formatCurrency(row.depreciation.priorTotal),
     formatCurrency(row.depreciation.thisYear),
     formatCurrency(row.depreciation.bookValue),
-    row.asset.status
+    // The status as of 31.12. of this year: an asset sold in a later year was still active then.
+    isOnBooksAtYearEnd(row.asset, year) ? 'active' : row.asset.status
   ])
 
   return `<!DOCTYPE html>
@@ -439,7 +440,7 @@ function buildYearEndPdfHtml(params: {
         <div class="formula-row"><span>Bankguthaben</span><strong>${escapeHtml(formatCurrency(bankBalance))}</strong></div>
         <div class="formula-row"><span>Kundenguthaben Ende Jahr</span><strong>${escapeHtml(formatCurrency(receivablesEnd))}</strong></div>
         <div class="formula-row"><span>Lieferantenverbindlichkeiten</span><strong>${escapeHtml(formatCurrency(-supplierPayables))}</strong></div>
-        <div class="formula-row"><span>Anlagen (Buchwert, aktiv)</span><strong>${escapeHtml(formatCurrency(activeAssetsBookValue))}</strong></div>
+        <div class="formula-row"><span>Anlagen (Buchwert)</span><strong>${escapeHtml(formatCurrency(activeAssetsBookValue))}</strong></div>
         <div class="formula-row total"><span>Geschaeftsvermoegen netto</span><strong>${escapeHtml(formatCurrency(netWorth))}</strong></div>
       </div>
     </section>
