@@ -8,7 +8,12 @@ import type {
   YearEndReportLine
 } from '../../shared/contracts'
 import { assetsBookValueAtYearEnd, calculateDepreciation } from '../../shared/depreciation'
-import { estimateAhvSelfEmployed, estimateFakThurgau, type FakConfig } from '../lib/ahv-rates'
+import {
+  AHV_CATEGORY_NAME,
+  estimateAhvSelfEmployed,
+  estimateFakThurgau,
+  type FakConfig
+} from '../lib/ahv-rates'
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100
@@ -223,7 +228,7 @@ export type YearEndFigures = {
  * `YearEndPage.vue`'s computed chain (which `exports.ts`'s PDF independently reimplemented and
  * had already drifted from: its `privateDepositsImplicit` was missing the `is_deductible === 1`
  * filter the UI applies, so a business expense paid privately from a NON-deductible category
- * — e.g. the built-in "Steuern/AHV" category — would silently inflate the exported PDF's private
+ * — e.g. the built-in "Steuern" category — would silently inflate the exported PDF's private
  * contributions figure without showing up in the app. Fixed here, in the one shared place, rather
  * than in either copy alone).
  */
@@ -435,6 +440,33 @@ function buildLiveYearEndReport(
     )
   }
 
+  const yearStart = `${year}-01-01`
+  const yearEnd = `${year}-12-31`
+  // Personal AHV/IV/EO contributions booked as a business expense lower the profit; the
+  // Ausgleichskasse adds them back before applying its scale (Merkblatt 2.02, Ziffer 9).
+  const bookedAhvRow = db
+    .prepare(
+      `SELECT ROUND(COALESCE(SUM(amount), 0), 2) AS total FROM transactions
+       WHERE type = 'expense' AND is_deductible = 1 AND category_name = ?
+         AND date BETWEEN ? AND ? AND deleted_at IS NULL`
+    )
+    .get(AHV_CATEGORY_NAME, yearStart, yearEnd) as { total: number }
+  const ahvAssessedIncome = round2(figures.formularGewinn + bookedAhvRow.total)
+
+  const nonDeductibleAhvRow = db
+    .prepare(
+      `SELECT COUNT(*) AS count FROM transactions
+       WHERE type = 'expense' AND is_deductible = 0 AND category_name LIKE '%AHV%'
+         AND date BETWEEN ? AND ? AND deleted_at IS NULL`
+    )
+    .get(yearStart, yearEnd) as { count: number }
+  if (nonDeductibleAhvRow.count > 0) {
+    warnings.push(
+      `${nonDeductibleAhvRow.count} Buchung${nonDeductibleAhvRow.count === 1 ? '' : 'en'} in einer nicht abzugsfähigen AHV-Kategorie. ` +
+        `Prüfe sie: persönliche AHV/IV/EO-Beiträge sind Geschäftsaufwand und gehören zu «${AHV_CATEGORY_NAME}», Steuern bleiben unter «Steuern».`
+    )
+  }
+
   return {
     year,
     schemaVersion: 1,
@@ -449,8 +481,8 @@ function buildLiveYearEndReport(
     receivablesEndCents: toCents(figures.receivablesEnd),
     supplierPayablesCents: toCents(figures.supplierPayables),
     secondaryEstimates: {
-      ahv: estimateAhvSelfEmployed(year, figures.formularGewinn),
-      fak: estimateFakThurgau(year, figures.formularGewinn, fakConfig)
+      ahv: estimateAhvSelfEmployed(year, ahvAssessedIncome),
+      fak: estimateFakThurgau(year, ahvAssessedIncome, fakConfig)
     },
     warnings,
     finalisedAt: null

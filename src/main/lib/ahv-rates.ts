@@ -6,52 +6,75 @@
  * own citation; an unlisted year returns an explicit unavailable estimate rather than silently
  * reusing another year's numbers or guessing.
  *
- * Verification note (2026-09-19, this session): this execution environment's network egress
- * policy blocks every relevant primary-source domain outright (ahv-iv.ch, estv.admin.ch,
- * estv2.admin.ch, steuerverwaltung.tg.ch, steuerpraxis.tg.ch, svztg.ch all refused the
- * connection). The AHV self-employed sliding-scale figures below were cross-checked instead via
- * web search against several independent, mutually-corroborating secondary sources that quote
- * the 2026 Merkblatt 2.02 numbers verbatim (ak-bs.ch, svasg.ch, pfeffersack.ch's dated 2026
- * calculator, gmtc.ch's 2026 "Kennzahlen" page) — treat as reasonably reliable but NOT verified
- * against the primary PDF itself; re-verify before relying on this for an actual filing.
+ * Verified 2026-12-12 against the primary source: Merkblatt 2.02 "Beiträge der
+ * Selbstständigerwerbenden an die AHV, die IV und die EO", Stand am 1. Januar 2026
+ * (https://www.ahv-iv.ch/p/2.02.d), Ziffer 6.
  */
 
 export type { AhvSelfEmployedEstimate, FakEstimate } from '../../shared/contracts'
 import type { AhvSelfEmployedEstimate, FakEstimate } from '../../shared/contracts'
+
+/** The built-in category for personal AHV/IV/EO contributions. They are a business expense for
+ * a self-employed person (TG Wegleitung 2026, Ziffer 2), and the Ausgleichskasse adds them back to
+ * the profit before applying its scale (Merkblatt 2.02, Ziffer 9). */
+export const AHV_CATEGORY_NAME = 'AHV/IV/EO'
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
 
 type AhvSelfEmployedTable = {
-  slidingScaleFloor: number
-  slidingScaleCeiling: number
-  minRate: number
-  maxRate: number
+  /** Below this income the flat minimum contribution is owed. */
+  minIncome: number
   minContribution: number
+  /** The sinking scale: from `from` (inclusive) up to the next bracket's `from` (exclusive), the
+   * rate applies to the whole income, not just the part inside the bracket. The last bracket is
+   * the full rate. */
+  brackets: Array<{ from: number; rate: number }>
 }
 
-/** ahv-iv.ch Merkblatt 2.02 "Beiträge der Selbständigerwerbenden", as in force for the named
- * year. Add a new entry only after checking that year's actual Merkblatt revision — these
- * thresholds and rates are adjusted periodically, not necessarily annually. */
+/** ahv-iv.ch Merkblatt 2.02, as in force for the named year. Add a year only from that year's
+ * own Merkblatt: the brackets move with the AHV minimum pension, usually every two years. The
+ * 2027 bounds (10'300 / 61'500, minimum 541) are published, its brackets not yet, so 2027 stays
+ * unavailable rather than guessed. */
 const AHV_SELF_EMPLOYED_TABLES: Record<number, AhvSelfEmployedTable> = {
   2026: {
-    slidingScaleFloor: 10100,
-    slidingScaleCeiling: 60500,
-    minRate: 0.05371,
-    maxRate: 0.1,
-    minContribution: 530
+    minIncome: 10100,
+    minContribution: 530,
+    brackets: [
+      { from: 10100, rate: 0.05371 },
+      { from: 17600, rate: 0.05494 },
+      { from: 23000, rate: 0.05617 },
+      { from: 25500, rate: 0.05741 },
+      { from: 28000, rate: 0.05864 },
+      { from: 30500, rate: 0.05987 },
+      { from: 33000, rate: 0.06235 },
+      { from: 35500, rate: 0.06481 },
+      { from: 38000, rate: 0.06728 },
+      { from: 40500, rate: 0.06976 },
+      { from: 43000, rate: 0.07222 },
+      { from: 45500, rate: 0.07469 },
+      { from: 48000, rate: 0.0784 },
+      { from: 50500, rate: 0.08209 },
+      { from: 53000, rate: 0.0858 },
+      { from: 55500, rate: 0.08951 },
+      { from: 58000, rate: 0.09321 },
+      { from: 60500, rate: 0.1 }
+    ]
   }
 }
 
 /**
- * Estimates the combined AHV/IV/EO contribution for a self-employed person's annual profit,
- * using the sliding scale (sinkende Beitragsskala) below the ceiling and the flat 10% rate above
- * it. Returns an explicit unavailable estimate for any year without a verified table entry.
+ * Estimates the combined AHV/IV/EO contribution of a self-employed person from the income the
+ * Ausgleichskasse assesses: the profit with the personal AHV/IV/EO contributions added back
+ * (Merkblatt 2.02, Ziffer 9). Below the scale the flat minimum is owed, a loss included.
+ * Not modelled: the interest deduction on equity in the business (Ziffer 7) and the
+ * administrative-cost surcharge of up to 5 % (Ziffer 6), which varies by Ausgleichskasse.
+ * Returns an explicit unavailable estimate for any year without a verified table.
  */
 export function estimateAhvSelfEmployed(
   year: number,
-  annualProfit: number
+  assessedIncome: number
 ): AhvSelfEmployedEstimate {
   const table = AHV_SELF_EMPLOYED_TABLES[year]
   if (!table) {
@@ -60,29 +83,19 @@ export function estimateAhvSelfEmployed(
       reason: `Kein verifizierter AHV-Beitragssatz für ${year} hinterlegt — Merkblatt 2.02 prüfen`
     }
   }
-  if (annualProfit <= 0) {
-    return { available: true, rate: 0, contribution: 0, atMinimum: false }
-  }
-  if (annualProfit <= table.slidingScaleFloor) {
+  if (assessedIncome < table.minIncome) {
     return {
       available: true,
-      rate: table.minRate,
+      rate: table.brackets[0].rate,
       contribution: table.minContribution,
       atMinimum: true
     }
   }
-  if (annualProfit > table.slidingScaleCeiling) {
-    return {
-      available: true,
-      rate: table.maxRate,
-      contribution: round2(annualProfit * table.maxRate),
-      atMinimum: false
-    }
+  let rate = table.brackets[0].rate
+  for (const bracket of table.brackets) {
+    if (assessedIncome >= bracket.from) rate = bracket.rate
   }
-  const progress =
-    (annualProfit - table.slidingScaleFloor) / (table.slidingScaleCeiling - table.slidingScaleFloor)
-  const rate = table.minRate + (table.maxRate - table.minRate) * progress
-  return { available: true, rate, contribution: round2(annualProfit * rate), atMinimum: false }
+  return { available: true, rate, contribution: round2(assessedIncome * rate), atMinimum: false }
 }
 
 export type FakConfig = {

@@ -22,36 +22,39 @@ test('ahv-rates: 2026 profit above the ceiling pays the flat maximum rate', () =
   }
 })
 
-test('ahv-rates: 2026 profit inside the sliding scale interpolates between the min and max rate', () => {
-  const midpoint = estimateAhvSelfEmployed(2026, 10100 + (60500 - 10100) / 2)
-  assert.equal(midpoint.available, true)
-  if (midpoint.available) {
-    // Halfway through the scale, the rate must sit halfway between 5.371% and 10%.
-    assert.ok(Math.abs(midpoint.rate - (0.05371 + 0.1) / 2) < 1e-9)
-  }
-
-  const lower = estimateAhvSelfEmployed(2026, 20000)
-  const upper = estimateAhvSelfEmployed(2026, 40000)
-  assert.equal(lower.available, true)
-  assert.equal(upper.available, true)
-  if (lower.available && upper.available) {
-    assert.ok(lower.rate < upper.rate, 'the sliding scale must increase monotonically with income')
-  }
+test('ahv-rates: 2026 income inside the sinking scale takes its bracket rate on the whole income', () => {
+  // Merkblatt 2.02 (Stand 1.1.2026), Ziffer 6: 38'000 to under 40'500 pays 6.728 %.
+  assert.deepEqual(estimateAhvSelfEmployed(2026, 40000), {
+    available: true,
+    rate: 0.06728,
+    contribution: 2691.2,
+    atMinimum: false
+  })
+  // A bracket's lower bound belongs to it; the upper bound belongs to the next one.
+  const atBound = estimateAhvSelfEmployed(2026, 40500)
+  assert.equal(atBound.available && atBound.rate, 0.06976)
+  const lastBracket = estimateAhvSelfEmployed(2026, 60499)
+  assert.equal(lastBracket.available && lastBracket.rate, 0.09321)
+  const full = estimateAhvSelfEmployed(2026, 60500)
+  assert.equal(full.available && full.rate, 0.1)
+  const first = estimateAhvSelfEmployed(2026, 10100)
+  assert.deepEqual(first, {
+    available: true,
+    rate: 0.05371,
+    contribution: 542.47,
+    atMinimum: false
+  })
 })
 
-test('ahv-rates: zero or negative profit owes nothing', () => {
-  assert.deepEqual(estimateAhvSelfEmployed(2026, 0), {
-    available: true,
-    rate: 0,
-    contribution: 0,
-    atMinimum: false
-  })
-  assert.deepEqual(estimateAhvSelfEmployed(2026, -500), {
-    available: true,
-    rate: 0,
-    contribution: 0,
-    atMinimum: false
-  })
+test('ahv-rates: a loss or no profit still owes the 2026 minimum contribution', () => {
+  for (const income of [0, -500, 10099]) {
+    assert.deepEqual(estimateAhvSelfEmployed(2026, income), {
+      available: true,
+      rate: 0.05371,
+      contribution: 530,
+      atMinimum: true
+    })
+  }
 })
 
 test('ahv-rates: FAK is unavailable while disabled, regardless of a configured rate', () => {

@@ -204,11 +204,11 @@ test('reports: computeYearEndFigures matches the golden fixture exactly, includi
 test('reports: a business expense paid privately from a NON-deductible category never counts as an implicit private deposit (the fixed UI/export disagreement)', async () => {
   await withBooks(async ({ db }) => {
     migrateDatabase(db)
-    // "Steuern/AHV" is the shipped non-deductible category (see stores.ts DEFAULT_CATEGORIES).
+    // "Steuern" is the shipped non-deductible category (see stores.ts DEFAULT_CATEGORIES).
     seedTx(db, {
       amount: 300,
       account_type: 'private',
-      category_name: 'Steuern/AHV',
+      category_name: 'Steuern',
       is_deductible: 0,
       date: '2026-07-01'
     })
@@ -317,6 +317,45 @@ test('reports: secondaryEstimates is unavailable by default and reflects the con
       true,
       'the frozen payload must not silently pick up a later settings change'
     )
+  })
+})
+
+test('reports: booked AHV is a business expense, and the AHV estimate adds it back to the profit', async () => {
+  await withBooks(async ({ db }) => {
+    migrateDatabase(db)
+    seedTx(db, { type: 'income', amount: 42000, date: '2026-03-01', payment_status: null })
+    seedTx(db, { amount: 3000, category_name: 'AHV/IV/EO', is_deductible: 1, date: '2026-04-10' })
+
+    const report = buildYearEndReport(db, 2026, { enabled: true, ratePercent: 1.4 })
+    // The contribution lowers the Formular 14 profit ...
+    assert.equal(report.formCents, 3900000)
+    // ... but the Ausgleichskasse assesses 39'000 + 3'000 = 42'000, which is 6.976 %.
+    const { ahv, fak } = report.secondaryEstimates
+    assert.deepEqual(ahv, {
+      available: true,
+      rate: 0.06976,
+      contribution: 2929.92,
+      atMinimum: false
+    })
+    assert.deepEqual(fak, { available: true, rate: 0.014, contribution: 588 })
+    assert.deepEqual(
+      report.warnings.filter((w) => w.includes('AHV')),
+      []
+    )
+  })
+})
+
+test('reports: AHV still booked as non-deductible is flagged in the year-end checks', async () => {
+  await withBooks(async ({ db }) => {
+    migrateDatabase(db)
+    seedTx(db, { amount: 800, category_name: 'Steuern/AHV', is_deductible: 0, date: '2026-04-10' })
+    seedTx(db, { amount: 900, category_name: 'Steuern/AHV', is_deductible: 0, date: '2026-07-10' })
+    seedTx(db, { amount: 500, category_name: 'Steuern', is_deductible: 0, date: '2026-07-10' })
+
+    const report = buildYearEndReport(db, 2026, NO_FAK)
+    const ahvWarnings = report.warnings.filter((w) => w.includes('AHV-Kategorie'))
+    assert.equal(ahvWarnings.length, 1)
+    assert.match(ahvWarnings[0], /^2 Buchungen in einer nicht abzugsfähigen AHV-Kategorie/)
   })
 })
 

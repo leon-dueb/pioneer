@@ -68,8 +68,9 @@ const ahvRate = computed(() =>
     </div>
 
     <p class="text-small text-ink-3">
-      Ohne Verwaltungskosten. Die Ausgleichskassen verlangen dafür meist 3 bis 5 % auf den
-      AHV-Beitrag.
+      Berechnet auf dem Gewinn plus den gebuchten AHV/IV/EO-Beiträgen, wie es die Ausgleichskasse
+      tut. Ohne Verwaltungskosten (meist 3 bis 5 % auf den AHV-Beitrag) und ohne Abzug des
+      Eigenkapitalzinses.
     </p>
   </section>
 </template>

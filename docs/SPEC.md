@@ -146,13 +146,15 @@ First-year alert: if no prior-year snapshot exists, user must create one explici
 
 ## Legal Reference
 
-| Rule                            | Source                                    |
-| ------------------------------- | ----------------------------------------- |
-| Simplified bookkeeping required | Art. 957 Abs. 2 OR                        |
-| Cash-basis (Ist-Methode)        | Standard for simplified bookkeeping       |
-| 10-year retention               | OR                                        |
-| Linear depreciation accepted    | Steuerpraxis TG, ESTV guidelines          |
-| < CHF 1'000 immediate write-off | Common practice, accepted by TG           |
-| Taxes/AHV not deductible in F14 | Steuerrecht (deducted on Steuererklärung) |
-| QR invoice SPS v2.3             | SIX, since 22.11.2025                     |
-| No VAT (< CHF 100k revenue)     | MWSTG Art. 10                             |
+| Rule                                                                          | Source                                              |
+| ----------------------------------------------------------------------------- | --------------------------------------------------- |
+| Simplified bookkeeping required                                               | Art. 957 Abs. 2 OR                                  |
+| Cash-basis (Ist-Methode)                                                      | Standard for simplified bookkeeping                 |
+| 10-year retention                                                             | OR                                                  |
+| Linear depreciation accepted                                                  | Steuerpraxis TG, ESTV guidelines                    |
+| < CHF 1'000 immediate write-off                                               | Common practice, accepted by TG                     |
+| Income taxes not deductible in F14                                            | Formular 14, Ziffer 4                               |
+| Personal AHV/IV/EO contributions are business expenses (category `AHV/IV/EO`) | TG Wegleitung 2026, Ziffer 2 and 15.1               |
+| AHV estimate: profit + booked AHV, sinking-scale brackets                     | AHV Merkblatt 2.02 (Stand 1.1.2026), Ziffer 6 and 9 |
+| QR invoice SPS v2.3                                                           | SIX, since 22.11.2025                               |
+| No VAT (< CHF 100k revenue)                                                   | MWSTG Art. 10                                       |

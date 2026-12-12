@@ -15,7 +15,7 @@ const VALID_ACCOUNTS: Settings['accounts'] = [
 
 const VALID_CATEGORIES: Category[] = [
   { name: 'Software', is_deductible: true, is_archived: false },
-  { name: 'Steuern/AHV', is_deductible: false, is_archived: false }
+  { name: 'Steuern', is_deductible: false, is_archived: false }
 ]
 
 function baseInput(overrides: Partial<SaveExpenseInput> = {}): SaveExpenseInput {

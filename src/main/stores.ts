@@ -2,6 +2,7 @@ import Store from 'electron-store'
 import path from 'node:path'
 import { mkdirSync } from 'node:fs'
 import type { BootstrapConfig, Settings, Category, Project } from '../shared/types'
+import { AHV_CATEGORY_NAME } from './lib/ahv-rates'
 
 // ─── Bootstrap Store ─────────────────────────────────────────────
 // Lives in ~/Library/Application Support/Pioneer/
@@ -54,7 +55,8 @@ const DEFAULT_CATEGORIES: Category[] = [
   { name: 'Reisen/Transport', is_deductible: true, is_archived: false },
   { name: 'Verpflegung', is_deductible: true, is_archived: false },
   { name: 'Versicherungen', is_deductible: true, is_archived: false },
-  { name: 'Steuern/AHV', is_deductible: false, is_archived: false },
+  { name: AHV_CATEGORY_NAME, is_deductible: true, is_archived: false },
+  { name: 'Steuern', is_deductible: false, is_archived: false },
   { name: 'Übrige', is_deductible: true, is_archived: false }
 ]
 
@@ -116,6 +118,16 @@ export function initStores(accountingFolder: string): void {
       categories: DEFAULT_CATEGORIES
     }
   })
+  // Books set up before AHV became its own deductible category still have only the combined,
+  // non-deductible "Steuern/AHV". Offer the new category; the old one and its bookings stay as
+  // they are, and the year-end checks point at AHV bookings that are still non-deductible.
+  const existingCategories = categoriesStore.get('categories')
+  if (!existingCategories.some((category) => category.name === AHV_CATEGORY_NAME)) {
+    categoriesStore.set('categories', [
+      ...existingCategories,
+      { name: AHV_CATEGORY_NAME, is_deductible: true, is_archived: false }
+    ])
+  }
 
   projectsStore = new Store<{ projects: Project[] }>({
     name: 'projects',
