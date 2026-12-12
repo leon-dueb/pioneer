@@ -46,7 +46,7 @@ const ahvRate = computed(() =>
 
       <FigureRow
         v-if="fak.available"
-        :label="`FAK Thurgau, Satz ${fak.rate.toFixed(2)} %`"
+        :label="`FAK Thurgau, Satz ${(fak.rate * 100).toFixed(2)} %`"
         :amount="fak.contribution"
       />
       <div
