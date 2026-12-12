@@ -152,8 +152,16 @@ export function sellAsset(
     // year and every later year must be open, while a closed purchase year doesn't matter.
     assertYearsOpenFrom(db, yearOf(date))
 
+    // Only the business share was depreciated, so only the business share of the proceeds is
+    // business income; the rest belongs to the private share of the asset.
+    const businessProceeds = Math.round(price * asset.business_use_percent) / 100
+    const description =
+      asset.business_use_percent < 100
+        ? `Verkauf: ${asset.name} (Geschäftsanteil ${asset.business_use_percent} %)`
+        : `Verkauf: ${asset.name}`
+
     let transactionId: number | null = null
-    if (price > 0) {
+    if (businessProceeds > 0) {
       const account = resolveAccount()
       const result = db
         .prepare(
@@ -163,7 +171,7 @@ export function sellAsset(
               file_path, ocr_raw)
            VALUES (?, ?, 'income', 100, NULL, 1, ?, ?, NULL, NULL, ?, NULL, NULL, NULL)`
         )
-        .run(date, price, account.name, account.type, `Verkauf: ${asset.name}`)
+        .run(date, businessProceeds, account.name, account.type, description)
       transactionId = Number(result.lastInsertRowid)
     }
 

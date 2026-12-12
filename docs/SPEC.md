@@ -11,7 +11,7 @@ Swiss tax logic the app implements.
 - **Single DB file** (`accounting.db`), year-spanning. No separate file per year.
 - **Soft delete** on all tables. Never hard-delete anything.
 - **Two PDF engines**: swissqrbill+PDFKit for invoices, printToPDF() for reports. Never mix.
-- **Linear depreciation** only. Full year in purchase year, full year in sale year.
+- **Linear depreciation** only. Full year in purchase year, half a year in the sale year; the remaining book value is written off in the sale year.
 - **Year-end snapshots** freeze financial data at finalization. No live cross-year queries.
 
 ---
@@ -84,6 +84,10 @@ annual = ROUND(depreciable_base / useful_life_years, 2)
   a primary-source-verified ruling. If a future session gets primary-source access and finds
   full-year is actually correct for a Thurgau sole proprietorship, both this line and the code
   need to change together.
+- Sale year: the book value left after that half year is written off as "Restbuchwert verkaufter
+  Anlagen" (part of Geschäftsausgaben brutto), so the year's profit carries proceeds minus book
+  value rather than the gross proceeds. Only the business share of the proceeds
+  (`sale_price × business_use_percent`) is booked as income.
 - Post-sale: zero
 - Items < CHF 1'000: may be booked as direct expense instead of asset
 

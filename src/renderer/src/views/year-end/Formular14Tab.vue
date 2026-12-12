@@ -11,6 +11,7 @@ defineProps<{
   formularBruttogewinn: number
   deductibleExpensesGross: number
   depreciationTotal: number
+  disposedAssetsBookValue: number
   supplierPayablesDiff: number
   formularPrivatanteileAbzug: number
   formularGeschaeftsunkosten: number
@@ -64,6 +65,13 @@ defineProps<{
           :amount="depreciationTotal"
           whole
           help="Lineare Abschreibung auf Anlagen über CHF 1’000. Im Kaufjahr zählt die volle Jahresabschreibung, im Verkaufsjahr die Hälfte."
+        />
+        <FigureRow
+          v-if="disposedAssetsBookValue !== 0"
+          label="+ Restbuchwert verkaufter Anlagen"
+          :amount="disposedAssetsBookValue"
+          whole
+          help="Was eine verkaufte Anlage nach der letzten Abschreibung noch wert war. Der Verkaufserlös steht bei den Einnahmen; zusammen ergibt sich der Gewinn oder Verlust aus dem Verkauf."
         />
         <FigureRow
           label="± Differenz Lieferantenverbindlichkeiten"

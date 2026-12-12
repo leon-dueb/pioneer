@@ -208,6 +208,9 @@ export type YearEndFigures = {
   privateWithdrawals: number
   privateNetMovement: number
   depreciationTotal: number
+  /** The book value assets sold this year left with: written off in the sale year, so the
+   * profit reflects proceeds minus what the asset was still worth, not the gross proceeds. */
+  disposedAssetsBookValue: number
   activeAssetsBookValue: number
   receivablesEnd: number
   supplierPayables: number
@@ -289,6 +292,11 @@ export function computeYearEndFigures(
   const depreciationTotal = round2(
     depreciationRows.reduce((sum, row) => sum + row.depreciation.thisYear, 0)
   )
+  const disposedAssetsBookValue = round2(
+    depreciationRows
+      .filter(({ asset }) => asset.status === 'sold' && asset.sold_at?.slice(0, 4) === String(year))
+      .reduce((sum, row) => sum + row.depreciation.bookValue, 0)
+  )
   // Assets on the books at the end of `year`, not today: a sale in a later year must not change
   // this year's net worth.
   const activeAssetsBookValue = assetsBookValueAtYearEnd(assets, year)
@@ -310,7 +318,7 @@ export function computeYearEndFigures(
   const formularUmsatz = round2(incomeTotal + receivablesEnd - manual.previousReceivablesEnd)
   const formularBruttogewinn = formularUmsatz
   const formularGeschaeftsausgabenBrutto = round2(
-    deductibleExpensesGross + depreciationTotal + supplierPayablesDiff
+    deductibleExpensesGross + depreciationTotal + disposedAssetsBookValue + supplierPayablesDiff
   )
   const formularGeschaeftsunkosten = round2(formularGeschaeftsausgabenBrutto - privateShareExpenses)
   const formularGewinn = round2(formularBruttogewinn - formularGeschaeftsunkosten)
@@ -325,6 +333,7 @@ export function computeYearEndFigures(
     privateWithdrawals,
     privateNetMovement,
     depreciationTotal,
+    disposedAssetsBookValue,
     activeAssetsBookValue,
     receivablesEnd,
     supplierPayables,
@@ -374,6 +383,11 @@ function toReportLines(figures: YearEndFigures): YearEndReportLine[] {
       id: 'abschreibungen',
       label: 'Abschreibungen',
       amountCents: toCents(figures.depreciationTotal)
+    },
+    {
+      id: 'restbuchwert-abgang',
+      label: 'Restbuchwert verkaufter Anlagen',
+      amountCents: toCents(figures.disposedAssetsBookValue)
     },
     {
       id: 'privatanteil-abzug',

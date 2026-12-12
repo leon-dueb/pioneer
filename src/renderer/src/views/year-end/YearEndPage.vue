@@ -151,6 +151,7 @@ const deductibleExpensesEffective = computed(() =>
   round2(deductibleExpensesGross.value - privateShareExpenses.value)
 )
 const depreciationTotal = computed(() => (report.value ? centsToChf(report.value.assetCents) : 0))
+const disposedAssetsBookValue = computed(() => rowChf('restbuchwert-abgang'))
 const privateNetMovement = computed(() =>
   report.value ? centsToChf(report.value.privateCents) : 0
 )
@@ -745,6 +746,7 @@ watch(step, async (next, previous) => {
           :formular-bruttogewinn="formularBruttogewinn"
           :deductible-expenses-gross="deductibleExpensesGross"
           :depreciation-total="depreciationTotal"
+          :disposed-assets-book-value="disposedAssetsBookValue"
           :supplier-payables-diff="supplierPayablesDiff"
           :formular-privatanteile-abzug="privateShareExpenses"
           :formular-geschaeftsunkosten="formularGeschaeftsunkosten"

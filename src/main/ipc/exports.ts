@@ -213,6 +213,7 @@ function buildYearEndPdfHtml(params: {
     privateWithdrawals,
     privateNetMovement: privateNet,
     depreciationTotal,
+    disposedAssetsBookValue,
     activeAssetsBookValue,
     receivablesEnd,
     supplierPayables,
@@ -461,6 +462,7 @@ function buildYearEndPdfHtml(params: {
       <div class="formula">
         <div class="formula-row"><span>Laufende Ausgaben brutto</span><strong>${escapeHtml(formatCurrencyWhole(deductibleExpensesGross))}</strong></div>
         <div class="formula-row"><span>+ Abschreibungen</span><strong>${escapeHtml(formatCurrencyWhole(depreciationTotal))}</strong></div>
+        ${disposedAssetsBookValue !== 0 ? `<div class="formula-row"><span>+ Restbuchwert verkaufter Anlagen</span><strong>${escapeHtml(formatCurrencyWhole(disposedAssetsBookValue))}</strong></div>` : ''}
         <div class="formula-row"><span>+/- Lieferantenverbindlichkeiten Differenz</span><strong>${escapeHtml(formatCurrencyWhole(supplierPayablesDiff))}</strong></div>
         <div class="formula-row"><span>davon Privatanteile (Abzug)</span><strong>${escapeHtml(formatCurrencyWhole(privateShare))}</strong></div>
         <div class="formula-row total"><span>Geschaeftsunkosten</span><strong>${escapeHtml(formatCurrencyWhole(formularGeschaeftsunkosten))}</strong></div>

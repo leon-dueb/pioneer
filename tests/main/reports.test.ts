@@ -426,3 +426,56 @@ test("reports: selling an asset later never changes a finalised earlier year's n
     assert.equal(saleYear.netWorth, 10000)
   })
 })
+
+test('reports: selling an asset books proceeds minus the remaining book value, not the gross proceeds', async () => {
+  await withBooks(async ({ db }) => {
+    migrateDatabase(db)
+    // CHF 3000 over 3 years from 2025: 1000 in 2025, then half a year (500) in the 2026 sale year,
+    // which leaves 1500 on the books.
+    const assetId = Number(
+      db
+        .prepare(
+          "INSERT INTO assets (name, purchase_price, purchase_date, useful_life_years) VALUES ('Laptop', 3000, '2025-02-01', 3)"
+        )
+        .run().lastInsertRowid
+    )
+    sellAsset(db, assetId, '2026-06-30', 1200, () => ({ name: 'Geschäftskonto', type: 'business' }))
+
+    const figures = computeYearEndFigures(db, 2026, {
+      bankBalance: 0,
+      receivablesEnd: 0,
+      supplierPayables: 0,
+      previousReceivablesEnd: 0,
+      previousSupplierPayables: 0
+    })
+    assert.equal(figures.incomeTotal, 1200)
+    assert.equal(figures.depreciationTotal, 500)
+    assert.equal(figures.disposedAssetsBookValue, 1500)
+    // 1200 proceeds − 500 depreciation − 1500 written off = a loss of 800.
+    assert.equal(figures.formularGewinn, -800)
+
+    const report = buildYearEndReport(db, 2026, NO_FAK)
+    assert.equal(report.rows.find((row) => row.id === 'restbuchwert-abgang')?.amountCents, 150000)
+  })
+})
+
+test('reports: a partly private asset books only the business share of its sale proceeds', async () => {
+  await withBooks(async ({ db }) => {
+    migrateDatabase(db)
+    const assetId = Number(
+      db
+        .prepare(
+          `INSERT INTO assets (name, purchase_price, purchase_date, useful_life_years, business_use_percent)
+           VALUES ('Handy', 1000, '2025-01-10', 2, 60)`
+        )
+        .run().lastInsertRowid
+    )
+    sellAsset(db, assetId, '2026-03-01', 500, () => ({ name: 'Geschäftskonto', type: 'business' }))
+
+    const sale = db
+      .prepare("SELECT amount, description FROM transactions WHERE type = 'income'")
+      .get() as { amount: number; description: string }
+    assert.equal(sale.amount, 300)
+    assert.equal(sale.description, 'Verkauf: Handy (Geschäftsanteil 60 %)')
+  })
+})

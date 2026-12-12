@@ -63,6 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The AHV estimate used a straight line between the scale's ends instead of the official brackets
   of Merkblatt 2.02, ignored the minimum contribution on a loss, and did not add booked AHV
   contributions back to the profit
+- Selling an asset booked the gross proceeds as profit; the remaining book value is now written
+  off in the sale year, and only the business share of the proceeds is booked as income
 - The FAK rate on the year-end AHV tab showed a hundredth of its value
 - "Today" was taken from UTC, so entries made after midnight Swiss time defaulted to the day before
 - A PDF dropped on the sidebar was never read

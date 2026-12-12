@@ -87,7 +87,7 @@ async function retire(): Promise<void> {
         <Field
           label="Verkaufserlös"
           :error="errors.price"
-          help="Leer lassen, wenn nichts bezahlt wurde. Ein Erlös wird als Einnahme gebucht."
+          help="Leer lassen, wenn nichts bezahlt wurde. Ein Erlös wird als Einnahme gebucht, bei teilweise privater Nutzung nur der Geschäftsanteil."
         >
           <Input v-model="price" amount inputmode="decimal" placeholder="0.00" />
         </Field>
