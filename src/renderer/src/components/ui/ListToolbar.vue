@@ -2,13 +2,14 @@
 // Search and filters above a LedgerTable: one row of controls, one row of active filters with
 // the "n von m · Total" summary. State usually comes from composables/useListState.ts.
 import { PhMagnifyingGlass, PhX } from '@phosphor-icons/vue'
+import { computed } from 'vue'
 import { formatAmount } from '../../lib/formatters'
 import { PERIOD_OPTIONS, type FilterChip, type Period } from '../../lib/list-state'
 import Button from './Button.vue'
 import SegmentedControl from './SegmentedControl.vue'
 import Select from './Select.vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** "Alle" first, each with its live count; see statusOptions() in lib/list-state. Leave
      * unset for a list without statuses. */
@@ -32,6 +33,13 @@ withDefaults(
     totalCents: undefined,
     searchPlaceholder: 'Suchen'
   }
+)
+
+const statusSelectOptions = computed(() =>
+  props.statusOptions?.map((option) => ({
+    value: option.value,
+    label: option.count === undefined ? option.label : `${option.label} · ${option.count}`
+  })) ?? []
 )
 
 const search = defineModel<string>('search', { required: true })
@@ -86,11 +94,19 @@ function onSearchEscape(event: KeyboardEvent): void {
       </div>
 
       <SegmentedControl
-        v-if="statusOptions && status !== undefined"
+        v-if="statusOptions && statusOptions.length <= 3 && status !== undefined"
         v-model="status"
         :options="statusOptions"
         :aria-label="statusLabel"
       />
+      <div v-else-if="statusOptions && status !== undefined" class="w-44">
+        <Select
+          :model-value="status"
+          :options="statusSelectOptions"
+          :aria-label="statusLabel"
+          @update:model-value="status = $event as string"
+        />
+      </div>
 
       <div v-if="period !== undefined" class="w-36">
         <Select
