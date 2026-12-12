@@ -1,7 +1,7 @@
 /**
  * Builds Pioneer's flat Windows and Linux icons from the B6 app-icon layers in
- * docs/design/system/assets/app-icon, in their default appearance: a graphite tile, the double
- * rule in ink at 70 %, summit and flag in Alpgold. Colours come from tokens.json.
+ * docs/design/system/assets/app-icon, in their default appearance: a neutral graphite tile, the
+ * double rule in ink at 70 %, summit and flag in Gletscherblau. Colours come from tokens.json.
  *
  * The macOS icon is not built here: it is made in Icon Composer from the same layers (Liquid
  * Glass) and lives in build/icon.icns.
@@ -34,8 +34,8 @@ const shapes = (file) =>
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
     <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#25221f"/>
-      <stop offset="1" stop-color="#0f0e0d"/>
+      <stop offset="0" stop-color="#262626"/>
+      <stop offset="1" stop-color="#0f0f0f"/>
     </linearGradient>
   </defs>
   <rect width="1024" height="1024" rx="228" fill="url(#ground)"/>

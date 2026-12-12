@@ -6,4 +6,4 @@ Three layers of the B6 Gipfelbuch mark for Apple's Icon Composer (macOS 26 Liqui
 - `pioneer-icon-layer2-summit.svg`: the summit (middle layer).
 - `pioneer-icon-layer3-flag.svg`: the flag (front layer).
 
-In Icon Composer: background a graphite gradient (`#25221f` → `#0f0e0d`). Rule fill `ink` at about 70 % opacity, summit and flag fill `signal`. Turn on glass for the summit and flag, keep the rule flat. No baked gradients, shadows or highlights; the system adds them. Windows and Linux use a flat PNG export of the default appearance.
+In Icon Composer: background a neutral graphite gradient (`#262626` → `#0f0f0f`). Rule fill `ink` at about 70 % opacity, summit and flag fill `signal`. Turn on glass for the summit and flag, keep the rule flat. No baked gradients, shadows or highlights; the system adds them. Windows and Linux use a flat PNG export of the default appearance.

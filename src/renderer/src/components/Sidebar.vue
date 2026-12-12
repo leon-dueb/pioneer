@@ -155,7 +155,7 @@ function rowClass(item: NavItem): string[] {
   return [
     'flex h-control items-center gap-2 rounded-sm text-body transition-colors duration-hover ease-out select-none',
     collapsed.value ? 'w-control justify-center' : 'px-2',
-    isActive(item) ? 'bg-pressed text-signal-text' : 'text-ink-2 hover:bg-hover hover:text-ink'
+    isActive(item) ? 'bg-pressed font-medium text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink'
   ]
 }
 
@@ -262,13 +262,14 @@ const dropEntries: MenuEntry[] = [
             type="button"
             :aria-label="`Geschäftsjahr ${activeYear} wechseln`"
             :title="collapsed ? `Geschäftsjahr ${activeYear}` : undefined"
-            class="flex items-center rounded-sm text-ink transition-colors duration-hover ease-out hover:bg-hover data-[state=open]:bg-hover"
+            class="flex items-center rounded-sm border border-line bg-surface text-ink transition-colors duration-hover ease-out hover:bg-hover data-[state=open]:bg-hover"
             :class="
               collapsed
                 ? 'h-control-sm w-full justify-center text-label font-semibold tabular'
                 : 'h-control w-full justify-between gap-2 px-2 text-body font-semibold tabular'
             "
           >
+            <span v-if="!collapsed" class="text-label font-normal text-ink-2">Geschäftsjahr</span>
             <span>{{ activeYear }}</span>
             <PhCaretUpDown
               v-if="!collapsed"

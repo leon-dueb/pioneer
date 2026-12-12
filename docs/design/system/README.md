@@ -1,8 +1,8 @@
-Pioneer is local-first bookkeeping for Swiss sole proprietors. It should feel like a well-run Swiss railway timetable: exact, calm, legible at a glance. One gold signal says "this way". A few moments of warmth come when something is actually done.
+Pioneer is local-first bookkeeping for Swiss sole proprietors. It should feel like a well-run Swiss railway timetable: exact, calm, legible at a glance. One blue signal says "this way". A few moments of warmth come when something is actually done.
 
 ## Principles
 
-1. **Quiet by default, loud on purpose.** The working UI is graphite and ink. `signal` appears as a fill at most once per view, on the one action the view exists for.
+1. **Quiet by default, loud on purpose.** The working UI is neutral grey and ink, with no colour cast. `signal` appears as a fill at most once per view, on the one action the view exists for.
 2. **Numbers are the interface.** Amounts get the best typography on the screen: tabular, right-aligned, Swiss formatted. Decoration never competes with a figure.
 3. **Wayfinding over decoration.** Borrow the discipline of Swiss public signage (clear hierarchy, one grid, consistent placement, rows grouped like a departure board), not its assets.
 4. **Delight is earned.** Playfulness lives only in milestone moments (paid, closed, empty) and in microcopy. Never in chrome, never on routine clicks.
@@ -28,11 +28,11 @@ Rules: buttons start with a verb ("Rechnung erstellen", "Zahlung erfassen"). Err
 
 Dark is the primary theme; light is fully supported. Every color is a token. Never write a hex value in a component.
 
-- Grounds, deepest to highest: `bg-sidebar` → `bg-canvas` → `bg-surface` → `bg-raised`. Interaction: `bg-hover`, `bg-pressed`.
+- Grounds, deepest to highest: `bg-sidebar` → `bg-canvas` → `bg-surface` → `bg-raised`. Interaction: `bg-hover`, `bg-pressed`. All grounds are true neutral greys (dark) or white and near-white (light): the colour in the UI comes from content, status and the one signal, never from the background.
 - Text: `ink` for content and amounts, `ink-2` for secondary content, field labels and group rows, `ink-3` for column headers, placeholders and timestamps. All three pass 4.5:1 on every ground in both themes.
 - Separation is by `line` and `line-subtle`, not shadow. Control borders use `line-control` (3:1).
-- **Alpgold** (`signal`): a warm gold between amber and the Swiss trail yellow. Primary button, the logo on dark, the sort arrow, the moving flag in `InvoiceTrail`. Text on it is always `on-signal` (dark ink). Gold as text is `signal-text`, which turns deep ochre on light grounds. The logo uses `logo` (gold on dark, `ink` on light). Focus rings use `focus-ring`.
-- **Status colors are not brand colors.** `positive` (green) = paid/received. `caution` (orange) = due soon/draft. `negative` (raspberry) = overdue/failed. None of them is gold, so a status never looks like a highlight. Every status carries a word, never color alone.
+- **Gletscherblau** (`signal`): a clear glacier blue. Primary button, the sort arrow, the moving flag in `InvoiceTrail`. Text on it is always `on-signal` (white). Blue as text is `signal-text`: lighter on dark grounds, deeper on light ones. The logo uses `logo` (light blue on dark, `ink` on light). Focus rings use `focus-ring`.
+- **Status colors are not brand colors.** `positive` (green) = paid/received. `caution` (orange) = due soon/draft. `negative` (raspberry) = overdue/failed. None of them is blue, so a status never looks like a highlight. Every status carries a word, never color alone.
 - **Expenses are not errors.** An expense amount is `ink` with a minus sign, never red. Red means something is wrong.
 
 ## Typography
@@ -58,7 +58,7 @@ Amounts are the most important text in Pioneer.
 ## Space, shape, elevation
 
 - 4px base: `space-1` … `space-12`. Table rows 36px; panels pad `space-4`; sections are `space-6` apart; page gutter `space-8`.
-- Corners are tight: `radius-sm` (4px) for controls, `radius-md` (6px) for panels and dialogs, `radius-full` only for status pills. No 12px+ rounded cards.
+- Corners are soft but restrained: `radius-sm` (8px) for controls, `radius-md` (12px) for panels and dialogs, `radius-full` for status pills.
 - Panels sit on a 1px `line`, no shadow. Only floating things (menus, popovers, toasts, dialogs) get `shadow-float`.
 - No coloured left-border accents on cards. No gradients anywhere in the UI.
 

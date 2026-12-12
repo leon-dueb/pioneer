@@ -17,7 +17,7 @@ The app's current tokens live in `src/renderer/src/assets/main.css`. Every old n
 | `--border`                                                    | `line`                                         |                                                            |
 | `--border-subtle`                                             | `line-subtle`                                  |                                                            |
 | `--border-strong`                                             | `line-control`                                 | Now guaranteed 3:1                                         |
-| `--accent`                                                    | `signal`                                       | Green becomes gold (Alpgold)                               |
+| `--accent`                                                    | `signal`                                       | Green became gold (Alpgold), then blue (Gletscherblau)     |
 | `--accent-hover`                                              | `signal-hover`                                 |                                                            |
 | `--accent-bg`                                                 | `signal-wash`                                  |                                                            |
 | `--accent-ink`                                                | `on-signal`                                    |                                                            |

@@ -40,7 +40,7 @@ npm run build:icon   # regenerate the Windows/Linux icons from the B6 layers
 
 - Every colour, size, radius and duration comes from a token utility or `var(--token)`; no hex in
   components (the design-guard test enforces it). Light and dark are both supported.
-- One gold (`variant="signal"`) button per screen. Status colours are never gold; expenses are never red.
+- One blue (`variant="signal"`) button per screen. Status colours are never blue; expenses are never red.
 - No uppercase. Amounts via `lib/formatters.ts` (`CHF 12’480.50`, true minus), tabular numerals.
 - Lists use PageShell `fill` + LedgerLayout/ListToolbar/LedgerTable/Inspector; documents get a
   full-page editor, small records a Sheet, dialogs only for confirmations and payments.

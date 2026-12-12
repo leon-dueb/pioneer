@@ -24,9 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configurable FAK Thurgau contribution rate in Settings (enable/disable, editable rate), shown
   alongside the AHV self-employed estimate as a secondary, explicitly-approximate figure in the
   year-end summary — neither is guessed when unconfigured
-- New interface on the Alpgold design system (`docs/design/system`): one token source for colour,
-  type, size, motion and layers; dark and light themes (Dunkel, Hell, System) without a flash on
-  start; bundled Geist fonts; Swiss amount and date formatting throughout
+- New interface on Pioneer's design system (`docs/design/system`): neutral grey grounds with one
+  blue signal colour (Gletscherblau); one token source for colour, type, size, motion and layers;
+  dark and light themes (Dunkel, Hell, System) without a flash on start; bundled Geist fonts;
+  Swiss amount and date formatting throughout
 - New navigation: Übersicht, Einnahmen (Rechnungen and Vorlagen), Ausgaben, Buchungen, Anlagen,
   Zeiterfassung, Kunden, Jahresabschluss; a global Erfassen menu (⌘N), a year switcher listing the
   years with data, a Papierkorb count, and a German application menu with ⌘N, ⌘F and ⌘S
