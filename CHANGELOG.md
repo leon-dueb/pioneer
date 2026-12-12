@@ -54,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The startup check for stray files offered receipts and invoice PDFs of records in the Papierkorb
+  for deletion, and deleting was the default button; trashed records now keep their files and
+  keeping them is the default
 - "Today" was taken from UTC, so entries made after midnight Swiss time defaulted to the day before
 - A PDF dropped on the sidebar was never read
 - Invoice totals included cancelled invoices

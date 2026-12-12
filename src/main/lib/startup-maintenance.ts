@@ -198,39 +198,51 @@ async function collectFilesFromYearsAsync(
   return linkedFiles
 }
 
-export async function runFilesystemSyncCheck(
+export type FileDiscrepancies = {
+  missingReceipts: string[]
+  missingInvoices: string[]
+  orphanReceipts: string[]
+  orphanInvoices: string[]
+}
+
+/**
+ * Compares the receipt and invoice files on disk with the records that point at them, for the
+ * given years. A trashed record still owns its file (it can be restored, and receipts must be
+ * kept for 10 years), so only files no record points at count as orphans; a missing file is
+ * reported for live records only.
+ */
+export async function findFileDiscrepancies(
+  db: Database.Database,
   accountingFolder: string,
-  mainWindow: BrowserWindow
-): Promise<void> {
-  const db = getDB()
-  const scopedYears = getMaintenanceYears()
+  scopedYears: string[]
+): Promise<FileDiscrepancies> {
   const scopedYearSet = new Set(scopedYears)
   const scopedPatterns = scopedYears.map((year) => `${year}/%`)
 
   const transactionsQuery = `
-      SELECT file_path
+      SELECT file_path, deleted_at
       FROM transactions
       WHERE file_path IS NOT NULL
         AND file_path != ''
-        AND deleted_at IS NULL
         AND (${scopedPatterns.map(() => 'file_path LIKE ?').join(' OR ')})
     `
 
   const transactionPaths = db.prepare(transactionsQuery).all(...scopedPatterns) as Array<{
     file_path: string
+    deleted_at: string | null
   }>
 
   const invoicesQuery = `
-      SELECT pdf_path
+      SELECT pdf_path, deleted_at
       FROM invoices
       WHERE pdf_path IS NOT NULL
         AND pdf_path != ''
-        AND deleted_at IS NULL
         AND (${scopedPatterns.map(() => 'pdf_path LIKE ?').join(' OR ')})
     `
 
   const invoicePaths = db.prepare(invoicesQuery).all(...scopedPatterns) as Array<{
     pdf_path: string
+    deleted_at: string | null
   }>
 
   const missingReceipts: string[] = []
@@ -241,6 +253,7 @@ export async function runFilesystemSyncCheck(
     const relativePath = row.file_path.replaceAll('\\\\', '/')
     assertSafeRelativePath(relativePath)
     linkedReceipts.add(relativePath)
+    if (row.deleted_at) continue
 
     const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
     if (!(await pathExists(absolutePath))) {
@@ -253,6 +266,7 @@ export async function runFilesystemSyncCheck(
     const relativePath = row.pdf_path.replaceAll('\\\\', '/')
     assertSafeRelativePath(relativePath)
     linkedInvoices.add(relativePath)
+    if (row.deleted_at) continue
 
     const absolutePath = path.join(accountingFolder, ...relativePath.split('/'))
     if (!(await pathExists(absolutePath))) {
@@ -277,6 +291,16 @@ export async function runFilesystemSyncCheck(
   const orphanInvoices = Array.from(invoiceFilesOnDisk).filter(
     (entry) => !linkedInvoices.has(entry)
   )
+
+  return { missingReceipts, missingInvoices, orphanReceipts, orphanInvoices }
+}
+
+export async function runFilesystemSyncCheck(
+  accountingFolder: string,
+  mainWindow: BrowserWindow
+): Promise<void> {
+  const { missingReceipts, missingInvoices, orphanReceipts, orphanInvoices } =
+    await findFileDiscrepancies(getDB(), accountingFolder, getMaintenanceYears())
 
   if (
     missingReceipts.length === 0 &&
@@ -321,27 +345,28 @@ export async function runFilesystemSyncCheck(
 
   const detailSuffix =
     overflowCount > 0
-      ? `\n\nWeitere ${overflowCount} Eintraege wurden aus Platzgruenden nicht angezeigt.`
+      ? `\n\nWeitere ${overflowCount} Einträge wurden aus Platzgründen nicht angezeigt.`
       : ''
 
   const orphanCount = orphanReceipts.length + orphanInvoices.length
   const hasMissing = missingReceipts.length > 0 || missingInvoices.length > 0
 
-  // For orphan-only cases (files without DB reference = deleted transactions that left files behind),
-  // offer automatic cleanup instead of just reporting.
+  // For orphan-only cases (files no record points to, trashed records included), offer to delete
+  // them, but only on an explicit click.
   if (!hasMissing && orphanCount > 0) {
     const { response } = await dialog.showMessageBox(mainWindow, {
       type: 'warning',
       title: 'Verwaiste Dateien gefunden',
       message: `${orphanCount} Datei${orphanCount !== 1 ? 'en' : ''} ohne Datenbankreferenz gefunden.`,
-      detail: `${sections.join('\n\n')}${detailSuffix}\n\nDiese Dateien gehoeren zu geloeschten Buchungen und koennen bereinigt werden.`,
-      buttons: ['Bereinigen', 'Ignorieren'],
+      detail: `${sections.join('\n\n')}${detailSuffix}\n\nDiese Dateien gehören zu keiner Buchung und keiner Rechnung, auch nicht im Papierkorb. Belege musst du 10 Jahre aufbewahren; lösche sie nur, wenn du sicher bist.`,
+      // Keeping the files is the default: Enter or Esc never deletes anything.
+      buttons: ['Ignorieren', 'Löschen'],
       defaultId: 0,
-      cancelId: 1,
+      cancelId: 0,
       noLink: true
     })
 
-    if (response === 0) {
+    if (response === 1) {
       const allOrphans = [...orphanReceipts, ...orphanInvoices]
       let deleted = 0
       let failed = 0
