@@ -19,6 +19,9 @@ nsis:
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
 mac:
+  # Icon Composer document: Liquid Glass on macOS 26+, actool derives the icns for older macOS.
+  # Compiling it needs Xcode 26 or later on the build machine.
+  icon: build/icon.icon
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     - NSDocumentsFolderUsageDescription: Pioneer needs access to your Documents folder to store your accounting data and receipts.
