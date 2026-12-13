@@ -22,8 +22,11 @@ no subscription, and no server holding your books.
 
 Grab the latest build from the [releases page](https://github.com/leon-dueb/pioneer/releases/latest):
 
-- **macOS** — `pioneer-x.y.z.dmg`
+- **macOS** (Apple Silicon, M1 or newer) — `pioneer-x.y.z.dmg`
 - **Windows** — `pioneer-x.y.z-setup.exe`
+
+Intel Macs aren't covered by the release builds; [build from source](#development)
+on one instead.
 
 ### First launch: you will see a security warning
 
@@ -40,9 +43,9 @@ Applications folder, then run:
 xattr -cr /Applications/Pioneer.app
 ```
 
-Then open it normally. Alternatively, right-click the app → **Open** → **Open**
-in the dialog. (Double-clicking will not offer that choice; right-clicking is
-what unlocks it.)
+Then open it normally. Alternatively, try to open Pioneer once, then go to
+**System Settings → Privacy & Security** and click **Open Anyway** next to the
+note about Pioneer.
 
 **Windows** — SmartScreen shows _"Windows protected your PC"_. Click **More
 info**, then **Run anyway**.
