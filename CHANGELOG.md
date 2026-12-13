@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] — 2026-12-13
+
+### Changed
+
+- The app icon is now a Liquid Glass icon on a Gletscherblau ground, made in Apple's Icon Composer
+  format: from macOS 26 the system draws its glass and its dark, clear and tinted looks. Windows,
+  Linux and older macOS get images rendered from the same file
+
 ## [1.3.1] — 2026-12-13
 
 ### Changed
@@ -146,7 +154,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Versions before 1.2.0 were internal development builds and are not documented here.
 The project was first released publicly at 1.3.0.
 
-[Unreleased]: https://github.com/leon-dueb/pioneer/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/leon-dueb/pioneer/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/leon-dueb/pioneer/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/leon-dueb/pioneer/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/leon-dueb/pioneer/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/leon-dueb/pioneer/compare/v1.2.2...v1.2.3
