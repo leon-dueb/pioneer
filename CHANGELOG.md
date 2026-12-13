@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-13
+
 ### Changed
 
 - Pioneer looks for a new version on every launch, not only when asked
+- New macOS app icon in the Gletscherblau palette, built by `npm run build:icon` like the Windows
+  and Linux icons
 - On the Mac, a new version is announced in the sidebar and under Einstellungen → Updates, with a
   button to its download page; unsigned Mac builds cannot install updates by themselves, so the
   automatic install failed with a code-signature error. Windows keeps installing updates itself
@@ -142,7 +146,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Versions before 1.2.0 were internal development builds and are not documented here.
 The project was first released publicly at 1.3.0.
 
-[Unreleased]: https://github.com/leon-dueb/pioneer/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/leon-dueb/pioneer/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/leon-dueb/pioneer/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/leon-dueb/pioneer/compare/v1.2.3...v1.3.0
 [1.2.3]: https://github.com/leon-dueb/pioneer/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/leon-dueb/pioneer/compare/v1.2.1...v1.2.2
