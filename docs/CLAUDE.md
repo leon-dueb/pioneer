@@ -22,7 +22,7 @@ npm run lint         # ESLint + Prettier
 npm run typecheck    # vue-tsc
 npm test             # main-process and pure-logic tests (needs a display: xvfb-run -a npm test)
 npm run build:tokens # regenerate docs/design/system/tokens.css from tokens.json
-npm run build:icon   # regenerate the app icons (Windows, Linux, macOS icns on a Mac) from the B6 layers
+npm run build:icon   # regenerate the app icons from the B6 layers (needs a Mac with Xcode 26+)
 ```
 
 ## Code Conventions

@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <title>App icon</title>
     <style>
-      /* A CSS approximation of macOS Liquid Glass. Icon Composer renders the real thing from the three layer SVGs.
+      /* A CSS approximation of macOS Liquid Glass. Icon Composer renders the real thing (build/icon.icon) from the two layer SVGs.
    Wallpaper and glass whites are literals on purpose: they stand in for the desktop, not for app UI. */
       .wrap {
         padding: var(--space-4);
@@ -62,10 +62,10 @@
         pointer-events: none;
       }
       .bg-default {
-        background: linear-gradient(180deg, #262626, #0f0f0f);
+        background: linear-gradient(180deg, #578aee, #295cc0);
       }
       .bg-dark {
-        background: linear-gradient(180deg, #141312, #050505);
+        background: linear-gradient(180deg, #262626, #0f0f0f);
       }
       .bg-clear {
         background: rgba(255, 255, 255, 0.14);
@@ -73,33 +73,42 @@
         -webkit-backdrop-filter: blur(14px) saturate(1.4);
       }
       .bg-tint {
-        background: rgba(243, 188, 63, 0.22);
+        background: rgba(120, 120, 128, 0.22);
         backdrop-filter: blur(14px);
         -webkit-backdrop-filter: blur(14px);
       }
-      .sig {
+      .summit {
+        fill: rgba(255, 255, 255, 0.94);
+      }
+      .ridge {
+        fill: #fff;
+        opacity: 0.5;
+      }
+      .dark .summit,
+      .dark .ridge {
         fill: var(--signal);
       }
-      .rule {
-        fill: var(--ink);
-        opacity: 0.7;
+      .dark .ridge {
+        opacity: 0.4;
       }
-      .glass .sig {
+      .glass .summit {
         fill: rgba(255, 255, 255, 0.82);
       }
-      .glass .rule {
-        fill: #fff;
-        opacity: 0.45;
+      .glass .ridge {
+        opacity: 0.4;
       }
-      .tint .sig {
-        fill: #fff4c9;
+      .tint .summit {
+        fill: rgba(255, 255, 255, 0.7);
       }
-      .tint .rule {
-        fill: #fff4c9;
-        opacity: 0.5;
+      .tint .ridge {
+        opacity: 0.3;
       }
-      .dark .rule {
-        opacity: 0.5;
+      .stack .summit {
+        fill: var(--signal);
+      }
+      .stack .ridge {
+        fill: var(--ink-2);
+        opacity: 0.6;
       }
       /* exploded layers */
       .stack {
@@ -124,7 +133,7 @@
         height: 100%;
       }
       .l0 {
-        background: linear-gradient(180deg, #262626, #0f0f0f);
+        background: linear-gradient(180deg, #578aee, #295cc0);
         top: 118px;
       }
       .l1 {
@@ -133,10 +142,6 @@
       }
       .l2 {
         top: 50px;
-        background: rgba(255, 255, 255, 0.03);
-      }
-      .l3 {
-        top: 16px;
         background: rgba(255, 255, 255, 0.03);
       }
       .tag {
@@ -178,33 +183,30 @@
           <div class="layer l0"></div>
           <div class="layer l1" id="x1"></div>
           <div class="layer l2" id="x2"></div>
-          <div class="layer l3" id="x3"></div>
-          <span class="tag" style="top: 12px">3 · Flagge, Glas</span
-          ><span class="tag" style="top: 58px">2 · Gipfel, Glas</span
-          ><span class="tag" style="top: 104px">1 · Doppelstrich, matt</span
-          ><span class="tag" style="top: 150px">Hintergrund</span>
+          <span class="tag" style="top: 46px">2 · Gipfel mit Flagge, Glas</span
+          ><span class="tag" style="top: 80px">1 · Grat, Glas, 50 %</span
+          ><span class="tag" style="top: 114px">Hintergrund, Gletscherblau</span>
         </div>
       </div>
       <p class="note">
-        Three layers sit at different depths, so the glass refracts the flag over the summit and the
-        summit over the rule. Summit and flag in Gletscherblau (signal), the rule in ink.
+        Two glass layers on a Gletscherblau ground: the summit with its flag in front, one outline so
+        the pole meets the peak without a seam, and a half-opaque ridge behind that stops at the
+        summit's flank. The system adds highlights, shadows and the Dark, Clear and Tinted looks.
       </p>
     </div>
     <script>
-      var rule =
-        '<g class="rule"><rect x="4" y="50" width="56" height="4"/><rect x="4" y="58" width="56" height="4"/></g>'
-      var summit = '<path class="sig" d="M4 44 L22 22 L30 12 L36 20 L60 44 Z"/>'
-      var flag =
-        '<g class="sig"><rect x="28" y="1" width="4" height="13"/><path d="M32 1 L43 5 L32 9 Z"/></g>'
+      var ridge =
+        '<path class="ridge" d="M166.7 824 Q140 824 155.2 802 L349 521.2 Q372 488 397.2 519.6 L444.7 579.2 L296 824 Z"/>'
+      var summit =
+        '<path class="summit" d="M324.4 824 Q296 824 310.8 799.7 L570 372.9 L570 202 Q570 182 590 182 Q604 182 612 188 C660 206 720 220 766 238 Q784 246 766 256 C720 274 660 290 610 304 L610 372.9 L869.2 799.7 Q884 824 855.6 824 Z"/>'
       function svg(inner) {
-        return '<svg viewBox="-14 -14 92 92">' + inner + '</svg>'
+        return '<svg viewBox="0 0 1024 1024">' + inner + '</svg>'
       }
       ;['i1', 'i2', 'i3', 'i4'].forEach(function (id) {
-        document.getElementById(id).innerHTML = svg(rule + summit + flag)
+        document.getElementById(id).innerHTML = svg(ridge + summit)
       })
-      document.getElementById('x1').innerHTML = svg(rule)
+      document.getElementById('x1').innerHTML = svg(ridge)
       document.getElementById('x2').innerHTML = svg(summit)
-      document.getElementById('x3').innerHTML = svg(flag)
     </script>
   </body>
 </html>
