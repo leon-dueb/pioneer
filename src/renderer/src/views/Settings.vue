@@ -53,7 +53,7 @@ const SECTIONS = [
   {
     id: 'updates',
     label: 'Updates',
-    description: 'Updates laden im Hintergrund und werden beim nächsten Neustart installiert.'
+    description: 'Pioneer sucht beim Start nach einer neuen Version.'
   }
 ] as const
 

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Pioneer looks for a new version on every launch, not only when asked
+- On the Mac, a new version is announced in the sidebar and under Einstellungen → Updates, with a
+  button to its download page; unsigned Mac builds cannot install updates by themselves, so the
+  automatic install failed with a code-signature error. Windows keeps installing updates itself
+
 ### Fixed
 
 - The Mac app of 1.3.0 quit at once on launch: macOS refused to load its Electron framework into

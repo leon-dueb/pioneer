@@ -37,9 +37,13 @@ No secrets need configuring. The workflow uses the built-in `GITHUB_TOKEN`.
 - Both `.dmg` and `.exe` are attached to the release
 - `latest-mac.yml` and `latest.yml` are present — the auto-updater needs these
 - Installed app reports the new version
-- `Nach Updates suchen` in the app menu detects the release
-- Background download completes and the app shows `Update bereit`
-- `Neu starten und installieren` restarts and applies the update
+- The previous version finds the release on launch (or via `Nach Updates suchen`)
+- macOS: the sidebar shows `Update`, and `Herunterladen` opens the release page. Unsigned Mac
+  builds cannot replace themselves, so the user installs the new `.dmg` by hand
+- Windows: the background download completes, the app shows `Bereit zum Neustart`, and
+  `Neu starten und installieren` restarts and applies the update
+- Launch the downloaded Mac app once: an ad-hoc build that is missing the
+  `disable-library-validation` entitlement quits at once with a dyld "different Team IDs" error
 
 For any release that changes something user-visible, also download the `.dmg` on
 a machine that has never run Pioneer and follow the README instructions verbatim.

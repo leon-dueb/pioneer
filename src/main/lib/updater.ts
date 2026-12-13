@@ -1,8 +1,17 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { AppUpdateState, UpdateProgress } from '../../shared/types'
 
 let initialized = false
+
+/**
+ * The Mac builds are not signed with a Developer ID certificate, and macOS's updater (Squirrel.Mac)
+ * only replaces an app with one whose code signature satisfies the installed app's. An ad-hoc
+ * signature is unique to each build, so an automatic install can never pass. On macOS Pioneer
+ * therefore only reports a new version and opens its release page; Windows installs by itself.
+ */
+const MANUAL_INSTALL = process.platform === 'darwin'
+const RELEASES_URL = 'https://github.com/leon-dueb/pioneer/releases'
 
 function nowIso(): string {
   return new Date().toISOString()
@@ -11,6 +20,7 @@ function nowIso(): string {
 function createInitialState(): AppUpdateState {
   return {
     enabled: app.isPackaged,
+    manualInstall: MANUAL_INSTALL,
     status: app.isPackaged ? 'idle' : 'disabled',
     currentVersion: app.getVersion(),
     latestVersion: null,
@@ -89,8 +99,8 @@ export function initUpdater(): AppUpdateState {
   initialized = true
   updateState = createInitialState()
 
-  autoUpdater.autoDownload = true
-  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.autoDownload = !MANUAL_INSTALL
+  autoUpdater.autoInstallOnAppQuit = !MANUAL_INSTALL
 
   if (!app.isPackaged) {
     broadcastState()
@@ -108,7 +118,7 @@ export function initUpdater(): AppUpdateState {
 
   autoUpdater.on('update-available', (info) => {
     setState({
-      status: 'downloading',
+      status: MANUAL_INSTALL ? 'available' : 'downloading',
       latestVersion: info.version,
       releaseNotes: normalizeReleaseNotes(info.releaseNotes),
       releaseName: info.releaseName ?? null,
@@ -218,4 +228,10 @@ export async function installDownloadedUpdate(): Promise<{ started: boolean; rea
 
   autoUpdater.quitAndInstall(false, true)
   return { started: true }
+}
+
+/** Opens the release page of the newest version (macOS installs updates by hand). */
+export async function openDownloadPage(): Promise<void> {
+  const version = updateState.latestVersion
+  await shell.openExternal(version ? `${RELEASES_URL}/tag/v${version}` : `${RELEASES_URL}/latest`)
 }

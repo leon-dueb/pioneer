@@ -363,6 +363,7 @@ async function bootstrap(): Promise<void> {
       void runtime.runFilesystemSyncCheck(accountingFolder, mainWindow).catch((error) => {
         console.warn('Filesystem sync check failed:', error)
       })
+      runtime.startUpdateCheck()
     })
   })
 }

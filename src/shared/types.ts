@@ -166,6 +166,8 @@ export interface UpdateProgress {
 
 export interface AppUpdateState {
   enabled: boolean
+  /** macOS: updates are announced and installed by hand from the release page. */
+  manualInstall: boolean
   status: UpdateStatus
   currentVersion: string
   latestVersion: string | null

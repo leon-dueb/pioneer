@@ -240,6 +240,7 @@ const api = {
     checkForUpdates: (): Promise<AppUpdateState> => ipcRenderer.invoke('updater:checkForUpdates'),
     installUpdate: (): Promise<{ started: boolean; reason?: string }> =>
       ipcRenderer.invoke('updater:installUpdate'),
+    openDownloadPage: (): Promise<void> => ipcRenderer.invoke('updater:openDownloadPage'),
     onStateChanged: (callback: (state: AppUpdateState) => void): (() => void) => {
       const listener = (_event: Electron.IpcRendererEvent, state: AppUpdateState): void =>
         callback(state)

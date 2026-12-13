@@ -7,6 +7,7 @@ export function useUpdater(): {
   isInstalling: Ref<boolean>
   checkForUpdates: () => Promise<void>
   installUpdate: () => Promise<void>
+  openDownloadPage: () => Promise<void>
 } {
   const state = ref<AppUpdateState | null>(null)
   const isChecking = ref(false)
@@ -47,6 +48,8 @@ export function useUpdater(): {
     }
   }
 
+  const openDownloadPage = (): Promise<void> => window.api.updater.openDownloadPage()
+
   void ensureInitialized()
 
   onBeforeUnmount(() => {
@@ -59,6 +62,7 @@ export function useUpdater(): {
     isChecking,
     isInstalling,
     checkForUpdates,
-    installUpdate
+    installUpdate,
+    openDownloadPage
   }
 }

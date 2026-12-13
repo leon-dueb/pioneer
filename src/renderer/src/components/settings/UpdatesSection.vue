@@ -6,7 +6,8 @@ import Button from '../ui/Button.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import type { AppUpdateState } from '../../../../shared/types'
 
-const { state, isChecking, isInstalling, checkForUpdates, installUpdate } = useUpdater()
+const { state, isChecking, isInstalling, checkForUpdates, installUpdate, openDownloadPage } =
+  useUpdater()
 
 const STATUS: Record<AppUpdateState['status'], { label: string; variant: StatusVariant }> = {
   disabled: { label: 'Deaktiviert', variant: 'neutral' },
@@ -22,6 +23,11 @@ const STATUS: Record<AppUpdateState['status'], { label: string; variant: StatusV
 
 const status = computed(() => (state.value ? STATUS[state.value.status] : null))
 const downloaded = computed(() => state.value?.status === 'downloaded')
+// macOS: a new version is announced and installed by hand (see lib/updater.ts).
+const manualAvailable = computed(
+  () => state.value?.manualInstall === true && state.value.status === 'available'
+)
+const primaryWaiting = computed(() => downloaded.value || manualAvailable.value)
 const progressPercent = computed(() => state.value?.progress?.percent ?? 0)
 
 const facts = computed(() => [
@@ -76,6 +82,11 @@ const facts = computed(() => [
       Die neue Version ist geladen. Starte neu, um sie zu installieren.
     </p>
 
+    <p v-if="manualAvailable" class="text-small text-ink-2">
+      Lade die neue Version herunter und ziehe Pioneer in den Programme-Ordner. Deine Buchhaltung
+      bleibt, wo sie ist.
+    </p>
+
     <div v-if="state?.error" class="rounded-md border border-line bg-surface p-4">
       <p class="text-small font-semibold text-negative">Update fehlgeschlagen</p>
       <p class="mt-1 text-small break-all text-ink-2">{{ state.error }}</p>
@@ -84,7 +95,7 @@ const facts = computed(() => [
     <!-- Once an update is waiting, installing it becomes the one primary action. -->
     <div class="flex justify-end gap-2 border-t border-line-subtle pt-4">
       <Button
-        :variant="downloaded ? 'default' : 'signal'"
+        :variant="primaryWaiting ? 'default' : 'signal'"
         :disabled="isChecking || isInstalling"
         :loading="isChecking"
         @click="checkForUpdates"
@@ -99,6 +110,9 @@ const facts = computed(() => [
         @click="installUpdate"
       >
         Neu starten und installieren
+      </Button>
+      <Button v-if="manualAvailable" variant="signal" @click="openDownloadPage">
+        Herunterladen
       </Button>
     </div>
   </div>

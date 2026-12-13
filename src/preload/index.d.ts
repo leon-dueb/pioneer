@@ -256,6 +256,7 @@ declare global {
         getState: () => Promise<AppUpdateState>
         checkForUpdates: () => Promise<AppUpdateState>
         installUpdate: () => Promise<{ started: boolean; reason?: string }>
+        openDownloadPage: () => Promise<void>
         onStateChanged: (callback: (state: AppUpdateState) => void) => () => void
       }
     }

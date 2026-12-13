@@ -31,6 +31,7 @@ import {
 } from '../composables/usePendingFile'
 import { refreshTrashCount, trashCount, trashPulse } from '../composables/useTrashCount'
 import { useFeedback } from '../composables/useFeedback'
+import { useUpdater } from '../composables/useUpdater'
 
 const route = useRoute()
 const router = useRouter()
@@ -157,6 +158,19 @@ function rowClass(item: NavItem): string[] {
     collapsed.value ? 'w-control justify-center' : 'px-2',
     isActive(item) ? 'bg-pressed font-medium text-ink' : 'text-ink-2 hover:bg-hover hover:text-ink'
   ]
+}
+
+// ─── Update hint ──────────────────────────────────────────────────
+// A waiting update is otherwise only visible under Einstellungen → Updates.
+
+const { state: updateState } = useUpdater()
+const updateWaiting = computed(() => {
+  const status = updateState.value?.status
+  return status === 'downloaded' || (status === 'available' && !!updateState.value?.manualInstall)
+})
+
+function linkTarget(item: NavItem): string {
+  return item.path === '/settings' && updateWaiting.value ? '/settings?tab=updates' : item.path
 }
 
 // ─── Trash count ──────────────────────────────────────────────────
@@ -340,7 +354,7 @@ const dropEntries: MenuEntry[] = [
       <li v-for="item in footerItems" :key="item.path">
         <Tooltip :text="item.name" side="right" :disabled="!collapsed">
           <RouterLink
-            :to="item.path"
+            :to="linkTarget(item)"
             :aria-label="collapsed ? item.name : undefined"
             :aria-current="isActive(item) ? 'page' : undefined"
             :class="rowClass(item)"
@@ -362,6 +376,12 @@ const dropEntries: MenuEntry[] = [
                 :class="gulps > 0 && 'count-up'"
               >
                 {{ trashCount }}
+              </span>
+              <span
+                v-if="item.path === '/settings' && updateWaiting"
+                class="text-label font-medium text-signal-text"
+              >
+                Update
               </span>
             </template>
           </RouterLink>
