@@ -104,7 +104,7 @@ The mark is the **Gipfelbuch**: a summit with a planted flag over the accounting
 - One colour: `signal` in the app in both themes, `paper-ink` on invoices and PDFs. Never on a `signal` fill, never outlined, never with a gradient.
 - Wordmark: "Pioneer" in Geist 600, tracking −0.02em (`type-wordmark-tracking`), right of the mark, cap height ≈ 55 % of the mark height.
 - Clear space: the flag's width on every side. Minimum size 16px.
-- The macOS app icon is the one place the mark gets depth: three Liquid Glass layers (rule, summit, flag) built in Icon Composer. See `AppIcon` and Assets → App icon.
+- The app icon puts the mark on a graphite tile: rule in `ink`, summit and flag in `signal`. `npm run build:icon` builds every platform's icon from the three layers (rule, summit, flag); on macOS the tile sits on Apple's icon grid. See `AppIcon` and Assets → App icon.
 
 ## Iconography
 
